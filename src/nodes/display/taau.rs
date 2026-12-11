@@ -32,8 +32,9 @@
 //!   callbacks have already run. So the first frame is rendered unjittered
 //!   (the jitter uniform still `( 0, 0 )`) while its "after" callback does
 //!   run and advances the jitter index to 1. [`TaauNode::attach`] installs
-//!   its hooks up front, so its "before" hook skips its first call to render
-//!   the same first frame. The e2e harness grades exactly that frame.
+//!   its hooks up front, and [`RenderPipeline::render`] skips the
+//!   before-hooks on the render that builds its quad, which renders the
+//!   same first frame. The e2e harness grades exactly that frame.
 //! - The previous-depth texture is a separate, input-sized render target's
 //!   depth, unwritten (zero) on the first frame, when the previous camera
 //!   matrices are still the identity.
@@ -142,9 +143,6 @@ pub(crate) struct TaauState {
     jitter_index: Cell<usize>,
     /// `this._jitterOffset`, in input pixels.
     jitter_offset: SettableValue,
-    /// Whether the "before" hook has yet to see its first frame — see the
-    /// module docs.
-    first_frame: Cell<bool>,
     /// `this._cameraNearFar`.
     near_far: SettableValue,
     /// `this._cameraWorldMatrix`, read only to roll into
@@ -240,7 +238,6 @@ impl TaauNode {
             node,
             jitter_index: Cell::new(0),
             jitter_offset: jitter_value,
-            first_frame: Cell::new(true),
             near_far: near_far_value,
             world: Cell::new(Matrix4::identity()),
             world_inverse: world_inverse_value,
@@ -283,10 +280,10 @@ impl TaauNode {
     /// resolution before the pipeline renders, clear the jitter after. Call
     /// once, on the pipeline whose output this node feeds.
     ///
-    /// The "before" hook skips its first call, the frame three renders
-    /// unjittered because its callbacks are only registered during that
-    /// frame (see the module docs); the "after" hook runs from the first
-    /// frame on. Three's `viewOffsetOwner` guard is kept: when the pipeline
+    /// The pipeline skips the "before" hook on the render that builds its
+    /// quad, the frame three renders unjittered because its callbacks are
+    /// only registered during that frame (see the module docs); the "after"
+    /// hook runs from the first frame on. Three's `viewOffsetOwner` guard is kept: when the pipeline
     /// already has an owner, nothing is installed.
     pub fn attach(&self, pipeline: &mut RenderPipeline) {
         if !pipeline.claim_view_offset() {
@@ -294,9 +291,6 @@ impl TaauNode {
         }
         let before = self.0.clone();
         pipeline.on_before_render(Box::new(move |renderer: &mut Renderer| {
-            if before.first_frame.replace(false) {
-                return;
-            }
             // `beautyRenderTarget.texture.width / height`.
             let (width, height) = before.beauty.size();
             before.set_view_offset(renderer, width, height);

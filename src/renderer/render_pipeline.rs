@@ -12,7 +12,8 @@
 //! Before/after hooks ([`RenderPipeline::on_before_render`],
 //! [`RenderPipeline::on_after_render`]) are three's `OnBeforeRenderPipeline` /
 //! `OnAfterRenderPipeline` events: closures run around the quad's draw, which
-//! is where `TRAANode` jitters the camera and clears the jitter again.
+//! is where `TRAANode` jitters the camera and clears the jitter again. A render
+//! that builds the quad runs only the after-hooks, as three's does.
 
 use crate::materials::{render_output, MeshBasicNodeMaterial, ToneMapping};
 use crate::nodes::NodeRef;
@@ -85,7 +86,9 @@ impl RenderPipeline {
     /// new `outputNode` drops the old hooks and its own nodes register fresh
     /// ones. The port has no builder context to collect into: the node that
     /// needs a hook (TRAA, issue #165) adds it here when it is built, and it
-    /// stays for the pipeline's life.
+    /// stays for the pipeline's life. What three's timing makes of that is
+    /// kept: a render that (re)builds the quad runs no before-hook, since
+    /// three's list is empty until the build inside that render fills it.
     pub fn on_before_render(&mut self, hook: RenderPipelineHook) {
         self.before_render.push(hook);
     }
@@ -120,7 +123,8 @@ impl RenderPipeline {
         // `NeutralToneMapping` reaches the post-processing shader.
         let tone_mapping = renderer.tone_mapping;
         let built_for = (output_node.key(), self.output_color_transform, tone_mapping);
-        if self.built_for != Some(built_for) {
+        let rebuilt = self.built_for != Some(built_for);
+        if rebuilt {
             self.quad_mesh.material.fragment_node = Some(if self.output_color_transform {
                 render_output(output_node, tone_mapping)
             } else {
@@ -130,8 +134,18 @@ impl RenderPipeline {
             self.built_for = Some(built_for);
         }
 
-        for hook in &mut self.before_render {
-            hook(renderer);
+        // `for ( const callback of this._contextData.onBeforePipelineCallbacks
+        // ) callback()`: `_updateContext()` has just made both lists empty, and
+        // the nodes that own hooks push into them from `setup()`, while the
+        // quad's material builds inside the draw below. So on a render that
+        // rebuilds the quad — the first, and any after a new `outputNode` —
+        // the before-list is still empty when it is walked, and only the
+        // after-hooks run: three's first TRAA frame is drawn unjittered, and
+        // its `clearViewOffset()` still moves the jitter index on.
+        if !rebuilt {
+            for hook in &mut self.before_render {
+                hook(renderer);
+            }
         }
 
         // `renderer.toneMapping = NoToneMapping; renderer.outputColorSpace =

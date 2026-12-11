@@ -7,8 +7,10 @@
 //! black background, with no MSAA. Each frame the camera is jittered by a
 //! sub-pixel Halton offset and the frame is blended into the history, so:
 //!
-//! * the first frame is the jittered beauty, copied into the history as is,
-//!   so almost every pixel is either the box or the background. Not every:
+//! * the first frame is the unjittered beauty — three's jitter hooks are
+//!   pushed while that frame's quad builds, after its (empty) before-list was
+//!   walked — copied into the history as is, so almost every pixel is either
+//!   the box or the background. Not every:
 //!   variance clipping pulls even an identical history into the mean and
 //!   spread of its 3×3 neighbourhood, and at a one-pixel tip of the
 //!   silhouette that box excludes the tip's own colour, so the tip is
@@ -116,14 +118,27 @@ fn traa_anti_aliases_over_frames() {
     let first_blended = in_between(&first);
     assert!(
         first_blended <= 4,
-        "the first frame is the jittered beauty, nearly unblended ({first_blended} pixels in between)"
+        "the first frame is the beauty, nearly unblended ({first_blended} pixels in between)"
     );
     assert_on_silhouette(&first, &first, SIZE);
     let centre = (SIZE / 2 * SIZE + SIZE / 2) as usize;
     assert!(first[centre] > 247, "the box covers the centre");
     assert!(first[0] < 8, "the corner is background");
 
-    // The camera's view offset is cleared after every frame.
+    // The first frame is drawn unjittered, as three's is: its after-hook
+    // still runs (`clearViewOffset()`, a no-op on a camera with no view).
+    assert!(
+        camera
+            .borrow()
+            .view
+            .as_ref()
+            .is_none_or(|view| !view.enabled),
+        "the first frame is not jittered"
+    );
+
+    // From the second frame on, the camera's view offset is set before the
+    // draw and cleared after it.
+    let mut last = frame(&mut pipeline, &mut renderer).2;
     assert!(
         camera
             .borrow()
@@ -132,9 +147,7 @@ fn traa_anti_aliases_over_frames() {
             .is_some_and(|view| !view.enabled),
         "the jitter was set, and is cleared"
     );
-
-    let mut last = first.clone();
-    for _ in 0..15 {
+    for _ in 0..14 {
         last = frame(&mut pipeline, &mut renderer).2;
     }
     let edge = in_between(&last);

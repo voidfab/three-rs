@@ -21,14 +21,15 @@ than it shows.
   in the other display gates.
 - **The frames.** `tests/traa_frames.rs`, on the GPU, renders a white box
   turned to give slanted edges, at 48×48 with no MSAA. It checks:
-  - the first frame is the jittered beauty: at most a few pixels are
+  - the first frame is the unjittered beauty: at most a few pixels are
     neither box nor background (see "The first frame" below);
   - after sixteen jittered frames, at least eight more pixels are in
     between, and every one of them is on the silhouette, within two pixels
     of both box and background (60 against 3 on the Iris Xe);
   - the inside of the box and the background do not change, so nothing
     smears and nothing is NaN;
-  - the camera's view offset was set, and is cleared after each frame;
+  - the first frame is not jittered, and from the second on the camera's
+    view offset is set before the draw and cleared after it;
   - a second `claim_view_offset()` on the pipeline is refused;
   - a resize restarts the history at the new size.
 - **The page.** `examples/webgpu_postprocessing_traa.rs` renders the page's
@@ -38,6 +39,14 @@ than it shows.
   and creates no GPU objects per frame.
 
 ## The first frame
+
+Three draws it unjittered (TRS2). `TRAANode.setup()` pushes the jitter
+callbacks while the render pipeline's quad builds, inside the first
+`renderPipeline.render()`, after that render has walked its still empty
+before-list; its after-callback does run and moves the jitter index to 1.
+`RenderPipeline::render` keeps that timing for every hook-owning node: a
+render that builds the quad runs only the after-hooks
+(`tests/renderer_pipeline_hooks.rs`).
 
 The history is seeded with a copy of the beauty, so you would expect the
 first frame to be the beauty itself. Not quite. Variance clipping moves the

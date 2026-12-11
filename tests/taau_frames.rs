@@ -151,11 +151,33 @@ fn taau_upsamples_over_frames() {
     assert!(first[centre] > 247, "the box covers the left half's centre");
     assert!(first[0] < 8, "the corner is background");
 
+    // The first frame is drawn unjittered, as three's is; the second is
+    // jittered, and the jitter is cleared after it. The pipeline, not the
+    // node, skips the first frame's before-hook (TRS2): a node that skipped
+    // its own first call too would leave the second frame unjittered.
+    assert!(
+        camera
+            .borrow()
+            .view
+            .as_ref()
+            .is_none_or(|view| !view.enabled),
+        "the first frame is not jittered"
+    );
+    let second = frame(&mut pipeline, &mut renderer).2;
+    assert!(
+        camera
+            .borrow()
+            .view
+            .as_ref()
+            .is_some_and(|view| !view.enabled),
+        "the second frame is jittered, and the jitter is cleared after it"
+    );
+
     // A static scene converges: after more than one Halton cycle a frame
     // hardly differs from the next.
-    let mut last = first.clone();
+    let mut last = second;
     let mut previous = first.clone();
-    for _ in 0..47 {
+    for _ in 0..46 {
         previous = last;
         last = frame(&mut pipeline, &mut renderer).2;
     }

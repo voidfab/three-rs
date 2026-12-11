@@ -6,7 +6,12 @@
 //!
 //! What is asserted is the order three's `RenderPipeline.render()` runs
 //! things in: every before-hook, in registration order, then the quad's one
-//! draw, then every after-hook, in registration order — on every render. The
+//! draw, then every after-hook, in registration order — except on the render
+//! that builds the quad (the first), which runs the after-hooks only: three's
+//! hooks are pushed by `setup()` while that render's draw builds the quad, after
+//! its empty before-list has been walked, so three's first TRAA frame is
+//! unjittered (TRS2: the cause of `webgpu_postprocessing_ao`'s and `_sss`'s
+//! scattered single-pixel diff on Metal). The
 //! draw count the renderer's `info` holds when each hook runs is the witness
 //! for "before" and "after" the draw. The jitter hooks are the shape TRAA
 //! will use: a `set_view_offset` through `&mut dyn RenderCamera` before, and
@@ -79,8 +84,6 @@ fn hooks_run_in_order_around_the_draw() {
     assert_eq!(
         *log.borrow(),
         vec![
-            ("before 0", calls),
-            ("before 1", calls),
             ("after 0", calls + 1),
             ("after 1", calls + 1),
             ("before 0", calls + 1),
@@ -89,6 +92,7 @@ fn hooks_run_in_order_around_the_draw() {
             ("after 1", calls + 2),
         ]
     );
-    assert_eq!(*jittered.borrow(), vec![true, true]);
+    // The first render, which builds the quad, is drawn unjittered.
+    assert_eq!(*jittered.borrow(), vec![false, true]);
     assert_eq!(camera.borrow().projection_matrix(), unjittered);
 }
