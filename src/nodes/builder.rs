@@ -2152,7 +2152,24 @@ impl NodeBuilder {
                 | SampleMode::Load
         ) && matches!(*texture, TextureSource::Texture2D(_));
         let (name, kind) = self.texture_slots(&texture);
-        let suv = self.generate(&uv);
+        // `TextureNode.generate()` builds a sampled 2D map's uv as a `vec2`
+        // (`uvNode.build( builder, 'vec2' )`), so a wider node is formatted to
+        // its `.xy`: `parallaxUV()` on a `vec4` offset is one
+        // (`webgpu_parallax_uv`).
+        let suv = if matches!(*texture, TextureSource::Texture2D(_))
+            && matches!(
+                mode,
+                SampleMode::Sample
+                    | SampleMode::Grad(..)
+                    | SampleMode::Level(_)
+                    | SampleMode::Bias(_)
+            )
+            && matches!(uv.ty(), Type::Vec3 | Type::Vec4)
+        {
+            self.format(&uv, Type::Vec2)
+        } else {
+            self.generate(&uv)
+        };
         // `TextureNode.generate()` builds the snippet as a `vec4` and
         // `format()`s it to the node type: an RG map's `vec2` node
         // gets `.xy` on the fetch itself, a red map's `float` `.x`.
