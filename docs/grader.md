@@ -36,6 +36,28 @@ fails its own screenshot on this hardware, such as `webgpu_camera` (0.9% of
 pixels on point and line coverage), are not graded: no port could pass them
 honestly.
 
+## Calibration on Metal
+
+The same calibration was repeated on an Apple M2 Max, Metal
+(`rung0/METAL.md`, `rung0/grader-flags-metal.patch`): three's own frames
+through the unmodified grader, every one of the 231 `webgpu_*` pages. 65 of
+them fail their own reference there. A page is graded on a machine only
+where three's own frame passes its reference on that machine, so:
+
+- `webgpu_layers`, `webgpu_lines_fat_raycasting` and
+  `webgpu_materials_texture_manualmipmap` are `#[ignore]`d on macOS (three
+  190, 240 and 115; the port the same counts) and graded on Vulkan;
+- `webgpu_postprocessing_dof` and `webgpu_water`, on three's exception list,
+  are graded on Metal (the port 0 and 5 of 100000) and `#[ignore]`d
+  elsewhere, through `exception_list_rung!`;
+- `webgpu_postprocessing_ao` (port 152, three 29) and
+  `webgpu_postprocessing_sss` (port 246, three 18) stay `#[ignore]`d: three
+  passes, the port does not. The diff is single pixels scattered over fine
+  geometry, both pages resolve their noisy pass through TRAA;
+- `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
+  `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
+  (21314, 2622 and 4222).
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

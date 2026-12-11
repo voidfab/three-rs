@@ -2,7 +2,10 @@
 
 Branch `dof-node`.
 
-**Not graded, and it cannot be.** three lists `webgpu_postprocessing_dof` in
+**Graded on Metal** (0 of 100000 pixels, Apple M2 Max; `rung0/METAL.md`),
+where its rung (`exception_list_rung!`) runs; `#[ignore]`d elsewhere. three's
+own runner captures the page black there (17080), the port matches the
+reference. Before the Metal calibration: three lists `webgpu_postprocessing_dof` in
 its own e2e exception list (`test/e2e/puppeteer.js`, under "Black screen").
 three's harness does not grade the page. `examples/screenshots/webgpu_postprocessing_dof.jpg`
 does exist, but three's CI does not hold its page to it. This is the same

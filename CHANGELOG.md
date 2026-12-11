@@ -8,6 +8,23 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **Metal** (TRS1): on macOS `three_rs::BACKENDS` is `METAL` and wgpu is
+  built with its `metal` feature. The grader was calibrated there
+  (`rung0/METAL.md`, `docs/grader.md`): three's own frames fail their
+  reference on 65 of the 231 pages on an M2 Max, and a page is graded on a
+  machine only where three passes there.
+- **`webgpu_postprocessing_dof` and `webgpu_water` graded on Metal** (0 and
+  5 of 100000): two pages on three's e2e exception list, through
+  `exception_list_rung!`. `ao`, `sss`, `ssgi`, `ssr_denoise` and `traa` got
+  rungs too, `#[ignore]`d with their Metal counts.
+- **`renderer::adopt_device` on native** (and `release_adopted_device`):
+  a host that owns a wgpu device hands it to the next `Renderer::new` on
+  the same thread, as the wasm path already did.
+- **`testing::set_three_js_dir`**: a host names the three.js checkout the
+  pages read their assets from, before `THREE_JS_DIR`.
+- **`three-rs-pages`** (workspace crate, unpublished): the ported pages
+  behind one `Page` trait (`build( name )`), for a host that shows them.
+
 - **`webgpu_portal`** (graded, 77 of 100000; #351): a plane whose colour is
   `pass( scenePortal, camera ).context( { getUV: () => screenUV } )` — a
   second scene, with its own `backgroundNode`, rendered inside the main

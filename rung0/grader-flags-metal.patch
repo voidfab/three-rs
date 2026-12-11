@@ -1,0 +1,29 @@
+--- a/test/e2e/puppeteer.js
++++ b/test/e2e/puppeteer.js
+@@ -209,8 +209,6 @@
+ 	const flags = [
+ 		'--hide-scrollbars',
+ 		'--enable-unsafe-webgpu',
+-		'--enable-features=Vulkan',
+-		'--disable-vulkan-surface',
+ 		'--ignore-gpu-blocklist',
+ 		'--disable-gpu-driver-bug-workarounds',
+ 		'--disable-gpu-watchdog',
+@@ -221,7 +219,7 @@
+ 
+ 	const launchOptions = {
+ 		headless: ( 'CI' in process.env || process.env.VISIBLE ) ? false : 'new',
+-		env: { ...process.env, VK_DRIVER_FILES: '/usr/share/vulkan/icd.d/lvp_icd.x86_64.json' },
++		env: { ...process.env },
+ 		args: flags,
+ 		defaultViewport: viewport,
+ 		handleSIGINT: false,
+@@ -569,6 +567,8 @@
+ 			try {
+ 
+ 				numDifferentPixels = expected.compare( screenshot, diff, pixelThreshold );
++				console.log( `TRS-COUNT ${ file } ${ numDifferentPixels } ${ actual.width * actual.height }` );
++				await screenshot.write( `test/e2e/output-screenshots/${ file }-actual.jpg`, jpgQuality );
+ 
+ 			} catch ( e ) {
+ 

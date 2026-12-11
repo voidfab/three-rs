@@ -1,7 +1,9 @@
 # `webgpu_water`
 
-Status: **ported, ungraded.** Three.js lists the page in its e2e exception
-list (`'webgpu_water', // 1 min`), so it has no rung. The water's WGSL is
+Status: **graded on Metal** (5 of 100000 pixels, Apple M2 Max, where three's
+own frame scores 6; `rung0/METAL.md`). Three.js lists the page in its e2e
+exception list (`'webgpu_water', // 1 min`), so its rung
+(`exception_list_rung!`) is `#[ignore]`d off macOS. The water's WGSL is
 gated by `tests/nodes_water_wgsl.rs` and its frames by
 `tests/water2_frames.rs`. Scored informally with
 `three_rs::testing::compare` (three's `test/e2e/image.js` comparator,
