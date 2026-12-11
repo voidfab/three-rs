@@ -2,10 +2,15 @@
 
 Branch `sss-node`.
 
-**Not graded, and it cannot be.** three lists `webgpu_postprocessing_sss` in
+**Graded on Metal** (TRS2): 18 of 100000 pixels on the M2 Max, three's own
+frame scoring the same 18 there. three lists `webgpu_postprocessing_sss` in
 its own e2e exception list (`test/e2e/puppeteer.js`, under "Black screen"),
-with `webgpu_postprocessing_traa`. That page's note explains why the port is
-not graded against a reference that upstream does not grade itself.
+so Vulkan does not grade it; on Metal three's frame passes its reference
+(`docs/grader.md`). Round one scored 246, for the same two reasons as
+`webgpu_postprocessing_ao`: the port drew frame 1 where three draws frame 2,
+the id `SSSNode` bakes into its ray jitter (`rand( uv + frameId )`), and it
+drew that frame with TRAA's jitter, which three installs only while the
+frame builds.
 
 ## The shaders
 

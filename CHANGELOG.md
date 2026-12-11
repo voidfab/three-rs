@@ -17,6 +17,19 @@ have their own sections after the release they ship with. The format follows [Ke
   5 of 100000): two pages on three's e2e exception list, through
   `exception_list_rung!`. `ao`, `sss`, `ssgi`, `ssr_denoise` and `traa` got
   rungs too, `#[ignore]`d with their Metal counts.
+- **`webgpu_postprocessing_ao` and `webgpu_postprocessing_sss` graded on
+  Metal** (TRS2; 29 and 18 of 100000, three's own counts there). Both
+  failed in TRS1 (152 and 246) because the port's first frame was not
+  three's: see *Fixed*.
+- **Six more pages, graded on Metal** (TRS2, `metal_rung!`, not yet run on
+  Vulkan): `webgpu_tonemapping`, `webgpu_morphtargets_face`,
+  `webgpu_parallax_uv`, `webgpu_backdrop_area`, `webgpu_volume_cloud` and
+  `webgpu_mrt_mask`, each also a `three-rs-pages` page.
+- **The local frame, report only** (TRS2, dk 2026-12-11): with
+  `THREE_RS_LOCAL_FRAMES` set to three's e2e screenshot folder, every rung
+  also compares its frame against three's own frame from the same GPU, with
+  the same `compare()`, threshold and limit, and prints `LOCAL-FRAME`. It
+  never decides a test and never counts as graded (`docs/grader.md`).
 - **`renderer::adopt_device` on native** (and `release_adopted_device`):
   a host that owns a wgpu device hands it to the next `Renderer::new` on
   the same thread, as the wasm path already did.
@@ -48,6 +61,21 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A new renderer's first frame is three's frame 2** (TRS2): three's
+  `Renderer.init()` runs the animation loop's `update()` once, so the frame
+  its grader captures has `frameId` 2, the id GTAO's temporal rotation and
+  SSS's ray jitter read. `Renderer::new` now runs that `update()` too
+  (`tests/nodes_frame.rs`).
+- **The render pipeline skips its before-hooks on the render that builds
+  its quad** (TRS2): three walks `beforeRender` callbacks before the quad's
+  build runs `TRAANode.setup()`, which pushes them, so a page's first TRAA
+  frame is drawn unjittered while the after-hook still advances the jitter
+  index (`tests/renderer_pipeline_hooks.rs`). TRAA, TAAU and temporal
+  reprojection share it.
+- **A 2D texture sampled with a vec3 or vec4 uv** builds the uv as a vec2,
+  as three's `TextureNode` does (`uvNode.build( builder, 'vec2' )`); the
+  WGSL was invalid before (`webgpu_parallax_uv`, whose `parallaxUV()` is a
+  vec3).
 - **`steady_frame_builds_nothing` overflowed its stack in a debug build**
   (#344): the e2e test's 115 `rung!` expansions shared one stack frame, and
   a debug build keeps every expansion's `App` and strip in its own slot, so

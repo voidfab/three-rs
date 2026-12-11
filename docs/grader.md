@@ -50,13 +50,47 @@ where three's own frame passes its reference on that machine, so:
 - `webgpu_postprocessing_dof` and `webgpu_water`, on three's exception list,
   are graded on Metal (the port 0 and 5 of 100000) and `#[ignore]`d
   elsewhere, through `exception_list_rung!`;
-- `webgpu_postprocessing_ao` (port 152, three 29) and
-  `webgpu_postprocessing_sss` (port 246, three 18) stay `#[ignore]`d: three
-  passes, the port does not. The diff is single pixels scattered over fine
-  geometry, both pages resolve their noisy pass through TRAA;
+- `webgpu_postprocessing_ao` and `webgpu_postprocessing_sss` are graded on
+  Metal too (TRS2): the port scores 29 and 18, three's own counts. In round
+  one they scored 152 and 246, single pixels over fine geometry, because the
+  port's first frame was not three's. Three's `renderer.init()` runs the
+  animation's `update()` once, so the frame its grader captures is frame 2,
+  the id GTAO's temporal rotation and SSS's ray jitter read; and TRAA's
+  jitter hooks are pushed while the render pipeline's quad builds, after
+  that render has walked its (still empty) before-hooks, so the first frame
+  is drawn unjittered while its after-hook still advances the jitter index
+  (`tests/nodes_frame.rs`, `tests/renderer_pipeline_hooks.rs`);
+- the TRS2 pages `webgpu_tonemapping`, `webgpu_morphtargets_face`,
+  `webgpu_parallax_uv`, `webgpu_backdrop_area`, `webgpu_volume_cloud` and
+  `webgpu_mrt_mask` are graded on Metal and not yet run on Vulkan
+  (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
   `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
-  (21314, 2622 and 4222).
+  (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623
+  and 4220).
+
+## The local frame (report only)
+
+A page whose reference three itself fails on a machine cannot be graded
+there. To still say something about such a page, the harness can put the
+port's frame beside three's *own* frame captured on the same GPU in the same
+run. Set `THREE_RS_LOCAL_FRAMES` to the folder of three's e2e screenshots
+(`test/e2e/output-screenshots/`, which keeps `<page>-actual.jpg`) and every
+rung that compares also compares its PNG against `<page>-actual.jpg` there,
+with the same `image.js` `compare()`, the same threshold 0.1 and the same
+limit of 0.1%. It prints `LOCAL-FRAME <page> <pixels> <total> pass|fail`,
+writes the diff under `target/e2e/<page>/local-frame/` and appends a line to
+`target/e2e/local-frame.tsv`.
+
+This is a second column and nothing more (dk, 2026-12-11). It never decides
+a test, never counts as graded and never replaces the reference: the test's
+result is the reference comparison, unchanged. A page stays `#[ignore]`d
+until three's own frame passes three's reference on the grading machine.
+`tools/trs_sh/local_frame.sh` (TRS2, not committed) captures three's frames
+through the Metal calibration runner and then runs the ignored rungs with the
+variable set; the column it produced is in `docs/parity.md`. On the M2 Max
+(TRS2) the port's frame was within the limit of three's on all 18 ignored
+pages: 0 pixels on 17 and 12 on `webgpu_refraction`.
 
 ## What keeps a pass honest
 

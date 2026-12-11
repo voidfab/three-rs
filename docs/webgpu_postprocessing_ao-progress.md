@@ -2,10 +2,15 @@
 
 Branch `gtao-denoise`.
 
-**Not graded, and it cannot be.** three lists `webgpu_postprocessing_ao` in
+**Graded on Metal** (TRS2): 29 of 100000 pixels on the M2 Max, three's own
+frame scoring the same 29 there. three lists `webgpu_postprocessing_ao` in
 its own e2e exception list (`test/e2e/puppeteer.js`, under "Black screen"),
-with `webgpu_postprocessing_traa`, whose note explains why a port is not
-graded against a reference upstream does not grade itself against.
+so its runner skips the page and Vulkan does not grade it; on Metal three's
+frame passes its reference, which is what a grade needs (`docs/grader.md`).
+Round one scored 152: the port's first frame was frame 1 with TRAA's jitter,
+where three's is frame 2 (`renderer.init()` runs the animation's `update()`
+once) without it (the jitter hooks are installed while that frame's quad
+builds). The frame id picks GTAO's temporal rotation and spatial offset.
 
 ## What is checked instead
 
