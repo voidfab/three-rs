@@ -1513,7 +1513,7 @@ impl Renderer {
         let mipmap_shader = MipmapShader::new(&device);
         let clip_distances = device.features().contains(wgpu::Features::CLIP_DISTANCES);
 
-        Self {
+        let mut renderer = Self {
             device,
             queue,
             adapter_info,
@@ -1613,7 +1613,15 @@ impl Renderer {
             cube_shadow_targets: HashMap::new(),
             float32_filterable,
             info: Info::new(),
-        }
+        };
+        // `init()` ends in `this._animation.start()`, whose `update()` runs at
+        // once, before any animation loop is set: `nodeFrame.update()` takes
+        // the frame id to 1 and starts the clock. A page's first frame is
+        // then frame 2, which is the frame three's grader captures (its
+        // deterministic `requestAnimationFrame` fires once) and the id
+        // `GTAONode` and `SSSNode` read for their temporal noise.
+        renderer.node_frame.update(crate::utils::now_ms());
+        renderer
     }
 
     /// The adapter the renderer's device was created on.

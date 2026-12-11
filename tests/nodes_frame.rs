@@ -206,3 +206,26 @@ fn event_hooks_run_at_their_phase() {
     );
     assert!(first.iter().all(|(_, f)| *f == first_frame), "{first:?}");
 }
+
+/// `renderer.init()` ends in `Animation.start()`, whose first `update()` runs
+/// before any animation loop is set, so three's node frame is at 1 when a page
+/// is built and a page's first frame is frame 2: the frame three's grader
+/// captures, and the id `GTAONode` and `SSSNode` read for their temporal
+/// noise (`webgpu_postprocessing_sss`'s dump bakes `rand( uv + 2.0 )`). With
+/// the clock pinned, as the grader pins it, the start costs no time.
+#[test]
+fn a_new_renderer_has_run_inits_update_so_its_first_frame_is_frame_two() {
+    three_rs::testing::pin_time(Some(0.0));
+    let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+    renderer.set_size(8.0, 8.0);
+    assert_eq!(renderer.node_frame().frame_id, 1, "init()'s update()");
+    assert_eq!(renderer.node_frame().delta_time, 0.0);
+
+    let scene = Scene::new();
+    let mut camera = PerspectiveCamera::new(50.0, 1.0, 0.1, 10.0);
+    renderer.render(&scene, &mut camera);
+    assert_eq!(renderer.node_frame().frame_id, 2, "the first frame");
+    renderer.render(&scene, &mut camera);
+    assert_eq!(renderer.node_frame().frame_id, 3);
+    three_rs::testing::pin_time(None);
+}

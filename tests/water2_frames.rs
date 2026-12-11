@@ -115,6 +115,11 @@ fn assert_flow(water: &Water2Mesh, expected: [f64; 3], when: &str) {
 
 #[test]
 fn water2_flows_and_refracts_over_frames() {
+    // Pinned before the renderer exists, as three's deterministic injection
+    // pins the page's clock before `init()`: the renderer runs the animation
+    // loop's first `update()` when it is made, and frame 1's delta is the
+    // time since then.
+    three_rs::testing::pin_time(Some(0.0));
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
     renderer.set_pixel_ratio(1.0);
     renderer.set_size(SIZE as f64, SIZE as f64);
