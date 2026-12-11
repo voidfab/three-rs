@@ -127,6 +127,12 @@ pages! {
     webgpu_postprocessing_sss, "../../examples/webgpu_postprocessing_sss.rs", true;
     webgpu_postprocessing_traa, "../../examples/webgpu_postprocessing_traa.rs", true;
     webgpu_water, "../../examples/webgpu_water.rs", true;
+    webgpu_tonemapping, "../../examples/webgpu_tonemapping.rs", true;
+    webgpu_morphtargets_face, "../../examples/webgpu_morphtargets_face.rs", true;
+    webgpu_parallax_uv, "../../examples/webgpu_parallax_uv.rs", true;
+    webgpu_backdrop_area, "../../examples/webgpu_backdrop_area.rs", true;
+    webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs", false;
+    webgpu_mrt_mask, "../../examples/webgpu_mrt_mask.rs", true;
 }
 
 #[cfg(test)]
@@ -135,7 +141,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 7);
+        assert_eq!(NAMES.len(), 13);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

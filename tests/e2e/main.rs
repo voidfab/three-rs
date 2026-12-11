@@ -558,6 +558,30 @@ mod webgpu_postprocessing_traa;
 #[allow(dead_code)]
 mod webgpu_water;
 
+#[path = "../../examples/webgpu_tonemapping.rs"]
+#[allow(dead_code)]
+mod webgpu_tonemapping;
+
+#[path = "../../examples/webgpu_parallax_uv.rs"]
+#[allow(dead_code)]
+mod webgpu_parallax_uv;
+
+#[path = "../../examples/webgpu_morphtargets_face.rs"]
+#[allow(dead_code)]
+mod webgpu_morphtargets_face;
+
+#[path = "../../examples/webgpu_mrt_mask.rs"]
+#[allow(dead_code)]
+mod webgpu_mrt_mask;
+
+#[path = "../../examples/webgpu_backdrop_area.rs"]
+#[allow(dead_code)]
+mod webgpu_backdrop_area;
+
+#[path = "../../examples/webgpu_volume_cloud.rs"]
+#[allow(dead_code)]
+mod webgpu_volume_cloud;
+
 #[path = "../../examples/webgpu_clipping.rs"]
 #[allow(dead_code)]
 mod webgpu_clipping;
@@ -591,7 +615,46 @@ fn compare(name: &str, actual: &Path, out: &Path) -> Comparison {
         .join(format!("{name}.jpg"));
     let result = three_rs::testing::compare(actual, &expected, out);
     println!("compare: {result:?}");
+    local_frame(name, actual, out);
     result
+}
+
+/// The local-frame rung, report only (`docs/grader.md`, "The local frame"):
+/// with `THREE_RS_LOCAL_FRAMES` naming a folder of three's own frames, each
+/// captured by three's runner on this machine in the same run
+/// (`<page>-actual.jpg`, what `rung0/grader-flags-metal.patch` keeps), the
+/// port's frame is also compared with three's, by three's comparator at its
+/// own threshold and limit, into `<out>/local-frame/`. The result is printed
+/// as one `LOCAL-FRAME` line and appended to `target/e2e/local-frame.tsv`;
+/// it never decides a test. The reference grade above is the only grade.
+fn local_frame(name: &str, actual: &Path, out: &Path) {
+    let Some(frames) = std::env::var_os("THREE_RS_LOCAL_FRAMES") else {
+        return;
+    };
+    let three = Path::new(&frames).join(format!("{name}-actual.jpg"));
+    let line = if three.exists() {
+        let local = three_rs::testing::compare(actual, &three, &out.join("local-frame"));
+        format!(
+            "{name}\t{}\t{}\t{}",
+            local.num_different_pixels,
+            local.width * local.height,
+            if local.pass { "pass" } else { "fail" }
+        )
+    } else {
+        format!("{name}\t-\t-\tno three frame at {}", three.display())
+    };
+    println!("LOCAL-FRAME {}", line.replace('\t', " "));
+    let report = out
+        .parent()
+        .expect("three-rs: an e2e folder has a parent")
+        .join("local-frame.tsv");
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&report)
+        .expect("three-rs: the local-frame report opens");
+    std::io::Write::write_all(&mut file, format!("{line}\n").as_bytes())
+        .expect("three-rs: the local-frame report is written");
 }
 
 #[test]
@@ -6712,7 +6775,10 @@ macro_rules! exception_list_rung {
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; on Metal three's own frame passes (29 of 100000) and the port's does not (152): TRAA-resolved GTAO speckle, docs/grader.md"]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "on three's e2e exception list; graded on Metal, where the port's frame passes its reference (29 of 100000, three's own 29)"
+)]
 fn webgpu_postprocessing_ao() {
     exception_list_rung!(webgpu_postprocessing_ao);
 }
@@ -6727,25 +6793,28 @@ fn webgpu_postprocessing_dof() {
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (21314 of 100000; the port 21053), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (21314 of 100000; the port 21312), docs/grader.md"]
 fn webgpu_postprocessing_ssgi() {
     exception_list_rung!(webgpu_postprocessing_ssgi);
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (2622 of 100000; the port 2716), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (2622 of 100000; the port 2623), docs/grader.md"]
 fn webgpu_postprocessing_ssr_denoise() {
     exception_list_rung!(webgpu_postprocessing_ssr_denoise);
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; on Metal three's own frame passes (18 of 100000) and the port's does not (246): TRAA-resolved SSS speckle, docs/grader.md"]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "on three's e2e exception list; graded on Metal, where the port's frame passes its reference (18 of 100000, three's own 18)"
+)]
 fn webgpu_postprocessing_sss() {
     exception_list_rung!(webgpu_postprocessing_sss);
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (4222 of 100000; the port 3664), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (4222 of 100000; the port 4220), docs/grader.md"]
 fn webgpu_postprocessing_traa() {
     exception_list_rung!(webgpu_postprocessing_traa);
 }
@@ -6757,6 +6826,87 @@ fn webgpu_postprocessing_traa() {
 )]
 fn webgpu_water() {
     exception_list_rung!(webgpu_water);
+}
+
+/// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
+/// Metal, where three's own frame passes its reference
+/// (`rung0/METAL.md`). They are not yet run on the Vulkan grading machine,
+/// so they are ignored there until someone runs them: the same first frame
+/// against the reference, then the steady frame, as `exception_list_rung!`.
+macro_rules! metal_rung {
+    ($module:ident) => {
+        exception_list_rung!($module)
+    };
+}
+
+/// The Venice mask under a low sun and `venice_sunset_1k.hdr` (environment
+/// and a 0.3-blurred background), Draco-compressed, through
+/// `NeutralToneMapping`: the page's initial GUI state.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tonemapping() {
+    metal_rung!(webgpu_tonemapping);
+}
+
+/// A disc of ice whose lower layer is read at `parallaxUV()` and blended
+/// under the top one with `blendOverlay`, under a blurred HDR sky and
+/// `ReinhardToneMapping` at exposure 6.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_parallax_uv() {
+    metal_rung!(webgpu_parallax_uv);
+}
+
+/// `facecap.glb`: 52 blend shapes driven by its clip at time 0, KTX2
+/// textures and meshopt buffers, a `RoomEnvironment` PMREM and ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_morphtargets_face() {
+    metal_rung!(webgpu_morphtargets_face);
+}
+
+/// A glow by MRT mask: Michelle and the blue sphere write a second target,
+/// Gaussian-blurred and added back over the colour under
+/// `NeutralToneMapping`, with the transform in the graph.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_mrt_mask() {
+    metal_rung!(webgpu_mrt_mask);
+}
+
+/// A box of frosted glass around Michelle: `hashBlur` over
+/// `viewportSharedTexture()`, shown through a `checker()` of the box's uv by
+/// `modelScale`, over a fading floor and a `hue()` gradient background.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_backdrop_area() {
+    metal_rung!(webgpu_backdrop_area);
+}
+
+/// A raymarched cloud: `ImprovedNoise` in a `Data3DTexture` composited front
+/// to back inside a `BackSide` box, before a canvas-gradient sky.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS2); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_volume_cloud() {
+    metal_rung!(webgpu_volume_cloud);
 }
 
 /// Issue #56's "done when", as issue #67's counts: a steady frame builds and

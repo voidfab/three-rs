@@ -9,10 +9,14 @@
 //! ([`PassNode::set_context_shadow`], three's `builtinShadowContext`), and
 //! [`traa`] resolves the per-frame ray jitter of the temporal filtering.
 //!
-//! **There is no rung.** three lists `webgpu_postprocessing_sss` in
-//! `test/e2e/puppeteer.js`'s exception list ("Black screen"), so it has no
-//! reference screenshot to grade against. What the port checks instead is
-//! the SSS quad shader, against three's dump in
+//! **Graded on Metal only.** three lists `webgpu_postprocessing_sss` in
+//! `test/e2e/puppeteer.js`'s exception list ("Black screen"), so its runner
+//! skips it; on the M2 Max three's own frame passes its reference (18 of
+//! 100000) and so does the port's (18), through `exception_list_rung!`
+//! (`docs/grader.md`). That took the first frame being three's: frame 2,
+//! the id `SSSNode` bakes into its ray jitter, and drawn without TRAA's
+//! jitter, which three installs only while that frame builds. The port also
+//! checks the SSS quad shader, against three's dump in
 //! `tests/nodes_display_wgsl.rs`, and the effect over several frames in
 //! `tests/sss_frames.rs`.
 //!

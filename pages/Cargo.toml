@@ -23,7 +23,9 @@ path = "src/lib.rs"
 
 [dependencies]
 three-rs = { path = ".." }
+# `webgpu_volume_cloud` names its `Data3DTexture`'s format (`R8Unorm`) as a
+# `wgpu::TextureFormat`, as `webgpu_volume_perlin` does; the root crate's pin.
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl"] }
 
 [dev-dependencies]
-wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl"] }
 pollster = "1.0"

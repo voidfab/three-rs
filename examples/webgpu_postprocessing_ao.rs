@@ -8,6 +8,12 @@
 //! result darkens the beauty pass's ambient term through the pass's AO
 //! context, and [`traa`] resolves GTAO's temporal noise.
 //!
+//! **Graded on Metal only** (three's e2e exception list skips it): on the M2
+//! Max the port's frame is 29 of 100000 off the reference, three's own 29.
+//! The graded frame is frame 2 (`renderer.init()`'s own update is frame 1),
+//! whose id picks GTAO's temporal rotation and offset, and TRAA leaves it
+//! unjittered: three installs the jitter hooks while that frame builds.
+//!
 //! The page starts in its `GTAO` mode; the inspector's `SSAO` switch, the
 //! `aoOnly` view and the transparent-mesh toggles are GUI, and the port
 //! builds the page's initial state only.
