@@ -1,0 +1,29 @@
+# The ported pages as a library, for a host that draws them on its own device.
+#
+# A workspace member for the reason `web/` is one: it is a driver of the
+# examples (the fourth, after `tests/e2e/main.rs`, `src/bin/viewer.rs` and the
+# browser shell), and nothing the library publishes depends on it. It includes
+# each example's source by `#[path]`, exactly as those three do, so a page here
+# is the graded page and not a copy. `publish = false`; the root manifest's
+# `exclude` keeps it out of the packaged crate.
+[package]
+name = "three-rs-pages"
+version = "0.1.0"
+description = "The three-rs ported examples as a library: each page's own init(), animate() and resize(), for a host that adopts its device."
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "three_rs_pages"
+path = "src/lib.rs"
+
+[dependencies]
+three-rs = { path = ".." }
+
+[dev-dependencies]
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl"] }
+pollster = "1.0"

@@ -1275,17 +1275,24 @@ pub struct RendererParameters {
 /// * on wasm32, `BROWSER_WEBGPU` — `navigator.gpu`, which is the only backend
 ///   wgpu has in a browser that this port's compute passes and storage
 ///   textures can run on (WebGL2 cannot).
-#[cfg(not(target_arch = "wasm32"))]
+/// * on macOS, `METAL` alone: the Apple GPU has no Vulkan driver without
+///   MoltenVK, and the second calibration (`docs/grader.md`, "Calibration on
+///   Metal") was made against three's own frames from Chrome's Dawn on Metal.
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "macos")))]
 pub const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
+
+/// See the native `BACKENDS` above.
+#[cfg(target_os = "macos")]
+pub const BACKENDS: wgpu::Backends = wgpu::Backends::METAL;
 
 /// See the native `BACKENDS` above, which carries the reasoning for both.
 #[cfg(target_arch = "wasm32")]
 pub const BACKENDS: wgpu::Backends = wgpu::Backends::BROWSER_WEBGPU;
 
-#[cfg(target_arch = "wasm32")]
 thread_local! {
-    /// The `(Adapter, Device, Queue)` a browser host created asynchronously
-    /// before it called into any example; see [`adopt_device`].
+    /// The `(Adapter, Device, Queue)` a host created before it called into any
+    /// example (a browser asynchronously, a native window for its own surface);
+    /// see [`adopt_device`].
     static ADOPTED_DEVICE: std::cell::RefCell<
         Option<(wgpu::Adapter, wgpu::Device, wgpu::Queue)>,
     > = const { std::cell::RefCell::new(None) };
@@ -1309,12 +1316,25 @@ thread_local! {
 /// them all on the one device — which is also what a page with two canvases
 /// would want.
 ///
-/// Call it before the first `Renderer::new`; a `Renderer::new` with nothing
-/// adopted returns [`Error::NoAdoptedDevice`] rather than panicking, because on
-/// this target it is a host sequencing mistake and not an invariant.
-#[cfg(target_arch = "wasm32")]
+/// Call it before the first `Renderer::new`; in a browser a `Renderer::new`
+/// with nothing adopted returns `Error::NoAdoptedDevice` rather than
+/// panicking, because on that target it is a host sequencing mistake and not
+/// an invariant.
+///
+/// Natively it is the same hook for a host that draws the examples on a device
+/// it already owns: a window toolkit whose surface lives on its own device (a
+/// texture belongs to the device it was made on, so the renderer has to draw
+/// there). The adoption is per thread, and natively it is optional: with
+/// nothing adopted `Renderer::new` picks the shared adapter as before.
+/// [`release_adopted_device`] ends it.
 pub fn adopt_device(adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) {
     ADOPTED_DEVICE.with(|slot| *slot.borrow_mut() = Some((adapter, device, queue)));
+}
+
+/// Ends an [`adopt_device`] on this thread: the next `Renderer::new` here
+/// makes its own device again (natively) or refuses (in a browser).
+pub fn release_adopted_device() {
+    ADOPTED_DEVICE.with(|slot| *slot.borrow_mut() = None);
 }
 
 impl Renderer {
@@ -1325,9 +1345,13 @@ impl Renderer {
     /// Natively every `Renderer::new` in a process shares one instance and one
     /// adapter, picked by the first call (so `THREE_RS_ADAPTER_NAME` is read
     /// once); each renderer still gets its own device. See `shared_adapter`
-    /// for why.
+    /// for why. A device the host adopted on this thread ([`adopt_device`])
+    /// comes first.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn new(parameters: RendererParameters) -> Result<Self, Error> {
+        if let Some((adapter, device, queue)) = ADOPTED_DEVICE.with(|slot| slot.borrow().clone()) {
+            return Ok(Self::with_device(parameters, adapter, device, queue));
+        }
         let adapter = shared_adapter()?;
         pollster::block_on(Self::with_adapter_async(parameters, adapter))
     }
@@ -1356,8 +1380,7 @@ impl Renderer {
     ///
     /// Native only: it blocks on [`Renderer::with_instance_async`], and a
     /// browser has no thread to block; there `Renderer::new` adopts a device
-    /// the host created instead (`renderer::adopt_device`, wasm32 only, so not
-    /// a link from these docs).
+    /// the host created instead ([`adopt_device`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_instance(
         parameters: RendererParameters,

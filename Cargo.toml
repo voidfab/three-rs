@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "sdf-text", "addons/controls", "web"]
+members = [".", "sdf-text", "addons/controls", "web", "pages"]
 
 [workspace.package]
 edition = "2021"
@@ -36,6 +36,9 @@ exclude = [
     # against, plus their static fixture pages. They need a three.js checkout
     # and npm, not something a published crate can use.
     "tools/**",
+    # The pages as a library for hosts with their own device (`pages/`): a
+    # workspace member that includes the examples by `#[path]`.
+    "pages/**",
     # The browser shell (issue #128). A workspace member, not part of this
     # crate: a bin crate that includes the examples as modules and is only ever
     # built for wasm32.
@@ -100,6 +103,13 @@ image-webp = "0.2.4"
 wgpu = { version = "30.0.1", default-features = false, features = ["vulkan"] }
 pollster = "1.0"
 winit = "0.30.8"
+
+# On macOS the backend is Metal: there is no Vulkan driver without MoltenVK,
+# and the Apple-GPU grader calibration (`docs/grader.md`, "Calibration on
+# Metal") is three's own frames from Chrome's Dawn-on-Metal against the same
+# references. `vulkan` stays on from the table above (additive, unused here).
+[target.'cfg(target_os = "macos")'.dependencies]
+wgpu = { version = "30.0.1", default-features = false, features = ["metal"] }
 
 # `webgpu` is wgpu's `navigator.gpu` backend: it talks to the browser's own
 # WebGPU implementation through web-sys rather than to a driver.

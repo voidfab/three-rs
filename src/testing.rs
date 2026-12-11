@@ -160,8 +160,28 @@ pub fn vendor_dir(_env_var: &str, name: &str) -> std::path::PathBuf {
 
 /// The three.js checkout (`THREE_JS_DIR`), at the commit CI pins
 /// (`THREE_JS_REV` in `.github/workflows/ci.yml`). See `docs/grader.md`.
+///
+/// A host that runs the examples outside this repository (a gallery in
+/// another program) names the checkout once with [`set_three_js_dir`], which
+/// wins over the environment.
 pub fn three_js_dir() -> std::path::PathBuf {
-    vendor_dir("THREE_JS_DIR", "three.js")
+    let set = THREE_JS_DIR
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    set.unwrap_or_else(|| vendor_dir("THREE_JS_DIR", "three.js"))
+}
+
+static THREE_JS_DIR: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// Names the three.js checkout [`three_js_dir`] answers with, for the whole
+/// process; `None` goes back to `THREE_JS_DIR` and the default. The examples
+/// read their textures and models under it, so a host that ships none of
+/// three's assets points it at a checkout the user has.
+pub fn set_three_js_dir(dir: Option<std::path::PathBuf>) {
+    *THREE_JS_DIR
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = dir;
 }
 
 /// What `test/e2e/puppeteer.js`'s `checkFile()` computes for one frame.

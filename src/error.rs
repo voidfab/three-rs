@@ -14,6 +14,12 @@ use std::path::PathBuf;
 
 use crate::animation::property_binding::ParseTrackNameError;
 
+/// The native backend `NoAdapter` names (`crate::BACKENDS`).
+#[cfg(target_os = "macos")]
+const BACKEND: &str = "Metal";
+#[cfg(not(target_os = "macos"))]
+const BACKEND: &str = "Vulkan";
+
 /// Everything the public API of `three-rs` can fail with.
 ///
 /// Non-exhaustive: new variants are added as more of the port's surface stops
@@ -242,9 +248,12 @@ impl fmt::Display for Error {
             ),
             Self::TrackName(error) => write!(f, "{error}"),
             Self::NoAdapter { wanted: Some(name) } => {
-                write!(f, "no Vulkan adapter matching THREE_RS_ADAPTER_NAME={name}")
+                write!(
+                    f,
+                    "no {BACKEND} adapter matching THREE_RS_ADAPTER_NAME={name}"
+                )
             }
-            Self::NoAdapter { wanted: None } => write!(f, "no Vulkan adapter found"),
+            Self::NoAdapter { wanted: None } => write!(f, "no {BACKEND} adapter found"),
             #[cfg(target_arch = "wasm32")]
             Self::NoAdoptedDevice => write!(
                 f,
