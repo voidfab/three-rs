@@ -618,6 +618,14 @@ mod webgpu_cubemap_adjustments;
 #[allow(dead_code)]
 mod webgpu_compute_texture_3d;
 
+#[path = "../../examples/webgpu_materials_envmaps_groundprojected.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_envmaps_groundprojected;
+
+#[path = "../../examples/webgpu_lights_spotlight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_spotlight;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7088,6 +7096,38 @@ fn webgpu_cubemap_adjustments() {
 )]
 fn webgpu_compute_texture_3d() {
     metal_rung!(webgpu_compute_texture_3d);
+}
+
+/// The Ferrari on a beach: one equirectangular HDR is the PMREM environment
+/// and, converted to a cube, the colour of a radius-100 icosphere read along
+/// `getGroundProjectedNormal( radius, height )`, the view ray's nearer hit on
+/// a sphere and a ground disk 15 below the camera that took the photo. The
+/// sand lies flat under the car (its AO a `MultiplyBlending` plane), a black
+/// clearcoat body behind transmission glass. Read along the bare view
+/// direction instead, the sand wraps up round the car like a bowl.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS6); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_materials_envmaps_groundprojected() {
+    metal_rung!(webgpu_materials_envmaps_groundprojected);
+}
+
+/// Lucy (`PLYLoader`, `Lucy100k.ply`) on a grey plane under one shadow-casting
+/// `SpotLight` whose `map` is `disturb.jpg`, projected along
+/// `lightProjectionUV( light, positionWorld )` and multiplying the light's
+/// colour inside its frustum, so the marbled pattern lies on the statue and the
+/// floor, cut by her shadow; a dim `HemisphereLight` and `NeutralToneMapping`.
+/// Without the map the pool of light is plain white; without the loader there
+/// is no statue and no shadow.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS6); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lights_spotlight() {
+    metal_rung!(webgpu_lights_spotlight);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

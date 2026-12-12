@@ -144,6 +144,8 @@ pages! {
     webgpu_sandbox, "../../examples/webgpu_sandbox.rs", true;
     webgpu_cubemap_adjustments, "../../examples/webgpu_cubemap_adjustments.rs", true;
     webgpu_compute_texture_3d, "../../examples/webgpu_compute_texture_3d.rs", false;
+    webgpu_materials_envmaps_groundprojected, "../../examples/webgpu_materials_envmaps_groundprojected.rs", true;
+    webgpu_lights_spotlight, "../../examples/webgpu_lights_spotlight.rs", true;
 }
 
 #[cfg(test)]
@@ -152,7 +154,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 24);
+        assert_eq!(NAMES.len(), 26);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
