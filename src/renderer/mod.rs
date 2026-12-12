@@ -2159,7 +2159,8 @@ impl Renderer {
         // `AnalyticLightNode` subclass generates, and the shadow map (present
         // only for a light that casts and an object that receives) decides
         // whether a shadow factor multiplies the light colour.
-        let light_descs: Vec<(LightKind, bool)> = render_list
+        // A spot light's `map` is a program input too (`SpotLightNode.setupDirect()`).
+        let light_descs: Vec<(LightKind, bool, Option<crate::textures::Texture>)> = render_list
             .lights
             .iter()
             .map(|node| {
@@ -2167,7 +2168,13 @@ impl Renderer {
                 let light = object
                     .light()
                     .expect("three-rs: the light list only holds lights");
-                (light.kind, object.cast_shadow && light.shadow.is_some())
+                (
+                    light.kind,
+                    object.cast_shadow && light.shadow.is_some(),
+                    (light.kind == LightKind::Spot)
+                        .then(|| light.map.clone())
+                        .flatten(),
+                )
             })
             .collect();
 
@@ -2524,9 +2531,10 @@ impl Renderer {
                     lights: light_descs
                         .iter()
                         .enumerate()
-                        .map(|(index, (kind, casts))| LightDesc {
+                        .map(|(index, (kind, casts, map))| LightDesc {
                             index,
                             kind: *kind,
+                            map: map.clone(),
                             shadow_map: (*casts
                                 && object.receive_shadow
                                 && self.shadow_map_enabled)

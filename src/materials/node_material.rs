@@ -1938,6 +1938,7 @@ mod tests {
                 index: 0,
                 kind: LightKind::Directional,
                 shadow_map: None,
+                map: None,
             }],
             ambient_occlusion,
             ..SetupContext::default()

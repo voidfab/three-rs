@@ -28,6 +28,7 @@ use three_rs::{Fog, FogExp2, SceneFog};
 fn fogged_standard(fog: &FogNode) -> Program {
     let ctx = SetupContext {
         lights: vec![LightDesc {
+            map: None,
             index: 0,
             kind: LightKind::Directional,
             shadow_map: None,

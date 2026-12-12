@@ -167,7 +167,7 @@ impl std::hash::Hash for ShadowMap {
 ///
 /// `Hash` is the light's share of the render object's dynamic cache key
 /// (`RenderObject.getDynamicCacheKey()` → `lightsNode.getCacheKey()`).
-#[derive(Clone, Debug, Hash)]
+#[derive(Clone, Debug)]
 #[doc(hidden)]
 pub struct LightDesc {
     /// The light's index in the renderer's light list, which is what every
@@ -177,6 +177,23 @@ pub struct LightDesc {
     /// `light.castShadow && object.receiveShadow && renderer.shadowMap.enabled`
     /// — the shadow map, read with `textureSampleCompare`.
     pub shadow_map: Option<ShadowMap>,
+    /// `SpotLight.map` — the texture `SpotLightNode.setupDirect()` projects
+    /// through the light's shadow matrix. `None` on every other kind.
+    pub map: Option<crate::textures::Texture>,
+}
+
+/// By identity for the map, as a texture contributes its `uuid` to
+/// `Node.getCacheKey()`.
+impl std::hash::Hash for LightDesc {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.index.hash(state);
+        self.kind.hash(state);
+        self.shadow_map.hash(state);
+        self.map
+            .as_ref()
+            .map(crate::textures::Texture::id)
+            .hash(state);
+    }
 }
 
 /// `ShadowBaseNode.setupShadowPosition()` (a statement, pushed here) followed
@@ -305,10 +322,22 @@ pub(crate) fn setup_light(
                 light_cutoff_distance(index),
                 light_decay(index),
             );
-            (
-                light_direction,
-                color.mul(spot_attenuation).mul(attenuation),
-            )
+            let mut light_color = color.mul(spot_attenuation).mul(attenuation);
+            // `light.map`: `texture( light.map, lightCoord.xy )` along
+            // `lightProjectionUV( light, builder.context.positionWorld )`,
+            // multiplying the colour where the coordinate is inside the
+            // light's frustum. (`light.colorNode`, the other branch, has no
+            // port.) Three multiplies the `vec3` colour by the `vec4` texel,
+            // which widens it; the port takes the texel's `.rgb`, the same
+            // three channels.
+            if let Some(map) = &light.map {
+                let light_coord = light_projection_uv(index, position_world());
+                let projected = texture_uv(map, light_coord.xy());
+                let in_spot_light_map = all(light_coord.mul(2.0).sub(1.0).abs().less_than(1.0));
+                light_color =
+                    in_spot_light_map.select(light_color.mul(projected.rgb()), light_color);
+            }
+            (light_direction, light_color)
         }
         LightKind::Directional => (light_target_direction(index), color),
     })

@@ -10,6 +10,7 @@ use super::{Light, LightShadow};
 use crate::core::{Object3D, ObjectRef};
 use crate::math::{Color, Matrix4, SphericalHarmonics3, Vector3};
 use crate::objects::Payload;
+use crate::textures::Texture;
 
 /// Which `Light` subclass this is. `LightsNode` sorts and sets up lights by
 /// type, and the node graph differs per type.
@@ -62,6 +63,12 @@ pub struct LightObject {
     /// because the shadow owns a camera, which owns an `Object3D`, which can
     /// own a light.
     pub shadow: Option<Box<LightShadow>>,
+    /// `SpotLight.map` — a texture projected through the light's shadow
+    /// camera (`lightProjectionUV`), multiplying the light's colour inside
+    /// the frustum (`SpotLightNode.setupDirect()`). Read by `Spot` only; the
+    /// projection reads `shadow.matrix`, refreshed whether or not the light
+    /// casts.
+    pub map: Option<Texture>,
 }
 
 /// `SpotLight.copy()` / `DirectionalLight.copy()` clone the target rather
@@ -81,6 +88,7 @@ impl Clone for LightObject {
             target: self.target.as_ref().map(|t| t.borrow().clone().into_node()),
             cast_shadow: self.cast_shadow,
             shadow: self.shadow.clone(),
+            map: self.map.clone(),
         }
     }
 }
@@ -99,6 +107,7 @@ impl LightObject {
             target: None,
             cast_shadow: false,
             shadow: None,
+            map: None,
         }
     }
 
