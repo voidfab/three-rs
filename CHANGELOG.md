@@ -100,6 +100,27 @@ have their own sections after the release they ship with. The format follows [Ke
     `instanceMatrix` and a `count` gets `count` skinned copies, skinned first
     and instanced second as `setupPosition()` orders them
     (`SkinnedMesh::instance_matrix`, `tests/skinned_mesh_instancing.rs`).
+- **Four more pages, graded on Metal** (TRS5, `metal_rung!`, each at
+  three's own count there; not yet run on Vulkan), each landing with the
+  rows it is the evidence for, and each a `three-rs-pages` page:
+  - `webgpu_custom_fog_scattering` (0): **`addons::generators::TreeGenerator`**
+    and **`create_tree_material`** (three's `TreeGenerator.js`: the branch
+    sweep, parallel-transport rings, pipe-model radii and the bark grain),
+    held against three's class under node for its defaults and the page's ten
+    trees (`tools/tree_generator_reference.mjs`,
+    `tests/addons_tree_generator.rs`); **`math_utils::seeded_random`**
+    (`MathUtils.seededRandom`, mulberry32); and `densityFogFactor` over a
+    pass's `getViewZ`, mixing a half-resolution `gaussianBlur`.
+  - `webgpu_sandbox` (51): six ingredients graded elsewhere on one page.
+  - `webgpu_cubemap_adjustments` (32): two equirect PMREMs under one
+    environment graph, read along `reflectVector * mat4`, with `hue()` and
+    `saturation()`.
+  - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
+    a kernel and raymarched; see *Fixed* for its dispatch.
+- **The web gate passes the twenty-one Metal-graded pages** (TRS5): the
+  seventeen of TRS4 and the four above, in headless Chrome on SwiftShader on
+  the M2 Max at three's threshold; the worst is 0.06%
+  (`webgpu_tonemapping`), the new four 0.00%, 0.00%, 0.04% and 0.00%.
 
 ### Changed
 
@@ -116,6 +137,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A compute dispatch past 65 535 workgroups** (TRS5): `build_compute`
+  now splits it as `WebGPUBackend.compute()` does, `x` held at
+  `maxComputeWorkgroupsPerDimension` and the rest across `y` (the kernel's
+  `instanceIndex` already folds `globalId.y` in). It was a validation error
+  (`tests/nodes_tsl_batch.rs`).
 - **One `cameraViewport` per thread** (TRS3): the transmission sample's
   `toConst( 'cameraViewport' )` was a new node per call, so a shader that
   read it twice in one scope (the dispersion loop) declared it twice.
