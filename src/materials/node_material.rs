@@ -2159,4 +2159,56 @@ mod tests {
             assert_eq!(wgsl, binds_cube(&material).1, "{kind:?}");
         }
     }
+
+    /// `RangeNode.setup()` draws a range's values, and three sets up the
+    /// vertex flow before the fragment flow: `webgpu_particles_soft`'s ranges
+    /// are drawn offset and life (the `positionNode`), scale (the billboard),
+    /// then the fragment-only rotate — not in the order the port generates
+    /// their bindings, which is the fragment stage first. The page's
+    /// `softParticles()` reads the billboard again in the fragment stage
+    /// (`positionView`, a varying), which must not move the scale behind the
+    /// rotate: the second test reads the scale through a varying.
+    #[test]
+    fn a_sprites_ranges_fill_in_setup_order_vertex_flow_first() {
+        sprite_range_order(false);
+        sprite_range_order(true);
+    }
+
+    fn sprite_range_order(fragment_reads_scale: bool) {
+        let count = 50;
+        let life = instanced_range(0.1, 1.0, count);
+        let offset = instanced_range(
+            crate::math::Vector3::new(-2.0, 0.0, -2.0),
+            crate::math::Vector3::new(2.0, 7.0, 2.0),
+            count,
+        );
+        let scale = instanced_range(6.0, 8.0, count);
+        let rotate = instanced_range(0.1, 2.0, count);
+
+        let mut material = MeshBasicNodeMaterial::sprite();
+        let scale = scale.mul(life.clone());
+        material.opacity_node = Some(if fragment_reads_scale {
+            rotate.mul(crate::nodes::tsl::to_varying(None, scale.clone()))
+        } else {
+            rotate.mul(float(0.5))
+        });
+        material.position_node = Some(offset.mul(life));
+        material.scale_node = Some(scale);
+        let ctx = SetupContext {
+            sprite: true,
+            ..SetupContext::default()
+        };
+        let program = NodeBuilder::new().build(&setup(&material, &ctx, None));
+
+        let order: Vec<(f64, f64)> = program
+            .range_fill
+            .iter()
+            .map(|fill| (fill.min[0], fill.max[0]))
+            .collect();
+        assert_eq!(
+            order,
+            [(-2.0, 2.0), (0.1, 1.0), (6.0, 8.0), (0.1, 2.0)],
+            "the fragment reads the scale: {fragment_reads_scale}"
+        );
+    }
 }

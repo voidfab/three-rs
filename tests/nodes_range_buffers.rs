@@ -8,7 +8,10 @@
 //! `NodeProgram::vertex_buffers()` reports, which is attribute-allocation order,
 //! which is generate order. This test drives that order through the real
 //! `fill_range()` and checks the head of each buffer, so the two orders cannot
-//! drift apart silently.
+//! drift apart silently. The renderer itself fills them in
+//! `NodeProgram::range_fill` order — `RangeNode.setup()`'s, the vertex flow
+//! before the fragment flow (TRS7) — and that order is held to the same
+//! numbers.
 //!
 //! The expected numbers are the heads of the four `Float32Array`s three.js
 //! uploads for the page, read off the dumps in
@@ -90,6 +93,19 @@ fn galaxy_range_buffers() {
     ];
 
     assert_eq!(filled.len(), expected.len(), "four range() buffers");
+
+    // The order the renderer fills them in: `NodeProgram::range_fill`.
+    let mut random = DeterministicRandom::new();
+    random.skip(PRNG_OFFSET);
+    let in_setup_order: Vec<([f64; 4], [f64; 4], [f32; 4])> = program
+        .range_fill
+        .iter()
+        .map(|fill| {
+            let data = fill_range(&mut random, fill.min, fill.max, fill.count);
+            (fill.min, fill.max, [data[0], data[1], data[2], data[3]])
+        })
+        .collect();
+    assert_eq!(in_setup_order, filled, "range_fill fills as three does");
 
     for (i, (want, got)) in expected.iter().zip(filled.iter()).enumerate() {
         assert_eq!(got.0, want.0, "buffer {i} min");

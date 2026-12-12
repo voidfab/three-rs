@@ -5485,6 +5485,7 @@ impl Renderer {
         instance_matrix: &Option<InstanceData>,
         instance_color: &Option<InstanceData>,
     ) -> Vec<wgpu::BindGroup> {
+        self.fill_ranges(node);
         let mut out = Vec::with_capacity(node.groups.len());
 
         for (group_index, descs) in node.groups.iter().enumerate() {
@@ -6034,35 +6035,61 @@ impl Renderer {
                 );
                 buffer
             }
-            BufferSource::Range { min, max } => {
-                let frames = self.node_frame.frame_id;
-                if let Some(entry) = self.buffers.get_mut(&id) {
-                    entry.last_used = frames;
-                    return entry.buffer.clone();
-                }
+            // `min`/`max` are the `Vector4`s `RangeNode.setup()` built; see
+            // `BufferSource::Range`. Normally already filled by
+            // [`fill_ranges`](Self::fill_ranges), in setup order.
+            BufferSource::Range { min, max } => self.range_buffer(id, *min, *max, count, usage),
+        }
+    }
 
-                // `min`/`max` are the `Vector4`s `RangeNode.setup()` built;
-                // see `BufferSource::Range`.
-                let (min, max) = (*min, *max);
+    /// A `range()` buffer, filled from the page's `Math.random` the first time
+    /// and cached on the buffer's id from then on.
+    fn range_buffer(
+        &mut self,
+        id: usize,
+        min: [f64; 4],
+        max: [f64; 4],
+        count: usize,
+        usage: wgpu::BufferUsages,
+    ) -> Serial<wgpu::Buffer> {
+        let frames = self.node_frame.frame_id;
+        if let Some(entry) = self.buffers.get_mut(&id) {
+            entry.last_used = frames;
+            return entry.buffer.clone();
+        }
 
-                let range = fill_range(&mut self.random, min, max, count);
+        let range = fill_range(&mut self.random, min, max, count);
 
-                let buffer = self.create_buffer_init(
-                    "three-rs range()",
-                    bytemuck::cast_slice(&range),
-                    usage,
-                );
-                let buffer = self.serial(buffer);
-                self.buffers.insert(
-                    id,
-                    BufferEntry {
-                        buffer: buffer.clone(),
-                        last_used: frames,
-                        data: None,
-                    },
-                );
-                buffer
+        let buffer =
+            self.create_buffer_init("three-rs range()", bytemuck::cast_slice(&range), usage);
+        let buffer = self.serial(buffer);
+        self.buffers.insert(
+            id,
+            BufferEntry {
+                buffer: buffer.clone(),
+                last_used: frames,
+                data: None,
+            },
+        );
+        buffer
+    }
+
+    /// Fills every `range()` buffer `program` reads that is not filled yet,
+    /// in [`NodeProgram::range_fill`] order — `RangeNode.setup()`'s, the
+    /// vertex flow's ranges before the fragment flow's — ahead of the bind
+    /// groups and vertex buffers that read them. Filled in binding order, a
+    /// fragment-only range drew its values before a vertex one.
+    fn fill_ranges(&mut self, program: &NodeProgram) {
+        for fill in &program.range_fill {
+            if self.buffers.contains_key(&fill.id) {
+                continue;
             }
+            let usage = if fill.attribute {
+                wgpu::BufferUsages::VERTEX
+            } else {
+                wgpu::BufferUsages::UNIFORM
+            };
+            self.range_buffer(fill.id, fill.min, fill.max, fill.count, usage);
         }
     }
 

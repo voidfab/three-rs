@@ -391,6 +391,40 @@ pub struct NodeProgram {
     /// history only for such a draw, so a frame with no `velocity` output does
     /// no previous-frame bookkeeping at all.
     pub(crate) reads_velocity: bool,
+    /// Every `range()` buffer the program reads, in the order
+    /// `RangeNode.setup()` would draw their `Math.random()` values: the
+    /// material's vertex flow before its fragment flow, each node set up the
+    /// first time either reaches it. See [`RangeFill`].
+    pub range_fill: Vec<RangeFill>,
+}
+
+/// One `range()` buffer of a [`NodeProgram`], for the renderer to fill from
+/// the page's `Math.random` in [`NodeProgram::range_fill`] order.
+///
+/// Three draws a range's values inside `RangeNode.setup()`, and its build runs
+/// `setup` over the vertex flow and then the fragment flow
+/// (`NodeBuilder.build()`'s `for shaderStage of shaderStages` inside the setup
+/// stage), depth first through each node's inputs, once per node
+/// (`properties.initialized`, shared by both stages). The port analyses and
+/// generates the fragment stage before the vertex output, so filling a buffer
+/// when its binding was first generated put a fragment-only range —
+/// `webgpu_particles_soft`'s `rotateRange` — ahead of a vertex one its
+/// `softParticles()` also reads through `positionView` — its `scaleRange` —
+/// and swapped their values. The order is a walk of its own
+/// ([`NodeBuilder::range_fill_order`]).
+#[derive(Clone, Debug)]
+pub struct RangeFill {
+    /// The buffer's [`BufferId`](super::node::BufferId).
+    pub id: usize,
+    /// `RangeNode.setup()`'s `min` vector (a scalar splatted, a `vec3`'s `w` 0).
+    pub min: [f64; 4],
+    /// Its `max` vector.
+    pub max: [f64; 4],
+    /// Instances; four values are drawn per instance.
+    pub count: usize,
+    /// Read as an instanced vertex attribute (past the uniform buffer limit)
+    /// rather than as a uniform buffer.
+    pub attribute: bool,
 }
 
 impl NodeProgram {
@@ -776,6 +810,10 @@ pub struct NodeBuilder {
     const_counter: usize,
     varying_counter: usize,
     buffer_counter: usize,
+    /// The `range()` buffers the analyze walk reached, in its order — the
+    /// fallback for any [`range_fill_order`](Self::range_fill_order) misses.
+    range_fill_analyzed: Vec<RangeFill>,
+    range_fill_seen: HashSet<usize>,
     /// `WorkgroupArray_N` — one name per `workgroupArray()`, by identity, and
     /// the `var<workgroup>` lines `WGSLNodeBuilder.getScopedArrays()` puts
     /// under `// locals`, in first-use order.
@@ -922,6 +960,8 @@ impl NodeBuilder {
             const_counter: 0,
             varying_counter: 0,
             buffer_counter: 0,
+            range_fill_analyzed: Vec::new(),
+            range_fill_seen: HashSet::new(),
             workgroup_names: HashMap::new(),
             workgroup_locals: Vec::new(),
             statement: None,
@@ -997,6 +1037,7 @@ impl NodeBuilder {
             }
             _ => {}
         }
+        self.note_range(node);
         if self.increase_usage(node) > 1 {
             // A block is an inline `Fn()` call. In three's analyze stage
             // `StackNode.build()` runs at every reach and builds every
@@ -1023,6 +1064,74 @@ impl NodeBuilder {
         for child in self.children(node) {
             self.analyze(&child);
         }
+    }
+
+    /// Records a `range()` buffer the first time the analyze walk reaches it;
+    /// see [`RangeFill`].
+    fn note_range(&mut self, node: &NodeRef) {
+        if let Some(fill) = range_fill_of(node) {
+            if self.range_fill_seen.insert(fill.id) {
+                self.range_fill_analyzed.push(fill);
+            }
+        }
+    }
+
+    /// The program's `range()` buffers in `RangeNode.setup()` order: a
+    /// depth-first walk, each node once, over the vertex flow's roots —
+    /// `setupPosition()`'s statements, the vertex output, the hardware clipping
+    /// after it — and then the fragment flow's, in the order
+    /// `NodeMaterial.setup()` builds them. It runs after the analyze pass and
+    /// reaches an inlined `Fn()` call's body and a [`CustomNode`]'s output only
+    /// through what that pass cached, so it sets nothing up. A range it does
+    /// not reach (inside an isolate's own cache) keeps its analyze-order place
+    /// after the rest.
+    fn range_fill_order(&mut self, flow: &MaterialFlow) -> Vec<RangeFill> {
+        if self.range_fill_seen.is_empty() {
+            return Vec::new();
+        }
+        let mut roots: Vec<NodeRef> = flow.pre_vertex_statements.clone();
+        roots.push(flow.position.clone());
+        roots.extend(flow.vertex_statements.iter().cloned());
+        roots.extend(flow.depth.iter().cloned());
+        roots.extend(flow.fragment_statements.iter().cloned());
+        roots.push(flow.output.clone());
+        roots.extend(flow.output_assign.iter().cloned());
+        roots.extend(flow.output_node.iter().cloned());
+        roots.extend(flow.mrt.iter().flatten().map(|(member, _)| member.clone()));
+
+        let mut order: Vec<RangeFill> = Vec::new();
+        let mut visited = HashSet::new();
+        let mut stack: Vec<NodeRef> = roots.into_iter().rev().collect();
+        while let Some(node) = stack.pop() {
+            if !visited.insert(node.key()) {
+                continue;
+            }
+            if let Some(fill) = range_fill_of(&node) {
+                order.push(fill);
+            }
+            let children = match node.node() {
+                Node::Call { def, .. } if !def.layout => {
+                    self.cached_output(&node).into_iter().collect()
+                }
+                Node::Custom(_) => self.cached_output(&node).into_iter().collect(),
+                _ => self.children(&node),
+            };
+            stack.extend(children.into_iter().rev());
+        }
+        for fill in std::mem::take(&mut self.range_fill_analyzed) {
+            if !order.iter().any(|o| o.id == fill.id) {
+                order.push(fill);
+            }
+        }
+        order
+    }
+
+    /// What [`output_of`](Self::output_of) cached for `node`, without setting
+    /// it up.
+    fn cached_output(&self, node: &NodeRef) -> Option<NodeRef> {
+        let key = node.key();
+        let cache = self.data_owner(|b, id| b.outputs.contains_key(&(id, key)))?;
+        Some(self.outputs[&(cache, key)].1.clone())
     }
 
     /// `builder.increaseUsage( node )`: the count lives in the first data
@@ -4056,6 +4165,7 @@ impl NodeBuilder {
         }
         self.analyze(&flow.position);
         self.analyze(&flow.position);
+        let range_fill = self.range_fill_order(flow);
 
         self.stage = Stage::Vertex;
         for stmt in &flow.pre_vertex_statements {
@@ -4222,6 +4332,7 @@ impl NodeBuilder {
             update,
             update_after,
             reads_velocity,
+            range_fill,
         }
     }
 
@@ -4693,6 +4804,34 @@ impl NodeBuilder {
             Stage::Compute => unreachable!("three-rs: assemble_compute writes the compute entry"),
         }
         out
+    }
+}
+
+/// The [`RangeFill`] of a node that reads a `range()` buffer, as a uniform
+/// buffer element or (past the uniform buffer limit) an instanced attribute.
+fn range_fill_of(node: &NodeRef) -> Option<RangeFill> {
+    match node.node() {
+        Node::BufferElement { buffer, .. } => match &buffer.source {
+            BufferSource::Range { min, max } => Some(RangeFill {
+                id: buffer.id.get(),
+                min: *min,
+                max: *max,
+                count: buffer.count,
+                attribute: false,
+            }),
+            _ => None,
+        },
+        Node::InstancedAttribute { buffer, .. } => match &buffer.source {
+            BufferSource::Range { min, max } => Some(RangeFill {
+                id: buffer.id.get(),
+                min: *min,
+                max: *max,
+                count: buffer.count,
+                attribute: true,
+            }),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
