@@ -284,6 +284,12 @@ pub(crate) fn with_material_position_view<R>(value: Option<NodeRef>, f: impl FnO
     f()
 }
 
+/// The `builder.context.setupPositionView` the current material installed
+/// ([`with_material_position_view`]), if any.
+pub(crate) fn material_position_view() -> Option<NodeRef> {
+    current_context(|cx| cx.setup_position_view.clone())
+}
+
 /// `positionView` and `modelViewProjection`, built together because both hang
 /// off the same `builder.context` entry.
 fn position_view_pair() -> (NodeRef, NodeRef) {

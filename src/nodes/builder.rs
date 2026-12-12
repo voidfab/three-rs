@@ -3778,6 +3778,13 @@ pub struct MaterialFlow {
     /// in [`vertex_statements`](Self::vertex_statements). See
     /// [`hardware_clipping`](crate::nodes::clipping::hardware_clipping).
     pub(crate) clip_distances: usize,
+    /// `builder.context.setupPositionView`, the material's own (a sprite's
+    /// billboard, a point's quad), installed again for the whole build: three
+    /// runs every `Fn` body lazily inside the material's build, so an inline
+    /// `Fn()` the builder expands (`softParticles`' depth fade) reads *this*
+    /// material's `positionView`, the one `v_positionView` varying, rather
+    /// than declaring a second one of the base class' type.
+    pub(crate) position_view: Option<NodeRef>,
 }
 
 /// The 32-bit `GPUVertexFormat` for an attribute declared as `ty` with no
@@ -3822,6 +3829,7 @@ impl MaterialFlow {
             geometry_has_tangent: true,
             geometry_attributes: Vec::new(),
             clip_distances: 0,
+            position_view: None,
         }
     }
 }
@@ -3999,6 +4007,7 @@ impl NodeBuilder {
         // `builder.context.clipSpace = vertexNode` — what `clipSpace` reads.
         let _clip_space = push_context(|cx| {
             cx.extra.insert("clipSpace", flow.position.clone());
+            cx.setup_position_view = flow.position_view.clone();
         });
         self.geometry_has_tangent = flow.geometry_has_tangent;
         self.geometry_attributes

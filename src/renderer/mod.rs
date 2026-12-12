@@ -3836,6 +3836,9 @@ impl Renderer {
         let outer_screen_reads = self
             .screen_reads
             .replace(screen_reads::ScreenReads::new(target));
+        // `renderer.currentSamples` as this pass's programs are built: what a
+        // `viewportDepthTexture()` read is declared as.
+        crate::nodes::display::set_shared_depthbuffer_samples(target.sample_count);
 
         for item in items {
             if let Some(reads) = self.screen_reads.as_mut() {
@@ -4162,6 +4165,11 @@ impl Renderer {
         // order they asked. A stable sort keeps that order within an index.
         let screen_reads = std::mem::replace(&mut self.screen_reads, outer_screen_reads)
             .expect("three-rs: draw() installed its screen reads above");
+        // A pass nested in another's draw hands the outer pass its own sample
+        // count back for the programs it has still to build.
+        if let Some(outer) = &self.screen_reads {
+            crate::nodes::display::set_shared_depthbuffer_samples(outer.samples());
+        }
         let mut copies: Vec<(usize, screen_reads::FramebufferCopy)> = transmission_copies
             .into_iter()
             .map(|(index, texture)| (index, screen_reads::FramebufferCopy::OpaqueFrame(texture)))

@@ -853,6 +853,7 @@ fn setup_inner(
         geometry_has_tangent: ctx.has_tangent_attribute,
         geometry_attributes: ctx.geometry_attributes.clone(),
         clip_distances: clipping.hardware.map_or(0, |(_, count)| count),
+        position_view: crate::nodes::tsl::material_position_view(),
     }
 }
 

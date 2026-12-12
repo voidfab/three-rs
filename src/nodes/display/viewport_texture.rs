@@ -48,6 +48,21 @@ thread_local! {
     static SHARED_DEPTHBUFFER: RefCell<Option<DepthTexture>> = const { RefCell::new(None) };
 }
 
+/// `WebGPUUtils.getTextureSampleData()` for `_sharedDepthbuffer`, a
+/// `DepthTexture` with no render target: its samples are the allocated
+/// texture's or, before one, `renderer.currentSamples`. The renderer calls
+/// this as each pass begins, before the pass's programs are built, so a
+/// `viewportDepthTexture()` read in an MSAA pass is declared
+/// `texture_depth_multisampled_2d` and the copy keeps the attachment's
+/// sample count.
+pub(crate) fn set_shared_depthbuffer_samples(samples: u32) {
+    SHARED_DEPTHBUFFER.with(|shared| {
+        if let Some(depth) = shared.borrow().as_ref() {
+            depth.inner().borrow_mut().multisample = samples > 1;
+        }
+    });
+}
+
 /// `new FramebufferTexture()`: no image, no mipmaps, `NearestFilter` both
 /// ways, and the renderer owns the GPU texture.
 fn framebuffer_texture() -> Texture {
