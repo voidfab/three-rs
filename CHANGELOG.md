@@ -71,6 +71,30 @@ have their own sections after the release they ship with. The format follows [Ke
   browser shell, `web/index.html` and the viewer. They are on
   `tools/web_gate.skip` until the web gate has run them, so the README's
   browser cell says so.
+- **Three more pages, graded on Metal** (TRS4, `metal_rung!`, each at
+  three's own count there; not yet run on Vulkan), each landing with the
+  rows it is the evidence for, and each a `three-rs-pages` page:
+  - `webgpu_caustics` (0): **`shadow.mapType`** on `LightShadow` (the planar
+    shadow's colour target takes its type, so a `HalfFloatType` map keeps
+    caustics above 1) and **`castShadowPositionNode`** on the node materials
+    (the shadow pass draws a caster there ahead of its `positionNode`;
+    `tests/shadow_material_nodes.rs`).
+  - `webgpu_textures_2d-array` (0): a **sampled `DataArrayTexture`**.
+    `Texture::data_array_r8`, every layer uploaded (one copy per layer, as
+    `WebGPUTextureUtils` does; `tests/texture_data_array.rs`), and a
+    `NearestFilter` array read with `textureLoad` (three's `isUnfilterable`).
+    The page's volume comes zipped, so **`loaders::unzip_sync`** ports
+    fflate's `unzipSync` (stored and deflated entries; inflate by
+    `miniz_oxide`, MIT / Zlib / Apache-2.0, already in the tree through
+    `flate2`; `tests/loaders_unzip.rs`).
+    `three_rs::io::read` is public for it: the page reads the archive whole
+    (three's `FileLoader` with an `arraybuffer` response) through the
+    loaders' seam, so the browser shell's manifest lists it.
+  - `webgpu_skinning_instancing` (29, three's own 29): an **instanced
+    `SkinnedMesh`**. A page that gives a skinned mesh `isInstancedMesh`, an
+    `instanceMatrix` and a `count` gets `count` skinned copies, skinned first
+    and instanced second as `setupPosition()` orders them
+    (`SkinnedMesh::instance_matrix`, `tests/skinned_mesh_instancing.rs`).
 
 ### Changed
 
