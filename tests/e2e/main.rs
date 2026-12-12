@@ -574,6 +574,22 @@ mod webgpu_morphtargets_face;
 #[allow(dead_code)]
 mod webgpu_mrt_mask;
 
+#[path = "../../examples/webgpu_materials_displacementmap.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_displacementmap;
+
+#[path = "../../examples/webgpu_reflection_roughness.rs"]
+#[allow(dead_code)]
+mod webgpu_reflection_roughness;
+
+#[path = "../../examples/webgpu_loader_gltf_dispersion.rs"]
+#[allow(dead_code)]
+mod webgpu_loader_gltf_dispersion;
+
+#[path = "../../examples/webgpu_cubemap_dynamic.rs"]
+#[allow(dead_code)]
+mod webgpu_cubemap_dynamic;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6907,6 +6923,55 @@ fn webgpu_backdrop_area() {
 )]
 fn webgpu_volume_cloud() {
     metal_rung!(webgpu_volume_cloud);
+}
+
+/// The low-poly ninja head made detailed again: a `displacementMap` moving
+/// each vertex along its normal (scale 2.436143, bias -0.428408), a normal
+/// map, an AO map and the Swedish Royal Castle cube through a PMREM at
+/// `envMapIntensity` 1, under an orthographic camera and three point lights.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS3); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_materials_displacementmap() {
+    metal_rung!(webgpu_materials_displacementmap);
+}
+
+/// A rough mirror floor: a half-resolution `reflector()` with
+/// `generateMipmaps`, read through `textureBicubic` at a Perlin-noise
+/// strength, fading out by `rangeFogFactor` into an UltraHDR sunrise.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS3); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_reflection_roughness() {
+    metal_rung!(webgpu_reflection_roughness);
+}
+
+/// Khronos' `DispersionTest.glb`: glass prisms whose refraction is split into
+/// three rays, one IOR per colour channel (`KHR_materials_dispersion`), over
+/// a striped card, under a 0.5-blurred overpass HDR and Reinhard.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS3); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_loader_gltf_dispersion() {
+    metal_rung!(webgpu_loader_gltf_dispersion);
+}
+
+/// A mirror ball whose environment is a `CubeCamera` render of the scene,
+/// re-PMREMed every frame, between a uv box and a uv torus knot on the Pisa
+/// HDR cube, under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS3); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_cubemap_dynamic() {
+    metal_rung!(webgpu_cubemap_dynamic);
 }
 
 /// Issue #56's "done when", as issue #67's counts: a steady frame builds and
