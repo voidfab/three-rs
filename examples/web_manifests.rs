@@ -437,6 +437,12 @@ mod webgpu_water;
 #[path = "webgpu_instance_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_instance_sprites;
+#[path = "webgpu_lights_spotlight.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lights_spotlight;
+#[path = "webgpu_materials_envmaps_groundprojected.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_envmaps_groundprojected;
 #[path = "webgpu_skinning_points.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_points;
@@ -747,6 +753,12 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_compute_texture_3d", || {
         drop(webgpu_compute_texture_3d::init())
+    }),
+    ("webgpu_materials_envmaps_groundprojected", || {
+        drop(webgpu_materials_envmaps_groundprojected::init())
+    }),
+    ("webgpu_lights_spotlight", || {
+        drop(webgpu_lights_spotlight::init())
     }),
 ];
 

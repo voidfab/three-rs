@@ -327,6 +327,8 @@ CustomFogScattering, webgpu_custom_fog_scattering, "../../examples/webgpu_custom
 Sandbox, webgpu_sandbox, "../../examples/webgpu_sandbox.rs";
 CubemapAdjustments, webgpu_cubemap_adjustments, "../../examples/webgpu_cubemap_adjustments.rs";
 ComputeTexture3d, webgpu_compute_texture_3d, "../../examples/webgpu_compute_texture_3d.rs";
+MaterialsEnvmapsGroundprojected, webgpu_materials_envmaps_groundprojected, "../../examples/webgpu_materials_envmaps_groundprojected.rs";
+LightsSpotlight, webgpu_lights_spotlight, "../../examples/webgpu_lights_spotlight.rs";
 }
 
 impl Which {
