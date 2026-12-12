@@ -5,7 +5,7 @@
 use crate::cameras::{OrthographicCamera, PerspectiveCamera};
 use crate::math::{Matrix4, Vector2, Vector3, RAD2DEG};
 use crate::nodes::NodeRef;
-use crate::textures::CubeDepthTexture;
+use crate::textures::{CubeDepthTexture, TextureType};
 
 use super::shadow_filter::ShadowFilterFn;
 
@@ -145,6 +145,13 @@ pub struct LightShadow {
     pub blur_samples: usize,
     /// `this.mapSize`.
     pub map_size: Vector2,
+    /// `this.mapType` — the type of the shadow map's colour target,
+    /// `UnsignedByteType` by default. `ShadowNode.setupRenderTarget()` sets
+    /// `shadowMap.texture.type` from it, so `HalfFloatType` keeps the colour a
+    /// `castShadowNode` casts above 1 under `shadowMap.transmitted`
+    /// (`webgpu_caustics`' "HDR caustics"). Read when the target is first
+    /// made.
+    pub map_type: TextureType,
     /// `this.matrix` — the bias matrix composed with
     /// `projectionMatrix * matrixWorldInverse`.
     pub matrix: Matrix4,
@@ -180,6 +187,7 @@ impl Clone for LightShadow {
             radius: self.radius,
             blur_samples: self.blur_samples,
             map_size: self.map_size,
+            map_type: self.map_type,
             matrix: self.matrix,
             focus: self.focus,
             aspect: self.aspect,
@@ -222,6 +230,7 @@ impl LightShadow {
             radius: 1.0,
             blur_samples: 8,
             map_size: Vector2::new(512.0, 512.0),
+            map_type: TextureType::UnsignedByte,
             matrix: Matrix4::identity(),
             focus: 1.0,
             aspect: 1.0,

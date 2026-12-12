@@ -323,6 +323,13 @@ pub fn shadow_material_for(
     material.alpha_map = source.alpha_map.clone();
     // `Fn( ( [ color ] ) => { maskNode.not().discard(); return color; } )`.
     material.mask_node = source.mask_node.clone();
+    // `positionNode = material.castShadowPositionNode`, else
+    // `material.positionNode`: the caster is drawn into the map where the
+    // node puts it.
+    material.position_node = source
+        .cast_shadow_position_node
+        .clone()
+        .or_else(|| source.position_node.clone());
     material
 }
 
