@@ -21,6 +21,7 @@ pub mod controls;
 pub mod curve_modifier_gpu;
 pub mod generators;
 pub mod geometry_utils;
+pub mod grounded_skybox;
 pub mod helpers;
 pub mod improved_noise;
 pub mod lights;
