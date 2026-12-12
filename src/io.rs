@@ -92,7 +92,12 @@ fn record(path: &Path) {
 }
 
 /// `std::fs::read`, or the preloaded map on wasm32.
-pub(crate) fn read(path: &Path) -> Result<Vec<u8>, Error> {
+///
+/// Public for a page that reads a file whole and decodes it itself, as
+/// three's `new FileLoader().setResponseType( 'arraybuffer' )` does
+/// (`webgpu_textures_2d-array` unzips its volume): going through here records
+/// the path for the browser shell's manifest and finds it preloaded on wasm32.
+pub fn read(path: &Path) -> Result<Vec<u8>, Error> {
     record(path);
     read_inner(path)
 }

@@ -91,6 +91,11 @@ meshopt-rs = { version = "0.1.2", features = ["experimental"] }
 # Chromium's own libwebp decode of every WebP image in the three.js examples,
 # byte for byte: lossy, lossy with alpha and lossless.
 image-webp = "0.2.4"
+# fflate's `unzipSync` (`webgpu_textures_2d-array` unpacks its volume from a
+# zip; TRS4). `src/loaders/unzip.rs` reads the archive's records itself and
+# hands each DEFLATE stream to miniz_oxide (MIT OR Zlib OR Apache-2.0), the
+# pure-Rust inflater already in the tree through flate2: no new crate.
+miniz_oxide = "0.9"
 
 # Everything that only makes sense on a desktop.
 #

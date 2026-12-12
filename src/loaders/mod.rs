@@ -19,6 +19,7 @@ pub mod meshopt;
 mod obj_loader;
 pub(crate) mod texture_loader;
 mod ultra_hdr_loader;
+mod unzip;
 
 pub use buffer_geometry_loader::BufferGeometryLoader;
 pub use cube_texture_loader::CubeTextureLoader;
@@ -35,3 +36,4 @@ pub use lut_image_loader::{LutImage, LutImageLoader};
 pub use obj_loader::{Obj, ObjLoader};
 pub use texture_loader::TextureLoader;
 pub use ultra_hdr_loader::{UltraHdrData, UltraHdrLoader, UltraHdrMetadata, UltraHdrTexData};
+pub use unzip::{unzip_sync, UnzipError};
