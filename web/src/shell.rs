@@ -363,6 +363,9 @@ CubemapAdjustments, webgpu_cubemap_adjustments, "../../examples/webgpu_cubemap_a
 ComputeTexture3d, webgpu_compute_texture_3d, "../../examples/webgpu_compute_texture_3d.rs";
 MaterialsEnvmapsGroundprojected, webgpu_materials_envmaps_groundprojected, "../../examples/webgpu_materials_envmaps_groundprojected.rs";
 LightsSpotlight, webgpu_lights_spotlight, "../../examples/webgpu_lights_spotlight.rs";
+ParticlesSoft, webgpu_particles_soft, "../../examples/webgpu_particles_soft.rs";
+Lensflares, webgpu_lensflares, "../../examples/webgpu_lensflares.rs";
+MaterialsLightmap, webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is
