@@ -45,6 +45,32 @@ have their own sections after the release they ship with. The format follows [Ke
   is the port's spelling of that context, a second tap on the pass's output
   at the caller's uv (`texture()` fixes its uv when the tap is made; #352 is
   the general fix).
+- **Four more pages, graded on Metal** (TRS3, `metal_rung!`, 0 of 100000
+  each, three's own counts 0; not yet run on Vulkan), each landing with the
+  rows it is the evidence for, and each a `three-rs-pages` page:
+  - `webgpu_materials_displacementmap`: **`displacementMap`**,
+    `displacementScale` and `displacementBias` on the lit node materials
+    (`NodeMaterial.setupPosition()`'s third step, after skinning), and
+    **`envMapIntensity`**, which `materialEnvIntensity` now reads for a
+    material with an environment of its own.
+  - `webgpu_reflection_roughness`: the reflector's **`generateMipmaps`**
+    (a `LinearMipMapLinear` half-float target whose chain is rebuilt after
+    every reflection render, as `finishRender()` does) and
+    `textureBicubic` over a reflector (`ReflectorNode::texture`).
+  - `webgpu_loader_gltf_dispersion`: **dispersion**. `dispersion` on the
+    physical material, the `dispersion` property and `materialDispersion`,
+    `getIBLVolumeRefraction`'s loop over three IORs, and
+    `KHR_materials_dispersion` in `GltfLoader`.
+  - `webgpu_cubemap_dynamic`: a PMREM of a `CubeCamera` target rebuilt every
+    frame. `CubeTexture::set_needs_pmrem_update` / `pmrem_version`
+    (`needsPMREMUpdate`), set by `CubeCamera::update`, and
+    `PmremEnvironment::update` regenerates when the source cube's version
+    moved (`tests/pmrem_dynamic_cube.rs`).
+- **Web manifests for the Metal-graded pages** (TRS3): the ten graded in
+  TRS1 and TRS2 and the four above have `web/manifests/` entries, rows in the
+  browser shell, `web/index.html` and the viewer. They are on
+  `tools/web_gate.skip` until the web gate has run them, so the README's
+  browser cell says so.
 
 ### Changed
 
@@ -60,6 +86,10 @@ have their own sections after the release they ship with. The format follows [Ke
   `unnecessary_mut_passed` asks for `&scene`. `docs/api.md` decision 14.
 
 ### Fixed
+
+- **One `cameraViewport` per thread** (TRS3): the transmission sample's
+  `toConst( 'cameraViewport' )` was a new node per call, so a shader that
+  read it twice in one scope (the dispersion loop) declared it twice.
 
 - **A new renderer's first frame is three's frame 2** (TRS2): three's
   `Renderer.init()` runs the animation loop's `update()` once, so the frame

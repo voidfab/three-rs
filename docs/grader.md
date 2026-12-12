@@ -64,6 +64,10 @@ where three's own frame passes its reference on that machine, so:
   `webgpu_parallax_uv`, `webgpu_backdrop_area`, `webgpu_volume_cloud` and
   `webgpu_mrt_mask` are graded on Metal and not yet run on Vulkan
   (`metal_rung!`);
+- the TRS3 pages `webgpu_materials_displacementmap`,
+  `webgpu_reflection_roughness`, `webgpu_loader_gltf_dispersion` and
+  `webgpu_cubemap_dynamic` are graded on Metal (0 of 100000 each, three's own
+  counts there 0) and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
   `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
   (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623

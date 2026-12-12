@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 110 of 215 gradeable three.js WebGPU pages graded (16 N.A.).** Early,
+**Status: 114 of 215 gradeable three.js WebGPU pages graded (16 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 16 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -220,8 +220,10 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_postprocessing_dof`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_dof.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_dof-progress.md) | [`webgpu_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_water.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_water-progress.md) | [`webgpu_postprocessing_ao`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_ao.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_ao-progress.md) | [`webgpu_postprocessing_sss`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_sss.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_sss-progress.md) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_tonemapping.jpg" alt="webgpu_tonemapping" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_tonemapping) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_morphtargets_face.jpg" alt="webgpu_morphtargets_face" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_morphtargets_face) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_parallax_uv.jpg" alt="webgpu_parallax_uv" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_parallax_uv) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_backdrop_area.jpg" alt="webgpu_backdrop_area" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_backdrop_area) |
 | [`webgpu_tonemapping`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tonemapping.rs) | [`webgpu_morphtargets_face`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_morphtargets_face.rs) | [`webgpu_parallax_uv`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_parallax_uv.rs) | [`webgpu_backdrop_area`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_backdrop_area.rs) |
-| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_volume_cloud.jpg" alt="webgpu_volume_cloud" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_volume_cloud) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_mrt_mask.jpg" alt="webgpu_mrt_mask" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_mrt_mask) |  |  |
-| [`webgpu_volume_cloud`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_cloud.rs) | [`webgpu_mrt_mask`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_mrt_mask.rs) |  |  |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_volume_cloud.jpg" alt="webgpu_volume_cloud" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_volume_cloud) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_mrt_mask.jpg" alt="webgpu_mrt_mask" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_mrt_mask) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_displacementmap.jpg" alt="webgpu_materials_displacementmap" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_displacementmap) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_reflection_roughness.jpg" alt="webgpu_reflection_roughness" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_reflection_roughness) |
+| [`webgpu_volume_cloud`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_cloud.rs) | [`webgpu_mrt_mask`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_mrt_mask.rs) | [`webgpu_materials_displacementmap`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_displacementmap.rs) | [`webgpu_reflection_roughness`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection_roughness.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_loader_gltf_dispersion.jpg" alt="webgpu_loader_gltf_dispersion" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_loader_gltf_dispersion) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_cubemap_dynamic.jpg" alt="webgpu_cubemap_dynamic" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_cubemap_dynamic) |  |  |
+| [`webgpu_loader_gltf_dispersion`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_loader_gltf_dispersion.rs) | [`webgpu_cubemap_dynamic`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_cubemap_dynamic.rs) |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -338,16 +340,20 @@ same screenshots at the same threshold (see
 | webgpu_loader_gltf_iridescence | 0 | 5.2 | 5 | 20851 | yes |
 | webgpu_materials_transmission | 16 | 6.3 | 4 | 9921 | yes |
 | webgpu_portal | 77 | 24.9 | 9 | 53085 (and 147336 wireframe lines) | yes |
-| webgpu_postprocessing_dof | 0 (Metal; on three's e2e exception list, where three's runner captures it black) | 2.2 | 11 | 635050 | not yet |
-| webgpu_water | 5 (Metal; on three's e2e exception list; Three itself scores 6 against the same JPEG) | 4.1 | 23 | 24300 | not yet |
-| webgpu_postprocessing_ao | 29 (Metal; on three's e2e exception list; Three itself scores 29 against the same JPEG) | 2.7 | 96 | 381503 | not yet |
-| webgpu_postprocessing_sss | 18 (Metal; on three's e2e exception list; Three itself scores 18 against the same JPEG) | 3.2 | 9 | 1281415 | not yet |
-| webgpu_tonemapping | 2 (Metal; Three itself scores 3 against the same JPEG) | 1.5 | 7 | 297585 | not yet |
-| webgpu_morphtargets_face | 1 (Metal; Three itself scores 1 against the same JPEG) | 1.1 | 5 | 8043 | not yet |
-| webgpu_parallax_uv | 5 (Metal; Three itself scores 3 against the same JPEG) | 0.7 | 3 | 2049 | not yet |
-| webgpu_backdrop_area | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.5 | 6 | 30127 | not yet |
-| webgpu_volume_cloud | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.1 | 3 | 973 | not yet |
-| webgpu_mrt_mask | 11 (Metal; Three itself scores 11 against the same JPEG) | 1.7 | 9 | 33933 | not yet |
+| webgpu_postprocessing_dof | 0 (Metal; on three's e2e exception list, where three's runner captures it black) | 2.2 | 11 | 635050 | no (graded on Metal; web gate not yet run) |
+| webgpu_water | 5 (Metal; on three's e2e exception list; Three itself scores 6 against the same JPEG) | 4.1 | 23 | 24300 | no (graded on Metal; web gate not yet run) |
+| webgpu_postprocessing_ao | 29 (Metal; on three's e2e exception list; Three itself scores 29 against the same JPEG) | 2.7 | 96 | 381503 | no (graded on Metal; web gate not yet run) |
+| webgpu_postprocessing_sss | 18 (Metal; on three's e2e exception list; Three itself scores 18 against the same JPEG) | 3.2 | 9 | 1281415 | no (graded on Metal; web gate not yet run) |
+| webgpu_tonemapping | 2 (Metal; Three itself scores 3 against the same JPEG) | 1.5 | 7 | 297585 | no (graded on Metal; web gate not yet run) |
+| webgpu_morphtargets_face | 1 (Metal; Three itself scores 1 against the same JPEG) | 1.1 | 5 | 8043 | no (graded on Metal; web gate not yet run) |
+| webgpu_parallax_uv | 5 (Metal; Three itself scores 3 against the same JPEG) | 0.7 | 3 | 2049 | no (graded on Metal; web gate not yet run) |
+| webgpu_backdrop_area | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.5 | 6 | 30127 | no (graded on Metal; web gate not yet run) |
+| webgpu_volume_cloud | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.1 | 3 | 973 | no (graded on Metal; web gate not yet run) |
+| webgpu_mrt_mask | 11 (Metal; Three itself scores 11 against the same JPEG) | 1.7 | 9 | 33933 | no (graded on Metal; web gate not yet run) |
+| webgpu_materials_displacementmap | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.0 | 2 | 8885 | no (graded on Metal; web gate not yet run) |
+| webgpu_reflection_roughness | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.6 | 6 | 4005 | no (graded on Metal; web gate not yet run) |
+| webgpu_loader_gltf_dispersion | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.3 | 29 | 53812 | no (graded on Metal; web gate not yet run) |
+| webgpu_cubemap_dynamic | 0 (Metal; Three itself scores 0 against the same JPEG) | 17.9 | 5 | 7713 | no (graded on Metal; web gate not yet run) |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
