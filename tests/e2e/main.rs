@@ -602,6 +602,22 @@ mod webgpu_caustics;
 #[allow(dead_code)]
 mod webgpu_skinning_instancing;
 
+#[path = "../../examples/webgpu_custom_fog_scattering.rs"]
+#[allow(dead_code)]
+mod webgpu_custom_fog_scattering;
+
+#[path = "../../examples/webgpu_sandbox.rs"]
+#[allow(dead_code)]
+mod webgpu_sandbox;
+
+#[path = "../../examples/webgpu_cubemap_adjustments.rs"]
+#[allow(dead_code)]
+mod webgpu_cubemap_adjustments;
+
+#[path = "../../examples/webgpu_compute_texture_3d.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_texture_3d;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7013,6 +7029,65 @@ fn webgpu_caustics() {
 )]
 fn webgpu_skinning_instancing() {
     metal_rung!(webgpu_skinning_instancing);
+}
+
+/// A bare forest of ten `TreeGenerator` trees, instanced over a 13 x 12 grid
+/// by `MathUtils.seededRandom( 25 )`, in a `FogExp2` haze; the composite mixes
+/// the scene pass with a half-resolution `gaussianBlur` of itself by
+/// `densityFogFactor` over the pass's depth (`getViewZ`), so the far trunks
+/// are the blurred ones. Without the generator there is no forest; without
+/// the blur the haze is sharp.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS5); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_custom_fog_scattering() {
+    metal_rung!(webgpu_custom_fog_scattering);
+}
+
+/// Six ingredients graded elsewhere on one page: a box mixing the UV grid
+/// with `checker()` on a `time`-scrolled UV (turned once by the graded
+/// frame's `animate()`), a texture-displaced sphere, a transparent
+/// `DataTexture` plane, a UASTC KTX2 plane with an `oscSine()` emissive and
+/// alpha test, 1000 seeded random points and a vertex-coloured line square.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS5); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_sandbox() {
+    metal_rung!(webgpu_sandbox);
+}
+
+/// DamagedHelmet between a mirror and a rough metal sphere, lit and backed
+/// by one environment graph over two equirectangular HDR PMREMs: each read
+/// along `reflectVector * mat4` (an identity rotation uniform), mixed by
+/// `positionWorld.y`, then intensity, `hue()` and `saturation()`. The sky is
+/// the same graph along `positionWorldDirection` at level 0. A dropped HDR
+/// or a wrong mix flips the sky; a lost level makes the rough sphere a mirror.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS5); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_cubemap_adjustments() {
+    metal_rung!(webgpu_cubemap_adjustments);
+}
+
+/// `webgpu_volume_cloud`'s raymarched cloud over a volume a kernel writes:
+/// 200³ invocations `textureStore` falling-off `mx_noise_vec3` into a
+/// `Storage3DTexture` (125 000 workgroups, so the dispatch splits across
+/// `y`), sampled at level 0 inside a 10-unit `BackSide` box. A dispatch past
+/// the per-dimension limit is a validation error; a store that misses its
+/// texel leaves the box empty, the sky alone.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS5); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_compute_texture_3d() {
+    metal_rung!(webgpu_compute_texture_3d);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
