@@ -16,9 +16,6 @@
 //! the file's 2.5. `OrbitControls`' constructor aims the camera at the
 //! origin; with no pointer events nothing else moves.
 
-// `resize()` and the controls hooks are for the hosts.
-#![allow(dead_code)]
-
 use std::rc::Rc;
 
 use three_rs::addons::controls::OrbitControls;

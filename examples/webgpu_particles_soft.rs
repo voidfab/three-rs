@@ -36,10 +36,6 @@
 //! `webgpu_particles` and `webgpu_tsl_galaxy`; its `mode`, `soft distance`
 //! and `soft contrast` controls are hidden by `clean-page.js`.
 
-// `resize()` and the controls hooks are for the hosts (`three-rs-pages`, the
-// viewer, the web shell).
-#![allow(dead_code)]
-
 use std::f64::consts::PI;
 use std::rc::Rc;
 

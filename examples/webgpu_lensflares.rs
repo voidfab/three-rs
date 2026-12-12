@@ -32,9 +32,6 @@
 //! `timer.getDelta()` is 0, so the camera does not move. `new Inspector()`
 //! comes after the boxes, so its five `Math.random()` draws shift nothing.
 
-// `resize()` and the controls hooks are for the hosts.
-#![allow(dead_code)]
-
 use std::f64::consts::PI;
 use std::rc::Rc;
 
