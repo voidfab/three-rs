@@ -2476,6 +2476,33 @@ fn storage_texture_3d_matches_three() {
     );
 }
 
+/// `WebGPUBackend.compute()`'s dispatch: one workgroup per 64 elements, and
+/// once that passes the device's `maxComputeWorkgroupsPerDimension` (65 535,
+/// the default limit the port's device asks for) `x` is held at the limit
+/// and the rest goes to `y`. `webgpu_compute_texture_3d`'s 200³ elements are
+/// 125 000 groups, `[ 65535, 2, 1 ]`; the kernel's `instanceIndex` already
+/// folds `globalId.y` back in.
+#[test]
+fn dispatch_splits_across_y_past_the_per_dimension_limit() {
+    let volume = three_rs::Data3DTexture::storage(4, 4, 4);
+    let storage = storage_texture_3d(&volume);
+    let dispatch = |count: usize| {
+        let statements = vec![texture_store(
+            &storage,
+            volume_coord(),
+            vec4(1.0, 0.0, 0.0, 1.0),
+        )];
+        NodeBuilder::new()
+            .build_compute(&ComputeFlow::new(statements, count))
+            .dispatch
+    };
+    assert_eq!(dispatch(64), [1, 1, 1]);
+    assert_eq!(dispatch(65_535 * 64), [65_535, 1, 1]);
+    assert_eq!(dispatch(65_535 * 64 + 1), [65_535, 2, 1]);
+    assert_eq!(dispatch(200 * 200 * 200), [65_535, 2, 1]);
+    assert_eq!(dispatch(65_535 * 64 * 3), [65_535, 3, 1]);
+}
+
 /// `attributeArray( 64, 'vec3' )` written by a kernel: the same storage
 /// buffer `instancedArray` declares.
 #[test]

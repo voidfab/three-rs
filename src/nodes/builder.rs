@@ -325,6 +325,21 @@ impl NodeUpdate for ComputeFlow {
     }
 }
 
+/// `WebGPUBackend.compute()`'s `dispatchSize` for `dispatch_count` workgroups:
+/// `[ count, 1, 1 ]`, or past the per-dimension limit `[ limit,
+/// ceil( count / limit ), 1 ]`.
+fn dispatch_size(dispatch_count: usize, max_per_dimension: usize) -> [u32; 3] {
+    if dispatch_count > max_per_dimension {
+        [
+            max_per_dimension as u32,
+            dispatch_count.div_ceil(max_per_dimension) as u32,
+            1,
+        ]
+    } else {
+        [dispatch_count as u32, 1, 1]
+    }
+}
+
 /// The built compute shader and everything its pipeline and dispatch need.
 pub struct ComputeProgram {
     /// The generated `@compute` entry point's WGSL source.
@@ -3881,13 +3896,17 @@ impl NodeBuilder {
         let cache_key = hasher.finish();
 
         // `WebGPUBackend.compute()`: one workgroup per `workgroupSize` elements,
-        // rounded up — the tail invocations are what the bounds check is for.
-        // Three's split across `y` once `x` would pass
-        // `maxComputeWorkgroupsPerDimension` is not ported; no dispatch this
-        // rung comes near 65 535.
+        // rounded up — the tail invocations are what the bounds check is for —
+        // and, once that passes `maxComputeWorkgroupsPerDimension`, `x` held at
+        // the limit and the rest across `y` (the kernel's `instanceIndex` folds
+        // `globalId.y` back in). The limit is the device's: the port asks for
+        // `wgpu::Limits::default()`, 65 535, as a browser's default device has.
         let per_group =
             (flow.workgroup_size[0] * flow.workgroup_size[1] * flow.workgroup_size[2]) as usize;
-        let dispatch = [flow.count.div_ceil(per_group) as u32, 1, 1];
+        let dispatch = dispatch_size(
+            flow.count.div_ceil(per_group),
+            wgpu::Limits::default().max_compute_workgroups_per_dimension as usize,
+        );
 
         ComputeProgram {
             wgsl,
