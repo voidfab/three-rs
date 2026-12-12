@@ -117,6 +117,24 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
+- **Two more pages, graded on Metal** (TRS6, `metal_rung!`, each at or
+  under three's own count there; not yet run on Vulkan), each landing with
+  the rows it is the evidence for, and each a `three-rs-pages` page:
+  - `webgpu_materials_envmaps_groundprojected` (0; three 3):
+    **`addons::grounded_skybox`** (three's `GroundedSkybox` mesh, held
+    against three's class under node, `tools/grounded_skybox_reference.mjs`,
+    `tests/addons_grounded_skybox.rs`) and **`get_ground_projected_normal`**
+    (the TSL `getGroundProjectedNormal` the page reads).
+  - `webgpu_lights_spotlight` (1; three 1): **`SpotLight.map`**
+    (`LightObject::map`, read along `lightProjectionUV` inside the light's
+    frustum, `tests/lights_spot_map.rs`) and **`loaders::PlyLoader`**
+    (three's `PLYLoader`: ASCII and binary of both endians, face lists,
+    texture coordinates, colours, the name mappings and custom attributes,
+    held against three's loader under node, `tools/ply_reference.mjs`,
+    `tests/loaders_ply.rs`).
+- **`addons::soft_particles`** (TRS6): three's `softParticles()` and its
+  `contrastCurve`. Its page, `webgpu_particles_soft`, is ported as an
+  example and not yet graded (250 of 100000 where three is 0).
 - **The web gate passes the twenty-one Metal-graded pages** (TRS5): the
   seventeen of TRS4 and the four above, in headless Chrome on SwiftShader on
   the M2 Max at three's threshold; the worst is 0.06%
@@ -137,6 +155,17 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`viewportDepthTexture()` under MSAA** (TRS6): the depth copy was
+  skipped in a multisampled pass, so the read saw zeros. The copy now keeps
+  the pass's sample count and the read is declared
+  `texture_depth_multisampled_2d`, as three's `getTextureSampleData()`
+  gives a render-target-less `DepthTexture` `renderer.currentSamples`.
+- **One `v_positionView` per sprite** (TRS6): an inline `Fn()` the builder
+  expands now runs in the material's position-view context
+  (`MaterialFlow::position_view`), as three's lazy `Fn` bodies do, so a
+  node that reads `positionView` under a `SpriteNodeMaterial` gets the
+  sprite's `vec4` and not a second varying of the base class' `vec3`
+  under the same name (a WGSL redefinition).
 - **A compute dispatch past 65 535 workgroups** (TRS5): `build_compute`
   now splits it as `WebGPUBackend.compute()` does, `x` held at
   `maxComputeWorkgroupsPerDimension` and the rest across `y` (the kernel's

@@ -14,7 +14,7 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | cameras | 6 | 6 | 0 | 0 | 0 | 100% |
 | scenes | 3 | 3 | 0 | 0 | 0 | 100% |
 | objects | 14 | 12 | 0 | 1 | 1 | 92% |
-| lights | 11 | 7 | 1 | 3 | 0 | 64% |
+| lights | 11 | 8 | 0 | 3 | 0 | 73% |
 | helpers | 13 | 9 | 4 | 0 | 0 | 69% |
 | audio | 5 | 0 | 0 | 0 | 5 | — |
 | materials | 36 | 4 | 19 | 11 | 2 | 12% |
@@ -24,10 +24,10 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | nodes | 141 | 101 | 27 | 8 | 5 | 74% |
 | tsl | 683 | 569 | 50 | 39 | 25 | 86% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
-| addons/loaders | 71 | 9 | 3 | 59 | 0 | 13% |
+| addons/loaders | 71 | 10 | 3 | 58 | 0 | 14% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 119 | 17 | 4 | 75 | 23 | 18% |
-| **total** | **1334** | **846** | **137** | **228** | **123** | **70%** |
+| addons/other | 121 | 19 | 5 | 74 | 23 | 19% |
+| **total** | **1336** | **850** | **137** | **226** | **123** | **70%** |
 
 TSL by family:
 
@@ -44,7 +44,7 @@ TSL by family:
 | materialx | 49 | 48 | 0 | 1 | 0 |
 | utils | 77 | 47 | 16 | 4 | 10 |
 
-Graded examples: 121 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 21 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 118 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
+Graded examples: 123 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 23 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 120 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
 
 ### Pages
 
@@ -313,11 +313,11 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## lights
 
-11 rows: 7 Present, 1 Partial, 3 Absent, 0 N.A.
+11 rows: 8 Present, 0 Partial, 3 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
-| `SpotLight` | Partial | SpotLight (src/lights/light_object.rs:224) | webgpu_shadowmap | no SpotLight.map (projected texture) |
+| `SpotLight` | Present | SpotLight, LightObject::map (src/lights/light_object.rs:250,71) | webgpu_shadowmap; webgpu_lights_spotlight (graded on Metal, 1 of 100000; `map` projected through `lightProjectionUV`); tests/lights_spot_map.rs |  |
 | `PointLight` | Present | PointLight (src/lights/light_object.rs:182) | webgpu_lights_phong, webgpu_shadowmap_pointlight |  |
 | `RectAreaLight` | Absent | — | — | not ported; comment only: src/materials/lighting_model.rs:117 |
 | `HemisphereLight` | Present | HemisphereLight (src/lights/light_object.rs:204) | webgpu_lights_physical |  |
@@ -587,7 +587,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `ToneMappingNode` | Partial | tone_mapping_node (src/materials/node_material.rs:1078) | tests/nodes_custom.rs, tests/nodes_tsl_batch.rs (cineon_tone_mapping_node_matches), webgpu_custom_fog_background | no Custom tone mapping |
 | `ToonOutlinePassNode` | Present | toon_outline_pass (src/nodes/display/toon_outline_pass.rs:40) | webgpu_materials_toon |  |
 | `ViewportDepthNode` | Partial | perspective_depth_to_view_z (src/nodes/tsl.rs:845) | webgpu_depth_texture | no viewportDepth/linearDepth #169 |
-| `ViewportDepthTextureNode` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:173) | — | defined; no gate or graded example reads the depth copy yet |
+| `ViewportDepthTextureNode` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (ported, not graded); the MSAA copy as `viewportDepthTexture` |
 | `ViewportSharedTextureNode` | Present | ViewportTextureNode, Framebuffer::Shared (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded); tests/nodes_display_wgsl.rs refraction_backdrop_matches_three; tests/nodes_water_wgsl.rs (Water2Mesh) | issue 169 closed |
 | `ViewportTextureNode` | Present | ViewportTextureNode (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded) | one node type behind viewportTexture, viewportSharedTexture and viewportDepthTexture; transmission's viewportOpaqueMipTexture stays separate |
 | `RangeNode` | Present | instanced_range (src/materials/node_material.rs:1017) | tests/nodes_range_buffers.rs, webgpu_instance_mesh, webgpu_skinning_instancing |  |
@@ -670,7 +670,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/loaders
 
-71 rows: 9 Present, 3 Partial, 59 Absent, 0 N.A.
+71 rows: 10 Present, 3 Partial, 58 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -708,7 +708,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `OBJLoader` | Partial | ObjLoader (src/loaders/obj_loader.rs:67) | tests/loaders_obj.rs (byte oracle against three's parse under node); webgpu_postprocessing_outline (graded) | faces only: `l`/`p` elements and the points fallback are refused; no setMaterials (no MTLLoader); usemtl names not carried onto materials |
 | `PCDLoader` | Absent | — | — |  |
 | `PDBLoader` | Absent | — | — |  |
-| `PLYLoader` | Absent | — | — |  |
+| `PLYLoader` | Present | PlyLoader (src/loaders/ply_loader.rs:33) | tests/loaders_ply.rs (three's loader under node via tools/ply_reference.mjs over every PLY file the checkout ships, ASCII and binary both endians, and five synthetic files; arrays, sums and samples exact, floats to f32); webgpu_lights_spotlight (Lucy100k.ply, graded) | `double` properties land in an F32 array, as every other float; `load()` is synchronous and returns the geometry; no `LoadingManager` |
 | `PVRLoader` | Absent | — | — |  |
 | `RGBELoader` | Present | HdrLoader (src/loaders/hdr_loader.rs:75) | tests/hdr_loader.rs | deprecated alias of HDRLoader (r180); no RgbeLoader alias, use HdrLoader |
 | `SPLATLoader` | Absent | — | — |  |
@@ -785,7 +785,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-119 rows: 17 Present, 4 Partial, 75 Absent, 23 N.A.
+121 rows: 19 Present, 5 Partial, 74 Absent, 23 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -809,7 +809,9 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `LineSegments2` | Partial | addons::lines::LineSegments2 (src/addons/lines.rs:214) | tests/addons_lines_raycast.rs; webgpu_lines_fat_raycasting | no computeLineDistances (no dashes); #5 |
 | `Wireframe` | Absent | — | — |  |
 | `GaussianSplat` | Absent | — | — |  |
-| `GroundedSkybox` | Absent | — | — |  |
+| `GroundedSkybox` | Present | grounded_skybox, grounded_skybox_geometry (src/addons/grounded_skybox.rs:91,46) | tests/addons_grounded_skybox.rs (three's class under node via tools/grounded_skybox_reference.mjs: a small sphere whole and the page's numbers sampled, and the three refusals) | a function returning the mesh, not a class; the refusal is an `Err(NotPositive)` with three's message |
+| `getGroundProjectedNormal` | Present | get_ground_projected_normal (src/addons/grounded_skybox.rs:113) | webgpu_materials_envmaps_groundprojected (graded on Metal, 0 of 100000) | `examples/jsm/tsl/utils/GroundedSkybox.js` (r187); added to the matrix in TRS6 |
+| `softParticles` | Partial | soft_particles, SoftParticles, contrast_curve (src/addons/soft_particles.rs:69,44,21) | tests/addons_soft_particles.rs (contrastCurve a WGSL fn, the depth read, the sprite's one `v_positionView`) | `examples/jsm/tsl/utils/SoftParticles.js` (r187); added to the matrix in TRS6. Its page, `webgpu_particles_soft`, is ported but not graded: 250 of 100000 where three is 0, all where the smoke meets Lucy. The `positionView` read is a deferred inline `Fn()` the builder expands in the material's position-view context |
 | `Lensflare` | N.A. | — | — | WebGL-only; LensflareMesh counterpart Absent |
 | `LensflareMesh` | Absent | — | — |  |
 | `MarchingCubes` | Absent | — | — |  |
@@ -1522,7 +1524,7 @@ Partial: `colorSpaceToWorking`, `negateOnBackSide`, `viewportTexture`, `viewport
 | `viewportMipTexture` | Absent | — | — | issue 169 |
 | `viewportOpaqueMipTexture` | Absent | — | — | issue 169; transmission uses two internal renderer textures, the opaque frame and a back-side copy, each copied at its first read (docs/nodes.md §96.3); comment only: src/materials/node_material.rs |
 | `viewportSharedTexture` | Present | viewport_shared_texture (src/nodes/display/viewport_texture.rs:132) | webgpu_backdrop (graded); tests/nodes_display_wgsl.rs refraction_backdrop_matches_three; tests/nodes_water_wgsl.rs (Water2Mesh) | issue 169 closed |
-| `viewportDepthTexture` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:173) | — | defined; no gate or graded example reads it yet |
+| `viewportDepthTexture` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (ported, not graded: 250 of 100000); under MSAA the copy keeps the pass's sample count and the read is `texture_depth_multisampled_2d`, as three's (TRS6) |
 | `viewZToOrthographicDepth` | Present | view_z_to_orthographic_depth (src/nodes/tsl.rs:1057) | tests/nodes_tsl_batch.rs (depth_pass_matches) | through PassNode::linear_depth_node |
 | `viewZToReversedOrthographicDepth` | Present | view_z_to_reversed_orthographic_depth (src/nodes/tsl.rs:1069) | tests/nodes_tsl_batch.rs (depth_conversions_match) |  |
 | `orthographicDepthToViewZ` | Present | orthographic_depth_to_view_z (src/nodes/tsl.rs:1080) | tests/nodes_tsl_batch.rs (depth_conversions_match) |  |
@@ -1781,6 +1783,8 @@ Round four (TRS4) ported and graded three more on Metal: `webgpu_caustics` (0; `
 
 Round five (TRS5) closed the list and went on to the next unported pages three passes on Metal, smallest that needed no absent loader first. Each passes at three's own count there: `webgpu_custom_fog_scattering` (0; the `TreeGenerator` and `createTreeMaterial` rows, `MathUtils.seededRandom`, and `densityFogFactor` over a pass's `getViewZ` mixing a half-resolution `gaussianBlur`), `webgpu_sandbox` (51; no new row: the inspector's five `Math.random` draws ahead of the points), `webgpu_cubemap_adjustments` (32; two equirect PMREMs read along `reflectVector * mat4` under one environment graph, `hue()` and `saturation()`) and `webgpu_compute_texture_3d` (0; `Storage3DTexture`, and `ComputeNode`'s dispatch split across `y` past `maxComputeWorkgroupsPerDimension`). The `examples/jsm/generators/` family (r187) was not in the matrix; its sixteen modules are seventeen rows now (`TreeGenerator.js` exports two), `TreeGenerator` and `createTreeMaterial` Present and the other fifteen Absent.
 
-The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_materials_lightmap` (`ObjectLoader`, Absent), `webgpu_lensflares` (`LensflareMesh`, Absent), `webgpu_materials_video` (a video texture: N.A. on a media-less grader unless its first frame is pinned), `webgpu_particles_soft` (`PLYLoader`, Absent), `webgpu_animation_retargeting_readyplayer` (`SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_lights_ies_spotlight` (`IESSpotLight`, Absent), `webgpu_lines_fat_wireframe` (`WireframeGeometry2`, Absent), `webgpu_materials_envmaps_groundprojected` (`GroundedSkybox`, Absent), `webgpu_lights_spotlight` (`SpotLight.map`, Partial), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
+Round six (TRS6) took the two Absent or Partial rows that stood between three and two more of those pages, and the loader one of them reads. Each passes at or under three's own count on Metal: `webgpu_materials_envmaps_groundprojected` (0, three 3; the `GroundedSkybox` row, the mesh, and a new `getGroundProjectedNormal` row, the TSL the page reads, both from three's `GroundedSkybox.js` files, the first held against three's class under node) and `webgpu_lights_spotlight` (1, three 1; `SpotLight.map`, projected along `lightProjectionUV` and multiplying the light inside its frustum, so the `SpotLight` row is Present; and the `PLYLoader` row, held against three's loader under node over every PLY file the checkout ships and five synthetic ones, `Lucy100k.ply` the page's statue). `webgpu_particles_soft` is ported and not graded: 250 of 100000 where three is 0. On the way it needed the `softParticles` row (Partial, added to the matrix), the sprite's own `positionView` inside an inline `Fn()` (the builder now expands those in the material's position-view context, as three's lazy `Fn` bodies are; a second `v_positionView` was a WGSL redefinition), and `viewportDepthTexture` under MSAA (the copy was skipped there and read zeros; it now keeps the pass's sample count, as three's does). What is left is all where the smoke meets Lucy.
+
+The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_materials_lightmap` (`ObjectLoader`, Absent), `webgpu_lensflares` (`LensflareMesh`, Absent), `webgpu_materials_video` (a video texture: N.A. on a media-less grader unless its first frame is pinned), `webgpu_particles_soft` (ported; the last 250 pixels of the soft fade), `webgpu_animation_retargeting_readyplayer` (`SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_lights_ies_spotlight` (`IESSpotLight`, Absent), `webgpu_lines_fat_wireframe` (`WireframeGeometry2`, Absent), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
 
 Seven more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_loader_texture_ktx2`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`.
