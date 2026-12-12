@@ -12,9 +12,9 @@
 //! `getIBLVolumeRefraction` itself — are plain `Fn()`s and inline into `main`,
 //! which is why the generated glass shader is 300 lines of `nodeVarN`.
 //!
-//! Dispersion (`KHR_materials_dispersion`) is the one branch left out: the
-//! barn lamp's glass sets none, and the `Loop` over three IORs would be dead
-//! code no graded pixel could check. See `docs/nodes.md` §26.
+//! Dispersion (`KHR_materials_dispersion`) is the `Loop` over three IORs in
+//! [`ibl_volume_refraction`], on when the material's `dispersion` is above 0
+//! (`webgpu_loader_gltf_dispersion`, TRS3).
 
 use std::rc::Rc;
 
@@ -161,16 +161,23 @@ fn apply_ior_to_roughness(roughness_value: NodeRef, ior_value: NodeRef) -> NodeR
 /// `cameraViewport` — for a single camera three folds it to
 /// `vec4( 0, 0, screenSize.x, screenSize.y ).toConst( 'cameraViewport' )`,
 /// which is where the `let cameraViewport = …` line in the dump comes from.
+///
+/// One node per thread, as three's is one module-level node: the dispersion
+/// loop reads it three times, and three fresh `toConst`s would be three
+/// `let cameraViewport` lines in one scope.
 fn camera_viewport() -> NodeRef {
-    to_const(
-        Some("cameraViewport"),
-        vec4_join(vec![
-            float(0.0),
-            float(0.0),
-            viewport_size().x(),
-            viewport_size().y(),
-        ]),
-    )
+    thread_local! {
+        static CAMERA_VIEWPORT: NodeRef = to_const(
+            Some("cameraViewport"),
+            vec4_join(vec![
+                float(0.0),
+                float(0.0),
+                viewport_size().x(),
+                viewport_size().y(),
+            ]),
+        );
+    }
+    CAMERA_VIEWPORT.with(NodeRef::clone)
 }
 
 // ---------------------------------------------------------------------------
@@ -308,9 +315,51 @@ fn get_transmission_sample(
     texture_bicubic_level(map, uv, lod)
 }
 
-/// `getIBLVolumeRefraction( … )` without the dispersion loop: one refracted
-/// ray, one screen-space read, Beer's law over the path length and the
-/// surface's own Fresnel taken off the top.
+/// The refracted ray for one IOR, projected onto the framebuffer: the ray
+/// through the slab (`getVolumeTransmissionRay`) and the `refractionCoords`
+/// var with its three rewrites, which ride in `pre`.
+fn refraction_coords(
+    n: &NodeRef,
+    v: &NodeRef,
+    position: &NodeRef,
+    ior_value: NodeRef,
+    pre: &mut Vec<NodeRef>,
+) -> (NodeRef, NodeRef) {
+    let transmission_ray = get_volume_transmission_ray(
+        n.clone(),
+        v.clone(),
+        thickness(),
+        ior_value,
+        model_world_matrix(),
+    );
+    let refracted_ray_exit = position.clone().add(transmission_ray.clone());
+
+    // Project the refracted vector onto the framebuffer, mapping to NDC.
+    let ndc_pos = camera_projection_matrix()
+        .mul(camera_view_matrix().mul(vec4_join(vec![refracted_ray_exit, float(1.0)])));
+    let refraction_coords = to_var(None, ndc_pos.clone().xy().div(ndc_pos.w()));
+    pre.push(refraction_coords.assign(refraction_coords.clone().add(1.0)));
+    pre.push(refraction_coords.assign(refraction_coords.clone().div(2.0)));
+    // `// webgpu` — the Y flip three does only on this backend.
+    pre.push(refraction_coords.assign(vec2_join(vec![
+        refraction_coords.clone().x(),
+        refraction_coords.clone().y().one_minus(),
+    ])));
+    (transmission_ray, refraction_coords)
+}
+
+/// `getIBLVolumeRefraction( … )`: the refracted read of the opaque frame,
+/// Beer's law over the path length and the surface's own Fresnel taken off
+/// the top.
+///
+/// Without `dispersion` it is one refracted ray and one screen-space read.
+/// With it (`useDispersion`, `KHR_materials_dispersion`) it is three: the
+/// IOR is spread by `halfSpread = ( ior - 1 ) * dispersion * 0.025` into
+/// `( ior - halfSpread, ior, ior + halfSpread )`, and channel `i` of the
+/// transmitted light and of the transmittance is read along ray `i`; the
+/// alphas of the three reads are averaged. Three writes that as a `Loop( {
+/// start: 0, end: 3 } )` over `iors.element( i )`; the port unrolls it, the
+/// same statements in the same order with `i` a constant.
 ///
 /// `environment_brdf` is passed in rather than imported so that
 /// [`crate::materials::physical`] keeps the single definition of the DFG split
@@ -321,37 +370,81 @@ pub(crate) fn ibl_volume_refraction(
     n: NodeRef,
     v: NodeRef,
     position: NodeRef,
+    dispersion_enabled: bool,
     environment_brdf: impl Fn(NodeRef, NodeRef, NodeRef, NodeRef) -> NodeRef,
 ) -> NodeRef {
-    let transmission_ray = get_volume_transmission_ray(
-        n.clone(),
-        v.clone(),
-        thickness(),
-        ior(),
-        model_world_matrix(),
-    );
-    let refracted_ray_exit = position.add(transmission_ray.clone());
+    let mut pre = Vec::new();
 
-    // Project the refracted vector onto the framebuffer, mapping to NDC.
-    let ndc_pos = camera_projection_matrix()
-        .mul(camera_view_matrix().mul(vec4_join(vec![refracted_ray_exit, float(1.0)])));
-    let refraction_coords = to_var(None, ndc_pos.clone().xy().div(ndc_pos.w()));
-    let mut pre = vec![
-        refraction_coords.assign(refraction_coords.clone().add(1.0)),
-        refraction_coords.assign(refraction_coords.clone().div(2.0)),
-        // `// webgpu` — the Y flip three does only on this backend.
-        refraction_coords.assign(vec2_join(vec![
-            refraction_coords.clone().x(),
-            refraction_coords.clone().y().one_minus(),
-        ])),
-    ];
+    let (transmitted_light, transmittance) = if dispersion_enabled {
+        let transmitted_light = to_var(None, vec4(0.0, 0.0, 0.0, 0.0));
+        let transmittance = to_var(None, vec3(0.0, 0.0, 0.0));
 
-    let transmitted_light = get_transmission_sample(map, refraction_coords, roughness(), ior());
-    let transmittance = diffuse_contribution().mul(volume_attenuation(
-        length(transmission_ray),
-        attenuation_color(),
-        attenuation_distance(),
-    ));
+        let half_spread = ior().sub(1.0).mul(dispersion().mul(0.025));
+        let iors = vec3_join(vec![
+            ior().sub(half_spread.clone()),
+            ior(),
+            ior().add(half_spread),
+        ]);
+
+        for channel in ["x", "y", "z"] {
+            let ior_value = iors.clone().swizzle(channel);
+
+            let (transmission_ray, coords) =
+                refraction_coords(&n, &v, &position, ior_value.clone(), &mut pre);
+
+            // Sample framebuffer to get pixel the refracted ray hits.
+            let transmission_sample = to_var(
+                None,
+                get_transmission_sample(map, coords, roughness(), ior_value),
+            );
+
+            pre.push(
+                transmitted_light
+                    .clone()
+                    .swizzle(channel)
+                    .assign(transmission_sample.clone().swizzle(channel)),
+            );
+            pre.push(
+                transmitted_light
+                    .clone()
+                    .w()
+                    .assign(transmitted_light.clone().w().add(transmission_sample.w())),
+            );
+
+            pre.push(
+                transmittance.clone().swizzle(channel).assign(
+                    diffuse_contribution().swizzle(channel).mul(
+                        volume_attenuation(
+                            length(transmission_ray),
+                            attenuation_color(),
+                            attenuation_distance(),
+                        )
+                        .swizzle(channel),
+                    ),
+                ),
+            );
+        }
+
+        pre.push(
+            transmitted_light
+                .clone()
+                .w()
+                .assign(transmitted_light.clone().w().div(3.0)),
+        );
+
+        (transmitted_light, transmittance)
+    } else {
+        let (transmission_ray, coords) = refraction_coords(&n, &v, &position, ior(), &mut pre);
+
+        // Sample framebuffer to get pixel the refracted ray hits.
+        let transmitted_light = get_transmission_sample(map, coords, roughness(), ior());
+        let transmittance = diffuse_contribution().mul(volume_attenuation(
+            length(transmission_ray),
+            attenuation_color(),
+            attenuation_distance(),
+        ));
+        (transmitted_light, transmittance)
+    };
 
     let attenuated_color = transmittance
         .clone()
@@ -383,11 +476,10 @@ pub(crate) fn ibl_volume_refraction(
             .one_minus(),
     ]);
 
-    // The three `refractionCoords` rewrites are statements, so they ride ahead
-    // of the expression that reads the var.
-    pre.push(value.clone());
-    let result = pre.pop().expect("three-rs: the value was just pushed");
-    block(pre, result)
+    // The `refractionCoords` rewrites (and, with dispersion, the loop's
+    // writes) are statements, so they ride ahead of the expression that reads
+    // the vars.
+    block(pre, value)
 }
 
 /// `n` and `v` as `PhysicalLightingModel.start()` builds them: the world normal

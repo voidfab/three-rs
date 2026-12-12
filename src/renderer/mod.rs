@@ -3987,17 +3987,20 @@ impl Renderer {
                     camera_uniforms.env_rotation
                 },
                 material_light_map_intensity: item.material.light_map_intensity,
+                material_displacement_scale: item.material.displacement_scale,
+                material_displacement_bias: item.material.displacement_bias,
+                material_dispersion: item.material.dispersion,
                 material_point_size: item.material.size,
                 // `EnvironmentNode.setup()`: `material.envMap ? reference(
                 // 'envMapIntensity', … material ) : reference(
                 // 'environmentIntensity', … scene )`. The port's envMap is
-                // `pmrem_env`, whose intensity stays 1; the scene's
-                // environment is the draw's `setup.environment`.
-                material_env_intensity: if item.setup.environment.is_some() {
-                    camera_uniforms.scene_environment_intensity
-                } else {
-                    1.0
-                },
+                // `pmrem_env`; the scene's environment is the draw's
+                // `setup.environment`.
+                material_env_intensity: materials::environment::env_intensity(
+                    &item.material,
+                    item.setup.environment.is_some(),
+                    camera_uniforms.scene_environment_intensity,
+                ),
                 tone_mapping_exposure: self.tone_mapping_exposure,
                 material_line_width: item.material.linewidth,
                 // `ScreenNode.update()`: `SIZE` is the bound target's

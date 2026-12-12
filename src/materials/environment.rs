@@ -226,3 +226,43 @@ pub(crate) fn setup(env: &Environment, anisotropy: bool, clearcoat: bool, out: &
         out.push(clearcoat_prop.assign(clearcoat_prop.add(radiance)));
     }
 }
+
+/// `materialEnvIntensity`'s value on a draw — `EnvironmentNode.setup()`'s
+/// `material.envMap ? reference( 'envMapIntensity', 'float', material ) :
+/// reference( 'environmentIntensity', 'float', scene )`. `scene_environment`
+/// is whether the draw's environment is the scene's
+/// ([`Scene::environment`](crate::objects::Scene::environment) or its node)
+/// rather than the material's own
+/// [`pmrem_env`](super::MeshBasicNodeMaterial::pmrem_env).
+pub(crate) fn env_intensity(
+    material: &super::MeshBasicNodeMaterial,
+    scene_environment: bool,
+    scene_intensity: f64,
+) -> f64 {
+    if scene_environment {
+        scene_intensity
+    } else {
+        material.env_map_intensity
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::env_intensity;
+    use crate::materials::MeshBasicNodeMaterial;
+
+    /// A material with an environment of its own is scaled by its own
+    /// `envMapIntensity` and never by the scene's `environmentIntensity`; one
+    /// that takes the scene's environment is scaled by the scene's
+    /// (`webgpu_materials_displacementmap`'s `envMapIntensity`, TRS3).
+    #[test]
+    fn env_intensity_is_the_materials_own_or_the_scenes() {
+        let mut material =
+            MeshBasicNodeMaterial::standard(crate::math::Color::new(1.0, 1.0, 1.0), 1.0, 0.0);
+        material.env_map_intensity = 0.5;
+        assert_eq!(env_intensity(&material, false, 0.25), 0.5);
+        assert_eq!(env_intensity(&material, true, 0.25), 0.25);
+        material.env_map_intensity = 3.0;
+        assert_eq!(env_intensity(&material, false, 1.0), 3.0);
+    }
+}

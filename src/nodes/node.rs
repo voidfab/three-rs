@@ -373,6 +373,13 @@ pub enum UniformSource {
     /// `MeshPhongMaterial`, `MeshStandardMaterial`, `MeshToonMaterial`) — the
     /// scale in `materialLightMap`'s `tex.rgb.mul( lightMapIntensity )`.
     MaterialLightMapIntensity,
+    /// `material.displacementScale` — `materialReference( 'displacementScale',
+    /// 'float' )` in `NodeMaterial.setupPosition()`.
+    MaterialDisplacementScale,
+    /// `material.displacementBias`.
+    MaterialDisplacementBias,
+    /// `MeshPhysicalMaterial.dispersion` — `materialDispersion`.
+    MaterialDispersion,
     /// `PointsMaterial.size` — `materialPointSize`.
     MaterialPointSize,
     /// `toneMappingExposure` — `renderer.toneMappingExposure`.
@@ -667,6 +674,9 @@ impl UniformSource {
             | UniformSource::MaterialNormalScale
             | UniformSource::MaterialAoMapIntensity
             | UniformSource::MaterialLightMapIntensity
+            | UniformSource::MaterialDisplacementScale
+            | UniformSource::MaterialDisplacementBias
+            | UniformSource::MaterialDispersion
             | UniformSource::MaterialPointSize
             | UniformSource::EnvRotationMatrix
             | UniformSource::MorphBase

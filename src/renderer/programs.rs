@@ -590,14 +590,19 @@ pub struct UniformContext<'a> {
     pub material_attenuation_distance: f64,
     pub material_attenuation_color: Color,
     pub env_rotation: Matrix4,
-    /// `materialEnvIntensity`: `scene.environmentIntensity`, or 1 for a
-    /// material with its own environment.
+    /// `materialEnvIntensity`: `scene.environmentIntensity`, or the
+    /// material's `envMapIntensity` for a material with its own environment.
     pub material_env_intensity: f64,
     /// `MeshStandardMaterial.aoMapIntensity`.
     pub material_ao_map_intensity: f64,
     /// `material.lightMapIntensity` — see
     /// [`MeshBasicNodeMaterial::light_map_intensity`](crate::materials::MeshBasicNodeMaterial::light_map_intensity).
     pub material_light_map_intensity: f64,
+    /// `material.displacementScale` / `.displacementBias`.
+    pub material_displacement_scale: f64,
+    pub material_displacement_bias: f64,
+    /// `MeshPhysicalMaterial.dispersion`.
+    pub material_dispersion: f64,
     /// `PointsMaterial.size`.
     pub material_point_size: f64,
     pub background_rotation: Matrix4,
@@ -720,6 +725,9 @@ impl Default for UniformContext<'_> {
             material_env_intensity: 1.0,
             material_ao_map_intensity: 1.0,
             material_light_map_intensity: 1.0,
+            material_displacement_scale: 1.0,
+            material_displacement_bias: 0.0,
+            material_dispersion: 0.0,
             material_point_size: 1.0,
             background_rotation: Matrix4::identity(),
             background_blurriness: 0.0,
@@ -894,6 +902,13 @@ impl UniformContext<'_> {
                 UniformSource::MaterialLightMapIntensity => {
                     vec![self.material_light_map_intensity as f32]
                 }
+                UniformSource::MaterialDisplacementScale => {
+                    vec![self.material_displacement_scale as f32]
+                }
+                UniformSource::MaterialDisplacementBias => {
+                    vec![self.material_displacement_bias as f32]
+                }
+                UniformSource::MaterialDispersion => vec![self.material_dispersion as f32],
                 UniformSource::MaterialPointSize => vec![self.material_point_size as f32],
                 UniformSource::MaterialShininess => vec![self.material_shininess as f32],
                 UniformSource::MaterialSpecular => vec![

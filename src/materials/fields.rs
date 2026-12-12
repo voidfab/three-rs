@@ -120,12 +120,17 @@ pub(crate) enum Field {
     BackdropAlphaNode,
     MetalnessNode,
     RoughnessNode,
+    DisplacementMap,
+    DisplacementScale,
+    DisplacementBias,
+    EnvMapIntensity,
+    Dispersion,
 }
 
 impl Field {
     /// Every field, in declaration order: what the test walks.
     #[cfg(test)]
-    pub(crate) const ALL: [Field; 76] = {
+    pub(crate) const ALL: [Field; 81] = {
         use Field::*;
         [
             Color,
@@ -204,6 +209,11 @@ impl Field {
             BackdropAlphaNode,
             MetalnessNode,
             RoughnessNode,
+            DisplacementMap,
+            DisplacementScale,
+            DisplacementBias,
+            EnvMapIntensity,
+            Dispersion,
         ]
     };
 
@@ -287,6 +297,11 @@ impl Field {
             BackdropAlphaNode => "backdropAlphaNode",
             MetalnessNode => "metalnessNode",
             RoughnessNode => "roughnessNode",
+            DisplacementMap => "displacementMap",
+            DisplacementScale => "displacementScale",
+            DisplacementBias => "displacementBias",
+            EnvMapIntensity => "envMapIntensity",
+            Dispersion => "dispersion",
         }
     }
 
@@ -331,6 +346,7 @@ impl Field {
             BackdropAlphaNode => m.backdrop_alpha_node.is_some(),
             MetalnessNode => m.metalness_node.is_some(),
             RoughnessNode => m.roughness_node.is_some(),
+            DisplacementMap => m.displacement_map.is_some(),
             Color
             | Opacity
             | Reflectivity
@@ -372,7 +388,11 @@ impl Field {
             | Rotation
             | Linewidth
             | SizeAttenuation
-            | WorldUnits => true,
+            | WorldUnits
+            | DisplacementScale
+            | DisplacementBias
+            | EnvMapIntensity
+            | Dispersion => true,
         }
     }
 }
@@ -501,6 +521,10 @@ const DIFFUSE: &[Field] = &[
 /// `setupAmbientOcclusion()`, which every flow runs; only Basic's and the lit
 /// flows' lighting then reads `AmbientOcclusion`.
 const AO: &[Field] = &[AoMap, AoMapIntensity];
+/// `NodeMaterial.setupPosition()`'s displacement, on the kinds whose three
+/// class has a `displacementMap` (every lit mesh material and
+/// `MeshNormalMaterial`; not `MeshBasicMaterial`, sprites, points or lines).
+const DISPLACEMENT: &[Field] = &[DisplacementMap, DisplacementScale, DisplacementBias];
 /// `setupNormal()`: the material normal the lit flows shade with.
 const NORMAL: &[Field] = &[
     FlatShading,
@@ -523,6 +547,7 @@ const PHONG_SPECULAR: &[Field] = &[Specular, Shininess, SpecularNode];
 /// environment `PhysicalLightingModel` samples.
 const STANDARD: &[Field] = &[
     PmremEnv,
+    EnvMapIntensity,
     Metalness,
     Roughness,
     MetalnessMap,
@@ -560,6 +585,7 @@ const PHYSICAL: &[Field] = &[
     ThicknessMap,
     AttenuationDistance,
     AttenuationColor,
+    Dispersion,
 ];
 
 impl MaterialKind {
@@ -591,7 +617,15 @@ impl MaterialKind {
             },
             MaterialKind::Phong => KindTable {
                 flow: Flow::Phong { specular: true },
-                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP, PHONG_SPECULAR],
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    NORMAL,
+                    LIT_EMISSIVE,
+                    BACKDROP,
+                    PHONG_SPECULAR,
+                    DISPLACEMENT,
+                ],
                 // Phong and Lambert wrap the same environment node in their
                 // own lighting model, which is not ported.
                 loud: &[EnvMap, PmremEnv],
@@ -599,19 +633,35 @@ impl MaterialKind {
             },
             MaterialKind::Lambert => KindTable {
                 flow: Flow::Phong { specular: false },
-                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP],
+                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP, DISPLACEMENT],
                 loud: &[EnvMap, PmremEnv],
                 draw: &[],
             },
             MaterialKind::Toon => KindTable {
                 flow: Flow::Phong { specular: false },
-                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP, &[GradientMap]],
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    NORMAL,
+                    LIT_EMISSIVE,
+                    BACKDROP,
+                    &[GradientMap],
+                    DISPLACEMENT,
+                ],
                 loud: &[EnvMap, PmremEnv],
                 draw: &[],
             },
             MaterialKind::Standard => KindTable {
                 flow: Flow::Physical,
-                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP, STANDARD],
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    NORMAL,
+                    LIT_EMISSIVE,
+                    BACKDROP,
+                    STANDARD,
+                    DISPLACEMENT,
+                ],
                 // A plain cube three would PMREM on the fly; the port takes
                 // a PMREM through `pmrem_env` (or `scene.environment`).
                 loud: &[EnvMap],
@@ -627,6 +677,7 @@ impl MaterialKind {
                     BACKDROP,
                     STANDARD,
                     PHYSICAL,
+                    DISPLACEMENT,
                 ],
                 loud: &[EnvMap],
                 draw: &[DrawRule::DirectAnisotropy],
@@ -635,7 +686,7 @@ impl MaterialKind {
                 flow: Flow::Normal,
                 // No `colorNode`, no vertex colours, no alpha test: only the
                 // opacity reaches the packed normal's `w`.
-                reads: &[&[Opacity, OpacityNode, AlphaMap], AO, NORMAL],
+                reads: &[&[Opacity, OpacityNode, AlphaMap], AO, NORMAL, DISPLACEMENT],
                 // No lighting step for a backdrop blend to sit in.
                 loud: &[EnvMap, PmremEnv, BackdropNode],
                 draw: &[],
@@ -860,6 +911,9 @@ mod tests {
                 vec![Transmission]
             }
             BackdropAlphaNode => vec![BackdropNode],
+            DisplacementScale | DisplacementBias => vec![DisplacementMap],
+            EnvMapIntensity => vec![PmremEnv],
+            Dispersion => vec![Transmission],
             _ => Vec::new(),
         };
         if kind == MaterialKind::Basic
@@ -957,6 +1011,11 @@ mod tests {
             BackdropAlphaNode => m.backdrop_alpha_node = t.node(field).map(|n| n.x()),
             MetalnessNode => m.metalness_node = t.node(field).map(|n| n.x()),
             RoughnessNode => m.roughness_node = t.node(field).map(|n| n.x()),
+            DisplacementMap => m.displacement_map = t.map(field),
+            DisplacementScale => m.displacement_scale = 2.0,
+            DisplacementBias => m.displacement_bias = 0.5,
+            EnvMapIntensity => m.env_map_intensity = 0.5,
+            Dispersion => m.dispersion = 1.0,
         }
     }
 
@@ -1011,6 +1070,10 @@ mod tests {
             Size => Probe::Uniform(&[U::MaterialPointSize]),
             Rotation => Probe::Uniform(&[U::MaterialRotation]),
             Linewidth => Probe::Uniform(&[U::MaterialLineWidth]),
+            DisplacementScale => Probe::Uniform(&[U::MaterialDisplacementScale]),
+            DisplacementBias => Probe::Uniform(&[U::MaterialDisplacementBias]),
+            EnvMapIntensity => Probe::Uniform(&[U::MaterialEnvIntensity]),
+            Dispersion => Probe::Uniform(&[U::MaterialDispersion]),
             AlphaHash | FlatShading | VertexColors | SizeAttenuation | WorldUnits => Probe::Changes,
             _ => Probe::Texture,
         }

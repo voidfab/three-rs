@@ -2825,6 +2825,37 @@ accessor!(
     )
 );
 accessor!(
+    /// `materialReference( 'displacementScale', 'float' )` — the scale
+    /// `NodeMaterial.setupPosition()` multiplies the displacement map by.
+    pub(crate) material_displacement_scale,
+    uniform(
+        UniformSource::MaterialDisplacementScale,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
+    /// `materialReference( 'displacementBias', 'float' )`.
+    pub(crate) material_displacement_bias,
+    uniform(
+        UniformSource::MaterialDisplacementBias,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
+    /// `materialDispersion` — `MeshPhysicalMaterial.dispersion`.
+    material_dispersion,
+    uniform(
+        UniformSource::MaterialDispersion,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
     /// `materialPointSize` — `PointsMaterial.size`, read from
     /// [`MeshBasicNodeMaterial::size`].
     material_point_size,
@@ -4088,6 +4119,10 @@ prop!(
 prop!(
     /// `attenuationColor`.
     attenuation_color, "AttenuationColor", Type::Vec3);
+prop!(
+    /// `dispersion` — the `Dispersion` property, assigned only when the
+    /// material's `useDispersion` is on.
+    dispersion, "Dispersion", Type::F32);
 
 // `PhysicalLightingModel.start()`'s clearcoat accumulators — vars, like the
 // lighting context's, so their zeros land at the first read.

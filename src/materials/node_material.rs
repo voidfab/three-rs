@@ -630,6 +630,27 @@ fn setup_inner(
         pre_vertex.extend(crate::nodes::skinning::skinning(entry));
     }
 
+    // `if ( this.displacementMap )` — third: `positionLocal.addAssign(
+    // normalLocal.normalize().mul( displacementMap.x.mul( displacementScale
+    // ).add( displacementBias ) ) )`, the map read in the vertex stage (so at
+    // level 0) through its own uv.
+    if let Some(map) = material
+        .displacement_map
+        .as_ref()
+        .filter(|_| material.kind.table().reads(Field::DisplacementMap))
+    {
+        pre_vertex.push(
+            position_local().add_assign(
+                normal_local().normalize().mul(
+                    texture(map)
+                        .x()
+                        .mul(crate::nodes::tsl::material_displacement_scale())
+                        .add(crate::nodes::tsl::material_displacement_bias()),
+                ),
+            ),
+        );
+    }
+
     //
     // `material.positionNode` is applied *before* the instance transform. three
     // r186 does the reverse (`NodeMaterial.js:798` instancing, then `:804`
@@ -1752,6 +1773,9 @@ fn setup_standard(
     // TRANSMISSION. `useTransmission` is `transmission > 0`; the volume
     // fields ride with it whether or not `KHR_materials_volume` set them,
     // because three assigns all four unconditionally inside the branch.
+    // `useDispersion`: `dispersion > 0`, read only inside the transmission
+    // branch, as three reads it.
+    let use_dispersion = table.reads(Field::Dispersion) && material.dispersion > 0.0;
     let opaque_frame = if table.reads(Field::Transmission) && material.transmission > 0.0 {
         ctx.viewport_opaque_mip.as_ref()
     } else {
@@ -1772,6 +1796,10 @@ fn setup_standard(
         fragment.push(thickness().assign(thickness_value));
         fragment.push(attenuation_distance().assign(material_attenuation_distance()));
         fragment.push(attenuation_color().assign(material_attenuation_color()));
+        // `if ( this.useDispersion ) dispersion.assign( materialDispersion )`.
+        if use_dispersion {
+            fragment.push(dispersion().assign(material_dispersion()));
+        }
     }
 
     fragment.push(emissive_color().assign(material_emissive_value(material)));
@@ -1809,6 +1837,7 @@ fn setup_standard(
             use_diffuse_roughness,
             use_iridescence,
             opaque_frame,
+            use_dispersion,
             fragment,
         );
 

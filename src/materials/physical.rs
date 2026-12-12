@@ -437,7 +437,7 @@ fn dfg_sample(roughness_value: NodeRef, dot_nv: NodeRef) -> NodeRef {
 
 /// `new PhysicalLightingModel( clearcoat, sheen, iridescence, anisotropy,
 /// transmission, dispersion, retroreflection, diffuseRoughness )`.
-/// Dispersion and retroreflection are still off for every material the
+/// Retroreflection is still off for every material the
 /// ladder builds; iridescence is `MeshPhysicalNodeMaterial.useIridescence`,
 /// which `webgpu_loader_gltf_iridescence`'s lamp turns on;
 /// `sheen` is `MeshPhysicalNodeMaterial.useSheen`, which
@@ -484,6 +484,7 @@ impl Physical {
         diffuse_roughness: bool,
         iridescence: bool,
         opaque_frame: Option<&transmission::OpaqueFrame>,
+        dispersion: bool,
         out: &mut Vec<NodeRef>,
     ) -> Self {
         if sheen {
@@ -514,6 +515,7 @@ impl Physical {
                     normal_world(),
                     v,
                     position_world(),
+                    dispersion,
                     Self::environment_brdf,
                 ),
             );

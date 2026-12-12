@@ -297,6 +297,12 @@ pub struct MeshBasicNodeMaterial {
     /// owns the generated atlas; `scene.environment` reaches the same place by
     /// being copied onto every material that has none of its own.
     pub pmrem_env: Option<environment::PmremHandle>,
+    /// `MeshStandardMaterial.envMapIntensity` — `materialEnvIntensity`'s
+    /// value when the material has an environment of its own
+    /// ([`pmrem_env`](Self::pmrem_env)): `EnvironmentNode` scales the
+    /// radiance and the irradiance by it. A material that takes the scene's
+    /// environment reads `scene.environmentIntensity` instead, as in three.
+    pub env_map_intensity: f64,
     /// `NodeMaterial.colorNode` — replaces the `materialColor` uniform in
     /// `setupDiffuseColor()`.
     pub color_node: Option<NodeRef>,
@@ -577,6 +583,22 @@ pub struct MeshBasicNodeMaterial {
     pub attenuation_distance: f64,
     /// `MeshPhysicalMaterial.attenuationColor` — `KHR_materials_volume`.
     pub attenuation_color: Color,
+    /// `MeshPhysicalMaterial.dispersion` — `KHR_materials_dispersion`. On a
+    /// transmissive material above 0 it splits the refracted read into three
+    /// IORs, `ior ∓ ( ior - 1 ) * dispersion * 0.025` and `ior`, one per
+    /// colour channel (`getIBLVolumeRefraction`'s `Loop`).
+    pub dispersion: f64,
+    /// `material.displacementMap` (every lit mesh material and
+    /// `MeshNormalMaterial`) — `NodeMaterial.setupPosition()` moves
+    /// `positionLocal` along the normalised `normalLocal` by the texel's red
+    /// channel times [`displacement_scale`](Self::displacement_scale) plus
+    /// [`displacement_bias`](Self::displacement_bias), after skinning and
+    /// before instancing.
+    pub displacement_map: Option<Texture>,
+    /// `material.displacementScale` — 1 by default.
+    pub displacement_scale: f64,
+    /// `material.displacementBias` — 0 by default.
+    pub displacement_bias: f64,
     /// `material.normalNode` — e.g. `normalMap( texture( map ) )`.
     pub normal_node: Option<NodeRef>,
     /// `NodeMaterial.positionNode` — replaces `positionLocal`.
@@ -830,12 +852,17 @@ impl Default for MeshBasicNodeMaterial {
             thickness_map: None,
             attenuation_distance: f64::INFINITY,
             attenuation_color: Color::new(1.0, 1.0, 1.0),
+            dispersion: 0.0,
+            displacement_map: None,
+            displacement_scale: 1.0,
+            displacement_bias: 0.0,
             normal_node: None,
             position_node: None,
             reflectivity: 1.0,
             refraction_ratio: 0.98,
             env_map: None,
             pmrem_env: None,
+            env_map_intensity: 1.0,
             color_node: None,
             opacity_node: None,
             alpha_test_node: None,
@@ -1320,6 +1347,7 @@ impl std::hash::Hash for TextureSamplerKey<'_> {
             &m.clearcoat_normal_map,
             &m.transmission_map,
             &m.thickness_map,
+            &m.displacement_map,
         ] {
             map.as_ref()
                 .map(|t| {
