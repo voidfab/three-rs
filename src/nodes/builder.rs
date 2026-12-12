@@ -1482,14 +1482,14 @@ impl NodeBuilder {
                 // `WGSLNodeBuilder.isUnfilterable()`: a `NearestFilter` /
                 // `NearestFilter` colour texture is bound `non-filtering`,
                 // with no sampler, and read with `textureLoad`.
-                if t.is_array() {
+                if t.is_array() && t.is_unfilterable() {
+                    // A `NearestFilter` `DataArrayTexture`
+                    // (`webgpu_textures_2d-array`): `texture_2d_array`,
+                    // non-filtering, no sampler, read with `textureLoad`.
+                    TextureKind::Float2DArray
+                } else if t.is_array() {
                     // `CompressedArrayTexture` — `getTextureType()`'s
-                    // `texture_2d_array`, sampled. An unfilterable array
-                    // (three's `textureLoad` on it) has no page yet.
-                    assert!(
-                        !t.is_unfilterable(),
-                        "three-rs: a NearestFilter array texture is not supported yet"
-                    );
+                    // `texture_2d_array`, sampled.
                     TextureKind::Sampled2DArray
                 } else if t.is_unfilterable() {
                     TextureKind::FloatData2D
@@ -2284,7 +2284,27 @@ impl NodeBuilder {
                 } else {
                     format!("i32( {slayer} )")
                 };
-                format!("textureSample( {name}, {name}_sampler, {suv}, {slayer} )")
+                if kind == TextureKind::Float2DArray {
+                    // `generateTexture()` on an unfilterable map is
+                    // `generateTextureLod( …, depthSnippet, null, '0' )`:
+                    // the wrapped, clamped texel of `SampleMode::Load`, with
+                    // the layer as `textureLoad`'s third argument.
+                    let wrap_fn = self.wrap_function(&texture);
+                    let dims_key = CacheKey::TextureDimensions(name.clone(), "0".to_string());
+                    let dims = match self.cache_get(dims_key.clone()) {
+                        Some(dims) => dims,
+                        None => {
+                            let dims = self.declare_var(None, Type::UVec2);
+                            let dims_expr = wgsl::texture_dimensions(&name, kind);
+                            self.emit(format!("{dims} = {dims_expr};"));
+                            self.cache_put(dims_key, dims.clone());
+                            dims
+                        }
+                    };
+                    wgsl::texture_load_array(&name, &wrap_fn, &suv, &dims, &slayer)
+                } else {
+                    format!("textureSample( {name}, {name}_sampler, {suv}, {slayer} )")
+                }
             }
             SampleMode::Compare(depth) => {
                 let sdepth = self.generate(&depth);

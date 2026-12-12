@@ -486,6 +486,23 @@ pub(crate) fn texture_load_level(
     )
 }
 
+/// [`texture_load`] of one layer of an unfilterable 2-D array:
+/// `generateTextureLod()` with a `depthSnippet`, which `generateTextureLoad()`
+/// puts between the texel and the level.
+pub(crate) fn texture_load_array(
+    texture: &str,
+    wrap: &str,
+    uv: &str,
+    dims: &str,
+    layer: &str,
+) -> String {
+    format!(
+        "textureLoad( {texture}, vec2<u32>( clamp( floor( {wrap}( {uv} ) * \
+         vec2<f32>( {dims} ) ), vec2<f32>( 0 ), vec2<f32>( {dims} - vec2<u32>( 1, 1 ) ) ) ), \
+         {layer}, u32( 0 ) )"
+    )
+}
+
 /// `WGSLNodeBuilder.generateTextureLoad()` with a `depthSnippet`: the array
 /// layer is a separate argument and the level defaults to the string `'0u'`,
 /// which the template then wraps in `u32( … )`.

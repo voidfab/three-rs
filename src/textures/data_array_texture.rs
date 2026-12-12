@@ -1,7 +1,10 @@
 //! Port of `three.js/src/textures/DataArrayTexture.js` — the morph-target data
-//! texture (`Morph.js`' `getEntry()`), the one 2-D-array texture on the ladder.
+//! texture (`Morph.js`' `getEntry()`), and, as a constructor of the one
+//! [`Texture`] handle, the sampled `RedFormat` array a page reads with
+//! `texture( map, uv ).depth( layer )` (`webgpu_textures_2d-array`).
 
-use super::TextureId;
+use super::texture::{MinFilter, Texture};
+use super::{TextureFilter, TextureId};
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
@@ -96,6 +99,47 @@ impl DataArrayTexture {
             .gpu
             .as_ref()
             .expect("three-rs: data array texture not uploaded"))
+    }
+}
+
+impl Texture {
+    /// `new DataArrayTexture( data, width, height, depth )` with
+    /// `texture.format = RedFormat` — one `UnsignedByteType` texel per
+    /// `( x, y, layer )`, layer-major, `r8unorm` on the GPU, sampled through a
+    /// `texture_2d_array<f32>` binding ([`texture_array`]).
+    ///
+    /// The constructor's own defaults (`DataArrayTexture.js`):
+    /// `NearestFilter` on both sides, `generateMipmaps = false`, `flipY =
+    /// false` and `unpackAlignment = 1` (rows are tightly packed, which is
+    /// what a one-byte texel row is anyway). `wrapR` is `ClampToEdgeWrapping`
+    /// and has no sampler field in a 2-D-array view, as for
+    /// [`compressed_array`](Self::compressed_array).
+    ///
+    /// The upload is `WebGPUTextureUtils.updateTexture()`'s
+    /// `isDataArrayTexture` branch: `_copyBufferToTexture` once per layer.
+    ///
+    /// [`texture_array`]: crate::nodes::tsl::texture_array
+    pub fn data_array_r8(width: u32, height: u32, depth: u32, data: &[u8]) -> Self {
+        assert!(
+            depth >= 1,
+            "three-rs: a DataArrayTexture has at least one layer"
+        );
+        assert_eq!(
+            data.len() as u64,
+            u64::from(width) * u64::from(height) * u64::from(depth),
+            "three-rs: a RedFormat DataArrayTexture holds one byte per texel per layer"
+        );
+        let texture = Texture::new(width, height, Some(data.to_vec()));
+        {
+            let mut inner = texture.borrow_mut_inner();
+            inner.flip_y = false;
+            inner.generate_mipmaps = false;
+            inner.mag_filter = TextureFilter::Nearest;
+            inner.min_filter = MinFilter::Nearest;
+            inner.format = wgpu::TextureFormat::R8Unorm;
+            inner.depth = depth;
+        }
+        texture
     }
 }
 

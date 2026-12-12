@@ -6560,7 +6560,47 @@ impl Renderer {
             .data
             .as_ref()
             .expect("three-rs: the texture has no image data");
+        if inner.depth > 0 {
+            // `updateTexture()`'s `isDataArrayTexture` branch: one
+            // `_copyBufferToTexture( image, …, i, flipY, i )` per layer, layer
+            // `i` read from `i * width * height` texels in.
+            let bytes_per_texel = format
+                .block_copy_size(None)
+                .expect("three-rs: a data array texture has a single block size");
+            let layer_bytes = (width * height * bytes_per_texel) as usize;
+            for layer in 0..inner.depth {
+                let start = layer as usize * layer_bytes;
+                self.write_texture_layer(
+                    gpu,
+                    format,
+                    layer,
+                    width,
+                    height,
+                    &data[start..start + layer_bytes],
+                    inner.flip_y,
+                );
+            }
+            return;
+        }
         self.write_texture_level(gpu, format, 0, width, height, data, inner.flip_y);
+    }
+
+    /// One layer of a data array texture, at mip 0: [`write_texture_level`]
+    /// into array layer `layer` instead of level `mip_level`.
+    ///
+    /// [`write_texture_level`]: Self::write_texture_level
+    #[allow(clippy::too_many_arguments)]
+    fn write_texture_layer(
+        &self,
+        gpu: &wgpu::Texture,
+        format: wgpu::TextureFormat,
+        layer: u32,
+        width: u32,
+        height: u32,
+        data: &[u8],
+        flip_y: bool,
+    ) {
+        self.write_texture_at(gpu, format, 0, layer, width, height, data, flip_y);
     }
 
     /// One level of [`upload_texture_2d`](Self::upload_texture_2d).
@@ -6570,6 +6610,23 @@ impl Renderer {
         gpu: &wgpu::Texture,
         format: wgpu::TextureFormat,
         mip_level: u32,
+        width: u32,
+        height: u32,
+        data: &[u8],
+        flip_y: bool,
+    ) {
+        self.write_texture_at(gpu, format, mip_level, 0, width, height, data, flip_y);
+    }
+
+    /// [`write_texture_level`](Self::write_texture_level) into array layer
+    /// `layer` of level `mip_level`.
+    #[allow(clippy::too_many_arguments)]
+    fn write_texture_at(
+        &self,
+        gpu: &wgpu::Texture,
+        format: wgpu::TextureFormat,
+        mip_level: u32,
+        layer: u32,
         width: u32,
         height: u32,
         data: &[u8],
@@ -6600,7 +6657,11 @@ impl Renderer {
             wgpu::TexelCopyTextureInfo {
                 texture: gpu,
                 mip_level,
-                origin: wgpu::Origin3d::ZERO,
+                origin: wgpu::Origin3d {
+                    x: 0,
+                    y: 0,
+                    z: layer,
+                },
                 aspect: wgpu::TextureAspect::All,
             },
             &rows,

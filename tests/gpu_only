@@ -12,6 +12,7 @@ three-rs/lut_3d_frames
 three-rs/nodes_frame
 three-rs/oit_frames
 three-rs/outline_frames
+three-rs/pmrem_dynamic_cube
 three-rs/pmrem_equirect
 three-rs/pmrem_scene
 three-rs/renderer_adopt_device
@@ -47,7 +48,9 @@ three-rs/ssgi_frames
 three-rs/ssr_stochastic_frames
 three-rs/sss_frames
 three-rs/sharpen_frames
+three-rs/skinned_mesh_instancing
 three-rs/taau_frames
+three-rs/texture_data_array
 three-rs/traa_frames
 three-rs/temporal_reproject_frames
 three-rs/ssr_denoise_frames
