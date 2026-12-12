@@ -117,6 +117,20 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
+- **Three more pages, graded on Metal** (TRS7, `metal_rung!`, each at or
+  under three's own count there; not yet run on Vulkan), each a
+  `three-rs-pages` page:
+  - `webgpu_particles_soft` (0; three 0), see *Fixed*.
+  - `webgpu_lensflares` (15; three 15): **`addons::objects::LensflareMesh`**
+    and `LensflareElement` (three's `LensflareMesh.js`): the mid-pass
+    framebuffer-patch copies, the occlusion quad and the elements faded by
+    the occlusion texels, recorded by the renderer ahead of the mesh's draw.
+  - `webgpu_materials_lightmap` (54; three 0): **`loaders::ObjectLoader`**
+    (three's `ObjectLoader` and `MaterialLoader` for the object format's
+    buffer geometries, textures, four mesh materials and plain objects;
+    anything else refused by name), `groups` in `BufferGeometryLoader`, and
+    **`lightMap` on Phong, Lambert and Toon** (`setupLightMap()`'s
+    irradiance) with Phong's **`specularMap`** scaling the direct lobe.
 - **Two more pages, graded on Metal** (TRS6, `metal_rung!`, each at or
   under three's own count there; not yet run on Vulkan), each landing with
   the rows it is the evidence for, and each a `three-rs-pages` page:
@@ -155,6 +169,18 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`range()` buffers filled in `RangeNode.setup()` order** (TRS7): the
+  renderer filled each `range()` buffer from the page's `Math.random` when
+  its binding was first resolved, which is generate order, fragment stage
+  first. Three draws them as its setup pass reaches them, the vertex flow
+  before the fragment flow, so `webgpu_particles_soft`'s fragment-only
+  `rotateRange` took the values three gives `scaleRange` (which
+  `softParticles()` also reads, through the billboard's `positionView`) and
+  the other way round; the page was 250 off where three is 0. A program
+  now carries its ranges in setup order (`NodeProgram::range_fill`, a walk
+  of the vertex flow and then the fragment flow over what the analyze pass
+  cached) and the renderer fills them in that order before the bind
+  groups; the page is 0, and the four other `range()` pages are unchanged.
 - **`viewportDepthTexture()` under MSAA** (TRS6): the depth copy was
   skipped in a multisampled pass, so the read saw zeros. The copy now keeps
   the pass's sample count and the read is declared

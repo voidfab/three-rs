@@ -19,15 +19,15 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | audio | 5 | 0 | 0 | 0 | 5 | — |
 | materials | 36 | 4 | 19 | 11 | 2 | 12% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
-| loaders | 20 | 2 | 2 | 12 | 4 | 12% |
+| loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 11 | 7 | 3 | 18 | 52% |
-| nodes | 141 | 101 | 27 | 8 | 5 | 74% |
+| nodes | 141 | 101 | 28 | 7 | 5 | 74% |
 | tsl | 683 | 569 | 50 | 39 | 25 | 86% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 10 | 3 | 58 | 0 | 14% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 121 | 19 | 5 | 74 | 23 | 19% |
-| **total** | **1336** | **850** | **137** | **226** | **123** | **70%** |
+| addons/other | 121 | 21 | 4 | 73 | 23 | 21% |
+| **total** | **1336** | **852** | **139** | **222** | **123** | **70%** |
 
 TSL by family:
 
@@ -44,7 +44,7 @@ TSL by family:
 | materialx | 49 | 48 | 0 | 1 | 0 |
 | utils | 77 | 47 | 16 | 4 | 10 |
 
-Graded examples: 123 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 23 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 120 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
+Graded examples: 126 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 26 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 123 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1); and three in TRS7, `webgpu_particles_soft` (0; 0), `webgpu_lensflares` (15; 15) and `webgpu_materials_lightmap` (54; 0). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
 
 ### Pages
 
@@ -374,10 +374,10 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `PointsMaterial` | Partial | MaterialKind::Points, ::points (src/materials/mod.rs:811) | tests/renderer_points.rs; webgpu_instance_points, webgpu_compute_points | no size scalar (materialPointSize) or attenuated sprite-size branch (node_material.rs:880) |
 | `MeshPhysicalMaterial` | Partial | MaterialKind::Physical, ::physical (src/materials/mod.rs:939) | webgpu_clearcoat, webgpu_loader_gltf_sheen, webgpu_furnace_test, webgpu_loader_gltf_iridescence, webgpu_materials_transmission, webgpu_loader_gltf_dispersion (dispersion; graded on Metal, TRS3) | no sheen/diffuseRoughness maps, anisotropic direct BRDF |
 | `MeshStandardMaterial` | Partial | MaterialKind::Standard, ::standard (src/materials/mod.rs:925) | webgpu_lights_physical, webgpu_loader_gltf, webgpu_materials_displacementmap (displacementMap, envMapIntensity; graded on Metal, TRS3) | no lightMap, per-material envMapRotation; raw envMap ignored (needs pmrem_env) |
-| `MeshPhongMaterial` | Partial | MaterialKind::Phong, ::phong (src/materials/mod.rs:884) | webgpu_lights_phong, webgpu_shadowmap | no lightMap, specularMap; envMap and aoMap ignored (docs/api.md §7); displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
-| `MeshToonMaterial` | Partial | MaterialKind::Toon, ::toon (src/materials/mod.rs:914) | webgpu_materials_toon | no lightMap; aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshPhongMaterial` | Partial | MaterialKind::Phong, ::phong (src/materials/mod.rs:884) | webgpu_materials_lightmap (lightMap, specularMap, bumpMap; graded on Metal, TRS7), webgpu_lights_phong, webgpu_shadowmap | envMap and aoMap ignored (docs/api.md §7); displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshToonMaterial` | Partial | MaterialKind::Toon, ::toon (src/materials/mod.rs:914) | webgpu_materials_toon | lightMap through the Phong-model flow (TRS7); aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
 | `MeshNormalMaterial` | Partial | MaterialKind::Normal, ::normal (src/materials/mod.rs:874) | webgpu_materials | no normalMapType; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
-| `MeshLambertMaterial` | Partial | MaterialKind::Lambert, ::lambert (src/materials/mod.rs:898) | tests/room_environment.rs (kind only) | no graded render; no lightMap/specularMap, envMap/aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshLambertMaterial` | Partial | MaterialKind::Lambert, ::lambert (src/materials/mod.rs:898) | tests/room_environment.rs (kind only) | no graded render; no specularMap (Lambert has no lobe for it); lightMap through the Phong-model flow (TRS7); envMap/aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
 | `MeshDepthMaterial` | Absent | — | — | not ported |
 | `MeshDistanceMaterial` | Absent | — | — | not ported |
 | `MeshBasicMaterial` | Partial | MeshBasicNodeMaterial (src/materials/mod.rs:204), MaterialKind::Basic | webgpu_materials_basic, webgpu_materials | no lightMap, specularMap, combine; aoMap ignored (api.md §7) |
@@ -392,12 +392,12 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `Line2NodeMaterial` | Partial | Line2NodeMaterial alias (src/materials/mod.rs:977), src/materials/line2.rs | tests/nodes_line2_layout.rs; webgpu_lines_fat, webgpu_lines_fat_raycasting | dashes not ported (line2.rs:23) |
 | `MeshNormalNodeMaterial` | Partial | MeshNormalNodeMaterial alias (src/materials/mod.rs:973) | webgpu_materials | no normalMapType; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
 | `MeshBasicNodeMaterial` | Partial | MeshBasicNodeMaterial (src/materials/mod.rs:204) | webgpu_materials_basic, webgpu_materials | no lightMap, specularMap, combine; aoMap ignored (api.md §7) |
-| `MeshLambertNodeMaterial` | Partial | MeshLambertNodeMaterial alias (src/materials/mod.rs:954) | tests/room_environment.rs (kind only) | no graded render; no lightMap/specularMap, envMap/aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
-| `MeshPhongNodeMaterial` | Partial | MeshPhongNodeMaterial alias (src/materials/mod.rs:950), src/materials/phong.rs | webgpu_lights_phong | no lightMap, specularMap; envMap and aoMap ignored (docs/api.md §7); displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshLambertNodeMaterial` | Partial | MeshLambertNodeMaterial alias (src/materials/mod.rs:954) | tests/room_environment.rs (kind only) | no graded render; no specularMap (Lambert has no lobe for it); lightMap through the Phong-model flow (TRS7); envMap/aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshPhongNodeMaterial` | Partial | MeshPhongNodeMaterial alias (src/materials/mod.rs:950), src/materials/phong.rs | webgpu_materials_lightmap (lightMap, specularMap, bumpMap; graded on Metal, TRS7), webgpu_lights_phong | envMap and aoMap ignored (docs/api.md §7); displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
 | `MeshStandardNodeMaterial` | Partial | MeshStandardNodeMaterial alias (src/materials/mod.rs:966), src/materials/physical.rs | webgpu_lights_physical, webgpu_deferred, webgpu_materials_displacementmap (displacementMap, envMapIntensity; graded on Metal, TRS3) | no lightMap, per-material envMapRotation |
 | `MeshPhysicalNodeMaterial` | Partial | MeshPhysicalNodeMaterial alias (src/materials/mod.rs:969), src/materials/physical.rs | webgpu_clearcoat, webgpu_loader_gltf_iridescence, webgpu_materials_transmission, webgpu_loader_gltf_dispersion (dispersion; graded on Metal, TRS3) | no sheen/diffuseRoughness maps, anisotropic direct BRDF |
 | `MeshSSSNodeMaterial` | Absent | — | — | not ported |
-| `MeshToonNodeMaterial` | Partial | MeshToonNodeMaterial alias (src/materials/mod.rs:958), src/materials/toon.rs | webgpu_materials_toon | no lightMap; aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
+| `MeshToonNodeMaterial` | Partial | MeshToonNodeMaterial alias (src/materials/mod.rs:958), src/materials/toon.rs | webgpu_materials_toon | lightMap through the Phong-model flow (TRS7); aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
 | `MeshMatcapNodeMaterial` | Absent | — | — | not ported |
 | `PointsNodeMaterial` | Partial | PointsNodeMaterial alias (src/materials/mod.rs:963) | tests/nodes_compute_indirect_wgsl.rs; webgpu_instance_points, webgpu_compute_points | no materialPointSize scalar; attenuated sprite-size branch not ported |
 | `SpriteNodeMaterial` | Present | SpriteNodeMaterial alias (src/materials/mod.rs:961), ::sprite (src/materials/mod.rs:794) | tests/renderer_sprites.rs; webgpu_sprites, webgpu_instance_sprites |  |
@@ -431,7 +431,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## loaders
 
-20 rows: 2 Present, 2 Partial, 12 Absent, 4 N.A.
+20 rows: 2 Present, 4 Partial, 10 Absent, 4 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -440,8 +440,8 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `CubeTextureLoader` | Present | CubeTextureLoader (src/loaders/cube_texture_loader.rs:16) | webgpu_cubemap_mix, webgpu_materials_envmaps | synchronous, path-based |
 | `DataTextureLoader` | Partial | folded into HdrLoader::load (src/loaders/hdr_loader.rs:113) | tests/hdr_loader.rs; webgpu_pmrem_equirectangular | no generic base loader |
 | `TextureLoader` | Present | TextureLoader (src/loaders/texture_loader.rs:21) | tests/loaders_webp.rs; webgpu_textures_2d, webgpu_sprites | synchronous; no AVIF |
-| `ObjectLoader` | Absent | — | — | not ported |
-| `MaterialLoader` | Absent | — | — | not ported |
+| `ObjectLoader` | Partial | ObjectLoader (src/loaders/object_loader.rs:51) | unit tests in src/loaders/object_loader.rs (lightmap.json: one mesh, three Phong groups, the textures' channel, repeat and wrapping, an unported key refused); webgpu_materials_lightmap (graded on Metal, 54 of 100000) | the object format's `BufferGeometry`, url images, UV-mapped RGBA textures, Basic/Lambert/Phong/Standard materials and Mesh/Group/Object3D/Scene objects; anything else (other geometries, materials or objects, shapes, skeletons, animations, data-URI images) is refused by name; synchronous |
+| `MaterialLoader` | Partial | parse_material (src/loaders/object_loader.rs:351) | unit tests in src/loaders/object_loader.rs | only inside `ObjectLoader`, for the four mesh materials and the keys it lists; no public loader |
 | `BufferGeometryLoader` | Partial | BufferGeometryLoader (src/loaders/buffer_geometry_loader.rs:13) | webgpu_instance_mesh | no interleaved attrs, morphAttributes, groups, drawRange, bounds |
 | `DefaultLoadingManager` | Absent | — | — | loaders are synchronous; no manager |
 | `LoadingManager` | Absent | — | — | loaders are synchronous; no manager |
@@ -504,7 +504,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## nodes
 
-141 rows: 101 Present, 27 Partial, 8 Absent, 5 N.A.
+141 rows: 101 Present, 28 Partial, 7 Absent, 5 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -587,10 +587,10 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `ToneMappingNode` | Partial | tone_mapping_node (src/materials/node_material.rs:1078) | tests/nodes_custom.rs, tests/nodes_tsl_batch.rs (cineon_tone_mapping_node_matches), webgpu_custom_fog_background | no Custom tone mapping |
 | `ToonOutlinePassNode` | Present | toon_outline_pass (src/nodes/display/toon_outline_pass.rs:40) | webgpu_materials_toon |  |
 | `ViewportDepthNode` | Partial | perspective_depth_to_view_z (src/nodes/tsl.rs:845) | webgpu_depth_texture | no viewportDepth/linearDepth #169 |
-| `ViewportDepthTextureNode` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (ported, not graded); the MSAA copy as `viewportDepthTexture` |
+| `ViewportDepthTextureNode` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (graded on Metal, 0 of 100000; TRS7); the MSAA copy as `viewportDepthTexture` |
 | `ViewportSharedTextureNode` | Present | ViewportTextureNode, Framebuffer::Shared (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded); tests/nodes_display_wgsl.rs refraction_backdrop_matches_three; tests/nodes_water_wgsl.rs (Water2Mesh) | issue 169 closed |
 | `ViewportTextureNode` | Present | ViewportTextureNode (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded) | one node type behind viewportTexture, viewportSharedTexture and viewportDepthTexture; transmission's viewportOpaqueMipTexture stays separate |
-| `RangeNode` | Present | instanced_range (src/materials/node_material.rs:1017) | tests/nodes_range_buffers.rs, webgpu_instance_mesh, webgpu_skinning_instancing |  |
+| `RangeNode` | Present | instanced_range (src/materials/node_material.rs:1121); the fill order NodeProgram::range_fill, NodeBuilder::range_fill_order (src/nodes/builder.rs:398,1088), Renderer::fill_ranges (src/renderer/mod.rs:6082) | tests/nodes_range_buffers.rs (the galaxy's four buffers against three's dumps, through both orders), a_sprites_ranges_fill_in_setup_order_vertex_flow_first, webgpu_instance_mesh, webgpu_skinning_instancing, webgpu_particles_soft | `setup()` draws the values once per node, the vertex flow before the fragment flow; the renderer fills a program's ranges in that order ahead of its bind groups (TRS7) |
 | `AtomicFunctionNode` | Present | Node::Atomic (src/nodes/node.rs:1646), atomic_add (src/nodes/tsl.rs:3942) | webgpu_struct_drawindirect, tests/nodes_compute_wgsl.rs |  |
 | `BarrierNode` | Present | Node::Barrier (src/nodes/node.rs:1878), workgroup_barrier, texture_barrier (src/nodes/tsl.rs:5318,5329) | tests/nodes_compute_indirect_wgsl.rs, tests/nodes_tsl_batch.rs | `setup()`'s `allowEarlyReturns`/`allowGlobalVariables = false` ported: no bounds check, vars local to `main` (docs/nodes.md §84.6) |
 | `ComputeBuiltinNode` | Present | Builtin::WorkgroupId/LocalId/GlobalId/NumWorkgroups/SubgroupSize (src/nodes/node.rs:1156) | tests/nodes_compute_wgsl.rs, tests/nodes_tsl_batch.rs |  |
@@ -606,7 +606,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `EnvironmentNode` | Present | EnvironmentNode (src/materials/environment.rs:94) | webgpu_pmrem_scene |  |
 | `HemisphereLightNode` | Present | setup_light Hemisphere arm (src/materials/phong.rs:229) | webgpu_lights_physical |  |
 | `IESSpotLightNode` | Absent | — | — | no IES lights |
-| `IrradianceNode` | Absent | — | — | no lightMap |
+| `IrradianceNode` | Partial | the Phong-model flow's light map (src/materials/node_material.rs:1438) | webgpu_materials_lightmap (graded on Metal, 54 of 100000) | `setupLightMap()`'s node on Phong, Lambert and Toon; not on Standard or Physical, and no `getGI` context |
 | `LightingContextNode` | Present | lighting context (src/materials/node_material.rs:1509) | webgpu_lights_physical | role only |
 | `LightingNode` | Present | setup_light / lights_node (src/materials/phong.rs:214) | webgpu_lights_phong | base role only |
 | `LightProbeNode` | Present | BufferSource::LightProbe (src/nodes/node.rs:739), LightKind::Probe in lights_node (src/materials/node_material.rs:1156) | webgpu_lightprobe (graded); tests/nodes_light_probe.rs |  |
@@ -785,7 +785,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-121 rows: 19 Present, 5 Partial, 74 Absent, 23 N.A.
+121 rows: 21 Present, 4 Partial, 73 Absent, 23 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -811,9 +811,9 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `GaussianSplat` | Absent | — | — |  |
 | `GroundedSkybox` | Present | grounded_skybox, grounded_skybox_geometry (src/addons/grounded_skybox.rs:91,46) | tests/addons_grounded_skybox.rs (three's class under node via tools/grounded_skybox_reference.mjs: a small sphere whole and the page's numbers sampled, and the three refusals) | a function returning the mesh, not a class; the refusal is an `Err(NotPositive)` with three's message |
 | `getGroundProjectedNormal` | Present | get_ground_projected_normal (src/addons/grounded_skybox.rs:113) | webgpu_materials_envmaps_groundprojected (graded on Metal, 0 of 100000) | `examples/jsm/tsl/utils/GroundedSkybox.js` (r187); added to the matrix in TRS6 |
-| `softParticles` | Partial | soft_particles, SoftParticles, contrast_curve (src/addons/soft_particles.rs:69,44,21) | tests/addons_soft_particles.rs (contrastCurve a WGSL fn, the depth read, the sprite's one `v_positionView`) | `examples/jsm/tsl/utils/SoftParticles.js` (r187); added to the matrix in TRS6. Its page, `webgpu_particles_soft`, is ported but not graded: 250 of 100000 where three is 0, all where the smoke meets Lucy. The `positionView` read is a deferred inline `Fn()` the builder expands in the material's position-view context |
-| `Lensflare` | N.A. | — | — | WebGL-only; LensflareMesh counterpart Absent |
-| `LensflareMesh` | Absent | — | — |  |
+| `softParticles` | Present | soft_particles, SoftParticles, contrast_curve (src/addons/soft_particles.rs:69,44,21) | tests/addons_soft_particles.rs (contrastCurve a WGSL fn, the depth read, the sprite's one `v_positionView`); webgpu_particles_soft (graded on Metal, 0 of 100000; TRS7) | `examples/jsm/tsl/utils/SoftParticles.js` (r187); added to the matrix in TRS6, its page graded in TRS7 once the `range()` buffers were filled in setup order. The `positionView` read is a deferred inline `Fn()` the builder expands in the material's position-view context |
+| `Lensflare` | N.A. | — | — | WebGL-only; its WebGPU counterpart `LensflareMesh` is Present |
+| `LensflareMesh` | Present | LensflareMesh, LensflareElement, LensflareState::before_render (src/addons/objects/lensflare_mesh.rs:396,50,290) | webgpu_lensflares (graded on Metal, 15 of 100000); unit tests in src/addons/objects/lensflare_mesh.rs (the patch origin, the valid-area cull, the one-time sRGB conversion, the elements' line) | `onBeforeRender()`'s mid-pass work is a plan the renderer records ahead of the mesh's draw: two framebuffer-rectangle copies and the extra draws; each element has its own `material2` copy; `element.color` is converted in place the first frame, and a page that shares the light's `Color` copies it back (`Color` is a value) |
 | `MarchingCubes` | Absent | — | — |  |
 | `Reflector` | N.A. | — | — | WebGL-only; TSL reflector() Present; counterpart reflector() / ReflectorNode (src/nodes/reflector_node.rs:186); webgpu_mirror |
 | `ReflectorForSSRPass` | N.A. | — | — | WebGL-only (SSRPass helper) |
@@ -1278,7 +1278,7 @@ Partial: `attenuationDistance`, `lights`, `pointShadow`, `BRDF_GGX`, `D_GGX`, `D
 | `materialSpecular` | Present | material_specular (src/nodes/tsl.rs:2193) | indirect: used by src/renderer/mod.rs |  |
 | `materialSpecularIntensity` | Present | material_specular_intensity (src/nodes/tsl.rs:1233) | indirect: used by src/renderer/mod.rs |  |
 | `materialSpecularColor` | Present | material_specular_color (src/nodes/tsl.rs:1243) | indirect: used by src/renderer/mod.rs |  |
-| `materialSpecularStrength` | Present | material_specular_strength (src/nodes/tsl.rs:2674) | tests/nodes_tsl_batch.rs (material_defaults_match, material_maps_match) | takes the material; no material flow applies specularMap |
+| `materialSpecularStrength` | Present | material_specular_strength (src/nodes/tsl.rs:2674) | tests/nodes_tsl_batch.rs (material_defaults_match, material_maps_match) | takes the material; Phong's direct lobe is scaled by it (TRS7) |
 | `materialReflectivity` | Present | material_reflectivity (src/nodes/tsl.rs:2244) | indirect: used by src/renderer/mod.rs |  |
 | `materialRoughness` | Present | material_roughness (src/nodes/tsl.rs:1389); with its map, material_roughness_value | indirect: used by src/renderer/mod.rs; tests/nodes_display_wgsl.rs (ssr_denoise_page_floor) | the uniform alone is material_roughness; the map-resolved node three's name stands for is material_roughness_value (docs/nodes.md §89.2) |
 | `materialDiffuseRoughness` | Present | material_diffuse_roughness (src/nodes/tsl.rs:1287) | indirect: used by src/renderer/mod.rs |  |
@@ -1307,7 +1307,7 @@ Partial: `attenuationDistance`, `lights`, `pointShadow`, `BRDF_GGX`, `D_GGX`, `D
 | `materialPointSize` | Present | material_point_size (src/nodes/tsl.rs:2613) | tests/nodes_tsl_batch.rs (material_point_size_matches) | the points flow sizes by sizeNode, not this uniform |
 | `materialDispersion` | Present | material_dispersion (src/nodes/tsl.rs), MeshBasicNodeMaterial::dispersion | webgpu_loader_gltf_dispersion (graded on Metal, TRS3); src/materials/fields.rs registry test |  |
 | `materialRetroreflectivity` | Absent | — | — | needs a retroreflectivity material field and the retroreflective lobe of PhysicalLightingModel.direct() (three r187 PhysicalLightingModel.js:689) |
-| `materialLightMap` | Present | material_light_map (src/nodes/tsl.rs:2683) | tests/nodes_tsl_batch.rs (material_defaults_match, material_maps_match) | takes the material; no material flow applies lightMap |
+| `materialLightMap` | Present | material_light_map (src/nodes/tsl.rs:2683) | tests/nodes_tsl_batch.rs (material_defaults_match, material_maps_match) | takes the material; the Phong-model flow adds it to the irradiance (TRS7); Basic and Standard leave it to this accessor |
 | `materialAO` | Present | material_ao (src/nodes/tsl.rs:2692) | tests/nodes_tsl_batch.rs (material_defaults_match, material_maps_match) | takes the material |
 | `materialAnisotropyVector` | Present | material_anisotropy_vector (src/nodes/tsl.rs:1300) | indirect: used by src/materials/node_material.rs |  |
 | `materialRefractionRatio` | Present | material_refraction_ratio (src/nodes/tsl.rs:2728) | tests/nodes_tsl_batch.rs (reflect_refract_match), tests/nodes_accessor_uniforms.rs | `MeshBasicNodeMaterial::refraction_ratio`: 0.98 for Basic, Lambert and Phong, 0 for the other constructors (docs/nodes.md §67.3) |
@@ -1524,7 +1524,7 @@ Partial: `colorSpaceToWorking`, `negateOnBackSide`, `viewportTexture`, `viewport
 | `viewportMipTexture` | Absent | — | — | issue 169 |
 | `viewportOpaqueMipTexture` | Absent | — | — | issue 169; transmission uses two internal renderer textures, the opaque frame and a back-side copy, each copied at its first read (docs/nodes.md §96.3); comment only: src/materials/node_material.rs |
 | `viewportSharedTexture` | Present | viewport_shared_texture (src/nodes/display/viewport_texture.rs:132) | webgpu_backdrop (graded); tests/nodes_display_wgsl.rs refraction_backdrop_matches_three; tests/nodes_water_wgsl.rs (Water2Mesh) | issue 169 closed |
-| `viewportDepthTexture` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (ported, not graded: 250 of 100000); under MSAA the copy keeps the pass's sample count and the read is `texture_depth_multisampled_2d`, as three's (TRS6) |
+| `viewportDepthTexture` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (graded on Metal, 0 of 100000; TRS7); under MSAA the copy keeps the pass's sample count and the read is `texture_depth_multisampled_2d`, as three's (TRS6) |
 | `viewZToOrthographicDepth` | Present | view_z_to_orthographic_depth (src/nodes/tsl.rs:1057) | tests/nodes_tsl_batch.rs (depth_pass_matches) | through PassNode::linear_depth_node |
 | `viewZToReversedOrthographicDepth` | Present | view_z_to_reversed_orthographic_depth (src/nodes/tsl.rs:1069) | tests/nodes_tsl_batch.rs (depth_conversions_match) |  |
 | `orthographicDepthToViewZ` | Present | orthographic_depth_to_view_z (src/nodes/tsl.rs:1080) | tests/nodes_tsl_batch.rs (depth_conversions_match) |  |
@@ -1785,6 +1785,8 @@ Round five (TRS5) closed the list and went on to the next unported pages three p
 
 Round six (TRS6) took the two Absent or Partial rows that stood between three and two more of those pages, and the loader one of them reads. Each passes at or under three's own count on Metal: `webgpu_materials_envmaps_groundprojected` (0, three 3; the `GroundedSkybox` row, the mesh, and a new `getGroundProjectedNormal` row, the TSL the page reads, both from three's `GroundedSkybox.js` files, the first held against three's class under node) and `webgpu_lights_spotlight` (1, three 1; `SpotLight.map`, projected along `lightProjectionUV` and multiplying the light inside its frustum, so the `SpotLight` row is Present; and the `PLYLoader` row, held against three's loader under node over every PLY file the checkout ships and five synthetic ones, `Lucy100k.ply` the page's statue). `webgpu_particles_soft` is ported and not graded: 250 of 100000 where three is 0. On the way it needed the `softParticles` row (Partial, added to the matrix), the sprite's own `positionView` inside an inline `Fn()` (the builder now expands those in the material's position-view context, as three's lazy `Fn` bodies are; a second `v_positionView` was a WGSL redefinition), and `viewportDepthTexture` under MSAA (the copy was skipped there and read zeros; it now keeps the pass's sample count, as three's does). What is left is all where the smoke meets Lucy.
 
-The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_materials_lightmap` (`ObjectLoader`, Absent), `webgpu_lensflares` (`LensflareMesh`, Absent), `webgpu_materials_video` (a video texture: N.A. on a media-less grader unless its first frame is pinned), `webgpu_particles_soft` (ported; the last 250 pixels of the soft fade), `webgpu_animation_retargeting_readyplayer` (`SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_lights_ies_spotlight` (`IESSpotLight`, Absent), `webgpu_lines_fat_wireframe` (`WireframeGeometry2`, Absent), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
+Round seven (TRS7) graded the three pages round six named first, each at or under three's own count on Metal. `webgpu_particles_soft` (0, three 0): its four `range()` buffers were filled from the seeded `Math.random` in the order their bindings were generated, fragment stage first, so the fragment-only `rotateRange` drew the values three gives `scaleRange` (which `softParticles()` also reaches in the fragment stage, through the billboard's `positionView`) and the other way round: every puff's size and texture rotation were another puff's. The depth readback was identical on both sides, and a readback of the sprite's rotation, texture alpha and fade, matched against the 24 possible fill orders, found three at offset, life, scale, rotate and the port at offset, life, rotate, scale. The renderer now fills a program's ranges in `RangeNode.setup()` order, `NodeProgram::range_fill`: a walk of the vertex flow and then the fragment flow, each node once, reading only what the analyze pass cached. `webgpu_lensflares` (15, three 15): the `LensflareMesh` row (Present), its `onBeforeRender()` a plan the renderer records ahead of the mesh's own draw: a copy of the 16 x 16 framebuffer patch under the light, the occlusion quad, a second copy, the patch restored, then the elements, each faded by nine texels of the second copy; and the glow's colour, the light's own `Color`, converted to linear in place on the first frame, so from the graded frame on the boxes are lit by the converted colour. `webgpu_materials_lightmap` (54, three 0): `ObjectLoader` (Partial: the object format's buffer geometries, textures, four mesh materials and plain objects, refusing anything else by name), `MaterialLoader` inside it, groups in `BufferGeometryLoader`, and the Phong-model flow's light map (`setupLightMap()`'s `IrradianceNode`, Partial) and Phong's `specularMap` (`materialSpecularStrength` scales the direct lobe), so the Phong, Lambert and Toon rows no longer say `no lightMap`.
+
+The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_materials_video` (a video texture: N.A. on a media-less grader unless its first frame is pinned), `webgpu_animation_retargeting_readyplayer` (`SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_lights_ies_spotlight` (`IESSpotLight`, Absent), `webgpu_lines_fat_wireframe` (`WireframeGeometry2`, Absent), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
 
 Seven more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_loader_texture_ktx2`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`.
