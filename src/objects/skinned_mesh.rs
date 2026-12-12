@@ -6,7 +6,7 @@ use std::rc::Rc;
 use crate::core::{BufferGeometry, Object3D, ObjectRef};
 use crate::materials::MeshBasicNodeMaterial;
 use crate::math::{Box3, Matrix4, Sphere, Vector3, Vector4};
-use crate::objects::{Mesh, Payload, Skeleton};
+use crate::objects::{InstancedBufferAttribute, Mesh, Payload, Skeleton};
 
 /// `AttachedBindMode` / `DetachedBindMode` from `src/constants.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -54,6 +54,15 @@ pub struct SkinnedMesh {
     pub morph_target_influences: Rc<RefCell<Vec<f64>>>,
     /// `Mesh.morphTargetDictionary`.
     pub morph_target_dictionary: Vec<(String, usize)>,
+    /// `instanceMatrix`, which a `SkinnedMesh` does not declare but a page may
+    /// set, together with `isInstancedMesh = true` and `count`
+    /// (`webgpu_skinning_instancing`): `NodeMaterial.setupPosition()` then
+    /// runs `instancedMesh( object )` after `skinning( object )`, so every
+    /// instance draws the skinned pose moved by its matrix, and
+    /// `RenderObject.getInstanceCount()` draws [`Mesh::count`] of them. `Some`
+    /// here is that page's `isInstancedMesh`; `None` is an ordinary skinned
+    /// mesh.
+    pub instance_matrix: Option<InstancedBufferAttribute>,
 }
 
 impl SkinnedMesh {
@@ -91,6 +100,7 @@ impl SkinnedMesh {
             bounding_sphere: None,
             morph_target_influences: Rc::new(RefCell::new(Vec::new())),
             morph_target_dictionary: Vec::new(),
+            instance_matrix: None,
         }
     }
 
