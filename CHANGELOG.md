@@ -90,6 +90,11 @@ have their own sections after the release they ship with. The format follows [Ke
     `three_rs::io::read` is public for it: the page reads the archive whole
     (three's `FileLoader` with an `arraybuffer` response) through the
     loaders' seam, so the browser shell's manifest lists it.
+- **The web gate passes the seventeen Metal-graded pages** (TRS4): the
+  browser shell built for wasm32 and run in headless Chrome on software WebGPU
+  (SwiftShader) on the M2 Max, graded by `src/testing/compare.mjs` at three's
+  threshold; every page is at or under 0.06%. They leave
+  `tools/web_gate.skip`, so the README's browser cell says yes.
   - `webgpu_skinning_instancing` (29, three's own 29): an **instanced
     `SkinnedMesh`**. A page that gives a skinned mesh `isInstancedMesh`, an
     `instanceMatrix` and a `count` gets `count` skinned copies, skinned first

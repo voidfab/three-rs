@@ -342,23 +342,23 @@ same screenshots at the same threshold (see
 | webgpu_loader_gltf_iridescence | 0 | 5.2 | 5 | 20851 | yes |
 | webgpu_materials_transmission | 16 | 6.3 | 4 | 9921 | yes |
 | webgpu_portal | 77 | 24.9 | 9 | 53085 (and 147336 wireframe lines) | yes |
-| webgpu_postprocessing_dof | 0 (Metal; on three's e2e exception list, where three's runner captures it black) | 2.2 | 11 | 635050 | no (graded on Metal; web gate not yet run) |
-| webgpu_water | 5 (Metal; on three's e2e exception list; Three itself scores 6 against the same JPEG) | 4.1 | 23 | 24300 | no (graded on Metal; web gate not yet run) |
-| webgpu_postprocessing_ao | 29 (Metal; on three's e2e exception list; Three itself scores 29 against the same JPEG) | 2.7 | 96 | 381503 | no (graded on Metal; web gate not yet run) |
-| webgpu_postprocessing_sss | 18 (Metal; on three's e2e exception list; Three itself scores 18 against the same JPEG) | 3.2 | 9 | 1281415 | no (graded on Metal; web gate not yet run) |
-| webgpu_tonemapping | 2 (Metal; Three itself scores 3 against the same JPEG) | 1.5 | 7 | 297585 | no (graded on Metal; web gate not yet run) |
-| webgpu_morphtargets_face | 1 (Metal; Three itself scores 1 against the same JPEG) | 1.1 | 5 | 8043 | no (graded on Metal; web gate not yet run) |
-| webgpu_parallax_uv | 5 (Metal; Three itself scores 3 against the same JPEG) | 0.7 | 3 | 2049 | no (graded on Metal; web gate not yet run) |
-| webgpu_backdrop_area | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.5 | 6 | 30127 | no (graded on Metal; web gate not yet run) |
-| webgpu_volume_cloud | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.1 | 3 | 973 | no (graded on Metal; web gate not yet run) |
-| webgpu_mrt_mask | 11 (Metal; Three itself scores 11 against the same JPEG) | 1.7 | 9 | 33933 | no (graded on Metal; web gate not yet run) |
-| webgpu_materials_displacementmap | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.0 | 2 | 8885 | no (graded on Metal; web gate not yet run) |
-| webgpu_reflection_roughness | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.6 | 6 | 4005 | no (graded on Metal; web gate not yet run) |
-| webgpu_loader_gltf_dispersion | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.3 | 29 | 53812 | no (graded on Metal; web gate not yet run) |
-| webgpu_cubemap_dynamic | 0 (Metal; Three itself scores 0 against the same JPEG) | 17.9 | 5 | 7713 | no (graded on Metal; web gate not yet run) |
-| webgpu_textures_2d-array | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.0 | 1 | 2 | no (graded on Metal; web gate not yet run) |
-| webgpu_caustics | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.6 | 5 | 12639 | no (graded on Metal; web gate not yet run) |
-| webgpu_skinning_instancing | 29 (Metal; Three itself scores 29 against the same JPEG) | 1.7 | 5 | 843185 | no (graded on Metal; web gate not yet run) |
+| webgpu_postprocessing_dof | 0 (Metal; on three's e2e exception list, where three's runner captures it black) | 2.2 | 11 | 635050 | yes |
+| webgpu_water | 5 (Metal; on three's e2e exception list; Three itself scores 6 against the same JPEG) | 4.1 | 23 | 24300 | yes |
+| webgpu_postprocessing_ao | 29 (Metal; on three's e2e exception list; Three itself scores 29 against the same JPEG) | 2.7 | 96 | 381503 | yes |
+| webgpu_postprocessing_sss | 18 (Metal; on three's e2e exception list; Three itself scores 18 against the same JPEG) | 3.2 | 9 | 1281415 | yes |
+| webgpu_tonemapping | 2 (Metal; Three itself scores 3 against the same JPEG) | 1.5 | 7 | 297585 | yes |
+| webgpu_morphtargets_face | 1 (Metal; Three itself scores 1 against the same JPEG) | 1.1 | 5 | 8043 | yes |
+| webgpu_parallax_uv | 5 (Metal; Three itself scores 3 against the same JPEG) | 0.7 | 3 | 2049 | yes |
+| webgpu_backdrop_area | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.5 | 6 | 30127 | yes |
+| webgpu_volume_cloud | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.1 | 3 | 973 | yes |
+| webgpu_mrt_mask | 11 (Metal; Three itself scores 11 against the same JPEG) | 1.7 | 9 | 33933 | yes |
+| webgpu_materials_displacementmap | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.0 | 2 | 8885 | yes |
+| webgpu_reflection_roughness | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.6 | 6 | 4005 | yes |
+| webgpu_loader_gltf_dispersion | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.3 | 29 | 53812 | yes |
+| webgpu_cubemap_dynamic | 0 (Metal; Three itself scores 0 against the same JPEG) | 17.9 | 5 | 7713 | yes |
+| webgpu_textures_2d-array | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.0 | 1 | 2 | yes |
+| webgpu_caustics | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.6 | 5 | 12639 | yes |
+| webgpu_skinning_instancing | 29 (Metal; Three itself scores 29 against the same JPEG) | 1.7 | 5 | 843185 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
