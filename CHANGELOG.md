@@ -117,8 +117,9 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
-- **Three more pages, graded on Metal** (TRS7, `metal_rung!`, each at or
-  under three's own count there; not yet run on Vulkan), each a
+- **Three more pages, graded on Metal** (TRS7, `metal_rung!`, each under
+  the grader's limit there, where three's own frame passes too; not yet run
+  on Vulkan), each a
   `three-rs-pages` page:
   - `webgpu_particles_soft` (0; three 0), see *Fixed*.
   - `webgpu_lensflares` (15; three 15): **`addons::objects::LensflareMesh`**
