@@ -609,7 +609,8 @@ where it deliberately was not.
 
 MIT, in `LICENSE`. The portions translated from three.js are under three.js'
 own MIT licence, in `LICENSE-three.js`.
-`src/loaders/unzip.rs` translates the zip reader of fflate (MIT, copyright
-2020 Arjun Barrameda), which three.js vendors as
-`examples/jsm/libs/fflate.module.js`; its inflate is the `miniz_oxide` crate
-(MIT OR Zlib OR Apache-2.0).
+`src/loaders/unzip.rs` translates the zip reader of fflate 0.8.2 (MIT,
+copyright 2023 Arjun Barrett), which three.js vendors as
+`examples/jsm/libs/fflate.module.js`; its licence is in
+`THIRD_PARTY_NOTICES.md`. Its inflate is the `miniz_oxide` crate (MIT OR Zlib
+OR Apache-2.0).

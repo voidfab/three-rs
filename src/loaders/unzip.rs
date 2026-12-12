@@ -1,3 +1,5 @@
+//! Ported from fflate 0.8.2 (MIT); see `THIRD_PARTY_NOTICES.md`.
+//!
 //! Port of `unzipSync` from `three.js/examples/jsm/libs/fflate.module.js` —
 //! the zip reader `webgpu_textures_2d-array` unpacks its volume with
 //! (`unzipSync( new Uint8Array( data ) )[ 'head256x256x109' ]`).
