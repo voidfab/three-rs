@@ -325,12 +325,21 @@ mod webgpu_clipping;
 #[path = "webgpu_clipping_stencil.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_clipping_stencil;
+#[path = "webgpu_compute_texture_3d.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_compute_texture_3d;
+#[path = "webgpu_cubemap_adjustments.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_cubemap_adjustments;
 #[path = "webgpu_cubemap_dynamic.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_cubemap_dynamic;
 #[path = "webgpu_cubemap_mix.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_cubemap_mix;
+#[path = "webgpu_custom_fog_scattering.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_custom_fog_scattering;
 #[path = "webgpu_display_stereo.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_display_stereo;
@@ -397,6 +406,9 @@ mod webgpu_postprocessing_sss;
 #[path = "webgpu_reflection_roughness.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_roughness;
+#[path = "webgpu_sandbox.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_sandbox;
 #[path = "webgpu_skinning_instancing.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_instancing;
@@ -725,6 +737,16 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_caustics", || drop(webgpu_caustics::init())),
     ("webgpu_skinning_instancing", || {
         drop(webgpu_skinning_instancing::init())
+    }),
+    ("webgpu_custom_fog_scattering", || {
+        drop(webgpu_custom_fog_scattering::init())
+    }),
+    ("webgpu_sandbox", || drop(webgpu_sandbox::init())),
+    ("webgpu_cubemap_adjustments", || {
+        drop(webgpu_cubemap_adjustments::init())
+    }),
+    ("webgpu_compute_texture_3d", || {
+        drop(webgpu_compute_texture_3d::init())
     }),
 ];
 
