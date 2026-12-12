@@ -101,6 +101,10 @@ pub struct CubeTextureInner {
     pub mag_filter: TextureFilter,
     /// `texture.minFilter`.
     pub min_filter: MinFilter,
+    /// `texture.pmremVersion` — moved by `needsPMREMUpdate = true`
+    /// ([`CubeTexture::set_needs_pmrem_update`]), which is what tells a PMREM
+    /// built from this cube that it is stale.
+    pub pmrem_version: u32,
     pub(crate) gpu: Option<wgpu::Texture>,
 }
 
@@ -141,6 +145,7 @@ impl CubeTexture {
                 anisotropy: 1,
                 mag_filter: TextureFilter::Linear,
                 min_filter: MinFilter::LinearMipmapLinear,
+                pmrem_version: 0,
                 gpu: None,
             })),
             TextureId::next(),
@@ -277,10 +282,25 @@ impl CubeTexture {
                 anisotropy: inner.anisotropy,
                 mag_filter: inner.mag_filter,
                 min_filter: inner.min_filter,
+                pmrem_version: 0,
                 gpu: None,
             })),
             TextureId::next(),
         )
+    }
+
+    /// `texture.needsPMREMUpdate = true` — `pmremVersion ++`. `CubeCamera.update()`
+    /// sets it after every render, so a PMREM of a dynamic cube
+    /// ([`PmremEnvironment::update`](crate::nodes::pmrem_node::PmremEnvironment::update))
+    /// is regenerated from this frame's faces.
+    pub fn set_needs_pmrem_update(&self) {
+        let mut inner = self.0.borrow_mut();
+        inner.pmrem_version = inner.pmrem_version.wrapping_add(1);
+    }
+
+    /// `texture.pmremVersion`.
+    pub fn pmrem_version(&self) -> u32 {
+        self.0.borrow().pmrem_version
     }
 
     /// `texture.minFilter` / `texture.magFilter`.

@@ -96,5 +96,9 @@ impl CubeCamera {
         if mips > 1 {
             renderer.generate_cube_mipmaps(&self.render_target.texture);
         }
+
+        // `renderTarget.texture.needsPMREMUpdate = true`: a PMREM built from
+        // this cube is stale now (`webgpu_cubemap_dynamic`).
+        self.render_target.texture.set_needs_pmrem_update();
     }
 }

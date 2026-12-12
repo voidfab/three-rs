@@ -20,8 +20,8 @@
 //! renderer, so a node cannot start a nested render of its own; and the
 //! renderer takes `&mut self`, so it cannot be handed to a node mid-build.
 //!
-//! `update` is idempotent and cheap after the first call, so "call it before
-//! you render" is the whole rule, and it keeps three's guarantee that the
+//! `update` is cheap after the first call unless the source moved, so "call
+//! it before you render" is the whole rule, and it keeps three's guarantee that the
 //! PMREM chain completes and submits before the scene pass. Listed in
 //! `docs/nodes.md` §8.
 
@@ -55,7 +55,9 @@ pub struct PmremEnvironment {
     texture: CubeTexture,
     /// `this._maxLod` — `mipmaps.length - 1`.
     max_lod: NodeRef,
-    built: bool,
+    /// `this._pmrem.pmremVersion`: the source's version the PMREM was last
+    /// built from, `None` before the first build.
+    built: Option<u32>,
 }
 
 impl PmremEnvironment {
@@ -93,7 +95,7 @@ impl PmremEnvironment {
         environment
             .generator
             .from_scene(renderer, scene, sigma, Some(texture))?;
-        environment.built = true;
+        environment.built = Some(0);
         Ok(environment)
     }
 
@@ -109,26 +111,33 @@ impl PmremEnvironment {
             generator: PmremGenerator::new(),
             texture,
             max_lod: uniform_value(Type::F32, vec![max_lod_for(size) as f64]),
-            built: false,
+            built: None,
         }
     }
 
     /// `PMREMNode.updateBefore( frame )` — build the PMREM if it is not there
-    /// yet.
+    /// yet, or rebuild it if its source has moved on.
     ///
-    /// Idempotent: three re-runs only when `texture.pmremVersion` moves, and
-    /// this port's environments are immutable once loaded, so the second call
-    /// is a no-op.
+    /// Three re-runs only when `texture.pmremVersion` moves. A loaded texture's
+    /// never does, so for it the second call is a no-op; a cube a
+    /// [`CubeCamera`](crate::cameras::CubeCamera) renders into moves it on
+    /// every `update()` (`needsPMREMUpdate = true`), and the PMREM is then
+    /// regenerated into the same cube from this frame's faces
+    /// (`webgpu_cubemap_dynamic`).
     pub fn update(&mut self, renderer: &mut Renderer) -> Result<(), crate::error::Error> {
-        if self.built {
-            return Ok(());
-        }
         let Some(source) = self.source.clone() else {
             return Ok(());
         };
+        let version = match &source {
+            PmremSource::Cube(cube) => cube.pmrem_version(),
+            _ => 0,
+        };
+        if self.built == Some(version) {
+            return Ok(());
+        }
         self.generator
             .from_texture(renderer, &source, Some(self.texture.clone()))?;
-        self.built = true;
+        self.built = Some(version);
         Ok(())
     }
 
