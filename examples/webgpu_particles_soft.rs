@@ -19,13 +19,17 @@
 //! over a world-space `distance`, through `contrastCurve`, so a sprite fades
 //! where it meets the ground or the statue instead of cutting a hard line.
 //!
-//! **Not yet graded** (TRS6). Three's own frame is 0 of 100000 off its
-//! reference on Metal; this port is 250, all of it in small patches where the
-//! smoke meets Lucy, so the fade against the depth copy is close but not
-//! exact. With hard particles (`softEnabled = 0`) it is 694; before the
-//! viewport depth copy kept the pass's sample count it was 4404 (no smoke at
-//! all: the copy was skipped under MSAA and read zeros). It is not a
-//! `tests/e2e/main.rs` rung or a `three-rs-pages` page until it passes.
+//! Graded on Metal (TRS7, `metal_rung!`): 0 of 100000 off three's reference,
+//! where three's own frame is 0. In TRS6 it was 250, the smoke's puffs the
+//! wrong size and turned the wrong way: the renderer filled the four
+//! `range()` buffers in the order their bindings were generated, fragment
+//! stage first, so the fragment-only `rotateRange` drew the values three
+//! gives `scaleRange`, and the other way round. They are now filled in
+//! `RangeNode.setup()` order, the vertex flow before the fragment flow
+//! (`NodeProgram::range_fill`). With hard particles (`softEnabled = 0`) the
+//! TRS6 port was 694, and 4404 before the viewport depth copy kept the pass's
+//! sample count (no smoke at all: the copy was skipped under MSAA and read
+//! zeros).
 //!
 //! `new Inspector()` is ported only as the five `Math.random()` draws its
 //! `List`s make before the first render fills the `range()` buffers, as in
@@ -33,7 +37,7 @@
 //! and `soft contrast` controls are hidden by `clean-page.js`.
 
 // `resize()` and the controls hooks are for the hosts (`three-rs-pages`, the
-// viewer, the web shell), none of which has this page yet.
+// viewer, the web shell).
 #![allow(dead_code)]
 
 use std::f64::consts::PI;

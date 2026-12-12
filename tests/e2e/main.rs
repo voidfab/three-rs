@@ -626,6 +626,18 @@ mod webgpu_materials_envmaps_groundprojected;
 #[allow(dead_code)]
 mod webgpu_lights_spotlight;
 
+#[path = "../../examples/webgpu_particles_soft.rs"]
+#[allow(dead_code)]
+mod webgpu_particles_soft;
+
+#[path = "../../examples/webgpu_lensflares.rs"]
+#[allow(dead_code)]
+mod webgpu_lensflares;
+
+#[path = "../../examples/webgpu_materials_lightmap.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_lightmap;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7128,6 +7140,54 @@ fn webgpu_materials_envmaps_groundprojected() {
 )]
 fn webgpu_lights_spotlight() {
     metal_rung!(webgpu_lights_spotlight);
+}
+
+/// Fifty smoke sprites rise round Lucy (`PLYLoader`) on a dark ground under one
+/// `SpotLight`, in `FogExp2`; their opacity is `softParticles()`, the gap
+/// between each fragment's view depth and the opaque scene's depth
+/// (`viewportDepthTexture()`, copied from the multisampled depth before the
+/// transparent pass) through `contrastCurve`, so the smoke fades where it
+/// meets the statue and the ground. With hard particles it cuts a line there;
+/// with the depth copy skipped under MSAA there is no smoke at all.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS7); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_particles_soft() {
+    metal_rung!(webgpu_particles_soft);
+}
+
+/// Three thousand Phong boxes in a teal fog and, straight ahead, a point light
+/// carrying a `LensflareMesh`: mid-pass it copies a 16 x 16 patch of the
+/// framebuffer round the light, draws a pink occlusion quad at the light's
+/// depth, copies again, restores the patch, then draws a big additive glow and
+/// four rings along the line through the centre, each faded by the nine
+/// occlusion texels its vertex shader reads. The glow's colour is the light's
+/// own `Color`, linearised in place on the first frame, so from the graded
+/// frame on the boxes are lit by the converted colour.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS7); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lensflares() {
+    metal_rung!(webgpu_lensflares);
+}
+
+/// A baked rock garden (`ObjectLoader`, `lightmap.json`): one mesh with three
+/// `MeshPhongMaterial` groups, each with a `uv1` light map at intensity 2.5
+/// that `setupLightMap()` adds to the irradiance, and a bump and specular map,
+/// under a sky dome whose colour mixes by `positionLocal`'s height. Without
+/// the light map the rocks are lit by the one directional light alone, flat
+/// and dark on the shadowed sides.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS7); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_materials_lightmap() {
+    metal_rung!(webgpu_materials_lightmap);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
