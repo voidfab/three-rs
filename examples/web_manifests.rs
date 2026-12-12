@@ -313,12 +313,18 @@ mod webgpu_loader_gltf_diffuse_roughness;
 #[path = "webgpu_backdrop.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_backdrop;
+#[path = "webgpu_backdrop_area.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_backdrop_area;
 #[path = "webgpu_clipping.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_clipping;
 #[path = "webgpu_clipping_stencil.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_clipping_stencil;
+#[path = "webgpu_cubemap_dynamic.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_cubemap_dynamic;
 #[path = "webgpu_cubemap_mix.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_cubemap_mix;
@@ -331,18 +337,39 @@ mod webgpu_lightprobe;
 #[path = "webgpu_lightprobe_cubecamera.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobe_cubecamera;
+#[path = "webgpu_loader_gltf_dispersion.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_loader_gltf_dispersion;
+#[path = "webgpu_materials_displacementmap.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_displacementmap;
+#[path = "webgpu_morphtargets_face.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_morphtargets_face;
+#[path = "webgpu_mrt_mask.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_mrt_mask;
 #[path = "webgpu_ocean.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_ocean;
 #[path = "webgpu_oit.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_oit;
+#[path = "webgpu_parallax_uv.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_parallax_uv;
 #[path = "webgpu_portal.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_portal;
 #[path = "webgpu_postprocessing_3dlut.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_postprocessing_3dlut;
+#[path = "webgpu_postprocessing_ao.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_postprocessing_ao;
+#[path = "webgpu_postprocessing_dof.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_postprocessing_dof;
 #[path = "webgpu_postprocessing_dof_basic.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_postprocessing_dof_basic;
@@ -361,15 +388,30 @@ mod webgpu_postprocessing_outline;
 #[path = "webgpu_postprocessing_ssr.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_postprocessing_ssr;
+#[path = "webgpu_postprocessing_sss.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_postprocessing_sss;
+#[path = "webgpu_reflection_roughness.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_reflection_roughness;
 #[path = "webgpu_sky.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sky;
+#[path = "webgpu_tonemapping.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tonemapping;
 #[path = "webgpu_tsl_earth.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_earth;
 #[path = "webgpu_tsl_halftone.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_halftone;
+#[path = "webgpu_volume_cloud.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_volume_cloud;
+#[path = "webgpu_water.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_water;
 
 #[path = "webgpu_instance_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
@@ -635,6 +677,39 @@ const GRADED: &[(&str, fn())] = &[
         drop(webgpu_materials_transmission::init())
     }),
     ("webgpu_portal", || drop(webgpu_portal::init())),
+    ("webgpu_postprocessing_dof", || {
+        drop(webgpu_postprocessing_dof::init())
+    }),
+    ("webgpu_water", || drop(webgpu_water::init())),
+    ("webgpu_postprocessing_ao", || {
+        drop(webgpu_postprocessing_ao::init())
+    }),
+    ("webgpu_postprocessing_sss", || {
+        drop(webgpu_postprocessing_sss::init())
+    }),
+    ("webgpu_tonemapping", || drop(webgpu_tonemapping::init())),
+    ("webgpu_morphtargets_face", || {
+        drop(webgpu_morphtargets_face::init())
+    }),
+    ("webgpu_parallax_uv", || drop(webgpu_parallax_uv::init())),
+    (
+        "webgpu_backdrop_area",
+        || drop(webgpu_backdrop_area::init()),
+    ),
+    ("webgpu_volume_cloud", || drop(webgpu_volume_cloud::init())),
+    ("webgpu_mrt_mask", || drop(webgpu_mrt_mask::init())),
+    ("webgpu_materials_displacementmap", || {
+        drop(webgpu_materials_displacementmap::init())
+    }),
+    ("webgpu_reflection_roughness", || {
+        drop(webgpu_reflection_roughness::init())
+    }),
+    ("webgpu_loader_gltf_dispersion", || {
+        drop(webgpu_loader_gltf_dispersion::init())
+    }),
+    ("webgpu_cubemap_dynamic", || {
+        drop(webgpu_cubemap_dynamic::init())
+    }),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

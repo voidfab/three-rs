@@ -340,6 +340,20 @@ Clipping, webgpu_clipping, "../../examples/webgpu_clipping.rs";
 ClippingStencil, webgpu_clipping_stencil, "../../examples/webgpu_clipping_stencil.rs";
 LoaderGltfIridescence, webgpu_loader_gltf_iridescence, "../../examples/webgpu_loader_gltf_iridescence.rs";
 MaterialsTransmission, webgpu_materials_transmission, "../../examples/webgpu_materials_transmission.rs";
+PostprocessingDof, webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs";
+Water, webgpu_water, "../../examples/webgpu_water.rs";
+PostprocessingAo, webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs";
+PostprocessingSss, webgpu_postprocessing_sss, "../../examples/webgpu_postprocessing_sss.rs";
+Tonemapping, webgpu_tonemapping, "../../examples/webgpu_tonemapping.rs";
+MorphtargetsFace, webgpu_morphtargets_face, "../../examples/webgpu_morphtargets_face.rs";
+ParallaxUv, webgpu_parallax_uv, "../../examples/webgpu_parallax_uv.rs";
+BackdropArea, webgpu_backdrop_area, "../../examples/webgpu_backdrop_area.rs";
+VolumeCloud, webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs";
+MrtMask, webgpu_mrt_mask, "../../examples/webgpu_mrt_mask.rs";
+MaterialsDisplacementmap, webgpu_materials_displacementmap, "../../examples/webgpu_materials_displacementmap.rs";
+ReflectionRoughness, webgpu_reflection_roughness, "../../examples/webgpu_reflection_roughness.rs";
+LoaderGltfDispersion, webgpu_loader_gltf_dispersion, "../../examples/webgpu_loader_gltf_dispersion.rs";
+CubemapDynamic, webgpu_cubemap_dynamic, "../../examples/webgpu_cubemap_dynamic.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

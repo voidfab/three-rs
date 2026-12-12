@@ -2,3 +2,19 @@
 # line: `<example>  <reason>`. The reason becomes the README's `browser` cell,
 # `no (<reason>)`, through `cargo run --example gallery`. See web/README.md.
 
+
+# Graded on Metal only (TRS1 to TRS3); manifests committed, the browser shell not yet run on them.
+webgpu_postprocessing_dof  graded on Metal; web gate not yet run
+webgpu_water  graded on Metal; web gate not yet run
+webgpu_postprocessing_ao  graded on Metal; web gate not yet run
+webgpu_postprocessing_sss  graded on Metal; web gate not yet run
+webgpu_tonemapping  graded on Metal; web gate not yet run
+webgpu_morphtargets_face  graded on Metal; web gate not yet run
+webgpu_parallax_uv  graded on Metal; web gate not yet run
+webgpu_backdrop_area  graded on Metal; web gate not yet run
+webgpu_volume_cloud  graded on Metal; web gate not yet run
+webgpu_mrt_mask  graded on Metal; web gate not yet run
+webgpu_materials_displacementmap  graded on Metal; web gate not yet run
+webgpu_reflection_roughness  graded on Metal; web gate not yet run
+webgpu_loader_gltf_dispersion  graded on Metal; web gate not yet run
+webgpu_cubemap_dynamic  graded on Metal; web gate not yet run
