@@ -6,11 +6,48 @@
 //! deliberately absent: the e2e harness overrides `Math.random` with the
 //! grader's deterministic generator (see `testing.rs`), so a faithful port of
 //! them would have to go through that, and no rung needs them yet.
+//! `seededRandom` is here: it never reads `Math.random`, only its own seed.
 
 /// `MathUtils.DEG2RAD`.
 pub const DEG2RAD: f64 = std::f64::consts::PI / 180.0;
 /// `MathUtils.RAD2DEG`.
 pub const RAD2DEG: f64 = 180.0 / std::f64::consts::PI;
+
+thread_local! {
+    /// `MathUtils.js`' module-level `_seed`, one per thread: three.js has one
+    /// per page, and a page runs on one thread.
+    static SEED: std::cell::Cell<u32> = const { std::cell::Cell::new(1_234_567) };
+}
+
+/// `MathUtils.seededRandom( s )` — mulberry32, a deterministic pseudo-random
+/// float in `[0, 1)`; `Some( s )` reseeds first, as a defined `s` does.
+///
+/// The JS keeps `_seed` as a plain number and adds `0x6D2B79F5` to it on every
+/// call, so it grows without wrapping; every later step converts it with
+/// `ToInt32` / `ToUint32`, which take it modulo 2³². The port keeps it as a
+/// `u32` with wrapping arithmetic: the same bits, for as long as the JS sum
+/// stays an exact integer (2⁵³, millions of calls past any page). A
+/// fractional or negative `s` is taken `ToUint32`-wise for the same reason.
+pub fn seeded_random(s: Option<f64>) -> f64 {
+    SEED.with(|seed| {
+        if let Some(s) = s {
+            seed.set(to_uint32(s));
+        }
+        let t0 = seed.get().wrapping_add(0x6D2B_79F5);
+        seed.set(t0);
+        let mut t = (t0 ^ (t0 >> 15)).wrapping_mul(t0 | 1);
+        t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+        f64::from(t ^ (t >> 14)) / 4_294_967_296.0
+    })
+}
+
+/// ECMAScript `ToUint32`.
+fn to_uint32(x: f64) -> u32 {
+    if !x.is_finite() {
+        return 0;
+    }
+    x.trunc().rem_euclid(4_294_967_296.0) as u32
+}
 
 /// `MathUtils.clamp()` — `Math.max( min, Math.min( max, value ) )`.
 pub fn clamp(value: f64, min: f64, max: f64) -> f64 {
