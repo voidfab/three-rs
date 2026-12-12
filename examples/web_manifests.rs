@@ -316,6 +316,9 @@ mod webgpu_backdrop;
 #[path = "webgpu_backdrop_area.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_backdrop_area;
+#[path = "webgpu_caustics.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_caustics;
 #[path = "webgpu_clipping.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_clipping;
@@ -394,9 +397,15 @@ mod webgpu_postprocessing_sss;
 #[path = "webgpu_reflection_roughness.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_roughness;
+#[path = "webgpu_skinning_instancing.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_skinning_instancing;
 #[path = "webgpu_sky.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sky;
+#[path = "webgpu_textures_2d-array.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_textures_2d_array;
 #[path = "webgpu_tonemapping.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tonemapping;
@@ -709,6 +718,13 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_cubemap_dynamic", || {
         drop(webgpu_cubemap_dynamic::init())
+    }),
+    ("webgpu_textures_2d-array", || {
+        drop(webgpu_textures_2d_array::init())
+    }),
+    ("webgpu_caustics", || drop(webgpu_caustics::init())),
+    ("webgpu_skinning_instancing", || {
+        drop(webgpu_skinning_instancing::init())
     }),
 ];
 

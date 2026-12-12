@@ -3,7 +3,7 @@
 # `no (<reason>)`, through `cargo run --example gallery`. See web/README.md.
 
 
-# Graded on Metal only (TRS1 to TRS3); manifests committed, the browser shell not yet run on them.
+# Graded on Metal only (TRS1 to TRS4); manifests committed, the browser shell not yet run on them.
 webgpu_postprocessing_dof  graded on Metal; web gate not yet run
 webgpu_water  graded on Metal; web gate not yet run
 webgpu_postprocessing_ao  graded on Metal; web gate not yet run
@@ -18,3 +18,6 @@ webgpu_materials_displacementmap  graded on Metal; web gate not yet run
 webgpu_reflection_roughness  graded on Metal; web gate not yet run
 webgpu_loader_gltf_dispersion  graded on Metal; web gate not yet run
 webgpu_cubemap_dynamic  graded on Metal; web gate not yet run
+webgpu_textures_2d-array  graded on Metal; web gate not yet run
+webgpu_caustics  graded on Metal; web gate not yet run
+webgpu_skinning_instancing  graded on Metal; web gate not yet run
