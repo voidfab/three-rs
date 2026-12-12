@@ -137,6 +137,9 @@ pages! {
     webgpu_reflection_roughness, "../../examples/webgpu_reflection_roughness.rs", true;
     webgpu_loader_gltf_dispersion, "../../examples/webgpu_loader_gltf_dispersion.rs", true;
     webgpu_cubemap_dynamic, "../../examples/webgpu_cubemap_dynamic.rs", true;
+    webgpu_textures_2d_array, "../../examples/webgpu_textures_2d-array.rs", true;
+    webgpu_caustics, "../../examples/webgpu_caustics.rs", true;
+    webgpu_skinning_instancing, "../../examples/webgpu_skinning_instancing.rs", true;
 }
 
 #[cfg(test)]
@@ -145,7 +148,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 17);
+        assert_eq!(NAMES.len(), 20);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

@@ -590,6 +590,18 @@ mod webgpu_loader_gltf_dispersion;
 #[allow(dead_code)]
 mod webgpu_cubemap_dynamic;
 
+#[path = "../../examples/webgpu_textures_2d-array.rs"]
+#[allow(dead_code)]
+mod webgpu_textures_2d_array;
+
+#[path = "../../examples/webgpu_caustics.rs"]
+#[allow(dead_code)]
+mod webgpu_caustics;
+
+#[path = "../../examples/webgpu_skinning_instancing.rs"]
+#[allow(dead_code)]
+mod webgpu_skinning_instancing;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6972,6 +6984,89 @@ fn webgpu_loader_gltf_dispersion() {
 )]
 fn webgpu_cubemap_dynamic() {
     metal_rung!(webgpu_cubemap_dynamic);
+}
+
+/// A Draco duck of gold glass casting HDR caustics: its `castShadowNode`
+/// refracts the spot light's view through the duck's normal into
+/// `Caustic_Free.jpg`, written into a `HalfFloatType` shadow colour target
+/// (`shadow.mapType`) that the floor samples under `shadowMap.transmitted`;
+/// `castShadowPositionNode` is `positionLocal`. An `rgba8unorm` target clamps
+/// the caustics to the duck's flat colour.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS4); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_caustics() {
+    metal_rung!(webgpu_caustics);
+}
+
+/// Michelle dancing as thirty instances: each skinned mesh is given
+/// `isInstancedMesh`, a 30-matrix `instanceMatrix` and `count`, so
+/// `setupPosition()` skins and then instances every copy; the scene pass is
+/// blurred by `gaussianBlur` with the linear depth as its direction. Without
+/// the instancing only the one Michelle at the origin draws.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS4); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_skinning_instancing() {
+    metal_rung!(webgpu_skinning_instancing);
+}
+
+/// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
+/// `RedFormat` `DataArrayTexture` and read with `textureLoad` (the array is
+/// `NearestFilter`, so unfilterable) at layer `i32( 54.5 )`: the pinned clock
+/// puts `oscTriangle` at 0. A missing layer upload paints the plane at
+/// `remap( 0 ) = -0.1`, black; a wrong layer moves the whole slice.
+///
+/// Three's name has a hyphen, so the rung spells it, as
+/// `webgpu_textures_2d_array_compressed` does.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS4); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_textures_2d_array() {
+    let name = "webgpu_textures_2d-array";
+    let out = out_dir(name);
+    let _gpu = gpu();
+
+    let mut app = webgpu_textures_2d_array::init();
+    println!("adapter: {:?}", app.renderer.adapter_info());
+
+    webgpu_textures_2d_array::animate(&mut app);
+
+    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
+    assert_eq!((width, height), (800, 500));
+
+    let actual = out.join("actual.png");
+    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
+
+    let result = compare(name, &actual, &out);
+
+    println!(
+        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
+        result.different_pixels,
+        result.num_different_pixels,
+        result.width * result.height,
+        result.width,
+        result.height,
+        result.max_different_pixels
+    );
+    println!("images: {}", out.display());
+
+    assert!(
+        result.pass,
+        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
+        result.different_pixels,
+        result.num_different_pixels,
+        out.display()
+    );
+    steady_frame(name, &mut app, webgpu_textures_2d_array::animate, |app| {
+        app.renderer.device()
+    });
 }
 
 /// Issue #56's "done when", as issue #67's counts: a steady frame builds and
