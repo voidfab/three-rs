@@ -1386,6 +1386,9 @@ fn setup_phong(
         // `LightsNode`: the scene's lights, or the selective subset the
         // material's `lights( [ … ] )` node names.
         let lights = material_lights(material, ctx);
+        // `PhongLightingModel.direct()`'s `materialSpecularStrength`, the
+        // Blinn-Phong lobe's scale.
+        let specular_strength = specular.then(|| material_specular_strength(material));
         let ambient: Vec<usize> = lights
             .iter()
             .filter(|light| light.kind == LightKind::Ambient)
@@ -1426,10 +1429,18 @@ fn setup_phong(
                 phong::direct_light(
                     light,
                     material.received_shadow_position_node.as_ref(),
-                    specular,
+                    specular_strength.as_ref(),
                     fragment,
                 );
             }
+        }
+
+        // `setupLightMap()`'s `IrradianceNode( materialLightMap )`, the
+        // material lighting after the environment and before the `AONode`:
+        // `irradiance += lightMap.rgb * lightMapIntensity`, which the
+        // indirect tail below turns into diffuse light.
+        if material.light_map.is_some() && !ctx.lighting_disabled {
+            fragment.push(irradiance().assign(irradiance().add(material_light_map(material))));
         }
 
         // `AONode`, after the scene's lights and before `indirect()`. A pass

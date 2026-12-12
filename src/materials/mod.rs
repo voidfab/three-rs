@@ -460,9 +460,10 @@ pub struct MeshBasicNodeMaterial {
     pub ao_map_intensity: f64,
     /// `material.lightMap` (`MeshBasicMaterial`, `MeshLambertMaterial`,
     /// `MeshPhongMaterial`, `MeshStandardMaterial`, `MeshToonMaterial`) —
-    /// read by [`material_light_map`](crate::nodes::tsl::material_light_map)
-    /// only: three's `setupLightMap()` (an `IrradianceNode` in the lights
-    /// list) is not ported, so the material's own flow does not apply it.
+    /// applied by the Phong-model kinds' flow (three's `setupLightMap()`, an
+    /// `IrradianceNode` in the lights list) and read by
+    /// [`material_light_map`](crate::nodes::tsl::material_light_map) on the
+    /// rest.
     pub light_map: Option<Texture>,
     /// `material.lightMapIntensity`, on the same materials as
     /// [`light_map`](Self::light_map) — the `materialLightMap` scale.
@@ -963,21 +964,22 @@ impl MeshBasicNodeMaterial {
             .collect()
     }
 
-    /// The maps set on this material that the built-in lighting flow does not
-    /// apply but that an accessor does read: `lightMap` (three's
-    /// `setupLightMap()`, an `IrradianceNode` in the lights list, is not
-    /// ported) reaches a shader only through
+    /// The maps set on this material that its kind's built-in flow does not
+    /// apply but that an accessor does read: `lightMap` off the Phong-model
+    /// kinds (Phong, Lambert and Toon apply it through three's
+    /// `setupLightMap()`) reaches a shader only through
     /// [`material_light_map`](crate::nodes::tsl::material_light_map), and
-    /// Phong's `specularMap` only through
+    /// `specularMap` off Phong only through
     /// [`material_specular_strength`](crate::nodes::tsl::material_specular_strength),
     /// in a node the application builds. Not in
     /// [`unsupported_fields`](Self::unsupported_fields), so
     /// [`check_supported`](Self::check_supported) passes them; the renderer
     /// still says once per material that the flow leaves them out.
     pub(crate) fn accessor_only_fields(&self) -> Vec<&'static str> {
+        let table = self.kind.table();
         fields::ACCESSOR_ONLY
             .iter()
-            .filter(|field| field.is_set(self))
+            .filter(|field| field.is_set(self) && !table.reads(**field))
             .map(|field| field.name())
             .collect()
     }

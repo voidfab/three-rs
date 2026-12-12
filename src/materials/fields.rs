@@ -397,14 +397,18 @@ impl Field {
     }
 }
 
-/// The fields no built-in flow applies but an accessor reads: `lightMap`
-/// through [`material_light_map`](crate::nodes::tsl::material_light_map) and
-/// Phong's `specularMap` through
+/// The maps a kind's built-in flow may leave out while an accessor still
+/// reads them: `lightMap` through
+/// [`material_light_map`](crate::nodes::tsl::material_light_map) and
+/// `specularMap` through
 /// [`material_specular_strength`](crate::nodes::tsl::material_specular_strength),
-/// in a node the application builds. No kind [`reads`](KindTable::reads)
-/// them; they are not [`loud`](KindTable::loud) either, so
-/// [`check_supported`](MeshBasicNodeMaterial::check_supported) passes them,
-/// but [`warn_unsupported`] says once per material that the flow leaves them
+/// in a node the application builds. The Phong-model kinds apply `lightMap`
+/// (`setupLightMap()`'s `IrradianceNode`) and Phong applies `specularMap`
+/// (`PhongLightingModel.direct()`'s `materialSpecularStrength`), so for them
+/// the map is in [`reads`](KindTable::reads); on every other kind it is not
+/// [`loud`](KindTable::loud) either, so
+/// [`check_supported`](MeshBasicNodeMaterial::check_supported) passes it,
+/// but [`warn_unsupported`] says once per material that the flow leaves it
 /// out.
 pub(crate) const ACCESSOR_ONLY: [Field; 2] = [Field::LightMap, Field::SpecularMap];
 
@@ -541,8 +545,13 @@ const UNLIT_EMISSIVE: &[Field] = &[EmissiveNode];
 /// A lit flow's emissive: `emissiveNode ?? materialEmissive`, with the map
 /// and the intensity.
 const LIT_EMISSIVE: &[Field] = &[EmissiveNode, Emissive, EmissiveIntensity, EmissiveMap];
-/// `MeshPhongNodeMaterial.setupVariants()`'s Blinn-Phong properties.
-const PHONG_SPECULAR: &[Field] = &[Specular, Shininess, SpecularNode];
+/// `MeshPhongNodeMaterial.setupVariants()`'s Blinn-Phong properties, and the
+/// `materialSpecularStrength` (the `specularMap`'s red channel)
+/// `PhongLightingModel.direct()` scales the lobe by.
+const PHONG_SPECULAR: &[Field] = &[Specular, Shininess, SpecularNode, SpecularMap];
+/// `NodeMaterial.setupLightMap()`'s `IrradianceNode( materialLightMap )`,
+/// which the Phong model's `indirect()` turns into diffuse light.
+const LIGHT_MAP: &[Field] = &[LightMap, LightMapIntensity];
 /// `MeshStandardNodeMaterial`: metalness, roughness and the PMREM
 /// environment `PhysicalLightingModel` samples.
 const STANDARD: &[Field] = &[
@@ -624,6 +633,7 @@ impl MaterialKind {
                     LIT_EMISSIVE,
                     BACKDROP,
                     PHONG_SPECULAR,
+                    LIGHT_MAP,
                     DISPLACEMENT,
                 ],
                 // Phong and Lambert wrap the same environment node in their
@@ -633,7 +643,15 @@ impl MaterialKind {
             },
             MaterialKind::Lambert => KindTable {
                 flow: Flow::Phong { specular: false },
-                reads: &[DIFFUSE, AO, NORMAL, LIT_EMISSIVE, BACKDROP, DISPLACEMENT],
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    NORMAL,
+                    LIT_EMISSIVE,
+                    BACKDROP,
+                    LIGHT_MAP,
+                    DISPLACEMENT,
+                ],
                 loud: &[EnvMap, PmremEnv],
                 draw: &[],
             },
@@ -646,6 +664,7 @@ impl MaterialKind {
                     LIT_EMISSIVE,
                     BACKDROP,
                     &[GradientMap],
+                    LIGHT_MAP,
                     DISPLACEMENT,
                 ],
                 loud: &[EnvMap, PmremEnv],
@@ -1195,7 +1214,7 @@ mod tests {
     }
 
     /// A loud field is one the kind does not read and that a material can
-    /// leave unset; an accessor-only map is read by no kind.
+    /// leave unset; an accessor-only map is never loud.
     #[test]
     fn loud_fields_are_optional_and_unread() {
         let t = Markers::new();
@@ -1209,7 +1228,7 @@ mod tests {
                 assert!(field.is_set(&material), "{kind:?}: {field:?}");
             }
             for field in ACCESSOR_ONLY {
-                assert!(!table.reads(field), "{kind:?} reads {field:?}");
+                assert!(!table.loud.contains(&field), "{kind:?}: loud {field:?}");
             }
         }
         assert!(Field::ALL.windows(2).all(|pair| pair[0] < pair[1]));
@@ -1233,11 +1252,14 @@ mod tests {
                 _ => &["envMap", "envMap (PMREM)"],
             };
             assert_eq!(material.unsupported_fields(), expected, "{kind:?}");
-            assert_eq!(
-                material.accessor_only_fields(),
-                ["lightMap", "specularMap"],
-                "{kind:?}"
-            );
+            // The Phong-model kinds apply the light map, and Phong the
+            // specular map too; every other kind leaves both to the accessors.
+            let accessor_only: &[&str] = match kind {
+                MaterialKind::Phong => &[],
+                MaterialKind::Lambert | MaterialKind::Toon => &["specularMap"],
+                _ => &["lightMap", "specularMap"],
+            };
+            assert_eq!(material.accessor_only_fields(), accessor_only, "{kind:?}");
         }
     }
 

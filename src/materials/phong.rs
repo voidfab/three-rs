@@ -461,10 +461,13 @@ pub(crate) fn ambient_lights(indices: &[usize], out: &mut Vec<NodeRef>) {
 /// `new PhongLightingModel( false )` — "( specular ) -> force lambert" — and
 /// the `if ( this.specular === true )` around the `directSpecular` accumulation
 /// is the whole difference between the two materials' direct term.
+///
+/// `specular` is the lobe's `materialSpecularStrength` — the `specularMap`'s
+/// red channel, else `1` — or `None` under `new PhongLightingModel( false )`.
 pub(crate) fn direct_light(
     light: &LightDesc,
     received_shadow_position: Option<&NodeRef>,
-    specular: bool,
+    specular: Option<&NodeRef>,
     out: &mut Vec<NodeRef>,
 ) {
     let Some((light_direction, light_color)) = setup_light(light, received_shadow_position, out)
@@ -481,10 +484,14 @@ pub(crate) fn direct_light(
         direct_diffuse()
             .assign(direct_diffuse().add(irr.clone().mul(brdf_lambert(diffuse_color().xyz())))),
     );
-    if specular {
+    if let Some(strength) = specular {
         out.push(
-            direct_specular()
-                .assign(direct_specular().add(irr.mul(brdf_blinn_phong(light_direction)).mul(1.0))),
+            direct_specular().assign(
+                direct_specular().add(
+                    irr.mul(brdf_blinn_phong(light_direction))
+                        .mul(strength.clone()),
+                ),
+            ),
         );
     }
 }
