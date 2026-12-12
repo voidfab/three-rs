@@ -173,6 +173,7 @@ impl BatchedMesh {
                 materials: Vec::new(),
                 morph_target_influences: Vec::new(),
                 line_segments: None,
+                lensflare: None,
                 count: None,
             },
             per_object_frustum_culled: true,

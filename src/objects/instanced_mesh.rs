@@ -172,6 +172,7 @@ impl InstancedMesh {
                 materials: Vec::new(),
                 morph_target_influences: Vec::new(),
                 line_segments: None,
+                lensflare: None,
                 count: None,
             },
             count,

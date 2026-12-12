@@ -251,6 +251,7 @@ impl LineSegments2 {
             materials: Vec::new(),
             morph_target_influences: Vec::new(),
             line_segments: Some(LineSegments2State::default()),
+            lensflare: None,
             count: None,
         });
         object.into_node()

@@ -1027,6 +1027,11 @@ pub struct Renderer {
     /// The copy destinations this renderer allocated; see
     /// [`screen_reads::Destinations`].
     screen_read_textures: screen_reads::Destinations,
+    /// The patch copies a [`LensflareMesh`](crate::addons::objects::LensflareMesh)
+    /// asked for while its scene's render list was built: the index of the
+    /// item each goes before, the texture and the patch's top-left texel.
+    /// [`draw`](Self::draw) takes them.
+    lensflare_copies: Vec<(usize, Texture, (u32, u32))>,
 
     /// `Renderer._outputBufferType`, `HalfFloatType` by default.
     output_buffer_type: TextureType,
@@ -1553,6 +1558,7 @@ impl Renderer {
             back_side_frame: None,
             screen_reads: None,
             screen_read_textures: screen_reads::Destinations::default(),
+            lensflare_copies: Vec::new(),
             output_buffer_type: TextureType::HalfFloat,
             mipmap_shader,
             programs: HashMap::new(),
@@ -2616,6 +2622,59 @@ impl Renderer {
                     key: key.variant(hash_of(&(VARIANT_TOON_OUTLINE, outline.id.get()))),
                     ..renderable.clone()
                 });
+            }
+
+            // `LensflareMesh.onBeforeRender()`: the patch copies and the
+            // flare draws three makes mid-pass with
+            // `copyFramebufferToTexture()` and `renderObject()`, just before
+            // the mesh's own draw. `getViewport()` times the pixel ratio,
+            // floored, is the viewport it works in.
+            if let Some(lensflare) = object
+                .payload
+                .mesh()
+                .and_then(|mesh| mesh.lensflare.clone())
+            {
+                let mut viewport = self.viewport;
+                viewport.multiply_scalar(self.pixel_ratio);
+                viewport.floor();
+                if let Some(plan) = lensflare.before_render(
+                    viewport,
+                    &item.matrix_world,
+                    &camera.matrix_world_inverse(),
+                    &camera.projection_matrix(),
+                ) {
+                    let first = items.len();
+                    self.lensflare_copies
+                        .push((first, plan.temp_map.clone(), plan.origin));
+                    self.lensflare_copies.push((
+                        first + 1,
+                        plan.occlusion_map.clone(),
+                        plan.origin,
+                    ));
+                    for (material, (id, version)) in plan.draws.into_iter().zip(plan.keys) {
+                        items.push(Renderable {
+                            // `renderObject( mesh1 | mesh2, scene, camera,
+                            // geometry, material, null, lightsNode )`: meshes
+                            // outside the scene, with an empty lights node
+                            // and no fog (`material.fog = false`).
+                            object: None,
+                            material,
+                            key: MaterialKey {
+                                id,
+                                version,
+                                variant: 0,
+                            },
+                            setup: SetupContext {
+                                lights: Vec::new(),
+                                environment: None,
+                                ..renderable.setup.clone()
+                            },
+                            fog: None,
+                            model_world: Matrix4::identity(),
+                            ..renderable.clone()
+                        });
+                    }
+                }
             }
             items.push(renderable);
         }
@@ -3840,9 +3899,13 @@ impl Renderer {
         // `viewportDepthTexture()` read is declared as.
         crate::nodes::display::set_shared_depthbuffer_samples(target.sample_count);
 
-        for item in items {
+        let lensflare_copies = std::mem::take(&mut self.lensflare_copies);
+        for (index, item) in items.iter().enumerate() {
             if let Some(reads) = self.screen_reads.as_mut() {
                 reads.draw_index = draws.len();
+            }
+            for (_, texture, (x, y)) in lensflare_copies.iter().filter(|copy| copy.0 == index) {
+                self.copy_framebuffer_rect_to_texture(texture, *x, *y);
             }
             let geometry_id = item.geometry.id();
             self.ensure_geometry(&item.geometry);

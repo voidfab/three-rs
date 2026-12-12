@@ -87,6 +87,10 @@ pub(super) enum FramebufferCopy {
     OpaqueFrame(Texture),
     /// The colour attachment into this texture.
     Color(wgpu::Texture),
+    /// The patch of the colour attachment whose top-left texel is `origin`,
+    /// as large as this texture: `copyFramebufferToTexture( texture,
+    /// rectangle )`, `LensflareMesh`'s.
+    ColorRect(wgpu::Texture, (u32, u32)),
     /// The depth attachment into this texture.
     Depth(wgpu::Texture),
 }
@@ -165,6 +169,57 @@ impl Renderer {
             reads
                 .copies
                 .push((reads.draw_index, FramebufferCopy::Color(gpu)));
+        }
+    }
+
+    /// `renderer.copyFramebufferToTexture( texture, rectangle )` with the
+    /// rectangle's size the texture's own — `LensflareMesh`'s 16 × 16 patches:
+    /// the texture keeps its size and takes the pass's colour format (three's
+    /// `tempMap.type = renderTarget.texture.type`), and the patch at `( x, y )`
+    /// is copied into it before the draw being built.
+    pub(crate) fn copy_framebuffer_rect_to_texture(&mut self, texture: &Texture, x: u32, y: u32) {
+        let (format, copy) = match &self.screen_reads {
+            Some(reads) => (reads.color_format, reads.color),
+            None => (wgpu::TextureFormat::Rgba8Unorm, false),
+        };
+        let (width, height) = texture.size();
+        let current = texture
+            .has_gpu()
+            .then(|| texture.with_gpu(|gpu| gpu.clone()))
+            .filter(|gpu| gpu.width() == width && gpu.height() == height && gpu.format() == format)
+            .filter(|gpu| self.screen_read_textures.owns((false, texture.id()), gpu));
+        let gpu = match current {
+            Some(gpu) => gpu,
+            None => {
+                let gpu = self.device.create_texture(&wgpu::TextureDescriptor {
+                    label: Some("three-rs FramebufferTexture patch"),
+                    size: wgpu::Extent3d {
+                        width,
+                        height,
+                        depth_or_array_layers: 1,
+                    },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: wgpu::TextureDimension::D2,
+                    format,
+                    usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                });
+                texture.set_format(format);
+                texture.set_gpu(gpu.clone());
+                self.screen_read_textures.insert(
+                    (false, texture.id()),
+                    texture.owner(),
+                    gpu.clone(),
+                );
+                gpu
+            }
+        };
+
+        if let Some(reads) = self.screen_reads.as_mut().filter(|_| copy) {
+            reads
+                .copies
+                .push((reads.draw_index, FramebufferCopy::ColorRect(gpu, (x, y))));
         }
     }
 
@@ -270,6 +325,34 @@ impl Renderer {
                     continue;
                 }
                 FramebufferCopy::Color(destination) => (target.color_texture.as_ref(), destination),
+                FramebufferCopy::ColorRect(destination, (x, y)) => {
+                    let Some(source) = target.color_texture.as_ref() else {
+                        continue;
+                    };
+                    // WebGPU refuses a copy that leaves the source; the
+                    // flare's valid area keeps the patch inside it.
+                    if source.format() != destination.format()
+                        || x + destination.width() > source.width()
+                        || y + destination.height() > source.height()
+                    {
+                        continue;
+                    }
+                    encoder.copy_texture_to_texture(
+                        wgpu::TexelCopyTextureInfo {
+                            texture: source,
+                            mip_level: 0,
+                            origin: wgpu::Origin3d { x: *x, y: *y, z: 0 },
+                            aspect: wgpu::TextureAspect::All,
+                        },
+                        destination.as_image_copy(),
+                        wgpu::Extent3d {
+                            width: destination.width(),
+                            height: destination.height(),
+                            depth_or_array_layers: 1,
+                        },
+                    );
+                    continue;
+                }
                 FramebufferCopy::Depth(destination) => (target.depth_texture.as_ref(), destination),
             };
             let Some(source) = source else { continue };

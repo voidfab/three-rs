@@ -37,6 +37,11 @@ pub struct Mesh {
     /// fat-line version. The segments themselves are on the geometry, as
     /// `instanceStart` / `instanceEnd` interleaved views.
     pub line_segments: Option<crate::addons::lines::LineSegments2State>,
+    /// `Some` when this mesh is a
+    /// [`LensflareMesh`](crate::addons::objects::LensflareMesh): the state
+    /// its `onBeforeRender()` works from, which the renderer asks for the
+    /// copies and draws to record ahead of the mesh's own draw.
+    pub lensflare: Option<Rc<crate::addons::objects::LensflareState>>,
     /// `mesh.count`, which is **not** a `Mesh` property in three.js: a page
     /// sets it ad hoc (`webgpu_instance_path`'s `mesh.count = 1000`,
     /// `webgpu_particles`' `smokeInstancedSprite.count = 2000`) and
@@ -81,6 +86,7 @@ impl Mesh {
             materials: Vec::new(),
             morph_target_influences,
             line_segments: None,
+            lensflare: None,
             count: None,
         });
         object.into_node()
@@ -118,6 +124,7 @@ impl Mesh {
             materials: Vec::new(),
             morph_target_influences,
             line_segments: None,
+            lensflare: None,
             count: None,
         }
     }
