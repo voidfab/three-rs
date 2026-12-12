@@ -1,7 +1,7 @@
 //! Port of `three.js/src/loaders/BufferGeometryLoader.js`: `data.index`,
 //! `data.attributes` and `data.morphAttributes` (plain, instanced and
 //! interleaved, of any typed-array kind but `Float64Array`), and
-//! `data.morphTargetsRelative`. Not ported: `groups`, `boundingSphere`,
+//! `data.morphTargetsRelative` and `data.groups`. Not ported: `boundingSphere`,
 //! `name`, `userData`, `usage`, `gpuType`, `isInstancedBufferGeometry`.
 //!
 //! `load()` reads from the filesystem instead of the examples web server; the
@@ -90,6 +90,19 @@ impl BufferGeometryLoader {
 
         if data["morphTargetsRelative"].as_bool() == Some(true) {
             geometry.morph_targets_relative = true;
+        }
+
+        // `const groups = json.data.groups || json.data.drawcalls ||
+        // json.data.offsets;` then `addGroup( start, count, materialIndex )`.
+        let groups = ["groups", "drawcalls", "offsets"]
+            .iter()
+            .find_map(|key| data.get(*key).and_then(|g| g.as_array()));
+        for group in groups.into_iter().flatten() {
+            geometry.add_group(
+                usize_field(group, "start")?,
+                usize_field(group, "count")?,
+                group["materialIndex"].as_u64().unwrap_or(0) as usize,
+            );
         }
 
         Ok(geometry)
