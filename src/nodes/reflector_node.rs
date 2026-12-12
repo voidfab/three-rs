@@ -35,8 +35,8 @@ use crate::nodes::NodeRef;
 use crate::renderer::RenderTarget;
 use crate::textures::Texture;
 
-/// `reflector( parameters )`'s options. `generateMipmaps` and `depth` are not
-/// ported: no graded page sets them.
+/// `reflector( parameters )`'s options. `depth` is not ported: no graded page
+/// sets it.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct ReflectorParameters {
@@ -49,6 +49,11 @@ pub struct ReflectorParameters {
     pub bounces: bool,
     /// `samples` — the internal render target's MSAA sample count.
     pub samples: u32,
+    /// `generateMipmaps` — give each mirrored camera's render target a full
+    /// mip chain (`LinearMipMapLinearFilter`), regenerated after every
+    /// reflection render, so a material can read the reflection blurred
+    /// (`textureBicubic( reflection, … )` in `webgpu_reflection_roughness`).
+    pub generate_mipmaps: bool,
 }
 
 impl Default for ReflectorParameters {
@@ -58,6 +63,7 @@ impl Default for ReflectorParameters {
             resolution_scale: 1.0,
             bounces: true,
             samples: 0,
+            generate_mipmaps: false,
         }
     }
 }
@@ -73,6 +79,8 @@ pub struct ReflectorBase {
     pub bounces: bool,
     /// `samples`.
     pub samples: u32,
+    /// `generateMipmaps`.
+    pub generate_mipmaps: bool,
     /// `forceUpdate`.
     pub force_update: bool,
     /// `hasOutput`.
@@ -214,6 +222,16 @@ impl ReflectorNode {
         self.reflector.0.borrow_mut().add_target_to = Some(object.downgrade());
     }
 
+    /// The texture the node was built over — `_defaultRT.texture`, which the
+    /// renderer swaps for the reflection on every draw that samples it — for
+    /// the TSL functions that take a map rather than a texture node:
+    /// `textureBicubic( reflection, strength )` is
+    /// `texture_bicubic( &reflection.texture(), reflection.uv_node.clone(),
+    /// strength )` (`webgpu_reflection_roughness`).
+    pub fn texture(&self) -> Texture {
+        self.reflector.0.borrow().default_render_target.texture()
+    }
+
     /// The node itself, as a material graph uses it: a sample of the
     /// reflection at [`uv_node`](Self::uv_node). `setUpdateMatrix( false )`,
     /// so no uv transform.
@@ -244,6 +262,7 @@ pub fn reflector(parameters: ReflectorParameters) -> ReflectorNode {
         resolution_scale: parameters.resolution_scale,
         bounces: parameters.bounces,
         samples: parameters.samples,
+        generate_mipmaps: parameters.generate_mipmaps,
         force_update: false,
         has_output: false,
         virtual_cameras: HashMap::new(),

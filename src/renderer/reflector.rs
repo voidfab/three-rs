@@ -21,7 +21,7 @@ use crate::math::{CoordinateSystem, Matrix4, Plane, Vector3, Vector4};
 use crate::nodes::reflector_node::{self, Reflector};
 use crate::nodes::{BindingDesc, TextureSource};
 use crate::objects::Scene;
-use crate::textures::TextureType;
+use crate::textures::{MinFilter, TextureType};
 
 use super::{RenderTarget, RenderTargetOptions, Renderable, Renderer};
 
@@ -158,13 +158,14 @@ impl Renderer {
             .remove(&camera_id)
             .unwrap_or_else(|| clone_camera(camera));
         let virtual_camera_id = virtual_camera.node.borrow().id;
+        let generate_mipmaps = reflector.borrow().generate_mipmaps;
         let render_target = {
             let mut base = reflector.borrow_mut();
             let samples = base.samples;
             base.render_targets
                 .entry(virtual_camera_id)
                 .or_insert_with(|| {
-                    RenderTarget::new_with_options(
+                    let render_target = RenderTarget::new_with_options(
                         1,
                         1,
                         RenderTargetOptions {
@@ -173,12 +174,23 @@ impl Renderer {
                             ..RenderTargetOptions::default()
                         },
                     )
-                    .expect("three-rs: HalfFloatType is a colour type")
+                    .expect("three-rs: HalfFloatType is a colour type");
+                    if generate_mipmaps {
+                        let texture = render_target.texture();
+                        texture.set_min_filter(MinFilter::LinearMipmapLinear);
+                        texture.set_generate_mipmaps(true);
+                    }
+                    render_target
                 })
                 .clone()
         };
 
         self.update_resolution(reflector, &render_target);
+        // `Textures.getMipLevels()`: a texture that generates its mipmaps
+        // gets the full chain, `floor( log2( max( w, h ) ) ) + 1` levels.
+        if generate_mipmaps {
+            render_target.set_mip_level_count(render_target.texture().mip_level_count());
+        }
 
         //
 
@@ -297,7 +309,7 @@ impl Renderer {
             let mut renderer = self.save_state();
 
             renderer.set_mrt(None);
-            renderer.set_render_target(Some(render_target));
+            renderer.set_render_target(Some(render_target.clone()));
             renderer.auto_clear = true;
 
             if needs_clear {
@@ -308,6 +320,19 @@ impl Renderer {
                 renderer.render(scene, &mut virtual_camera);
 
                 reflector.borrow_mut().has_output = true;
+            }
+        }
+
+        // `WebGPUBackend.finishRender()`: `if ( texture.generateMipmaps ===
+        // true ) this.textureUtils.generateMipmaps( texture )` for each of the
+        // target's textures — the chain rebuilt from the reflection just drawn
+        // (`generateMipmaps: true`, `webgpu_reflection_roughness`).
+        if generate_mipmaps {
+            let texture = render_target.texture();
+            let mips = render_target.mip_level_count();
+            if mips > 1 {
+                let gpu = texture.with_gpu(|gpu| gpu.clone());
+                self.generate_mipmaps(&gpu, gpu.format(), mips, 1);
             }
         }
 
