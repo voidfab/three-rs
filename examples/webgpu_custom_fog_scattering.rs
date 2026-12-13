@@ -345,6 +345,21 @@ pub fn controls_and_camera(_app: &mut App) -> Option<(&mut OrbitControls, &mut P
     None
 }
 
+/// A host's film, never the graded frame: one `delta` step of the page's own
+/// `FirstPersonControls` with W held, a slow walk into the forest; the key is
+/// let go after it, so the page's own `update()` only eases the walk down.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    app.controls
+        .key_down(three_rs::addons::controls::KeyCode::KeyW);
+    {
+        let camera = app.camera.borrow();
+        app.controls.update(&camera.node, delta);
+    }
+    app.controls
+        .key_up(three_rs::addons::controls::KeyCode::KeyW);
+    true
+}
+
 fn main() {
     // Pin both clocks to zero, as three.js' `test/e2e/deterministic-injection.js`
     // does to the page.

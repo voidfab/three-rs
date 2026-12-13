@@ -250,8 +250,14 @@ pub fn init() -> App {
     }
 }
 
-/// The page's `animate()`.
+/// The page's `animate()`: `mesh.rotation.y = - performance.now() / 7500`,
+/// then one render. Under the pinned clock the turn is 0 on the graded frame.
 pub fn animate(app: &mut App) {
+    {
+        let mut object = app.mesh.borrow_mut();
+        let rotation = object.rotation;
+        object.set_rotation(rotation.x, -three_rs::utils::now_ms() / 7500.0, rotation.z);
+    }
     app.renderer.render(&app.scene, &mut app.camera);
 }
 

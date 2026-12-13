@@ -95,6 +95,10 @@ pub struct App {
     pub point_light: ObjectRef,
     /// The page's module-level `r`.
     pub r: f64,
+    /// The page's `pointLight2`, the pink one on the camera.
+    pub point_light_2: ObjectRef,
+    /// How far a host's film has turned the camera round the head, rad.
+    pub film_angle: f64,
 }
 
 /// `new THREE.PointLight( color, intensity, 0, 0 )`.
@@ -222,6 +226,8 @@ pub fn init() -> App {
         mesh,
         point_light: point_light_1,
         r: 0.0,
+        point_light_2,
+        film_angle: 0.0,
     }
 }
 
@@ -278,6 +284,24 @@ pub fn controls_and_camera(
     &mut three_rs::PerspectiveCamera,
 )> {
     None
+}
+
+/// A host's film, never the graded frame: the page has no camera controls
+/// to move (see the module docs), so the film turns the orthographic camera
+/// round the head at its distance of 1500, 0.2 rad a second, with
+/// `pointLight2` riding on it as the page's `camera.add( pointLight2 )` has
+/// it.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    app.film_angle += 0.2 * delta;
+    let (sin, cos) = app.film_angle.sin_cos();
+    app.camera
+        .object
+        .position
+        .set(1500.0 * sin, 0.0, 1500.0 * cos);
+    app.camera.look_at(&three_rs::Vector3::new(0.0, 0.0, 0.0));
+    app.camera.update_matrix_world();
+    app.point_light_2.borrow_mut().position = app.camera.object.position;
+    true
 }
 
 fn main() {

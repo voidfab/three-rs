@@ -23,8 +23,20 @@
 //!
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
+//!
+//! A host filming a page whose only motion is the user's ([`Page::film`]) may
+//! drive a camera path between frames: the page's own controls, moved the
+//! way a user would move them. It is for a film alone; the graded frame never
+//! has it.
 
-use three_rs::Renderer;
+use std::ops::DerefMut;
+
+use three_rs::addons::controls::OrbitControls;
+use three_rs::{PerspectiveCamera, Renderer};
+
+/// The film's orbit speed: three's `OrbitControls.autoRotateSpeed` default,
+/// one turn in 30 s.
+pub const FILM_ORBIT_SPEED: f64 = 2.0;
 
 /// One running page.
 pub trait Page {
@@ -38,12 +50,47 @@ pub trait Page {
     fn renderer(&mut self) -> &mut Renderer;
     /// Whether the page reads textures or models from the three.js checkout.
     fn needs_assets(&self) -> bool;
+    /// One step of `delta` seconds along the film's camera path, before the
+    /// next [`Page::animate`]: a page with `OrbitControls` turns by its
+    /// controls' own `autoRotate` at [`FILM_ORBIT_SPEED`]; a page with other
+    /// controls moves them as a held key or an off-centre pointer would. Never
+    /// called for a graded frame. False when the page has no camera path.
+    fn film(&mut self, delta: f64) -> bool;
+}
+
+/// The orbit path: one `autoRotate` step of the page's own `OrbitControls`,
+/// the page's settings put back after it.
+pub fn film_orbit<C: DerefMut<Target = PerspectiveCamera>>(
+    pair: Option<(&mut OrbitControls, C)>,
+    delta: f64,
+) -> bool {
+    let Some((controls, mut camera)) = pair else {
+        return false;
+    };
+    let (auto_rotate, speed) = (controls.auto_rotate, controls.auto_rotate_speed);
+    controls.auto_rotate = true;
+    controls.auto_rotate_speed = FILM_ORBIT_SPEED;
+    controls.update(&mut camera, Some(delta));
+    controls.auto_rotate = auto_rotate;
+    controls.auto_rotate_speed = speed;
+    true
+}
+
+/// A page's film step: its own `film()` where it declares one, else the orbit
+/// path through its `controls_and_camera()`.
+macro_rules! film_fn {
+    ( $module:ident ) => {
+        |app: &mut $module::App, delta: f64| film_orbit($module::controls_and_camera(app), delta)
+    };
+    ( $module:ident film ) => {
+        $module::film
+    };
 }
 
 /// Declares every page: its module, the source it is, and whether it reads
 /// three.js assets. Everything else is generated from this one list.
 macro_rules! pages {
-    ( $( $module:ident , $path:literal , $assets:literal ; )* ) => {
+    ( $( $module:ident , $path:literal , $assets:literal $( , $film:ident )? ; )* ) => {
         $(
             #[path = $path]
             #[allow(dead_code)] // each module's `main()` and its viewer hooks are unused here
@@ -79,6 +126,7 @@ macro_rules! pages {
                         animate: $module::animate,
                         resize: $module::resize,
                         renderer: |app| &mut app.renderer,
+                        film: film_fn!($module $( $film )?),
                         assets: $assets,
                     }
                 }
@@ -94,6 +142,7 @@ struct Running<A> {
     animate: fn(&mut A),
     resize: fn(&mut A, f64, f64),
     renderer: fn(&mut A) -> &mut Renderer,
+    film: fn(&mut A, f64) -> bool,
     assets: bool,
 }
 
@@ -117,6 +166,10 @@ impl<A> Page for Running<A> {
     fn needs_assets(&self) -> bool {
         self.assets
     }
+
+    fn film(&mut self, delta: f64) -> bool {
+        (self.film)(&mut self.app, delta)
+    }
 }
 
 pages! {
@@ -133,21 +186,21 @@ pages! {
     webgpu_backdrop_area, "../../examples/webgpu_backdrop_area.rs", true;
     webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs", false;
     webgpu_mrt_mask, "../../examples/webgpu_mrt_mask.rs", true;
-    webgpu_materials_displacementmap, "../../examples/webgpu_materials_displacementmap.rs", true;
+    webgpu_materials_displacementmap, "../../examples/webgpu_materials_displacementmap.rs", true, film;
     webgpu_reflection_roughness, "../../examples/webgpu_reflection_roughness.rs", true;
     webgpu_loader_gltf_dispersion, "../../examples/webgpu_loader_gltf_dispersion.rs", true;
     webgpu_cubemap_dynamic, "../../examples/webgpu_cubemap_dynamic.rs", true;
     webgpu_textures_2d_array, "../../examples/webgpu_textures_2d-array.rs", true;
     webgpu_caustics, "../../examples/webgpu_caustics.rs", true;
     webgpu_skinning_instancing, "../../examples/webgpu_skinning_instancing.rs", true;
-    webgpu_custom_fog_scattering, "../../examples/webgpu_custom_fog_scattering.rs", false;
+    webgpu_custom_fog_scattering, "../../examples/webgpu_custom_fog_scattering.rs", false, film;
     webgpu_sandbox, "../../examples/webgpu_sandbox.rs", true;
     webgpu_cubemap_adjustments, "../../examples/webgpu_cubemap_adjustments.rs", true;
     webgpu_compute_texture_3d, "../../examples/webgpu_compute_texture_3d.rs", false;
     webgpu_materials_envmaps_groundprojected, "../../examples/webgpu_materials_envmaps_groundprojected.rs", true;
     webgpu_lights_spotlight, "../../examples/webgpu_lights_spotlight.rs", true;
     webgpu_particles_soft, "../../examples/webgpu_particles_soft.rs", true;
-    webgpu_lensflares, "../../examples/webgpu_lensflares.rs", true;
+    webgpu_lensflares, "../../examples/webgpu_lensflares.rs", true, film;
     webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs", true;
 }
 
@@ -163,5 +216,72 @@ mod tests {
         }
         assert!(needs_assets("webgpu_not_a_page").is_none());
         assert!(build("webgpu_not_a_page").is_none());
+    }
+
+    /// three's page turns the cloud by the clock, `mesh.rotation.y = -
+    /// performance.now() / 7500`; the port drew it still (0 on the graded
+    /// frame either way, so the grader could not tell).
+    #[test]
+    fn the_volume_cloud_turns_with_the_clock() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = webgpu_volume_cloud::init();
+        three_rs::testing::pin_time(Some(3750.0));
+        webgpu_volume_cloud::animate(&mut app);
+        let turned = app.mesh.borrow().rotation.y;
+        three_rs::testing::pin_time(None);
+        assert!(
+            (turned + 0.5).abs() < 1e-12,
+            "rotation.y {turned} at 3750 ms"
+        );
+    }
+
+    fn frame(page: &mut dyn Page) -> Vec<u8> {
+        page.animate();
+        page.renderer().read_canvas_pixels().expect("the canvas").2
+    }
+
+    /// The film path alone moves the picture: each page is built twice and
+    /// drawn the same frames under the same pinned clock, one of the two with
+    /// a second of film steps before its last frame (the orbit through
+    /// volume_cloud's `OrbitControls`; each page's own step for
+    /// custom_fog_scattering's `FirstPersonControls`, lensflares'
+    /// `FlyControls` and displacementmap's orthographic camera, the last two
+    /// only where a three.js checkout is named).
+    #[test]
+    fn the_film_path_moves_each_page_it_drives() {
+        let assets = three_rs::testing::three_js_dir().join("examples").is_dir();
+        let pages = [
+            "webgpu_volume_cloud",
+            "webgpu_custom_fog_scattering",
+            "webgpu_lensflares",
+            "webgpu_materials_displacementmap",
+        ];
+        let run = |name: &str, film: bool| -> Vec<u8> {
+            three_rs::testing::pin_time(Some(0.0));
+            let mut page = build(name).expect(name);
+            frame(page.as_mut());
+            frame(page.as_mut());
+            if film {
+                for _ in 0..30 {
+                    assert!(page.film(1.0 / 30.0), "{name}: no film path");
+                }
+            }
+            let last = frame(page.as_mut());
+            three_rs::testing::pin_time(None);
+            last
+        };
+        for name in pages {
+            if needs_assets(name) == Some(true) && !assets {
+                eprintln!("{name}: skipped, no three.js checkout");
+                continue;
+            }
+            let (plain, filmed) = (run(name, false), run(name, true));
+            let changed = plain.iter().zip(&filmed).filter(|(x, y)| x != y).count();
+            assert!(
+                changed > plain.len() / 100,
+                "{name}: one second of the film path changed {changed} of {} bytes",
+                plain.len()
+            );
+        }
     }
 }

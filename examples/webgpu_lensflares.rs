@@ -239,6 +239,20 @@ pub fn controls_and_camera(_app: &mut App) -> Option<(&mut OrbitControls, &mut P
     None
 }
 
+/// A host's film, never the graded frame: one `delta` step of the page's own
+/// `FlyControls` with the pointer resting 60 px right of the centre, which
+/// (with `dragToLook` off, as here) yaws the camera slowly right; the pointer
+/// goes back to the centre after it, so the page's own `update()` adds
+/// nothing.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    app.controls
+        .pointer_move(INNER_WIDTH / 2.0 + 60.0, INNER_HEIGHT / 2.0);
+    app.controls.update(&app.camera.node, delta);
+    app.controls
+        .pointer_move(INNER_WIDTH / 2.0, INNER_HEIGHT / 2.0);
+    true
+}
+
 fn main() {
     // Pin both clocks to zero, as three.js' `test/e2e/deterministic-injection.js`
     // does to the page.
