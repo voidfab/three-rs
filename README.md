@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 128 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 129 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -82,13 +82,14 @@ custom tone mapping, and JSON node loading.
 
 **Materials.** Basic, Lambert, Phong, Standard, Physical (clearcoat, sheen,
 anisotropy, transmission and volume, iridescence, specular and ior,
-diffuse roughness), Toon, Normal, Points, Sprite, `LineBasic` and the fat
+diffuse roughness), SSS (`MeshSSSNodeMaterial`'s thickness nodes), Toon,
+Normal, Points, Sprite, `LineBasic` and the fat
 `Line2NodeMaterial` (no dashes), as node materials with their node slots.
 Bump and normal maps, environment maps, blending modes and `BlendMode`,
 alpha test and alpha hash, wireframe, stencil state, backdrop nodes, fog
 and tone mapping. Absent: `ShadowMaterial` (the shadow pass uses an
-internal override material, not it), depth, distance, matcap, dashed-line
-and SSS materials, dispersion, and the light, displacement and specular
+internal override material, not it), depth, distance, matcap and
+dashed-line materials, dispersion, and the light, displacement and specular
 maps. A field the port does not read is reported, not silently dropped
 (`docs/api.md` §7).
 
@@ -143,10 +144,11 @@ roughness, emissive strength, unlit); not cameras, `KHR_lights_punctual`,
 cubic-spline animation (linearised) or AVIF. Textures from PNG, JPEG, GIF
 and WebP (an AVIF image is refused with an error), cube textures, KTX2,
 `HdrLoader`, `HdrCubeTextureLoader`, `UltraHdrLoader`,
-`BufferGeometryLoader`, `ObjLoader` (faces, no MTL), the LUT loaders
+`BufferGeometryLoader`, `ObjLoader` (faces, no MTL), `FbxLoader` (binary
+and ASCII: meshes, skinned meshes, morph targets, Phong and Lambert
+materials, lights, cameras and clips; NURBS curves refused), the LUT loaders
 (`.cube`, `.3dl`, image) and typeface.json fonts (`FontLoader`). Every
-loader is synchronous; there is no `LoadingManager`, `Cache` or
-`ObjectLoader`.
+loader is synchronous; there is no `LoadingManager` or `Cache`.
 
 **Animation.** Keyframe tracks of every value type, clips, `PropertyMixer`,
 `PropertyBinding` (position, quaternion, scale and morph influences),
@@ -230,6 +232,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_compute_texture_3d`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_texture_3d.rs) | [`webgpu_materials_envmaps_groundprojected`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_envmaps_groundprojected.rs) | [`webgpu_lights_spotlight`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_spotlight.rs) | [`webgpu_particles_soft`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_particles_soft.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lensflares.jpg" alt="webgpu_lensflares" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lensflares) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_lightmap.jpg" alt="webgpu_materials_lightmap" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_lightmap) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lines_fat_wireframe.jpg" alt="webgpu_lines_fat_wireframe" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lines_fat_wireframe) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lights_ies_spotlight.jpg" alt="webgpu_lights_ies_spotlight" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lights_ies_spotlight) |
 | [`webgpu_lensflares`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lensflares.rs) | [`webgpu_materials_lightmap`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_lightmap.rs) | [`webgpu_lines_fat_wireframe`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lines_fat_wireframe.rs) | [`webgpu_lights_ies_spotlight`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_ies_spotlight.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_sss.jpg" alt="webgpu_materials_sss" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_sss) |  |  |  |
+| [`webgpu_materials_sss`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_sss.rs) |  |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -371,9 +375,10 @@ same screenshots at the same threshold (see
 | webgpu_lights_spotlight | 1 (Metal; Three itself scores 1 against the same JPEG) | 1.3 | 4 | 200003 | yes |
 | webgpu_particles_soft | 0 (Metal; Three itself scores 0 against the same JPEG) | 2.5 | 4 | 100103 | yes |
 | webgpu_lensflares | 15 (Metal; Three itself scores 15 against the same JPEG) | 5.4 | 136 | 1521 | yes |
-| webgpu_materials_lightmap | 54 (Metal; Three itself scores 0 against the same JPEG) | 0.9 | 5 | 923 | yes |
+| webgpu_materials_lightmap | 0 (Metal; Three itself scores 0 against the same JPEG) | 0.84 | 5 | 923 | yes |
 | webgpu_lines_fat_wireframe | 58 (Metal; Three itself scores 58 against the same JPEG) | 1.34 | 3 | 2705 | yes |
 | webgpu_lights_ies_spotlight | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.77 | 6 | 51 | yes |
+| webgpu_materials_sss | 31 (Metal; Three itself scores 31 against the same JPEG) | 1.11 | 4 | 30563 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so

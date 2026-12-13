@@ -117,6 +117,23 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
+- **One more page, graded on Metal** (TRS9, `metal_rung!`, where three's
+  own frame passes too; not yet run on Vulkan), a `three-rs-pages` page:
+  `webgpu_materials_sss` (31): **`loaders::FbxLoader`** (three's
+  `FBXLoader`, binary and ASCII, into the port's meshes, skinned meshes,
+  bones, lights, cameras, Phong and Lambert materials and clips; held
+  against three's loader under node over every FBX file the checkout ships
+  and a synthetic ASCII file, `tools/fbx_reference.mjs`,
+  `tests/loaders_fbx.rs`; NURBS curves refused by name) and
+  **`MaterialKind::Sss`** (three's `MeshSSSNodeMaterial`:
+  `MeshBasicNodeMaterial::sss` and the six `thickness_*_node` fields;
+  `SSSLightingModel`'s translucency term in the physical direct flow).
+- **`BufferAttribute::name`** (TRS9): three's `BufferAttribute.name`,
+  carried by `copy()` and `clone()`; `FBXLoader` names its morph targets
+  with it.
+- **`three_rs_pages::film_orbit_against`** (TRS9): the page's own orbit run
+  backwards, for `webgpu_volume_cloud`, whose cloud turns the way
+  `autoRotate` does: a film orbiting with it cancelled the turn.
 - **Two more pages, graded on Metal** (TRS8, `metal_rung!`, where three's
   own frame passes too; not yet run on Vulkan), each a `three-rs-pages` page:
   - `webgpu_lines_fat_wireframe` (58; three 58): core
@@ -196,6 +213,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`webgpu_materials_lightmap` now draws with MSAA** (TRS9; 54 → 0 of
+  100000, three's own 0): three's page asks for `{ antialias: true }`, and
+  the port's example built its renderer with the defaults. The 54 pixels
+  were all on the big box's silhouette against the sky; the light-map term
+  itself was never off.
 - **`webgpu_morphtargets_face` moves** (TRS8): a glTF animation track now
   names an unnamed target node by its uuid, as `GLTFLoader` does (`object.name
   ? object.name : object.uuid`), and `SceneResolver::find_node` matches

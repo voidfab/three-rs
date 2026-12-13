@@ -83,11 +83,13 @@ where three's own frame passes its reference on that machine, so:
   on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS7 pages `webgpu_particles_soft` (0 of 100000; three's own 0),
   `webgpu_lensflares` (15; three's own 15) and `webgpu_materials_lightmap`
-  (54; three's own 0) are graded on Metal and not yet run on Vulkan
-  (`metal_rung!`);
+  (0 since TRS9 drew it with the page's MSAA, 54 before; three's own 0)
+  are graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS8 pages `webgpu_lines_fat_wireframe` (58 of 100000; three's own
   58) and `webgpu_lights_ies_spotlight` (0; three's own 0) are
   graded on Metal and not yet run on Vulkan (`metal_rung!`);
+- the TRS9 page `webgpu_materials_sss` (31 of 100000; three's own 31)
+  is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
   `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
   (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623
