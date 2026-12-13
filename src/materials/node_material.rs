@@ -1951,6 +1951,7 @@ mod tests {
                 kind: LightKind::Directional,
                 shadow_map: None,
                 map: None,
+                ies_map: None,
             }],
             ambient_occlusion,
             ..SetupContext::default()

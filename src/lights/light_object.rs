@@ -69,6 +69,11 @@ pub struct LightObject {
     /// projection reads `shadow.matrix`, refreshed whether or not the light
     /// casts.
     pub map: Option<Texture>,
+    /// `IESSpotLight.iesMap` — the profile `IESLoader` builds, which replaces
+    /// the cone's smoothstep with a lookup by the angle off the light's axis
+    /// and the twist round it (`IESSpotLightNode.getSpotAttenuation()`).
+    /// Read by `Spot` only.
+    pub ies_map: Option<Texture>,
 }
 
 /// `SpotLight.copy()` / `DirectionalLight.copy()` clone the target rather
@@ -89,6 +94,7 @@ impl Clone for LightObject {
             cast_shadow: self.cast_shadow,
             shadow: self.shadow.clone(),
             map: self.map.clone(),
+            ies_map: self.ies_map.clone(),
         }
     }
 }
@@ -108,6 +114,7 @@ impl LightObject {
             cast_shadow: false,
             shadow: None,
             map: None,
+            ies_map: None,
         }
     }
 
@@ -265,6 +272,22 @@ impl SpotLight {
         light.shadow = Some(Box::new(LightShadow::spot()));
         let node = into_node("SpotLight", light);
         node.borrow_mut().position.set(0.0, 1.0, 0.0);
+        node
+    }
+}
+
+/// `class IESSpotLight extends SpotLight` (`three/webgpu`): a spot light
+/// whose attenuation is an IES profile, [`LightObject::ies_map`].
+pub struct IesSpotLight;
+
+impl IesSpotLight {
+    /// `new IESSpotLight( color, intensity )` — a [`SpotLight`] with
+    /// `iesMap = null`; set the map on the light afterwards. Without one it
+    /// lights exactly as a `SpotLight`.
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js's constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(color: Color, intensity: f64) -> ObjectRef {
+        let node = SpotLight::new(color, intensity);
+        node.borrow_mut().object_type = "IESSpotLight";
         node
     }
 }

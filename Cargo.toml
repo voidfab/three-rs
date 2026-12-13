@@ -139,6 +139,10 @@ js-sys = "0.3"
 # no transitive dependencies of its own, and out of the library's dependency
 # set: nothing three-rs itself builds or publishes pulls it in.
 jpeg-encoder = { version = "0.7", default-features = false, features = ["std"] }
+# The tests that replay three's numbers from JSON fixtures exactly
+# (`tests/loaders_ies.rs`) need serde_json to parse a float to the nearest
+# f64; its default parser can land one ulp off. Tests only.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 # A debug build decodes a 4096² WebP in seconds rather than a quarter of one
 # at opt-level 3, which `tests/loaders_webp.rs` (64 images, most 2048²) and any

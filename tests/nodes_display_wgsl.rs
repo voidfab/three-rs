@@ -333,6 +333,7 @@ fn refraction_backdrop_matches_three() {
         lights: (0..4)
             .map(|index| LightDesc {
                 map: None,
+                ies_map: None,
                 index,
                 kind: LightKind::Point,
                 shadow_map: None,
@@ -569,12 +570,14 @@ fn sss_shadow_context_matches_three() {
         lights: vec![
             LightDesc {
                 map: None,
+                ies_map: None,
                 index: 0,
                 kind: LightKind::Hemisphere,
                 shadow_map: None,
             },
             LightDesc {
                 map: None,
+                ies_map: None,
                 index: 1,
                 kind: LightKind::Directional,
                 shadow_map: Some(ShadowMap::Context {
@@ -671,6 +674,7 @@ fn lit_accumulators_are_zeroed_once() {
 
     let light = |index, kind| LightDesc {
         map: None,
+        ies_map: None,
         index,
         kind,
         shadow_map: None,
@@ -1230,6 +1234,7 @@ fn oit_lights() -> Vec<LightDesc> {
         .enumerate()
         .map(|(index, kind)| LightDesc {
             map: None,
+            ies_map: None,
             index,
             kind,
             shadow_map: None,
@@ -1480,6 +1485,7 @@ fn ssr_denoise_page_floor_matches_three() {
     let ctx = SetupContext {
         lights: vec![LightDesc {
             map: None,
+            ies_map: None,
             index: 0,
             kind: LightKind::Directional,
             shadow_map: Some(ShadowMap::Planar(DepthTexture::new())),
@@ -1785,6 +1791,7 @@ fn portal_lights() -> Vec<LightDesc> {
         .enumerate()
         .map(|(index, kind)| LightDesc {
             map: None,
+            ies_map: None,
             index,
             kind,
             shadow_map: None,

@@ -18,6 +18,7 @@ fn fragment(material: &MeshBasicNodeMaterial, kinds: &[LightKind]) -> String {
             .enumerate()
             .map(|(index, &kind)| LightDesc {
                 map: None,
+                ies_map: None,
                 index,
                 kind,
                 shadow_map: None,

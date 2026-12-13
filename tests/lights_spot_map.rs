@@ -30,6 +30,7 @@ fn fragment(map: Option<Texture>) -> String {
             kind: LightKind::Spot,
             shadow_map: None,
             map,
+            ies_map: None,
         }],
         ..SetupContext::default()
     };

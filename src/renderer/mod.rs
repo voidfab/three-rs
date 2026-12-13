@@ -2168,7 +2168,13 @@ impl Renderer {
         // only for a light that casts and an object that receives) decides
         // whether a shadow factor multiplies the light colour.
         // A spot light's `map` is a program input too (`SpotLightNode.setupDirect()`).
-        let light_descs: Vec<(LightKind, bool, Option<crate::textures::Texture>)> = render_list
+        #[allow(clippy::type_complexity)]
+        let light_descs: Vec<(
+            LightKind,
+            bool,
+            Option<crate::textures::Texture>,
+            Option<crate::textures::Texture>,
+        )> = render_list
             .lights
             .iter()
             .map(|node| {
@@ -2181,6 +2187,9 @@ impl Renderer {
                     object.cast_shadow && light.shadow.is_some(),
                     (light.kind == LightKind::Spot)
                         .then(|| light.map.clone())
+                        .flatten(),
+                    (light.kind == LightKind::Spot)
+                        .then(|| light.ies_map.clone())
                         .flatten(),
                 )
             })
@@ -2539,10 +2548,11 @@ impl Renderer {
                     lights: light_descs
                         .iter()
                         .enumerate()
-                        .map(|(index, (kind, casts, map))| LightDesc {
+                        .map(|(index, (kind, casts, map, ies_map))| LightDesc {
                             index,
                             kind: *kind,
                             map: map.clone(),
+                            ies_map: ies_map.clone(),
                             shadow_map: (*casts
                                 && object.receive_shadow
                                 && self.shadow_map_enabled)

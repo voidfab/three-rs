@@ -180,6 +180,9 @@ pub struct LightDesc {
     /// `SpotLight.map` — the texture `SpotLightNode.setupDirect()` projects
     /// through the light's shadow matrix. `None` on every other kind.
     pub map: Option<crate::textures::Texture>,
+    /// `IESSpotLight.iesMap`, which `IESSpotLightNode.getSpotAttenuation()`
+    /// reads in place of the cone. `None` on every other kind.
+    pub ies_map: Option<crate::textures::Texture>,
 }
 
 /// By identity for the map, as a texture contributes its `uuid` to
@@ -190,6 +193,10 @@ impl std::hash::Hash for LightDesc {
         self.kind.hash(state);
         self.shadow_map.hash(state);
         self.map
+            .as_ref()
+            .map(crate::textures::Texture::id)
+            .hash(state);
+        self.ies_map
             .as_ref()
             .map(crate::textures::Texture::id)
             .hash(state);
@@ -315,8 +322,10 @@ pub(crate) fn setup_light(
             let l_vector = light_view_position(index).sub(position_view());
             let light_direction = l_vector.clone().normalize();
             let angle_cos = light_direction.clone().dot(light_target_direction(index));
-            let spot_attenuation =
-                smoothstep(light_cone_cos(index), light_penumbra_cos(index), angle_cos);
+            let spot_attenuation = match &light.ies_map {
+                Some(ies_map) => ies_spot_attenuation(index, ies_map, angle_cos),
+                None => smoothstep(light_cone_cos(index), light_penumbra_cos(index), angle_cos),
+            };
             let attenuation = distance_attenuation(
                 length(l_vector),
                 light_cutoff_distance(index),
@@ -341,6 +350,49 @@ pub(crate) fn setup_light(
         }
         LightKind::Directional => (light_target_direction(index), color),
     })
+}
+
+/// `IESSpotLightNode.getSpotAttenuation( builder, angleCosine )` with an
+/// `iesMap`: the profile sampled at level 0 by the tilt off the light's axis
+/// (`acos( angleCosine )` over `[ 0, π ]`, inset half a texel at each end) and
+/// the twist round it (`atan( lightCoord.y, lightCoord.x )` over `[ -π, π ]`,
+/// offset half a texel), `lightCoord` being `lightProjectionUV()` minus 0.5.
+fn ies_spot_attenuation(
+    index: usize,
+    ies_map: &crate::textures::Texture,
+    angle_cos: NodeRef,
+) -> NodeRef {
+    // the light space coordinate used for projected maps, centered on the
+    // forward axis twist calculation
+    let light_coord = light_projection_uv(index, position_world()).sub(0.5);
+
+    // get the width of half a texel in uv
+    let size = texture_size(TextureSource::Texture2D(ies_map.clone()), int(0));
+    let texel_inset = float(0.5).div(size.to_vec2());
+
+    // the twist angle around the light's forward axis, mapping from [0, 359]deg
+    // texels offset by half a texel so we start at the center of the first texel
+    let pi = std::f64::consts::PI;
+    let twist_angle =
+        remap(light_coord.y().atan2(light_coord.x()), -pi, pi, 0.0, 1.0).add(texel_inset.y());
+
+    // the tilt angle off the forward axis spanning from [0, 180]deg, inset by
+    // half a texel on each side so we're clamping to the center of the extreme
+    // texels
+    let tilt_angle = remap(
+        acos(angle_cos),
+        0.0,
+        pi,
+        texel_inset.x(),
+        float(1.0).sub(texel_inset.x()),
+    );
+
+    texture_level(
+        ies_map,
+        vec2_join(vec![tilt_angle, twist_angle]),
+        float(0.0),
+    )
+    .x()
 }
 
 /// `ShadowNode.setupShadowCoord()` + `setupShadowFilter()` + the

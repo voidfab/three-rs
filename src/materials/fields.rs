@@ -896,6 +896,7 @@ mod tests {
                 kind: crate::lights::LightKind::Directional,
                 shadow_map: None,
                 map: None,
+                ies_map: None,
             }],
             sprite: matches!(kind, MaterialKind::Sprite | MaterialKind::Points),
             vertex_color_size: 3,
