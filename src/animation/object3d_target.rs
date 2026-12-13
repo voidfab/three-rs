@@ -8,10 +8,12 @@
 //! `position` / `quaternion` / `scale` / `morphTargetInfluences`.
 //!
 //! Only those four paths are implemented, because they are all glTF emits
-//! (`GLTFLoader`'s `PATH_PROPERTIES`). Everything else is an explicit TODO in
-//! [`SceneResolver::resolve`]: three.js also binds `material.*` (via
-//! `objectName = 'material'`), `bones[ n ]`, `.morphTargetInfluences[ name ]`
-//! by morph-target name, and any `fromArray`-able property by index.
+//! (`GLTFLoader`'s `PATH_PROPERTIES`), on the node itself or on one of its
+//! skeleton's bones (`.bones[ name ].quaternion`, which
+//! `SkeletonUtils.retargetClip` writes). Everything else is an explicit TODO
+//! in [`SceneResolver::resolve`]: three.js also binds `material.*` (via
+//! `objectName = 'material'`), `.morphTargetInfluences[ name ]` by
+//! morph-target name, and any `fromArray`-able property by index.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -112,6 +114,35 @@ impl BindingTarget for NodeTarget {
     }
 }
 
+/// `PropertyBinding.bind()`'s `case 'bones':` and the `objectIndex` lookup
+/// after it: `targetObject.skeleton.bones`, the bone named `objectIndex` if one
+/// is (three's "resolving morphTarget names into indices"), else
+/// `bones[ objectIndex ]` read as a JavaScript array index. `None` where three
+/// logs an error and leaves the binding unbound: a node with no skeleton, no
+/// `objectIndex` (the property would be looked up on the array), or an index
+/// that names no bone.
+fn bone_of(node: &ObjectRef, object_index: Option<&str>) -> Option<ObjectRef> {
+    let skeleton = match &node.borrow().payload {
+        crate::objects::Payload::SkinnedMesh(skin) => skin.skeleton.clone(),
+        _ => None,
+    }?;
+    let index = object_index?;
+    let skeleton = skeleton.borrow();
+    if let Some(bone) = skeleton
+        .bones
+        .iter()
+        .find(|bone| bone.borrow().name == index)
+    {
+        return Some(bone.clone());
+    }
+    // `array[ "3" ]` is `array[ 3 ]` only for a canonical index string.
+    let position: usize = index.parse().ok()?;
+    if position.to_string() != index {
+        return None;
+    }
+    skeleton.bones.get(position).cloned()
+}
+
 fn write(buffer: &mut [f64], offset: usize, values: &[f64]) {
     buffer[offset..offset + values.len()].copy_from_slice(values);
 }
@@ -199,13 +230,16 @@ fn search_node_subtree(children: &[ObjectRef], name: &str) -> Option<ObjectRef> 
 
 impl TargetResolver for SceneResolver {
     fn resolve(&mut self, parsed: &ParsedTrackName) -> Option<Box<dyn BindingTarget>> {
-        let node = self.find_node(parsed.node_name.as_deref())?;
+        let mut node = self.find_node(parsed.node_name.as_deref())?;
 
-        // TODO: `objectName` — Three's `material`, `materials`, `bones` and
-        // `map` cases, which re-target `targetObject` before the property
-        // lookup. glTF emits none of them.
-        if parsed.object_name.is_some() {
-            return None;
+        // `objectName`: three's `material`, `materials`, `bones` and `map`
+        // cases re-target `targetObject` before the property lookup. `bones`
+        // is ported (`SkeletonUtils.retargetClip` writes `.bones[ name ]`
+        // tracks); the other three are TODO, glTF emitting none of them.
+        match parsed.object_name.as_deref() {
+            None => {}
+            Some("bones") => node = bone_of(&node, parsed.object_index.as_deref())?,
+            Some(_) => return None,
         }
 
         // TODO: `propertyIndex` — `.position[x]`, and
