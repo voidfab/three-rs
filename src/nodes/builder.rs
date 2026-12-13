@@ -3894,6 +3894,11 @@ pub struct MaterialFlow {
     /// material's `positionView`, the one `v_positionView` varying, rather
     /// than declaring a second one of the base class' type.
     pub(crate) position_view: Option<NodeRef>,
+    /// `material.geometryNode`, appended to the vertex stage's output with
+    /// `bypass()`: analyzed, so its update nodes register, and never
+    /// generated. A `ComputeNode`; see
+    /// [`MeshBasicNodeMaterial::geometry_node`](crate::MeshBasicNodeMaterial::geometry_node).
+    pub geometry: Option<NodeRef>,
 }
 
 /// The 32-bit `GPUVertexFormat` for an attribute declared as `ty` with no
@@ -3939,6 +3944,7 @@ impl MaterialFlow {
             geometry_attributes: Vec::new(),
             clip_distances: 0,
             position_view: None,
+            geometry: None,
         }
     }
 }
@@ -4165,6 +4171,17 @@ impl NodeBuilder {
         }
         self.analyze(&flow.position);
         self.analyze(&flow.position);
+        // `builder.stack.outputNode.bypass( this.geometryNode )`: the bypass
+        // builds the geometry node as a `void` statement after the vertex
+        // output, and a `ComputeNode` outside the compute stage builds to
+        // nothing but its `updateBefore`, so analyzing it is all of it.
+        if let Some(node) = &flow.geometry {
+            assert!(
+                matches!(node.node(), Node::Compute { .. }),
+                "three-rs: geometryNode is ported for a ComputeNode (tsl::compute)"
+            );
+            self.analyze(node);
+        }
         let range_fill = self.range_fill_order(flow);
 
         self.stage = Stage::Vertex;

@@ -637,6 +637,23 @@ pub struct MeshBasicNodeMaterial {
     /// The port assigns `positionNode` first and then the instance transform.
     /// `SpriteNodeMaterial` reads it a second time in `setupPositionView()`.
     pub position_node: Option<NodeRef>,
+    /// `NodeMaterial.geometryNode` — the place geometry logic that runs once
+    /// or once a frame belongs: three calls the `Fn` with `{ renderer,
+    /// geometry, object }` and appends the result to the vertex stage with
+    /// `bypass()`, so it adds no value to the shader but its updates run.
+    ///
+    /// The port has no build-time `Fn` call: the caller builds the node from
+    /// the geometry and the object itself, and the node is a `ComputeNode`
+    /// ([`compute`](crate::nodes::tsl::compute)), the one kind three's
+    /// examples assign (`webgpu_compute_geometry`). The vertex stage analyzes
+    /// it, which registers its kernel to run before the draw each frame
+    /// (`ComputeNode.updateBefore`), and generates nothing for it, as
+    /// three's `bypass()` of a compute node generates nothing.
+    ///
+    /// # Panics
+    ///
+    /// When the material is built, if the node is not a `ComputeNode`.
+    pub geometry_node: Option<NodeRef>,
     /// `SpriteNodeMaterial.scaleNode` / `.rotationNode`.
     pub scale_node: Option<NodeRef>,
     /// `SpriteNodeMaterial.rotationNode` — replaces the `materialRotation`
@@ -893,6 +910,7 @@ impl Default for MeshBasicNodeMaterial {
             displacement_bias: 0.0,
             normal_node: None,
             position_node: None,
+            geometry_node: None,
             reflectivity: 1.0,
             refraction_ratio: 0.98,
             env_map: None,

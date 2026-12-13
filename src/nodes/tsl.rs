@@ -5395,6 +5395,16 @@ pub fn compute_node(flow: crate::nodes::ComputeFlow, output: NodeRef) -> NodeRef
     })
 }
 
+/// A `ComputeNode` that nothing reads as a value — `Fn( () => { … } )()
+/// .compute( count )` — for a material's
+/// [`geometry_node`](crate::MeshBasicNodeMaterial::geometry_node). Three's
+/// `ComputeNode` with no output builds to nothing outside the compute stage;
+/// the port's [`compute_node`] carries an output, so this one is a constant
+/// zero that is never generated.
+pub fn compute(flow: crate::nodes::ComputeFlow) -> NodeRef {
+    compute_node(flow, float(0.0))
+}
+
 /// The explicit object's `matrixWorld`, read when the buffer is written.
 fn object_matrix_world(object: &crate::core::ObjectRef, name: &'static str) -> LiveValue {
     let object = object.downgrade();

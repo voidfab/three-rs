@@ -854,6 +854,7 @@ fn setup_inner(
         geometry_attributes: ctx.geometry_attributes.clone(),
         clip_distances: clipping.hardware.map_or(0, |(_, count)| count),
         position_view: crate::nodes::tsl::material_position_view(),
+        geometry: material.geometry_node.clone(),
     }
 }
 

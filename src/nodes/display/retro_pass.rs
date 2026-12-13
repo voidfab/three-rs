@@ -287,6 +287,7 @@ pub(crate) fn is_node_material(material: &MeshBasicNodeMaterial) -> bool {
         &m.specular_node,
         &m.normal_node,
         &m.position_node,
+        &m.geometry_node,
         &m.scale_node,
         &m.rotation_node,
         &m.size_node,
