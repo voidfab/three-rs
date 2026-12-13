@@ -87,6 +87,15 @@ impl BindingTarget for NodeTarget {
                 let mut influences = influences.borrow_mut();
                 let n = influences.len();
                 influences.copy_from_slice(&buffer[offset..offset + n]);
+                // A `SkinnedMesh` draws from this shared cell; a plain `Mesh`
+                // keeps its own array, which three's binding writes in place,
+                // so it is written here too.
+                if let crate::objects::Payload::Mesh(mesh) = &mut object.payload {
+                    if mesh.morph_target_influences.len() == n {
+                        mesh.morph_target_influences
+                            .copy_from_slice(&buffer[offset..offset + n]);
+                    }
+                }
             }
         }
 
@@ -151,9 +160,11 @@ impl SceneResolver {
     pub fn find_node(&self, node_name: Option<&str>) -> Option<ObjectRef> {
         let name = match node_name {
             // `nodeName === undefined || nodeName === '' || nodeName === '.' ||
-            //  nodeName === - 1 || nodeName === root.name`
+            //  nodeName === - 1 || nodeName === root.name || nodeName === root.uuid`
             None | Some("") | Some(".") | Some("-1") => return Some(self.root.clone()),
-            Some(name) if name == self.root.borrow().name => return Some(self.root.clone()),
+            Some(name) if name == self.root.borrow().name || name == self.root.borrow().uuid() => {
+                return Some(self.root.clone())
+            }
             Some(name) => name,
         };
 
@@ -173,7 +184,8 @@ impl SceneResolver {
 /// test the root itself, and does not look at nested skeletons.
 fn search_node_subtree(children: &[ObjectRef], name: &str) -> Option<ObjectRef> {
     for child in children {
-        if child.borrow().name == name {
+        // `childNode.name === nodeName || childNode.uuid === nodeName`
+        if child.borrow().name == name || child.borrow().uuid() == name {
             return Some(child.clone());
         }
 

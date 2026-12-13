@@ -250,6 +250,24 @@ impl Clone for Object3D {
 }
 
 impl Object3D {
+    /// `Object3D.uuid`. three draws a random v4 UUID in the constructor; it is
+    /// only ever an identity (an animation track names an unnamed node by it,
+    /// and `PropertyBinding.findNode` matches it), so the port derives a
+    /// stable one from [`id`](Self::id), unique wherever `id` is.
+    pub fn uuid(&self) -> String {
+        format!("00000000-0000-4000-8000-{:012x}", self.id)
+    }
+
+    /// `object.name ? object.name : object.uuid`, the name a glTF animation
+    /// track gives its target.
+    pub fn name_or_uuid(&self) -> String {
+        if self.name.is_empty() {
+            self.uuid()
+        } else {
+            self.name.clone()
+        }
+    }
+
     /// A fresh `Object3D` as a scene-graph [`ObjectRef`].
     pub fn new_node() -> ObjectRef {
         ObjectRef::new(Self::default())

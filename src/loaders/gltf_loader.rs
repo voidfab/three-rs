@@ -1162,7 +1162,7 @@ impl GltfLoader {
             skinned_meshes.push(node);
         }
 
-        let animations = self.load_animations(&nodes)?;
+        let animations = self.load_animations(&nodes, &primitives)?;
 
         let scene_index = json_usize(&self.json, "scene").unwrap_or(0);
         let scene = scenes
@@ -2360,7 +2360,20 @@ impl GltfLoader {
     }
 
     /// `GLTFParser.loadAnimation`.
-    fn load_animations(&self, nodes: &[ObjectRef]) -> Result<Vec<AnimationClip>, Error> {
+    fn load_animations(
+        &self,
+        nodes: &[ObjectRef],
+        primitives: &[GltfPrimitive],
+    ) -> Result<Vec<AnimationClip>, Error> {
+        // `object.morphTargetInfluences`: set on a mesh whose geometry has
+        // morph attributes, which here is a primitive node with influences.
+        let has_morph_targets = |object: &ObjectRef| -> bool {
+            primitives.iter().any(|primitive| {
+                ObjectRef::ptr_eq(&primitive.node, object)
+                    && !primitive.morph_target_influences.borrow().is_empty()
+            })
+        };
+
         let mut clips = Vec::new();
 
         for (index, animation_def) in self
@@ -2445,22 +2458,49 @@ impl GltfLoader {
                     _ => InterpolationMode::Linear,
                 };
 
-                let track_name = format!("{}.{}", node.borrow().name, property);
-
-                let track = match property {
-                    "quaternion" => {
-                        KeyframeTrack::quaternion(&track_name, times, values, Some(interpolation))
+                // `_createAnimationTracks`: a `weights` channel gets one track
+                // per `collectMorphTargets` hit, the node itself and, for a
+                // multi-primitive mesh (a `Group` of sub-meshes), each child;
+                // every other channel gets the node's own track.
+                let target_names: Vec<String> = if property == "morphTargetInfluences" {
+                    let mut targets = Vec::new();
+                    if has_morph_targets(node) {
+                        targets.push(node.clone());
                     }
-                    "morphTargetInfluences" => {
-                        KeyframeTrack::number(&track_name, times, values, Some(interpolation))
+                    let is_group = json_usize(&node_defs_at(&self.json, node_index), "mesh")
+                        .and_then(|mesh| self.json.pointer(&format!("/meshes/{mesh}/primitives")))
+                        .and_then(Value::as_array)
+                        .is_some_and(|primitives| primitives.len() > 1);
+                    if is_group {
+                        targets.extend(node.children().into_iter().filter(&has_morph_targets));
                     }
-                    _ => KeyframeTrack::vector(&track_name, times, values, Some(interpolation)),
+                    targets.iter().map(|t| t.borrow().name_or_uuid()).collect()
+                } else {
+                    vec![node.borrow().name_or_uuid()]
                 };
 
-                match track {
-                    Ok(track) => tracks.push(track),
-                    // `THREE.KeyframeTrack: no keyframes in track` — skip it
-                    Err(_) => continue,
+                for target_name in target_names {
+                    let track_name = format!("{target_name}.{property}");
+                    let (times, values) = (times.clone(), values.clone());
+
+                    let track = match property {
+                        "quaternion" => KeyframeTrack::quaternion(
+                            &track_name,
+                            times,
+                            values,
+                            Some(interpolation),
+                        ),
+                        "morphTargetInfluences" => {
+                            KeyframeTrack::number(&track_name, times, values, Some(interpolation))
+                        }
+                        _ => KeyframeTrack::vector(&track_name, times, values, Some(interpolation)),
+                    };
+
+                    match track {
+                        Ok(track) => tracks.push(track),
+                        // `THREE.KeyframeTrack: no keyframes in track` — skip it
+                        Err(_) => continue,
+                    }
                 }
             }
 
@@ -2472,6 +2512,13 @@ impl GltfLoader {
 
         Ok(clips)
     }
+}
+
+/// `json.nodes[ index ]`, or `null`.
+fn node_defs_at(json: &Value, index: usize) -> Value {
+    json.pointer(&format!("/nodes/{index}"))
+        .cloned()
+        .unwrap_or(Value::Null)
 }
 
 /// `nodes[ i ].matrix` or its TRS triple.
