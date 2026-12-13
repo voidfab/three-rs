@@ -52,7 +52,8 @@ pub trait Page {
     fn needs_assets(&self) -> bool;
     /// One step of `delta` seconds along the film's camera path, before the
     /// next [`Page::animate`]: a page with `OrbitControls` turns by its
-    /// controls' own `autoRotate` at [`FILM_ORBIT_SPEED`]; a page with other
+    /// controls' own `autoRotate` at [`FILM_ORBIT_SPEED`] (the other way for
+    /// a page whose own turn goes that way, [`film_orbit_against`]); a page with other
     /// controls moves them as a held key or an off-centre pointer would. Never
     /// called for a graded frame. False when the page has no camera path.
     fn film(&mut self, delta: f64) -> bool;
@@ -64,12 +65,31 @@ pub fn film_orbit<C: DerefMut<Target = PerspectiveCamera>>(
     pair: Option<(&mut OrbitControls, C)>,
     delta: f64,
 ) -> bool {
+    film_orbit_at(pair, delta, FILM_ORBIT_SPEED)
+}
+
+/// The orbit path turned the other way, `autoRotateSpeed` at minus
+/// [`FILM_ORBIT_SPEED`]: for a page that turns its subject the way the plain
+/// orbit goes (`webgpu_volume_cloud`'s `mesh.rotation.y = - now / 7500`),
+/// whose film the plain orbit would slow by cancelling the turn.
+pub fn film_orbit_against<C: DerefMut<Target = PerspectiveCamera>>(
+    pair: Option<(&mut OrbitControls, C)>,
+    delta: f64,
+) -> bool {
+    film_orbit_at(pair, delta, -FILM_ORBIT_SPEED)
+}
+
+fn film_orbit_at<C: DerefMut<Target = PerspectiveCamera>>(
+    pair: Option<(&mut OrbitControls, C)>,
+    delta: f64,
+    speed_now: f64,
+) -> bool {
     let Some((controls, mut camera)) = pair else {
         return false;
     };
     let (auto_rotate, speed) = (controls.auto_rotate, controls.auto_rotate_speed);
     controls.auto_rotate = true;
-    controls.auto_rotate_speed = FILM_ORBIT_SPEED;
+    controls.auto_rotate_speed = speed_now;
     controls.update(&mut camera, Some(delta));
     controls.auto_rotate = auto_rotate;
     controls.auto_rotate_speed = speed;
@@ -84,6 +104,9 @@ macro_rules! film_fn {
     };
     ( $module:ident film ) => {
         $module::film
+    };
+    ( $module:ident against ) => {
+        |app: &mut $module::App, delta: f64| film_orbit_against($module::controls_and_camera(app), delta)
     };
 }
 
@@ -184,7 +207,7 @@ pages! {
     webgpu_morphtargets_face, "../../examples/webgpu_morphtargets_face.rs", true;
     webgpu_parallax_uv, "../../examples/webgpu_parallax_uv.rs", true;
     webgpu_backdrop_area, "../../examples/webgpu_backdrop_area.rs", true;
-    webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs", false;
+    webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs", false, against;
     webgpu_mrt_mask, "../../examples/webgpu_mrt_mask.rs", true;
     webgpu_materials_displacementmap, "../../examples/webgpu_materials_displacementmap.rs", true, film;
     webgpu_reflection_roughness, "../../examples/webgpu_reflection_roughness.rs", true;
@@ -234,6 +257,41 @@ mod tests {
         assert!(
             (turned + 0.5).abs() < 1e-12,
             "rotation.y {turned} at 3750 ms"
+        );
+    }
+
+    /// The camera's azimuth about the y axis, three's `Spherical.theta`
+    /// (`atan2( x, z )`), the convention `rotation.y` turns in.
+    fn azimuth(app: &webgpu_volume_cloud::App) -> f64 {
+        let position = app.camera.node.borrow().position;
+        position.x.atan2(position.z)
+    }
+
+    /// volume_cloud's film orbit turns against the cloud (TRS9): the cloud
+    /// turns by `-1/7.5` rad/s, and an orbit the same way (the plain
+    /// `autoRotate`, `-2π/30` rad/s in azimuth) left the two only `0.076`
+    /// rad/s apart, so the film moved half as much as with no path at all
+    /// (TRS8, 0.0193 against 0.0364). Against it, they are `0.343` rad/s
+    /// apart.
+    #[test]
+    fn the_volume_cloud_film_turns_against_the_cloud() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut page = webgpu_volume_cloud::App::init_page();
+        let before = azimuth(&page.app);
+        for _ in 0..30 {
+            assert!(page.film(1.0 / 30.0), "no film path");
+        }
+        let turned = azimuth(&page.app) - before;
+        three_rs::testing::pin_time(None);
+        let cloud = -1000.0 / 7500.0; // the cloud's turn in one second, rad
+        assert!(
+            turned * cloud < 0.0,
+            "the film turned the camera {turned} rad in a second, the same way as the cloud's {cloud}"
+        );
+        let apart = (turned - cloud).abs();
+        assert!(
+            apart > 0.3,
+            "the camera and the cloud drew {apart} rad apart in a second"
         );
     }
 
