@@ -449,6 +449,9 @@ mod webgpu_lights_spotlight;
 #[path = "webgpu_lines_fat_wireframe.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lines_fat_wireframe;
+#[path = "webgpu_materials_sss.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_sss;
 #[path = "webgpu_materials_envmaps_groundprojected.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_envmaps_groundprojected;
@@ -787,6 +790,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_lights_ies_spotlight", || {
         drop(webgpu_lights_ies_spotlight::init())
+    }),
+    ("webgpu_materials_sss", || {
+        drop(webgpu_materials_sss::init())
     }),
 ];
 
