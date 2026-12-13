@@ -296,6 +296,12 @@ pub(crate) fn is_node_material(material: &MeshBasicNodeMaterial) -> bool {
         &m.backdrop_node,
         &m.backdrop_alpha_node,
         &m.metalness_node,
+        &m.thickness_color_node,
+        &m.thickness_distortion_node,
+        &m.thickness_ambient_node,
+        &m.thickness_attenuation_node,
+        &m.thickness_power_node,
+        &m.thickness_scale_node,
         &m.roughness_node,
         &m.depth_node,
     ]
@@ -324,6 +330,7 @@ impl RenderObjectFunction for RetroFunction {
             | MaterialKind::Lambert
             | MaterialKind::Standard
             | MaterialKind::Physical
+            | MaterialKind::Sss
             | MaterialKind::Toon => false,
             // Not ported; see the module documentation.
             _ => return material,

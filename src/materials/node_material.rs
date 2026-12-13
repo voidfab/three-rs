@@ -1850,7 +1850,7 @@ fn setup_standard(
     // The `AONode` is one of the `materialLightings` too, so an occluded
     // material runs the chain even with no light and no environment.
     let outgoing = if scene_lighting && (environment.is_some() || has_ao || !lights.is_empty()) {
-        let model = Physical::start(
+        let mut model = Physical::start(
             use_sheen,
             use_clearcoat,
             use_diffuse_roughness,
@@ -1859,6 +1859,11 @@ fn setup_standard(
             use_dispersion,
             fragment,
         );
+        // `MeshSSSNodeMaterial.setupLightingModel()`: `SSSLightingModel`, with
+        // `useSSS` when `thicknessColorNode` is set.
+        if table.reads(Field::ThicknessColorNode) {
+            model.sss = physical::Sss::of(material);
+        }
 
         // `LightingContextNode`'s five accumulators. three.js declares each at
         // the point of its first use; hoisting the zeros here is the one

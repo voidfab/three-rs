@@ -125,12 +125,18 @@ pub(crate) enum Field {
     DisplacementBias,
     EnvMapIntensity,
     Dispersion,
+    ThicknessColorNode,
+    ThicknessDistortionNode,
+    ThicknessAmbientNode,
+    ThicknessAttenuationNode,
+    ThicknessPowerNode,
+    ThicknessScaleNode,
 }
 
 impl Field {
     /// Every field, in declaration order: what the test walks.
     #[cfg(test)]
-    pub(crate) const ALL: [Field; 81] = {
+    pub(crate) const ALL: [Field; 87] = {
         use Field::*;
         [
             Color,
@@ -214,6 +220,12 @@ impl Field {
             DisplacementBias,
             EnvMapIntensity,
             Dispersion,
+            ThicknessColorNode,
+            ThicknessDistortionNode,
+            ThicknessAmbientNode,
+            ThicknessAttenuationNode,
+            ThicknessPowerNode,
+            ThicknessScaleNode,
         ]
     };
 
@@ -302,6 +314,12 @@ impl Field {
             DisplacementBias => "displacementBias",
             EnvMapIntensity => "envMapIntensity",
             Dispersion => "dispersion",
+            ThicknessColorNode => "thicknessColorNode",
+            ThicknessDistortionNode => "thicknessDistortionNode",
+            ThicknessAmbientNode => "thicknessAmbientNode",
+            ThicknessAttenuationNode => "thicknessAttenuationNode",
+            ThicknessPowerNode => "thicknessPowerNode",
+            ThicknessScaleNode => "thicknessScaleNode",
         }
     }
 
@@ -344,6 +362,12 @@ impl Field {
             SizeNode => m.size_node.is_some(),
             BackdropNode => m.backdrop_node.is_some(),
             BackdropAlphaNode => m.backdrop_alpha_node.is_some(),
+            ThicknessColorNode => m.thickness_color_node.is_some(),
+            ThicknessDistortionNode => m.thickness_distortion_node.is_some(),
+            ThicknessAmbientNode => m.thickness_ambient_node.is_some(),
+            ThicknessAttenuationNode => m.thickness_attenuation_node.is_some(),
+            ThicknessPowerNode => m.thickness_power_node.is_some(),
+            ThicknessScaleNode => m.thickness_scale_node.is_some(),
             MetalnessNode => m.metalness_node.is_some(),
             RoughnessNode => m.roughness_node.is_some(),
             DisplacementMap => m.displacement_map.is_some(),
@@ -596,6 +620,16 @@ const PHYSICAL: &[Field] = &[
     AttenuationColor,
     Dispersion,
 ];
+/// `SSSLightingModel.direct()`'s translucency inputs: `thicknessColorNode`
+/// turns it on, the other five shape it.
+const SSS: &[Field] = &[
+    ThicknessColorNode,
+    ThicknessDistortionNode,
+    ThicknessAmbientNode,
+    ThicknessAttenuationNode,
+    ThicknessPowerNode,
+    ThicknessScaleNode,
+];
 
 impl MaterialKind {
     /// The kind's flow, the fields it reads, the fields it is loud about and
@@ -696,6 +730,22 @@ impl MaterialKind {
                     BACKDROP,
                     STANDARD,
                     PHYSICAL,
+                    DISPLACEMENT,
+                ],
+                loud: &[EnvMap],
+                draw: &[DrawRule::DirectAnisotropy],
+            },
+            MaterialKind::Sss => KindTable {
+                flow: Flow::Physical,
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    NORMAL,
+                    LIT_EMISSIVE,
+                    BACKDROP,
+                    STANDARD,
+                    PHYSICAL,
+                    SSS,
                     DISPLACEMENT,
                 ],
                 loud: &[EnvMap],
@@ -812,13 +862,14 @@ mod tests {
     use crate::textures::{CubeTexture, Image, Texture};
     use std::collections::{BTreeSet, HashMap};
 
-    const KINDS: [MaterialKind; 10] = [
+    const KINDS: [MaterialKind; 11] = [
         MaterialKind::Basic,
         MaterialKind::Phong,
         MaterialKind::Lambert,
         MaterialKind::Sprite,
         MaterialKind::Standard,
         MaterialKind::Physical,
+        MaterialKind::Sss,
         MaterialKind::Points,
         MaterialKind::Normal,
         MaterialKind::Line2,
@@ -875,6 +926,7 @@ mod tests {
             MaterialKind::Points => MeshBasicNodeMaterial::points(),
             MaterialKind::Standard => MeshBasicNodeMaterial::standard(white, 0.5, 0.5),
             MaterialKind::Physical => MeshBasicNodeMaterial::physical(white, 0.5, 0.5),
+            MaterialKind::Sss => MeshBasicNodeMaterial::sss(white, 0.5, 0.5),
             MaterialKind::Normal => MeshBasicNodeMaterial::normal(),
             MaterialKind::Line2 => MeshBasicNodeMaterial::line2(white),
         }
@@ -935,6 +987,11 @@ mod tests {
             DisplacementScale | DisplacementBias => vec![DisplacementMap],
             EnvMapIntensity => vec![PmremEnv],
             Dispersion => vec![Transmission],
+            ThicknessDistortionNode
+            | ThicknessAmbientNode
+            | ThicknessAttenuationNode
+            | ThicknessPowerNode
+            | ThicknessScaleNode => vec![ThicknessColorNode],
             _ => Vec::new(),
         };
         if kind == MaterialKind::Basic
@@ -1037,6 +1094,12 @@ mod tests {
             DisplacementBias => m.displacement_bias = 0.5,
             EnvMapIntensity => m.env_map_intensity = 0.5,
             Dispersion => m.dispersion = 1.0,
+            ThicknessColorNode => m.thickness_color_node = t.node(field).map(|n| n.xyz()),
+            ThicknessDistortionNode => m.thickness_distortion_node = t.node(field).map(|n| n.x()),
+            ThicknessAmbientNode => m.thickness_ambient_node = t.node(field).map(|n| n.x()),
+            ThicknessAttenuationNode => m.thickness_attenuation_node = t.node(field).map(|n| n.x()),
+            ThicknessPowerNode => m.thickness_power_node = t.node(field).map(|n| n.x()),
+            ThicknessScaleNode => m.thickness_scale_node = t.node(field).map(|n| n.x()),
         }
     }
 
@@ -1248,7 +1311,7 @@ mod tests {
             }
             let expected: &[&str] = match kind {
                 MaterialKind::Basic => &["envMap (PMREM)"],
-                MaterialKind::Standard | MaterialKind::Physical => &["envMap"],
+                MaterialKind::Standard | MaterialKind::Physical | MaterialKind::Sss => &["envMap"],
                 MaterialKind::Normal => &["envMap", "envMap (PMREM)", "backdropNode"],
                 _ => &["envMap", "envMap (PMREM)"],
             };

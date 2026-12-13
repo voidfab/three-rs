@@ -227,6 +227,13 @@ pub enum MaterialKind {
     /// [`gradient_map`](MeshBasicNodeMaterial::gradient_map) (or a fixed
     /// two-step ramp without one). See `crate::materials::toon`.
     Toon,
+    /// `MeshSSSNodeMaterial extends MeshPhysicalNodeMaterial` — the Physical
+    /// flow with `SSSLightingModel`, whose `direct()` first adds a
+    /// translucency term to `directDiffuse` when
+    /// [`thickness_color_node`](MeshBasicNodeMaterial::thickness_color_node)
+    /// is set (`useSSS`), then runs the physical lobes. See
+    /// `crate::materials::physical::Sss`.
+    Sss,
 }
 
 /// Port of `MeshBasicNodeMaterial.js` + the `NodeMaterial.js` / `Material.js`
@@ -595,6 +602,20 @@ pub struct MeshBasicNodeMaterial {
     /// IORs, `ior ∓ ( ior - 1 ) * dispersion * 0.025` and `ior`, one per
     /// colour channel (`getIBLVolumeRefraction`'s `Loop`).
     pub dispersion: f64,
+    /// `MeshSSSNodeMaterial.thicknessColorNode` — the translucency colour;
+    /// set, it turns on `useSSS` (only on [`MaterialKind::Sss`]).
+    pub thickness_color_node: Option<NodeRef>,
+    /// `thicknessDistortionNode`, `float( 0.1 )` when `None`: how far the
+    /// normal bends the light's direction through the surface.
+    pub thickness_distortion_node: Option<NodeRef>,
+    /// `thicknessAmbientNode`, `float( 0.0 )` when `None`.
+    pub thickness_ambient_node: Option<NodeRef>,
+    /// `thicknessAttenuationNode`, `float( 0.1 )` when `None`.
+    pub thickness_attenuation_node: Option<NodeRef>,
+    /// `thicknessPowerNode`, `float( 2.0 )` when `None`.
+    pub thickness_power_node: Option<NodeRef>,
+    /// `thicknessScaleNode`, `float( 10.0 )` when `None`.
+    pub thickness_scale_node: Option<NodeRef>,
     /// `material.displacementMap` (every lit mesh material and
     /// `MeshNormalMaterial`) — `NodeMaterial.setupPosition()` moves
     /// `positionLocal` along the normalised `normalLocal` by the texel's red
@@ -861,6 +882,12 @@ impl Default for MeshBasicNodeMaterial {
             attenuation_distance: f64::INFINITY,
             attenuation_color: Color::new(1.0, 1.0, 1.0),
             dispersion: 0.0,
+            thickness_color_node: None,
+            thickness_distortion_node: None,
+            thickness_ambient_node: None,
+            thickness_attenuation_node: None,
+            thickness_power_node: None,
+            thickness_scale_node: None,
             displacement_map: None,
             displacement_scale: 1.0,
             displacement_bias: 0.0,
@@ -1248,6 +1275,16 @@ impl MeshBasicNodeMaterial {
     pub fn physical(color: Color, roughness: f64, metalness: f64) -> Self {
         Self {
             kind: MaterialKind::Physical,
+            ..Self::standard(color, roughness, metalness)
+        }
+    }
+
+    /// `new MeshSSSNodeMaterial()` — a Physical material whose lighting
+    /// model adds the translucency term once
+    /// [`thickness_color_node`](Self::thickness_color_node) is set.
+    pub fn sss(color: Color, roughness: f64, metalness: f64) -> Self {
+        Self {
+            kind: MaterialKind::Sss,
             ..Self::standard(color, roughness, metalness)
         }
     }

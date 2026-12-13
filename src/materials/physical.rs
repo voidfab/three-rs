@@ -1,7 +1,11 @@
+//! Ported from three.js r187 (5f610f5), MIT; see LICENSE-three.js.
+//!
 //! Port of `three.js/src/nodes/functions/PhysicalLightingModel.js` and the
 //! BSDF functions it reaches: `BRDF_GGX` (`F_Schlick` × `V_GGX_SmithCorrelated`
 //! × `D_GGX`), `BRDF_Lambert`, `computeMultiscattering`, `DFGLUT` and the
-//! thin-film block (`evalIridescence`, `evalSensitivity`).
+//! thin-film block (`evalIridescence`, `evalSensitivity`); and
+//! `three.js/src/nodes/functions/SSSLightingModel.js`'s direct term ([`Sss`]),
+//! which `MeshSSSNodeMaterial` runs ahead of the physical model's own.
 //!
 //! Every statement is read off the rung-8 dumps of `webgpu_lights_physical`
 //! (`handoff/scouts/rung8/MeshStandardMaterial_1{7,8,9}`,`_20`); the node graph
@@ -470,6 +474,73 @@ pub struct Physical {
     /// by the transmission branch of `start()` and read once more where
     /// `LightsNode` blends it into `totalDiffuse`.
     pub backdrop: Option<NodeRef>,
+    /// `SSSLightingModel.useSSS` with the material's six thickness nodes:
+    /// `Some` for a [`MaterialKind::Sss`](super::MaterialKind::Sss) material
+    /// whose `thicknessColorNode` is set.
+    pub sss: Option<Sss>,
+}
+
+/// `MeshSSSNodeMaterial`'s translucency inputs, as `SSSLightingModel.direct()`
+/// reads them off `builder.material`.
+#[derive(Clone)]
+pub struct Sss {
+    /// `thicknessColorNode`.
+    pub color: NodeRef,
+    /// `thicknessDistortionNode`.
+    pub distortion: NodeRef,
+    /// `thicknessAmbientNode`.
+    pub ambient: NodeRef,
+    /// `thicknessAttenuationNode`.
+    pub attenuation: NodeRef,
+    /// `thicknessPowerNode`.
+    pub power: NodeRef,
+    /// `thicknessScaleNode`.
+    pub scale: NodeRef,
+}
+
+impl Sss {
+    /// The material's nodes, each unset one at `MeshSSSNodeMaterial`'s
+    /// default; `None` unless `thicknessColorNode` is set (`useSSS`).
+    pub fn of(material: &super::MeshBasicNodeMaterial) -> Option<Self> {
+        let color = material.thickness_color_node.clone()?;
+        let or = |node: &Option<NodeRef>, default: f64| node.clone().unwrap_or_else(|| float(default));
+        Some(Self {
+            color,
+            distortion: or(&material.thickness_distortion_node, 0.1),
+            ambient: or(&material.thickness_ambient_node, 0.0),
+            attenuation: or(&material.thickness_attenuation_node, 0.1),
+            power: or(&material.thickness_power_node, 2.0),
+            scale: or(&material.thickness_scale_node, 10.0),
+        })
+    }
+
+    /// `SSSLightingModel.direct()`'s own half, ahead of `super.direct()`:
+    ///
+    /// ```js
+    /// const scatteringHalf = lightDirection.add( normalView.mul( thicknessDistortionNode ) ).normalize();
+    /// const scatteringDot = float( positionViewDirection.dot( scatteringHalf.negate() ).saturate().pow( thicknessPowerNode ).mul( thicknessScaleNode ) );
+    /// const scatteringIllu = vec3( scatteringDot.add( thicknessAmbientNode ).mul( thicknessColorNode ) );
+    /// reflectedLight.directDiffuse.addAssign( scatteringIllu.mul( thicknessAttenuationNode.mul( lightColor ) ) );
+    /// ```
+    pub fn direct(&self, light_direction: &NodeRef, light_color: &NodeRef, out: &mut Vec<NodeRef>) {
+        let scattering_half = light_direction
+            .clone()
+            .add(normal_view().mul(self.distortion.clone()))
+            .normalize();
+        let scattering_dot = position_view_direction()
+            .dot(scattering_half.negate())
+            .saturate()
+            .pow(self.power.clone())
+            .mul(self.scale.clone())
+            .to_float();
+        let scattering_illu = scattering_dot
+            .add(self.ambient.clone())
+            .mul(self.color.clone())
+            .to_vec3();
+        out.push(direct_diffuse().assign(direct_diffuse().add(
+            scattering_illu.mul(self.attenuation.clone().mul(light_color.clone())),
+        )));
+    }
 }
 
 impl Physical {
@@ -554,6 +625,7 @@ impl Physical {
             iridescence_f0_dielectric,
             iridescence_f0_metallic,
             backdrop,
+            sss: None,
         }
     }
 
@@ -658,6 +730,9 @@ impl Physical {
 
     /// `PhysicalLightingModel.direct( { lightDirection, lightColor } )`.
     pub fn direct(&self, light_direction: NodeRef, light_color: NodeRef, out: &mut Vec<NodeRef>) {
+        if let Some(sss) = &self.sss {
+            sss.direct(&light_direction, &light_color, out);
+        }
         let dot_nl = normal_view().dot(light_direction.clone()).clamp(0.0, 1.0);
         // `irradiance` is `.toVar()` in three; without sheen nothing assigns
         // to it again, so the port leaves it inline there and every already
