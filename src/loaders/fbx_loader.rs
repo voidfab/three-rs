@@ -1212,11 +1212,9 @@ fn is_fbx_format_ascii(text: &str) -> bool {
     ];
     let units: Vec<u16> = text.encode_utf16().collect();
     let mut start = 0usize;
-    let mut cursor = 0usize;
-    for expected in CORRECT {
+    for (cursor, expected) in CORRECT.into_iter().enumerate() {
         let result = units.get(start).copied();
         start = start.saturating_add(cursor + 1).min(units.len());
-        cursor += 1;
         if result == Some(expected as u16) {
             return false;
         }
@@ -1485,12 +1483,12 @@ fn get_euler_order(order: f64) -> Option<EulerOrder> {
         return Some(EulerOrder::ZYX);
     }
     match order {
-        o if o == 0.0 => Some(EulerOrder::ZYX),
-        o if o == 1.0 => Some(EulerOrder::YZX),
-        o if o == 2.0 => Some(EulerOrder::XZY),
-        o if o == 3.0 => Some(EulerOrder::ZXY),
-        o if o == 4.0 => Some(EulerOrder::YXZ),
-        o if o == 5.0 => Some(EulerOrder::XYZ),
+        0.0 => Some(EulerOrder::ZYX),
+        1.0 => Some(EulerOrder::YZX),
+        2.0 => Some(EulerOrder::XZY),
+        3.0 => Some(EulerOrder::ZXY),
+        4.0 => Some(EulerOrder::YXZ),
+        5.0 => Some(EulerOrder::XYZ),
         _ => None,
     }
 }
@@ -2331,13 +2329,10 @@ impl<'a> TreeParser<'a> {
         if let Some(skeleton) = skeleton {
             for (i, raw_bone) in skeleton.raw_bones.iter().enumerate() {
                 for (j, &index) in raw_bone.indices.iter().enumerate() {
-                    info.weight_table
-                        .entry(id_key(index))
-                        .or_insert_with(Vec::new)
-                        .push((
-                            i as f64,
-                            raw_bone.weights.get(j).copied().unwrap_or(f64::NAN),
-                        ));
+                    info.weight_table.entry(id_key(index)).or_default().push((
+                        i as f64,
+                        raw_bone.weights.get(j).copied().unwrap_or(f64::NAN),
+                    ));
                 }
             }
         }
@@ -2386,9 +2381,7 @@ impl<'a> TreeParser<'a> {
                         let mut current_index = weight_indices[wi];
                         for k in 0..4 {
                             if current_weight > weight4[k] {
-                                let compared = weight4[k];
-                                weight4[k] = current_weight;
-                                current_weight = compared;
+                                std::mem::swap(&mut weight4[k], &mut current_weight);
                                 std::mem::swap(&mut w_index[k], &mut current_index);
                             }
                         }
@@ -2499,7 +2492,7 @@ impl<'a> TreeParser<'a> {
         let mut morph_positions = vec![0.0f64; length];
         for (i, &index) in morph_indices.iter().enumerate() {
             let at = index * 3.0;
-            if !(at >= 0.0) {
+            if at.is_nan() || at < 0.0 {
                 continue;
             }
             let at = at as usize;
@@ -2829,15 +2822,15 @@ impl<'a> TreeParser<'a> {
         }
         let decay = 1.0;
         let model = match light_type {
-            t if t == 0.0 => {
+            0.0 => {
                 let light = PointLight::new(color, intensity, distance);
                 if let Some(l) = light.borrow_mut().payload.light_mut() {
                     l.decay = decay;
                 }
                 light
             }
-            t if t == 1.0 => DirectionalLight::new(color, intensity),
-            t if t == 2.0 => {
+            1.0 => DirectionalLight::new(color, intensity),
+            2.0 => {
                 let mut angle = PI / 3.0;
                 let mut penumbra = 0.0;
                 if let Some(outer) = number("OuterAngle") {
@@ -3085,7 +3078,7 @@ impl<'a> TreeParser<'a> {
                 .get("NbPoseNodes")
                 .map(FbxValue::to_number)
                 .unwrap_or(f64::NAN);
-            if pose.attr_type() != Some("BindPose") || !(count > 0.0) {
+            if pose.attr_type() != Some("BindPose") || count.is_nan() || count <= 0.0 {
                 continue;
             }
             let mut add = |node: &FbxObject| {
