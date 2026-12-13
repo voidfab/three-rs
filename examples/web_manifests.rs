@@ -440,9 +440,15 @@ mod webgpu_instance_sprites;
 #[path = "webgpu_lensflares.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lensflares;
+#[path = "webgpu_lights_ies_spotlight.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lights_ies_spotlight;
 #[path = "webgpu_lights_spotlight.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_spotlight;
+#[path = "webgpu_lines_fat_wireframe.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lines_fat_wireframe;
 #[path = "webgpu_materials_envmaps_groundprojected.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_envmaps_groundprojected;
@@ -775,6 +781,12 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_lensflares", || drop(webgpu_lensflares::init())),
     ("webgpu_materials_lightmap", || {
         drop(webgpu_materials_lightmap::init())
+    }),
+    ("webgpu_lines_fat_wireframe", || {
+        drop(webgpu_lines_fat_wireframe::init())
+    }),
+    ("webgpu_lights_ies_spotlight", || {
+        drop(webgpu_lights_ies_spotlight::init())
     }),
 ];
 

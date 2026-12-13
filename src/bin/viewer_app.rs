@@ -332,6 +332,8 @@ LightsSpotlight, webgpu_lights_spotlight, "../../examples/webgpu_lights_spotligh
 ParticlesSoft, webgpu_particles_soft, "../../examples/webgpu_particles_soft.rs";
 Lensflares, webgpu_lensflares, "../../examples/webgpu_lensflares.rs";
 MaterialsLightmap, webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs";
+LightsIesSpotlight, webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs";
+LinesFatWireframe, webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs";
 }
 
 impl Which {
