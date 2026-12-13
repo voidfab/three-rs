@@ -202,6 +202,8 @@ pages! {
     webgpu_particles_soft, "../../examples/webgpu_particles_soft.rs", true;
     webgpu_lensflares, "../../examples/webgpu_lensflares.rs", true, film;
     webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs", true;
+    webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs", false;
+    webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs", true;
 }
 
 #[cfg(test)]
@@ -210,7 +212,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 29);
+        assert_eq!(NAMES.len(), 31);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

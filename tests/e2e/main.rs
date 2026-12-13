@@ -638,6 +638,14 @@ mod webgpu_lensflares;
 #[allow(dead_code)]
 mod webgpu_materials_lightmap;
 
+#[path = "../../examples/webgpu_lines_fat_wireframe.rs"]
+#[allow(dead_code)]
+mod webgpu_lines_fat_wireframe;
+
+#[path = "../../examples/webgpu_lights_ies_spotlight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_ies_spotlight;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7188,6 +7196,31 @@ fn webgpu_lensflares() {
 )]
 fn webgpu_materials_lightmap() {
     metal_rung!(webgpu_materials_lightmap);
+}
+
+/// `WireframeGeometry2` (core `WireframeGeometry`, then
+/// `LineSegmentsGeometry.fromWireframeGeometry()`) drawn by the WebGPU
+/// `Wireframe` with `Line2NodeMaterial`, and the scissored inset. Three passes
+/// its own reference on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS8); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lines_fat_wireframe() {
+    metal_rung!(webgpu_lines_fat_wireframe);
+}
+
+/// Four shadow-casting `IESSpotLight`s, each attenuated by a measured profile
+/// `IESLoader` reads from `examples/ies/` (half floats), over a Phong floor and
+/// box. Three passes its own reference on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS8); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lights_ies_spotlight() {
+    metal_rung!(webgpu_lights_ies_spotlight);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
