@@ -288,3 +288,92 @@ fn no_keyframes_is_an_error() {
         "no keyframes in track named .material.opacity"
     );
 }
+
+#[test]
+fn bezier_without_handles_is_linear_and_bad_pairs_are_rejected() {
+    let mut data = serde_json::json!({
+        "name": ".weight", "type": "number", "times": [0,2], "values": [2,10],
+        "interpolation": 2303
+    });
+    let track = KeyframeTrack::parse(&data).unwrap();
+    let mut sampler = track.create_interpolant(Some(vec![])).unwrap();
+    assert_eq!(sampler.evaluate(0.5), [4.0]);
+    data["settings"] = serde_json::json!({"inTangents":[0,2,1,9]});
+    let partial = KeyframeTrack::parse(&data).unwrap();
+    assert_eq!(partial, track);
+    for bad in [
+        serde_json::json!([0, 2]),
+        serde_json::json!([0, "x", 2, 10]),
+    ] {
+        data["settings"]["outTangents"] = bad;
+        assert!(KeyframeTrack::parse(&data).is_err());
+    }
+}
+
+#[test]
+fn bezier_handles_follow_keys_through_clip_edits() {
+    use three_rs::animation::{animation_utils, AnimationClip};
+    let mut track = KeyframeTrack::parse(&serde_json::json!({
+        "name": ".weight", "type": "number", "times": [0,1,2], "values": [1,1,1],
+        "interpolation": 2303,
+        "settings": {
+            "inTangents": [0,1,0.75,2,1.75,5],
+            "outTangents": [0.25,2,1.25,5,2,1]
+        }
+    }))
+    .unwrap();
+    assert!(track.validate());
+    track.optimize();
+    assert_eq!(track.times.len(), 3);
+    let source = AnimationClip::from_tracks("curve", vec![track.clone_track()]);
+    let mut part = animation_utils::subclip(&source, "tail", 1., 3., 1.);
+    track.trim(1., 2.).shift(-1.);
+    assert_eq!(part.tracks[0], track);
+    assert_eq!(track.bezier_handles[0].outgoing, [0.25, 5.0]);
+    let sample = |t: &KeyframeTrack| t.create_interpolant(None).unwrap().evaluate(0.5)[0];
+    assert_eq!(sample(&track), 4.);
+    animation_utils::make_clip_additive(&mut part, 0., None, 1.);
+    assert_eq!(sample(&part.tracks[0]), 3.);
+    assert_eq!(sample(&source.tracks[0]), 1.75);
+}
+
+#[test]
+fn subclip_keeps_strings_in_step_with_numeric_tracks() {
+    use three_rs::animation::{animation_utils, AnimationClip};
+    let labels = KeyframeTrack::string(
+        ".name",
+        vec![0., 1., 2.],
+        vec!["a".into(), "b".into(), "c".into()],
+    )
+    .unwrap();
+    let source = AnimationClip::from_tracks("names", vec![labels]);
+    let tail = animation_utils::subclip(&source, "tail", 1., 3., 1.);
+    assert_eq!(tail.tracks[0].times, [0., 1.]);
+    assert_eq!(tail.tracks[0].strings, ["b", "c"]);
+}
+
+// Three 5f610f5, AnimationClip.parse followed by createInterpolant([]).
+#[test]
+fn bezier_clip_rounds_before_and_after_frame_rate_conversion() {
+    use three_rs::animation::AnimationClip;
+    for (times, values, expected) in [
+        ([0., 30.], [0., 1.], 0.7789532807934993),
+        ([0.3, 29.3], [0.1, 0.7], 0.6858781423661254),
+    ] {
+        let clip = AnimationClip::parse(&serde_json::json!({
+            "name":"ease", "fps":30, "tracks":[{
+                "name":".weight", "type":"number", "times":times, "values":values,
+                "interpolation":2303,
+                "settings":{"inTangents":[0,0,8,1],"outTangents":[7,0,30,1]}
+            }]
+        }))
+        .unwrap();
+        let track = &clip.tracks[0];
+        let sample = track.create_interpolant(None).unwrap().evaluate(0.5)[0];
+        assert!((sample - expected).abs() < 1e-12, "{sample} != {expected}");
+        assert_eq!(
+            AnimationClip::parse(&clip.to_json()).unwrap().tracks,
+            clip.tracks
+        );
+    }
+}

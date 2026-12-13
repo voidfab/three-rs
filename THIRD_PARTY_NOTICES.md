@@ -34,3 +34,39 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## erkamyaman/three-rs
+
+`BezierInterpolant` (`src/math/interpolants/bezier.rs`), the Bézier handles on
+`KeyframeTrack` and the clip edits that carry them, `js_min` / `js_max` with
+three's signed-zero order, `is_power_of_two` / `is_power_of_two_number`, the
+full-precision track scale (`KeyframeTrack.scale()` outside clip import), the
+portable NaN-sign handling in the LUT and OBJ loader oracles and
+`tools/prepare-treemap.mjs` are cherry-picked from erkamyaman/three-rs
+(<https://github.com/erkamyaman/three-rs>), commits abf96e7, 658cc21 and
+afd8c61 by Kam (2026-12-13), an independent continuation of three-rs with its
+history. Its licence, verbatim from its `LICENSE` (the same text as ours):
+
+```text
+MIT License
+
+Copyright (c) 2026 Tom O'Neill
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
