@@ -15,7 +15,8 @@
 //! change to one is a change to both. Where three's `root.updateMatrixWorld()`
 //! runs a helper's `updateMatrixWorld` override, the port calls the scene's
 //! update and then the helper's `update_matrix_world` (see
-//! `three_rs::helpers`).
+//! `three_rs::helpers`), except for `SkeletonHelper`, whose override is its
+//! node's hook: the root's update alone runs it, as three's does.
 //!
 //! Tolerances: geometry arrays are `Float32Array`s on both sides, filled from
 //! `f64` arithmetic whose order may differ, so they get a relative 1e-6;
@@ -656,12 +657,10 @@ fn skeleton_scenario() -> Value {
     let helper = SkeletonHelper::new(&character);
     root.add(&helper.node);
     root.update_matrix_world(false);
-    helper.update_matrix_world(false);
     let built = dump(&helper.node);
 
     b1.borrow_mut().set_rotation(0.5, 0.0, -0.2);
     root.update_matrix_world(false);
-    helper.update_matrix_world(false);
     let posed = dump(&helper.node);
 
     character.borrow_mut().position.set(0.5, 1.0, -0.5);
@@ -684,7 +683,6 @@ fn skeleton_bone_root() -> Value {
     let helper = SkeletonHelper::new(&b0);
     root.add(&helper.node);
     root.update_matrix_world(false);
-    helper.update_matrix_world(false);
 
     stages(vec![("built", dump(&helper.node))])
 }
@@ -721,7 +719,6 @@ fn skeleton_skinned() -> Value {
     let helper = SkeletonHelper::new(&mesh);
     root.add(&helper.node);
     root.update_matrix_world(false);
-    helper.update_matrix_world(false);
     let built = dump(&helper.node);
 
     helper.set_colors(hex(0xff8800), hex(0x8800ff));
@@ -729,7 +726,6 @@ fn skeleton_skinned() -> Value {
 
     b1.borrow_mut().set_rotation(-0.3, 0.1, 0.2);
     root.update_matrix_world(false);
-    helper.update_matrix_world(false);
 
     stages(vec![
         ("built", built),

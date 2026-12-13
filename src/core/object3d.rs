@@ -10,6 +10,19 @@ use crate::core::{Layers, ObjectRenderHook, SceneEventListeners};
 use crate::math::{Euler, Matrix4, Quaternion, Vector3};
 use crate::objects::{InstancedBufferAttribute, Mesh, Payload};
 
+/// A subclass's `updateMatrixWorld( force )` override, run on the object
+/// before `Object3D.updateMatrixWorld( force )` itself (the override's
+/// `super.updateMatrixWorld( force )`), with the object and `force`.
+///
+/// The port's objects are one struct, so a class that overrides the method in
+/// three (the helpers that rewrite their vertices from the objects they track,
+/// `SkeletonHelper` first) stores its override here, and
+/// [`ObjectRef::update_matrix_world`] calls it wherever three's traversal
+/// would: from the object's own call, and from its parent's recursion, which
+/// is where `Renderer::render`'s `scene.updateMatrixWorld()` reaches it.
+/// `updateWorldMatrix()` does not call it, as three's does not.
+pub type MatrixWorldHook = Rc<dyn Fn(&ObjectRef, bool)>;
+
 /// three.js' module-level `let _object3DId = 0`.
 fn next_id() -> u32 {
     thread_local! {
@@ -123,6 +136,9 @@ pub struct Object3D {
     /// group )` — called once per draw of this object after the scene's pass
     /// (and its output pass, if any) has been recorded.
     pub on_after_render: Option<ObjectRenderHook>,
+    /// The class's `updateMatrixWorld( force )` override, if it has one: see
+    /// [`MatrixWorldHook`]. `None` is `Object3D`'s own method.
+    pub on_update_matrix_world: Option<MatrixWorldHook>,
 }
 
 impl std::fmt::Debug for Object3D {
@@ -160,6 +176,10 @@ impl std::fmt::Debug for Object3D {
             .field("listeners", &self.listeners)
             .field("on_before_render", &self.on_before_render.is_some())
             .field("on_after_render", &self.on_after_render.is_some())
+            .field(
+                "on_update_matrix_world",
+                &self.on_update_matrix_world.is_some(),
+            )
             .finish()
     }
 }
@@ -200,6 +220,7 @@ impl Default for Object3D {
             listeners: SceneEventListeners::default(),
             on_before_render: None,
             on_after_render: None,
+            on_update_matrix_world: None,
         }
     }
 }
@@ -208,7 +229,9 @@ impl Default for Object3D {
 /// fresh `id` and no parent or children, because a `Clone` that shared the
 /// `Rc`s would give two objects the same child list. Nor does it get the
 /// listeners or the render hooks: `copy()` does not copy `_listeners`, and a
-/// boxed closure cannot be cloned.
+/// boxed closure cannot be cloned. The `updateMatrixWorld` override is not
+/// carried either: it is bound to the helper it was built for (its tracked
+/// objects and its own geometry), not to the class.
 impl Clone for Object3D {
     fn clone(&self) -> Self {
         Self {
@@ -245,6 +268,7 @@ impl Clone for Object3D {
             listeners: SceneEventListeners::default(),
             on_before_render: None,
             on_after_render: None,
+            on_update_matrix_world: None,
         }
     }
 }

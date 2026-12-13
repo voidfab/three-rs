@@ -305,8 +305,15 @@ impl ObjectRef {
         }
     }
 
-    /// `Object3D.updateMatrixWorld( force )`.
+    /// `Object3D.updateMatrixWorld( force )`, and before it the class's
+    /// override when the object has one
+    /// ([`Object3D::on_update_matrix_world`](crate::core::Object3D::on_update_matrix_world)).
     pub fn update_matrix_world(&self, force: bool) {
+        let hook = self.borrow().on_update_matrix_world.clone();
+        if let Some(hook) = hook {
+            hook(self, force);
+        }
+
         let force = update_own_matrix_world(self, force);
 
         // make sure descendants are updated if required

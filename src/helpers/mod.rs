@@ -31,12 +31,15 @@
 //!
 //! - **`updateMatrixWorld` overrides.** [`Box3Helper`], [`PlaneHelper`] and
 //!   [`SkeletonHelper`] recompute their transform or vertices in an
-//!   `updateMatrixWorld()` override. The port's traversal has no per-type
-//!   hook, so each exposes `update_matrix_world(force)` instead: the
-//!   override's body, then [`ObjectRef::update_matrix_world`]. Nothing calls it
-//!   for you, and [`Renderer::render`]'s own `scene.update_matrix_world()`
-//!   comes too late for a helper that reads another object's world matrix
-//!   ([`PlaneHelper`] its parent's, [`SkeletonHelper`] the bones'). So each
+//!   `updateMatrixWorld()` override. [`SkeletonHelper`] carries its override
+//!   as its node's
+//!   [`on_update_matrix_world`](crate::core::Object3D::on_update_matrix_world)
+//!   hook, which the traversal runs where three's runs the override, so it
+//!   needs nothing from you. [`Box3Helper`] and [`PlaneHelper`] do not yet:
+//!   each exposes `update_matrix_world(force)` instead, the override's body,
+//!   then [`ObjectRef::update_matrix_world`]. Nothing calls it for you, and
+//!   [`Renderer::render`]'s own `scene.update_matrix_world()` comes too late
+//!   for [`PlaneHelper`], which reads its parent's world matrix. So each
 //!   frame: update the graph first (`root.update_matrix_world(false)`, or
 //!   [`Scene::update_matrix_world`]), then the helper's
 //!   `update_matrix_world`, then render. [`Box3Helper`] reads only its box,

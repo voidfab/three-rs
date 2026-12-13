@@ -24,7 +24,7 @@ pub use events::{
 };
 pub use indirect_storage_buffer_attribute::IndirectStorageBufferAttribute;
 pub use layers::Layers;
-pub use object3d::Object3D;
+pub use object3d::{MatrixWorldHook, Object3D};
 pub use object_ref::{ObjectRef, WeakObjectRef};
 pub use raycaster::{Face, Intersection, Raycaster, RaycasterCamera, RaycasterParams, Threshold};
 pub use timer::Timer;
