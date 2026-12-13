@@ -1280,14 +1280,16 @@ pub struct RendererParameters {
 /// * on wasm32, `BROWSER_WEBGPU` — `navigator.gpu`, which is the only backend
 ///   wgpu has in a browser that this port's compute passes and storage
 ///   textures can run on (WebGL2 cannot).
-/// * on macOS, `METAL` alone: the Apple GPU has no Vulkan driver without
-///   MoltenVK, and the second calibration (`docs/grader.md`, "Calibration on
-///   Metal") was made against three's own frames from Chrome's Dawn on Metal.
-#[cfg(all(not(target_arch = "wasm32"), not(target_os = "macos")))]
+/// * on every Apple target (macOS and iOS), `METAL` alone: the Apple GPU has
+///   no Vulkan driver without MoltenVK, and the second calibration
+///   (`docs/grader.md`, "Calibration on Metal") was made against three's own
+///   frames from Chrome's Dawn on Metal. Keyed on `target_vendor` after
+///   upstream #366 (erkamyaman), so an iOS build no longer picks Vulkan.
+#[cfg(all(not(target_arch = "wasm32"), not(target_vendor = "apple")))]
 pub const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
 
 /// See the native `BACKENDS` above.
-#[cfg(target_os = "macos")]
+#[cfg(target_vendor = "apple")]
 pub const BACKENDS: wgpu::Backends = wgpu::Backends::METAL;
 
 /// See the native `BACKENDS` above, which carries the reasoning for both.

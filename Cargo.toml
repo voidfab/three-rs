@@ -109,11 +109,13 @@ wgpu = { version = "30.0.1", default-features = false, features = ["vulkan"] }
 pollster = "1.0"
 winit = "0.30.8"
 
-# On macOS the backend is Metal: there is no Vulkan driver without MoltenVK,
-# and the Apple-GPU grader calibration (`docs/grader.md`, "Calibration on
-# Metal") is three's own frames from Chrome's Dawn-on-Metal against the same
-# references. `vulkan` stays on from the table above (additive, unused here).
-[target.'cfg(target_os = "macos")'.dependencies]
+# On every Apple target (macOS and iOS) the backend is Metal: there is no
+# Vulkan driver without MoltenVK, and the Apple-GPU grader calibration
+# (`docs/grader.md`, "Calibration on Metal") is three's own frames from
+# Chrome's Dawn-on-Metal against the same references. `vulkan` stays on from
+# the table above (additive, unused here). Keyed on `target_vendor` after
+# upstream #366 (erkamyaman).
+[target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { version = "30.0.1", default-features = false, features = ["metal"] }
 
 # `webgpu` is wgpu's `navigator.gpu` backend: it talks to the browser's own
