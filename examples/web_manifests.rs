@@ -434,6 +434,9 @@ mod webgpu_volume_cloud;
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_water;
 
+#[path = "webgpu_animation_retargeting_readyplayer.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_animation_retargeting_readyplayer;
 #[path = "webgpu_instance_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_instance_sprites;
@@ -458,6 +461,10 @@ mod webgpu_materials_lightmap;
 #[path = "webgpu_materials_sss.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_sss;
+
+#[path = "webgpu_compute_geometry.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_compute_geometry;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
@@ -795,6 +802,12 @@ const GRADED: &[(&str, fn())] = &[
         "webgpu_materials_sss",
         || drop(webgpu_materials_sss::init()),
     ),
+    ("webgpu_animation_retargeting_readyplayer", || {
+        drop(webgpu_animation_retargeting_readyplayer::init())
+    }),
+    ("webgpu_compute_geometry", || {
+        drop(webgpu_compute_geometry::init())
+    }),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

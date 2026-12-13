@@ -230,6 +230,8 @@ pages! {
     webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs", false;
     webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs", true;
     webgpu_materials_sss, "../../examples/webgpu_materials_sss.rs", true;
+    webgpu_animation_retargeting_readyplayer, "../../examples/webgpu_animation_retargeting_readyplayer.rs", true;
+    webgpu_compute_geometry, "../../examples/webgpu_compute_geometry.rs", true, film;
 }
 
 #[cfg(test)]
@@ -238,7 +240,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 32);
+        assert_eq!(NAMES.len(), 34);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -308,8 +310,9 @@ mod tests {
     /// a second of film steps before its last frame (the orbit through
     /// volume_cloud's `OrbitControls`; each page's own step for
     /// custom_fog_scattering's `FirstPersonControls`, lensflares'
-    /// `FlyControls` and displacementmap's orthographic camera, the last two
-    /// only where a three.js checkout is named).
+    /// `FlyControls`, displacementmap's orthographic camera and
+    /// compute_geometry's pointer on the jelly head, the last three only where
+    /// a three.js checkout is named).
     #[test]
     fn the_film_path_moves_each_page_it_drives() {
         let assets = three_rs::testing::three_js_dir().join("examples").is_dir();
@@ -318,6 +321,7 @@ mod tests {
             "webgpu_custom_fog_scattering",
             "webgpu_lensflares",
             "webgpu_materials_displacementmap",
+            "webgpu_compute_geometry",
         ];
         let run = |name: &str, film: bool| -> Vec<u8> {
             three_rs::testing::pin_time(Some(0.0));

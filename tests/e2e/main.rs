@@ -650,6 +650,14 @@ mod webgpu_lights_ies_spotlight;
 #[allow(dead_code)]
 mod webgpu_materials_sss;
 
+#[path = "../../examples/webgpu_animation_retargeting_readyplayer.rs"]
+#[allow(dead_code)]
+mod webgpu_animation_retargeting_readyplayer;
+
+#[path = "../../examples/webgpu_compute_geometry.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_geometry;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7238,6 +7246,35 @@ fn webgpu_lights_ies_spotlight() {
 )]
 fn webgpu_materials_sss() {
     metal_rung!(webgpu_materials_sss);
+}
+
+/// A Mixamo dance read by `FBXLoader` and a Ready Player Me avatar read by
+/// `GLTFLoader`, the avatar driven by the clip `SkeletonUtils.retargetClip()`
+/// builds from the dance, over a fading `reflector()` floor. Graded at the
+/// clip's first frame (the timer's first delta is 0). Three passes its own
+/// reference on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS10); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_animation_retargeting_readyplayer() {
+    metal_rung!(webgpu_animation_retargeting_readyplayer);
+}
+
+/// Lee Perry-Smith's head in `MeshNormalNodeMaterial`, its positions a
+/// storage copy that the material's `geometryNode` (a kernel with an
+/// `onInit`) springs back to rest before every draw. Graded at rest: the
+/// harness never moves the pointer, so the `onInit` copy is the frame
+/// (`tests/renderer_compute_geometry.rs` checks what the kernels do beyond
+/// it). Three passes its own reference on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS10); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_compute_geometry() {
+    metal_rung!(webgpu_compute_geometry);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

@@ -369,6 +369,8 @@ MaterialsLightmap, webgpu_materials_lightmap, "../../examples/webgpu_materials_l
 LightsIesSpotlight, webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs";
 LinesFatWireframe, webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs";
 MaterialsSss, webgpu_materials_sss, "../../examples/webgpu_materials_sss.rs";
+AnimationRetargetingReadyplayer, webgpu_animation_retargeting_readyplayer, "../../examples/webgpu_animation_retargeting_readyplayer.rs";
+ComputeGeometry, webgpu_compute_geometry, "../../examples/webgpu_compute_geometry.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is
