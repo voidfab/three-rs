@@ -391,22 +391,33 @@ impl KeyframeTrack {
         self
     }
 
-    /// `scale( timeScale )`. Only the time coordinates of the handles change.
+    /// `scale( timeScale )`. Scale key and handle times at full `f64` precision.
+    /// Handle values stay fixed. Clip import applies Three's rounding separately.
     pub fn scale(&mut self, time_scale: f64) -> &mut Self {
         if time_scale != 1.0 {
-            for time in &mut self.times {
-                *time *= time_scale;
-                if self.interpolation == InterpolationMode::Bezier {
-                    *time = f64::from(*time as f32);
-                }
-            }
-            for pair in &mut self.bezier_handles {
-                pair.incoming[0] = f64::from((pair.incoming[0] * time_scale) as f32);
-                pair.outgoing[0] = f64::from((pair.outgoing[0] * time_scale) as f32);
-            }
+            self.map_times(|time| time * time_scale);
         }
 
         self
+    }
+
+    fn map_times(&mut self, transform: impl Fn(f64) -> f64) {
+        for time in &mut self.times {
+            *time = transform(*time);
+        }
+        for pair in &mut self.bezier_handles {
+            pair.incoming[0] = transform(pair.incoming[0]);
+            pair.outgoing[0] = transform(pair.outgoing[0]);
+        }
+    }
+
+    /// During clip import Three writes scaled Bézier times back to Float32Array.
+    pub(super) fn scale_from_frames(&mut self, frame_time: f64) {
+        if self.interpolation == InterpolationMode::Bezier && frame_time != 1.0 {
+            self.map_times(|time| f64::from((time * frame_time) as f32));
+        } else {
+            self.scale(frame_time);
+        }
     }
 
     /// `trim( startTime, endTime )`.
@@ -728,7 +739,7 @@ impl KeyframeTrack {
 
         let mut track = Self::new(value_type, &name, times, values, interpolation)?;
         // Imported Bézier clips store keys in Float32Array. The frame rate
-        // conversion is a second write to that array, rounded by scale().
+        // conversion is a second write to that array, rounded by scale_from_frames().
         if track.interpolation == InterpolationMode::Bezier {
             for x in track.times.iter_mut().chain(&mut track.values) {
                 *x = f64::from(*x as f32);

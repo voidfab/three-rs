@@ -352,6 +352,36 @@ fn subclip_keeps_strings_in_step_with_numeric_tracks() {
     assert_eq!(tail.tracks[0].strings, ["b", "c"]);
 }
 
+#[test]
+fn bezier_scale_preserves_large_adjacent_key_times_and_handles() {
+    use three_rs::math::BezierHandles;
+
+    let mut track = KeyframeTrack::number(
+        ".weight",
+        vec![100_000_000.0, 100_000_001.0],
+        vec![0.0, 0.0],
+        Some(InterpolationMode::Bezier),
+    )
+    .unwrap();
+    track.bezier_handles = vec![
+        BezierHandles {
+            incoming: [100_000_000.0, 0.0],
+            outgoing: [100_000_000.25, 1.0],
+        },
+        BezierHandles {
+            incoming: [100_000_000.75, 1.0],
+            outgoing: [100_000_001.0, 0.0],
+        },
+    ];
+
+    track.scale(0.5);
+    assert_eq!(track.times, [50_000_000.0, 50_000_000.5]);
+    assert_eq!(track.bezier_handles[0].outgoing, [50_000_000.125, 1.0]);
+    assert_eq!(track.bezier_handles[1].incoming, [50_000_000.375, 1.0]);
+    let mut sampler = track.create_interpolant(None).unwrap();
+    assert_eq!(sampler.evaluate(50_000_000.25), [0.75]);
+}
+
 // Three 5f610f5, AnimationClip.parse followed by createInterpolant([]).
 #[test]
 fn bezier_clip_rounds_before_and_after_frame_rate_conversion() {
@@ -369,6 +399,12 @@ fn bezier_clip_rounds_before_and_after_frame_rate_conversion() {
         }))
         .unwrap();
         let track = &clip.tracks[0];
+        // At 0.3 and 29.3 frames the first Float32Array write changes
+        // which representable time is nearest after conversion to seconds.
+        let seconds = |frame: f64| f64::from((f64::from(frame as f32) / 30.0) as f32);
+        assert_eq!(track.times, times.map(seconds));
+        assert_eq!(track.bezier_handles[0].outgoing[0], seconds(7.0));
+        assert_eq!(track.bezier_handles[1].incoming[0], seconds(8.0));
         let sample = track.create_interpolant(None).unwrap().evaluate(0.5)[0];
         assert!((sample - expected).abs() < 1e-12, "{sample} != {expected}");
         assert_eq!(
