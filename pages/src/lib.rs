@@ -227,6 +227,7 @@ pages! {
     webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs", true;
     webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs", false;
     webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs", true;
+    webgpu_materials_sss, "../../examples/webgpu_materials_sss.rs", true;
 }
 
 #[cfg(test)]
@@ -235,7 +236,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 31);
+        assert_eq!(NAMES.len(), 32);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

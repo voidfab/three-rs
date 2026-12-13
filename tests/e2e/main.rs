@@ -646,6 +646,10 @@ mod webgpu_lines_fat_wireframe;
 #[allow(dead_code)]
 mod webgpu_lights_ies_spotlight;
 
+#[path = "../../examples/webgpu_materials_sss.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_sss;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7221,6 +7225,19 @@ fn webgpu_lines_fat_wireframe() {
 )]
 fn webgpu_lights_ies_spotlight() {
     metal_rung!(webgpu_lights_ies_spotlight);
+}
+
+/// The Stanford bunny through `FBXLoader` (ASCII FBX 7.5) in a
+/// `MeshSSSNodeMaterial`: `SSSLightingModel.direct()` adds a thickness-tinted
+/// translucency term for each light ahead of the physical lobes. Three passes
+/// its own reference on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS9); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_materials_sss() {
+    metal_rung!(webgpu_materials_sss);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
