@@ -8,26 +8,26 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 |---|---|---|---|---|---|---|
 | math | 29 | 26 | 2 | 1 | 0 | 90% |
 | core | 29 | 11 | 8 | 7 | 3 | 42% |
-| geometries | 21 | 19 | 0 | 2 | 0 | 90% |
+| geometries | 21 | 20 | 0 | 1 | 0 | 95% |
 | extras | 21 | 17 | 0 | 2 | 2 | 89% |
 | animation | 14 | 13 | 1 | 0 | 0 | 93% |
 | cameras | 6 | 6 | 0 | 0 | 0 | 100% |
 | scenes | 3 | 3 | 0 | 0 | 0 | 100% |
 | objects | 14 | 12 | 0 | 1 | 1 | 92% |
-| lights | 11 | 8 | 0 | 3 | 0 | 73% |
+| lights | 11 | 9 | 0 | 2 | 0 | 82% |
 | helpers | 13 | 9 | 4 | 0 | 0 | 69% |
 | audio | 5 | 0 | 0 | 0 | 5 | — |
 | materials | 36 | 4 | 19 | 11 | 2 | 12% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 11 | 7 | 3 | 18 | 52% |
-| nodes | 141 | 101 | 28 | 7 | 5 | 74% |
+| nodes | 141 | 102 | 28 | 6 | 5 | 75% |
 | tsl | 683 | 569 | 50 | 39 | 25 | 86% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
-| addons/loaders | 71 | 10 | 3 | 58 | 0 | 14% |
+| addons/loaders | 71 | 11 | 3 | 57 | 0 | 15% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 121 | 21 | 4 | 73 | 23 | 21% |
-| **total** | **1336** | **852** | **139** | **222** | **123** | **70%** |
+| addons/other | 121 | 23 | 4 | 71 | 23 | 23% |
+| **total** | **1336** | **858** | **139** | **216** | **123** | **71%** |
 
 TSL by family:
 
@@ -44,7 +44,7 @@ TSL by family:
 | materialx | 49 | 48 | 0 | 1 | 0 |
 | utils | 77 | 47 | 16 | 4 | 10 |
 
-Graded examples: 126 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 26 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 123 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1); and three in TRS7, `webgpu_particles_soft` (0; 0), `webgpu_lensflares` (15; 15) and `webgpu_materials_lightmap` (54; 0). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
+Graded examples: 128 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 28 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 123 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1); and three in TRS7, `webgpu_particles_soft` (0; 0), `webgpu_lensflares` (15; 15) and `webgpu_materials_lightmap` (54; 0). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
 
 ### Pages
 
@@ -67,6 +67,7 @@ Three's own `test/e2e/puppeteer.js` still screenshots 13 of the 17 (it excepts o
 | `webgpu_performance_renderbundle` | N.A. | a benchmark of `BundleGroup` render bundles against plain draws over thousands of random meshes, measured in ms per frame; the frame is the same either way, so a diff would verify the random scene, not the bundle | the random mesh cloud, in one of the two modes | the `BundleGroup` row (Absent) |
 | `webgpu_compile_async` | N.A. | a wall-clock comparison of `compileAsync` against synchronous compilation, written to the DOM on a `setTimeout`; the frame is a plain scene | the scene after compilation | `compileAsync` belongs to the `Renderer` row |
 | `webgpu_video_frame` | N.A. | needs `VideoFrame` objects from WebCodecs on a playing `<video>`; the grading machine has no media pipeline and the port has no decoder | the first decoded video frame | `VideoFrameTexture` is an N.A. texture row; the sampling path is the ordinary 2D texture path |
+| `webgpu_materials_video` | N.A. | a `<video>` (the Sintel trailer, `textures/sintel.ogv` / `.mp4`) as a `VideoTexture` on 200 Phong boxes; three's own e2e excepts the page (`puppeteer.js`: "Video hangs the CI?"), and its frame is a decoded video frame (the injection stops playback where the page's `play` handler seeks, `currentTime = 3`): pinning it needs a Theora or H.264 decoder the media-less grading machine does not have, or a decoded frame of three's asset committed here, which the fork never does (TRS8) | a decoded frame of the trailer: three's e2e skips the page, but run by name on the M2 Max three's own frame matches its reference (0) | the boxes, `change_uvs` and the per-box HSL Phong colours are graded elsewhere; `VideoTexture` is an N.A. texture row |
 | `webgpu_video_panorama` | N.A. | a playing `<video>` on a sphere; the reference frame is whichever frame the browser had decoded when the screenshot landed | one decoded frame of the panorama video | `VideoTexture` is an N.A. texture row; equirect sampling is graded by `webgpu_equirectangular` |
 | `webgpu_multiple_canvas` | N.A. | one renderer drawing into a scrolled list of `<canvas>` elements through `CanvasTarget` and `renderer.setCanvasTarget()`; the output is DOM layout, and each canvas is a separate swap chain | the list of per-canvas views at their page positions | the `CanvasTarget` row (Partial: private) |
 | `webgpu_multiple_elements` | N.A. | one page-sized renderer with `setScissor`/`setViewport` per `<div>` from `getBoundingClientRect`; the output is DOM layout | the scrolled list of per-element views | `setScissor`/`setViewport` are exercised by `webgpu_camera` (ignored, below) |
@@ -192,7 +193,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## geometries
 
-21 rows: 19 Present, 0 Partial, 2 Absent, 0 N.A.
+21 rows: 20 Present, 0 Partial, 1 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -216,7 +217,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `TorusGeometry` | Present | torus_geometry (src/geometries/torus.rs:8) | tests/geometry/batch1.rs |  |
 | `TorusKnotGeometry` | Present | torus_knot_geometry (src/geometries/torus_knot.rs:7) | tests/geometry/batch0.rs |  |
 | `TubeGeometry` | Present | tube_geometry (src/geometries/tube.rs:22) | tests/geometries_shape_oracle.rs |  |
-| `WireframeGeometry` | Absent | — | — | not ported (material wireframe index exists, not the geometry class) |
+| `WireframeGeometry` | Present | wireframe_geometry (src/geometries/wireframe.rs:21) | unit tests in src/geometries/wireframe.rs (a detail-1 icosahedron's 120 edges, a box's 12 edges and 6 diagonals, the first edge); webgpu_lines_fat_wireframe (graded on Metal, TRS8) | a function returning the `BufferGeometry`, as the port's other geometries are; `isUniqueEdge` keys an edge by its endpoints' bits with -0 as 0, the strings three builds (TRS8) |
 
 ## extras
 
@@ -313,7 +314,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## lights
 
-11 rows: 8 Present, 0 Partial, 3 Absent, 0 N.A.
+11 rows: 9 Present, 0 Partial, 2 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -326,7 +327,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `Light` | Present | Light (src/lights/light.rs:10) + LightObject/LightKind (src/lights/light_object.rs:18) | webgpu_lights_phong |  |
 | `LightShadow` | Present | LightShadow (src/lights/light_shadow.rs:132) | webgpu_shadowmap, webgpu_shadowmap_vsm, webgpu_shadowmap_pointlight, webgpu_caustics (mapType HalfFloat, graded on Metal, TRS4) | no autoUpdate/needsUpdate/biasNode; mapType sets the planar shadow's colour target, not a point light's cube |
 | `LightProbe` | Present | LightProbe (src/lights/light_object.rs:288) | webgpu_lightprobe, webgpu_lightprobe_cubecamera (graded) |  |
-| `IESSpotLight` | Absent | — | — | not ported |
+| `IESSpotLight` | Present | IesSpotLight (src/lights/light_object.rs:281), LightObject::ies_map (src/lights/light_object.rs:76) | webgpu_lights_ies_spotlight (graded on Metal, TRS8) | a `SpotLight` whose `object_type` is `IESSpotLight`; `iesMap` on the light object (TRS8) |
 | `ProjectorLight` | Absent | — | — | not ported |
 
 ## helpers
@@ -504,7 +505,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## nodes
 
-141 rows: 101 Present, 28 Partial, 7 Absent, 5 N.A.
+141 rows: 102 Present, 28 Partial, 6 Absent, 5 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -605,7 +606,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `DirectionalLightNode` | Present | setup_light Directional arm (src/materials/phong.rs:280) | webgpu_shadowmap |  |
 | `EnvironmentNode` | Present | EnvironmentNode (src/materials/environment.rs:94) | webgpu_pmrem_scene |  |
 | `HemisphereLightNode` | Present | setup_light Hemisphere arm (src/materials/phong.rs:229) | webgpu_lights_physical |  |
-| `IESSpotLightNode` | Absent | — | — | no IES lights |
+| `IESSpotLightNode` | Present | ies_spot_attenuation (src/materials/phong.rs:360) | webgpu_lights_ies_spotlight (graded on Metal, TRS8) | `getSpotAttenuation()` inside the spot light's direct flow, the map keyed into the program by its id (`LightDesc::ies_map`); no node class of its own (TRS8) |
 | `IrradianceNode` | Partial | the Phong-model flow's light map (src/materials/node_material.rs:1438) | webgpu_materials_lightmap (graded on Metal, 54 of 100000) | `setupLightMap()`'s node on Phong, Lambert and Toon; not on Standard or Physical, and no `getGI` context |
 | `LightingContextNode` | Present | lighting context (src/materials/node_material.rs:1509) | webgpu_lights_physical | role only |
 | `LightingNode` | Present | setup_light / lights_node (src/materials/phong.rs:214) | webgpu_lights_phong | base role only |
@@ -670,7 +671,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/loaders
 
-71 rows: 10 Present, 3 Partial, 58 Absent, 0 N.A.
+71 rows: 11 Present, 3 Partial, 57 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -690,7 +691,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `GaussianSplatPLYLoader` | Absent | — | — |  |
 | `HDRCubeTextureLoader` | Present | HdrCubeTextureLoader (src/loaders/hdr_cube_texture_loader.rs:38) | tests/hdr_loader.rs; webgpu_pmrem_cubemap |  |
 | `HDRLoader` | Present | HdrLoader (src/loaders/hdr_loader.rs:75) | tests/hdr_loader.rs (bit-exact oracle); webgpu_pmrem_test |  |
-| `IESLoader` | Absent | — | — |  |
+| `IESLoader` | Present | loaders::IesLoader, IesLamp (src/loaders/ies_loader.rs:88, 96) | tests/loaders_ies.rs (three's loader under node via tools/ies_reference.mjs: the checkout's 4 profiles and 10 synthetic ones, each in the 3 types, exact); webgpu_lights_ies_spotlight | `load()` is synchronous; three's module-private `IESLamp` is exported as `IesLamp` (TRS8) |
 | `KMZLoader` | Absent | — | — |  |
 | `KSPLATLoader` | Absent | — | — |  |
 | `KTX2Loader` | Present | Ktx2Loader (src/loaders/ktx2_loader.rs:103) | tests/ktx2_loader.rs (byte oracle); webgpu_loader_gltf_compressed | cube/3D results parse but into_texture refuses them (no renderer path) |
@@ -785,7 +786,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-121 rows: 21 Present, 4 Partial, 73 Absent, 23 N.A.
+121 rows: 23 Present, 4 Partial, 71 Absent, 23 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -802,12 +803,12 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `LineGeometry` | Partial | addons::lines::LineGeometry (src/addons/lines.rs:173) | tests/nodes_line2_layout.rs; webgpu_lines_fat | no setFromPoints, fromLine |
 | `LineMaterial` | N.A. | — | — | GLSL-only; Line2NodeMaterial is the WebGPU counterpart (dashes not ported); counterpart Line2NodeMaterial (src/materials/mod.rs:977) |
 | `LineSegments2` | N.A. | — | — | WebGL-only; webgpu/LineSegments2 is the port; counterpart addons::lines::LineSegments2 (src/addons/lines.rs:214) |
-| `LineSegmentsGeometry` | Partial | addons::lines::LineSegmentsGeometry (src/addons/lines.rs:36) | tests/addons_lines_raycast.rs; webgpu_lines_fat_raycasting | no fromWireframeGeometry/fromEdgesGeometry/fromMesh/fromLineSegments, applyMatrix4, toJSON |
+| `LineSegmentsGeometry` | Partial | addons::lines::LineSegmentsGeometry (src/addons/lines.rs:37), from_wireframe_geometry (127) | tests/addons_lines_raycast.rs; webgpu_lines_fat_raycasting, webgpu_lines_fat_wireframe | no fromEdgesGeometry/fromMesh/fromLineSegments, applyMatrix4, toJSON |
 | `Wireframe` | N.A. | — | — | WebGL-only; no WebGPU Wireframe either |
-| `WireframeGeometry2` | Absent | — | — | needs LineSegmentsGeometry.fromWireframeGeometry and core WireframeGeometry, both absent |
+| `WireframeGeometry2` | Present | addons::lines::WireframeGeometry2 (src/addons/lines.rs:250) | webgpu_lines_fat_wireframe (graded on Metal, TRS8) | (TRS8) |
 | `Line2` | Present | addons::lines::Line2 (src/addons/lines.rs:250) | webgpu_lines_fat, webgpu_lines_fat_raycasting |  |
 | `LineSegments2` | Partial | addons::lines::LineSegments2 (src/addons/lines.rs:214) | tests/addons_lines_raycast.rs; webgpu_lines_fat_raycasting | no computeLineDistances (no dashes); #5 |
-| `Wireframe` | Absent | — | — |  |
+| `Wireframe` | Present | addons::lines::Wireframe (src/addons/lines.rs:269), Wireframe::compute_line_distances (283) | webgpu_lines_fat_wireframe (graded on Metal, TRS8) | the WebGPU `Wireframe`; its `computeLineDistances()` fills `instanceDistanceStart` / `End` (TRS8) |
 | `GaussianSplat` | Absent | — | — |  |
 | `GroundedSkybox` | Present | grounded_skybox, grounded_skybox_geometry (src/addons/grounded_skybox.rs:91,46) | tests/addons_grounded_skybox.rs (three's class under node via tools/grounded_skybox_reference.mjs: a small sphere whole and the page's numbers sampled, and the three refusals) | a function returning the mesh, not a class; the refusal is an `Err(NotPositive)` with three's message |
 | `getGroundProjectedNormal` | Present | get_ground_projected_normal (src/addons/grounded_skybox.rs:113) | webgpu_materials_envmaps_groundprojected (graded on Metal, 0 of 100000) | `examples/jsm/tsl/utils/GroundedSkybox.js` (r187); added to the matrix in TRS6 |
@@ -1787,6 +1788,8 @@ Round six (TRS6) took the two Absent or Partial rows that stood between three an
 
 Round seven (TRS7) graded the three pages round six named first, each under the grader's limit on Metal, where three's own frame passes too. `webgpu_particles_soft` (0, three 0): its four `range()` buffers were filled from the seeded `Math.random` in the order their bindings were generated, fragment stage first, so the fragment-only `rotateRange` drew the values three gives `scaleRange` (which `softParticles()` also reaches in the fragment stage, through the billboard's `positionView`) and the other way round: every puff's size and texture rotation were another puff's. The depth readback was identical on both sides, and a readback of the sprite's rotation, texture alpha and fade, matched against the 24 possible fill orders, found three at offset, life, scale, rotate and the port at offset, life, rotate, scale. The renderer now fills a program's ranges in `RangeNode.setup()` order, `NodeProgram::range_fill`: a walk of the vertex flow and then the fragment flow, each node once, reading only what the analyze pass cached. `webgpu_lensflares` (15, three 15): the `LensflareMesh` row (Present), its `onBeforeRender()` a plan the renderer records ahead of the mesh's own draw: a copy of the 16 x 16 framebuffer patch under the light, the occlusion quad, a second copy, the patch restored, then the elements, each faded by nine texels of the second copy; and the glow's colour, the light's own `Color`, converted to linear in place on the first frame, so from the graded frame on the boxes are lit by the converted colour. `webgpu_materials_lightmap` (54, three 0): `ObjectLoader` (Partial: the object format's buffer geometries, textures, four mesh materials and plain objects, refusing anything else by name), `MaterialLoader` inside it, groups in `BufferGeometryLoader`, and the Phong-model flow's light map (`setupLightMap()`'s `IrradianceNode`, Partial) and Phong's `specularMap` (`materialSpecularStrength` scales the direct lobe), so the Phong, Lambert and Toon rows no longer say `no lightMap`.
 
-The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_materials_video` (a video texture: N.A. on a media-less grader unless its first frame is pinned), `webgpu_animation_retargeting_readyplayer` (`SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_lights_ies_spotlight` (`IESSpotLight`, Absent), `webgpu_lines_fat_wireframe` (`WireframeGeometry2`, Absent), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
+Round eight (TRS8) took two of the pages round seven named, each with the rows it needed, and each passes on Metal where three's own frame passes too: `webgpu_lines_fat_wireframe` (58, three 58; core `WireframeGeometry`, `LineSegmentsGeometry.fromWireframeGeometry()`, `WireframeGeometry2` and the WebGPU `Wireframe` with its `computeLineDistances()`) and `webgpu_lights_ies_spotlight` (0, three 0; `IESLoader`, held against three's loader under node over the checkout's four profiles and ten synthetic ones in its three texture types, and `IESSpotLight` with `IESSpotLightNode`'s attenuation: the profile sampled by the angle off the light's axis and the twist round it in place of the cone). `webgpu_materials_video` is N.A. (the page table says why). `webgpu_animation_retargeting_readyplayer` and `webgpu_materials_sss` both read `FBXLoader` (Absent; the readyplayer page also needs `SkeletonUtils.retargetClip`, Absent) and were not started. Round eight also took upstream's #366 (Metal on every Apple target, erkamyaman) and fixed two films the grader could not see: a morph track on a plain glTF `Mesh` wrote a copy of its influences (`webgpu_morphtargets_face` stood still past its graded frame), and `webgpu_volume_cloud` never turned (`mesh.rotation.y = - performance.now() / 7500`).
+
+The next unported pages three passes on Metal, by page size, and what each needs first: `webgpu_animation_retargeting_readyplayer` (`FBXLoader` and `SkeletonUtils.retargetClip`, Absent), `webgpu_materials_sss` (`FBXLoader`, Absent), `webgpu_compute_geometry`, `webgpu_lightprobes` and `webgpu_reflection_blurred`.
 
 Seven more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_loader_texture_ktx2`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`.

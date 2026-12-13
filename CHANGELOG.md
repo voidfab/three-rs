@@ -117,6 +117,26 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
+- **Two more pages, graded on Metal** (TRS8, `metal_rung!`, where three's
+  own frame passes too; not yet run on Vulkan), each a `three-rs-pages` page:
+  - `webgpu_lines_fat_wireframe` (58; three 58): core
+    **`geometries::wireframe_geometry`** (three's `WireframeGeometry`),
+    **`LineSegmentsGeometry::from_wireframe_geometry`**,
+    **`addons::lines::WireframeGeometry2`** and the WebGPU
+    **`addons::lines::Wireframe`** with `compute_line_distances()`.
+  - `webgpu_lights_ies_spotlight` (0; three 0):
+    **`loaders::IesLoader`** (three's `IESLoader` and its `IESLamp`, half
+    float, float and byte textures, held against three's loader under node,
+    `tools/ies_reference.mjs`, `tests/loaders_ies.rs`) and
+    **`IesSpotLight`** (`LightObject::ies_map`; `IESSpotLightNode`'s
+    attenuation in the spot light's direct flow).
+- **`three_rs_pages::Page::film`** (TRS8): one step of a film-only camera
+  path for a host filming a page that moves only under the user's controls
+  (the page's own `OrbitControls` turned by `autoRotate`, or its own
+  `film()`: `webgpu_lensflares`' `FlyControls`,
+  `webgpu_custom_fog_scattering`'s `FirstPersonControls`,
+  `webgpu_materials_displacementmap`'s circling camera). Never called for a
+  graded frame.
 - **Three more pages, graded on Metal** (TRS7, `metal_rung!`, each under
   the grader's limit there, where three's own frame passes too; not yet run
   on Vulkan), each a
@@ -157,6 +177,12 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Metal on every Apple target** (TRS8, after upstream #366 by
+  erkamyaman): `three_rs::BACKENDS` is `METAL` on `target_vendor =
+  "apple"` (iOS as well as macOS), wgpu's `metal` feature is keyed the same
+  way, and the `heli` demo takes `BACKENDS` instead of naming Vulkan (it
+  panicked on a Mac). `tests/renderer_backends.rs` refuses a device that
+  names a backend of its own.
 - **One `Renderer::render`, whatever holds the camera** (#356): `render`
   takes `&Scene` and any `IntoSceneCamera` — `&mut camera` as before, or
   `&camera` for the `Rc<RefCell<_>>` a page gave to `pass( scene, camera )`.
@@ -170,6 +196,19 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`webgpu_morphtargets_face` moves** (TRS8): a glTF animation track now
+  names an unnamed target node by its uuid, as `GLTFLoader` does (`object.name
+  ? object.name : object.uuid`), and `SceneResolver::find_node` matches
+  `uuid` beside `name`, as `PropertyBinding.findNode` does. facecap's head is
+  an unnamed node, so its weights track was `.morphTargetInfluences`, which
+  binds the mixer's root: the 52 blend shapes never moved, and the graded
+  frame could not show it. A `weights` channel also gets three's
+  `collectMorphTargets` (one track per sub-mesh of a multi-primitive mesh),
+  and a plain `Mesh` keeps the influences the mixer writes.
+  `Object3D::uuid()` is new (a stable identity from `id`; three's is random
+  and only ever compared). `tests/animation_mesh_morph.rs`.
+- **`webgpu_volume_cloud` turns** (TRS8): the port left out the page's
+  `mesh.rotation.y = - performance.now() / 7500` (0 on the graded frame).
 - **`range()` buffers filled in `RangeNode.setup()` order** (TRS7): the
   renderer filled each `range()` buffer from the page's `Math.random` when
   its binding was first resolved, which is generate order, fragment stage
