@@ -884,15 +884,171 @@ fn headless(
     println!("wrote {path} ({width}x{height}) — {}", app.title());
 }
 
-const USAGE: &str = "usage: heli [--headless out.png] \
+// -------------------------------------------------------------------- the film
+
+/// The film's frame rate and length: `--film` renders
+/// `FILM_SECONDS * FILM_FPS` frames, each one controller step of `1 / FILM_FPS`.
+const FILM_FPS: u32 = 30;
+const FILM_SECONDS: f64 = 14.0;
+/// The film's slow orbit: one turn in this many seconds, the whole way.
+const FILM_TURN_SECONDS: f64 = 40.0;
+/// After the panopticon closes, the camera tips from the film's polar angle to
+/// level over this many seconds, to look round the wall.
+const FILM_TIP_SECONDS: f64 = 2.0;
+
+/// One step of the film's curvature walk: from `at` seconds on, the ground is
+/// damped toward `curvature`.
+#[derive(Clone, Copy, Debug)]
+struct FilmBeat {
+    at: f64,
+    curvature: f64,
+    name: &'static str,
+}
+
+/// Where the film starts: the plane, tilted 60° so that a planet's horizon
+/// comes into shot as the ground bends.
+fn film_pose() -> Pose {
+    Pose {
+        u: 0.0,
+        v: 0.0,
+        distance: 160.0,
+        azimuth: 0.0,
+        polar: 60.0 * DEG2RAD,
+    }
+}
+
+/// The curvature sweep the film walks — the plane, the `1/500` planet the demo
+/// opens on, a tighter `1/120` planet, a `-1/300` bowl reached through the
+/// plane, and the panopticon, the bowl whose radius is the camera's
+/// `distance` (`O`) — each held while the damping plays it out.
+fn film_beats(distance: f64) -> [FilmBeat; 5] {
+    [
+        FilmBeat {
+            at: 0.0,
+            curvature: 0.0,
+            name: "plane",
+        },
+        FilmBeat {
+            at: 1.5,
+            curvature: 1.0 / 500.0,
+            name: "planet",
+        },
+        FilmBeat {
+            at: 4.0,
+            curvature: 1.0 / 120.0,
+            name: "small planet",
+        },
+        FilmBeat {
+            at: 6.5,
+            curvature: -1.0 / 300.0,
+            name: "bowl",
+        },
+        FilmBeat {
+            at: 9.5,
+            curvature: -1.0 / distance,
+            name: "panopticon",
+        },
+    ]
+}
+
+/// The target curvature at `t` seconds: the last beat at or before it.
+fn film_curvature(t: f64, distance: f64) -> f64 {
+    film_beats(distance)
+        .iter()
+        .rev()
+        .find(|beat| beat.at <= t)
+        .map_or(0.0, |beat| beat.curvature)
+}
+
+/// One film frame's worth of input, then one damped step: the beat's
+/// curvature, the orbit's share of a turn, and after the panopticon the tip
+/// toward level. `rotate( dx, dy, TAU )` takes `dx` and `dy` in radians.
+fn film_step(controls: &mut MapControls, frame: usize) {
+    let dt = 1.0 / FILM_FPS as f64;
+    let t = frame as f64 * dt;
+    let start = film_pose();
+    let curvature = film_curvature(t, start.distance);
+    if controls.target_curvature() != curvature {
+        controls.set_curvature(curvature);
+    }
+    let turn = std::f64::consts::TAU * dt / FILM_TURN_SECONDS;
+    let panopticon = film_beats(start.distance)[4].at;
+    let tip = if t >= panopticon && t < panopticon + FILM_TIP_SECONDS {
+        -(90.0 * DEG2RAD - start.polar) * dt / FILM_TIP_SECONDS
+    } else {
+        0.0
+    };
+    controls.rotate(turn, tip, std::f64::consts::TAU);
+    controls.update(dt);
+}
+
+/// `--film DIR`: the curvature sweep as numbered frames (`frame-00000.png`
+/// on) and a `reel.json`, the shape the showcase capture kit films.
+fn film(dir: &str, size: (u32, u32), legend: bool) {
+    let mut app = App::build(None, size, legend);
+    app.controls = MapControls::new(Ground::flat(), film_pose());
+    app.controls.settle();
+
+    std::fs::create_dir_all(dir).expect("three-rs heli: cannot create the film folder");
+    let frames = (FILM_SECONDS * FILM_FPS as f64) as usize;
+    let distance = film_pose().distance;
+    let beats = film_beats(distance);
+    for frame in 0..frames {
+        film_step(&mut app.controls, frame);
+        app.render();
+        app.renderer
+            .device()
+            .poll(wgpu::PollType::wait_indefinitely())
+            .unwrap();
+        let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
+        let path = format!("{dir}/frame-{frame:05}.png");
+        three_rs::testing::write_png(&path, width, height, &pixels);
+        if frame % FILM_FPS as usize == 0 {
+            println!("{path} — {}", app.title());
+        }
+    }
+
+    let segments: Vec<String> = beats
+        .iter()
+        .enumerate()
+        .map(|(index, beat)| {
+            let first = (beat.at * FILM_FPS as f64).round() as usize;
+            let end = beats
+                .get(index + 1)
+                .map_or(frames, |next| (next.at * FILM_FPS as f64).round() as usize);
+            format!(
+                "{{\"name\": \"{}\", \"label\": \"{}\", \"first\": {first}, \"frames\": {}}}",
+                beat.name,
+                beat.name,
+                end - first
+            )
+        })
+        .collect();
+    let reel = format!(
+        "{{\"schema\": \"vulpine.showcase-reel.v1\", \"fps\": {FILM_FPS}, \"frames\": {frames}, \
+         \"width\": {}, \"height\": {}, \"scale\": 1, \"pattern\": \"frame-%05d.png\", \
+         \"segments\": [{}]}}\n",
+        app.size.0,
+        app.size.1,
+        segments.join(", ")
+    );
+    std::fs::write(format!("{dir}/reel.json"), reel)
+        .expect("three-rs heli: cannot write reel.json");
+    println!("wrote {frames} frames to {dir}");
+}
+
+const USAGE: &str = "usage: heli [--headless out.png | --film DIR] \
                      [--pose u,v,distance,azimuth_deg,polar_deg] \
                      [--curvature K] [--overview] [--size WxH] [--no-legend]\n\
                      K is signed, 0 for the plane and below 0 for a bowl, \
-                     and may be a fraction: --curvature -1/300";
+                     and may be a fraction: --curvature -1/300\n\
+                     --film writes the curvature sweep (plane, planet, bowl, \
+                     panopticon) as numbered frames and a reel.json";
 
 fn main() {
     let mut args = std::env::args().skip(1);
     let mut out: Option<String> = None;
+    let mut film_dir: Option<String> = None;
     let mut pose: Option<Pose> = None;
     let mut curvature: Option<f64> = None;
     let mut overview = false;
@@ -903,6 +1059,9 @@ fn main() {
         match arg.as_str() {
             "--headless" => {
                 out = Some(args.next().unwrap_or_else(|| panic!("{USAGE}")));
+            }
+            "--film" => {
+                film_dir = Some(args.next().unwrap_or_else(|| panic!("{USAGE}")));
             }
             "--pose" => {
                 let text = args.next().unwrap_or_else(|| panic!("{USAGE}"));
@@ -949,6 +1108,10 @@ fn main() {
         }
     }
 
+    if let Some(dir) = film_dir {
+        film(&dir, size, legend);
+        return;
+    }
     if let Some(out) = out {
         headless(&out, size, pose, curvature, overview, legend);
         return;
@@ -959,4 +1122,66 @@ fn main() {
     event_loop
         .run_app(&mut Heli::new(size, legend))
         .expect("three-rs heli: the event loop failed");
+}
+
+#[cfg(test)]
+mod film_tests {
+    use super::*;
+
+    /// The film walks plane, planet, bowl and panopticon in that order, each
+    /// beat later than the last, and ends closed round the camera.
+    #[test]
+    fn the_film_sweeps_plane_planet_bowl_panopticon() {
+        let distance = film_pose().distance;
+        let beats = film_beats(distance);
+        let names: Vec<&str> = beats.iter().map(|beat| beat.name).collect();
+        assert_eq!(
+            names,
+            ["plane", "planet", "small planet", "bowl", "panopticon"]
+        );
+        assert!(beats.windows(2).all(|pair| pair[0].at < pair[1].at));
+        assert!(beats.last().unwrap().at < FILM_SECONDS);
+
+        assert_eq!(film_curvature(0.0, distance), 0.0);
+        let planet = film_curvature(beats[1].at + 0.1, distance);
+        assert!(planet > 0.0);
+        assert!(film_curvature(beats[2].at + 0.1, distance) > planet);
+        assert!(film_curvature(beats[3].at + 0.1, distance) < 0.0);
+        // The panopticon: the bowl's radius is the camera's distance.
+        let k = film_curvature(FILM_SECONDS, distance);
+        assert!((k + 1.0 / distance).abs() < 1e-12, "{k}");
+    }
+
+    /// Damped by the controls, the ground passes through the plane on its way
+    /// from planet to bowl, and the camera ends at the bowl's centre.
+    #[test]
+    fn the_damped_film_reaches_the_panopticon() {
+        let pose = film_pose();
+        let mut controls = MapControls::new(Ground::flat(), pose);
+        let frames = (FILM_SECONDS * FILM_FPS as f64) as usize;
+        let mut signs = Vec::new();
+        for frame in 0..frames {
+            film_step(&mut controls, frame);
+            let k = controls.ground().curvature();
+            let sign = if k > 0.0 {
+                1
+            } else if k < 0.0 {
+                -1
+            } else {
+                0
+            };
+            if signs.last() != Some(&sign) {
+                signs.push(sign);
+            }
+        }
+        assert_eq!(signs, [0, 1, -1], "flat, then a planet, then a bowl");
+        let k = controls.ground().curvature();
+        assert!((k + 1.0 / pose.distance).abs() < 1e-6, "{k}");
+        let current = controls.current();
+        assert!(
+            (current.distance - pose.distance).abs() < 1e-3,
+            "at the centre: {current:?}"
+        );
+        assert!(current.azimuth != pose.azimuth, "the camera turned");
+    }
 }
