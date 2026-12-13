@@ -1,6 +1,9 @@
 //! Port of `three.js/examples/jsm/lines/` — fat lines.
 //!
-//! * `LineSegmentsGeometry.js` and `LineGeometry.js` verbatim.
+//! * `LineSegmentsGeometry.js` and `LineGeometry.js` verbatim, with
+//!   `fromWireframeGeometry()`, and `WireframeGeometry2.js`.
+//! * `webgpu/Wireframe.js`, a `LineSegments2`-like mesh over a wireframe, and
+//!   its `computeLineDistances()`.
 //! * `webgpu/LineSegments2.js` and `webgpu/Line2.js`, the WebGPU variants that
 //!   pair with [`Line2NodeMaterial`](crate::materials::Line2NodeMaterial).
 //!   The object half and `raycast()`, both its world-units and its
@@ -118,6 +121,25 @@ impl LineSegmentsGeometry {
         self
     }
 
+    /// `fromWireframeGeometry( geometry )` — `setPositions(
+    /// geometry.attributes.position.array )`: a `WireframeGeometry`'s pairs
+    /// are already segments.
+    pub fn from_wireframe_geometry(&mut self, geometry: &BufferGeometry) -> &mut Self {
+        let positions: Vec<f32> = match geometry.get_attribute("position") {
+            Some(position) => (0..position.count())
+                .flat_map(|i| {
+                    [
+                        position.get_x(i) as f32,
+                        position.get_y(i) as f32,
+                        position.get_z(i) as f32,
+                    ]
+                })
+                .collect(),
+            None => Vec::new(),
+        };
+        self.set_positions(positions)
+    }
+
     /// `geometry.instanceCount` — one instance per segment.
     pub fn instance_count(&self) -> usize {
         self.geometry.instance_count.unwrap_or(0)
@@ -219,6 +241,76 @@ fn pairs(array: &[f32]) -> Vec<f32> {
         out[2 * i..2 * i + 6].copy_from_slice(&array[i..i + 6]);
     }
     out
+}
+
+/// `new WireframeGeometry2( geometry )` — a `LineSegmentsGeometry` of every
+/// edge of `geometry`, through `fromWireframeGeometry( new
+/// WireframeGeometry( geometry ) )`.
+#[derive(Clone, Default)]
+pub struct WireframeGeometry2(LineSegmentsGeometry);
+
+impl WireframeGeometry2 {
+    /// `new WireframeGeometry2( geometry )`.
+    pub fn new(geometry: &BufferGeometry) -> Self {
+        let mut segments = LineSegmentsGeometry::new();
+        segments.from_wireframe_geometry(&crate::geometries::wireframe_geometry(geometry));
+        Self(segments)
+    }
+
+    /// The underlying [`LineSegmentsGeometry`].
+    pub fn as_segments(&self) -> &LineSegmentsGeometry {
+        &self.0
+    }
+}
+
+/// `new Wireframe( geometry, material )` from `lines/webgpu/Wireframe.js` —
+/// `extends Mesh`, drawn exactly as a [`LineSegments2`] is (the same
+/// instanced quad and `Line2NodeMaterial`); `object_type` is `"Wireframe"`.
+pub struct Wireframe;
+
+impl Wireframe {
+    /// three.js' constructor, as a scene-graph [`ObjectRef`].
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js' constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(geometry: &LineSegmentsGeometry, material: MeshBasicNodeMaterial) -> ObjectRef {
+        LineSegments2::from_parts("Wireframe", geometry, material)
+    }
+
+    /// `wireframe.computeLineDistances()` — the cumulative length from the
+    /// first segment's start, two per segment (`d0`, `d1`), as
+    /// `instanceDistanceStart` / `instanceDistanceEnd`: two views of one
+    /// `InstancedInterleavedBuffer( lineDistances, 2, 1 )`. Only a dashed
+    /// material reads them.
+    pub fn compute_line_distances(object: &ObjectRef) {
+        let mut node = object.borrow_mut();
+        let Some(mesh) = node.payload.mesh_mut() else {
+            return;
+        };
+        let distances = {
+            let Some(positions) = segment_positions(&mesh.geometry) else {
+                return;
+            };
+            let count = positions.len() / 6;
+            let mut distances = vec![0.0_f32; 2 * count];
+            for i in 0..count {
+                let (start, end) = segment(&positions, i);
+                let j = 2 * i;
+                distances[j] = if j == 0 { 0.0 } else { distances[j - 1] };
+                // a `Float32Array`: the sum is a double, stored as a float
+                distances[j + 1] = (f64::from(distances[j]) + start.distance_to(&end)) as f32;
+            }
+            distances
+        };
+        let buffer = Rc::new(InterleavedBuffer::new_instanced(distances, 2, 1));
+        let geometry = Rc::make_mut(&mut mesh.geometry);
+        geometry.set_attribute(
+            "instanceDistanceStart",
+            BufferAttribute::interleaved(buffer.clone(), 1, 0, false),
+        );
+        geometry.set_attribute(
+            "instanceDistanceEnd",
+            BufferAttribute::interleaved(buffer, 1, 1, false),
+        );
+    }
 }
 
 /// `new LineSegments2( geometry, material )` — `extends Mesh`.

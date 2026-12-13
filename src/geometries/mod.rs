@@ -18,6 +18,7 @@ mod teapot;
 mod torus;
 mod torus_knot;
 mod tube;
+mod wireframe;
 
 pub use box_geometry::{box_geometry, box_geometry_default};
 pub use capsule::capsule_geometry;
@@ -42,3 +43,4 @@ pub use teapot::{teapot_geometry, teapot_geometry_full};
 pub use torus::{torus_geometry, torus_geometry_full};
 pub use torus_knot::torus_knot_geometry;
 pub use tube::{tube_geometry, tube_geometry_default_path};
+pub use wireframe::wireframe_geometry;
