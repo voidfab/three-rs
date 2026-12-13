@@ -1076,6 +1076,7 @@ impl From<StorageBufferAttribute> for BufferAttribute {
             normalized: false,
             version: Cell::new(0),
             instanced,
+            name: String::new(),
         }
     }
 }
@@ -1121,6 +1122,10 @@ pub struct BufferAttribute {
     /// [`BufferGeometry::instance_count`](super::BufferGeometry::instance_count).
     /// An interleaved view uses its buffer's instead.
     instanced: bool,
+    /// `BufferAttribute.name`: empty by default; a loader names its morph
+    /// targets with it (`FBXLoader`), which `updateMorphTargets()` keys the
+    /// dictionary by. `copy()` and `clone()` carry it.
+    pub name: String,
 }
 
 /// `BufferAttribute`'s typed constructors: `new Uint8BufferAttribute( array,
@@ -1154,6 +1159,7 @@ impl BufferAttribute {
             normalized,
             version: Cell::new(0),
             instanced: false,
+            name: String::new(),
         }
     }
 
@@ -1213,6 +1219,7 @@ impl BufferAttribute {
             normalized,
             version: Cell::new(0),
             instanced: false,
+            name: String::new(),
         }
     }
 
@@ -1534,6 +1541,7 @@ impl BufferAttribute {
         self.item_size = source.item_size;
         self.normalized = source.normalized;
         self.instanced = source.instanced;
+        self.name = source.name.clone();
         self
     }
 
@@ -1715,6 +1723,7 @@ impl Clone for BufferAttribute {
             normalized: self.normalized,
             version: Cell::new(0),
             instanced: self.instanced,
+            name: self.name.clone(),
         }
     }
 }
