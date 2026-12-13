@@ -117,6 +117,28 @@ have their own sections after the release they ship with. The format follows [Ke
     `saturation()`.
   - `webgpu_compute_texture_3d` (0): a 200³ **`Storage3DTexture`** written by
     a kernel and raymarched; see *Fixed* for its dispatch.
+- **Two more pages, graded on Metal** (TRS10, `metal_rung!`, where three's
+  own frame passes too; not yet run on Vulkan), each a `three-rs-pages` page:
+  - `webgpu_animation_retargeting_readyplayer` (5; three 5): a Mixamo dance
+    read by `FBXLoader` and a Ready Player Me avatar dancing it, through
+    **`addons::skeleton_utils`** (three's `SkeletonUtils.retarget()` and
+    `retargetClip()` with every option; `clone()` not ported), held against
+    three's module under node (`tools/skeleton_utils_reference.mjs`,
+    `tests/skeleton_utils.rs`): the page's calls, an options case, two
+    `retarget()` cases and `Skeleton.pose()`, compared value by value.
+  - `webgpu_compute_geometry` (0; three 0): **`MeshBasicNodeMaterial::geometry_node`**
+    (three's `NodeMaterial.geometryNode`, for a `ComputeNode`:
+    `tsl::compute`) runs a kernel with an `onInit` before every draw;
+    `tests/renderer_compute_geometry.rs` checks the head at rest, without
+    the node, and pulled by the pointer.
+- **`Object3D::on_update_matrix_world`** (TRS10): a class's
+  `updateMatrixWorld()` override, run by `ObjectRef::update_matrix_world`
+  before the node's own update. `SkeletonHelper` installs one, so the scene
+  graph's update redraws it from the bones' current pose as three's does
+  (`SkeletonHelper` is Present).
+- **`.bones[ name ]` tracks** (TRS10): `SceneResolver` binds
+  `PropertyBinding`'s `bones` object name to a bone of the node's skeleton,
+  by name or by index, as `PropertyBinding.bind()` does.
 - **One more page, graded on Metal** (TRS9, `metal_rung!`, where three's
   own frame passes too; not yet run on Vulkan), a `three-rs-pages` page:
   `webgpu_materials_sss` (31): **`loaders::FbxLoader`** (three's
@@ -213,6 +235,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`Skeleton::pose()` under a non-bone parent** (TRS10): a bone whose
+  parent is not a bone (the skeleton's root under the skinned mesh's group)
+  takes its bind matrix as its local matrix, as three's `pose()` does
+  (`bone.parent && bone.parent.isBone`); the port took the parent's world
+  matrix whatever the parent was.
 - **`webgpu_materials_lightmap` now draws with MSAA** (TRS9; 54 → 0 of
   100000, three's own 0): three's page asks for `{ antialias: true }`, and
   the port's example built its renderer with the defaults. The 54 pixels
