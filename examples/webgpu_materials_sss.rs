@@ -29,8 +29,8 @@ use std::rc::Rc;
 
 use three_rs::addons::controls::OrbitControls;
 use three_rs::loaders::{FbxLoader, TextureLoader};
-use three_rs::nodes::Type;
 use three_rs::nodes::tsl::{texture, uniform_value, vec3};
+use three_rs::nodes::Type;
 use three_rs::{
     sphere_geometry, AmbientLight, Color, DirectionalLight, Mesh, MeshBasicNodeMaterial, ObjectRef,
     Payload, PerspectiveCamera, PointLight, Renderer, RendererParameters, Scene,
@@ -70,7 +70,11 @@ fn point_light(scene: &Scene, color: u32, intensity: f64, distance: f64, x: f64,
 
 pub fn init() -> App {
     let mut camera = PerspectiveCamera::new(40.0, INNER_WIDTH / INNER_HEIGHT, 1.0, 5000.0);
-    camera.node.borrow_mut().position.set(0.0, 300.0, 400.0 * 4.0);
+    camera
+        .node
+        .borrow_mut()
+        .position
+        .set(0.0, 300.0, 400.0 * 4.0);
 
     let scene = Scene::new();
 

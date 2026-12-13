@@ -56,7 +56,9 @@ use crate::extras::shape_utils::triangulate_shape;
 use crate::lights::{AmbientLight, DirectionalLight, PointLight, SpotLight};
 use crate::loaders::TextureLoader;
 use crate::materials::MeshBasicNodeMaterial;
-use crate::math::{Color, ColorSpace, Euler, EulerOrder, Matrix3, Matrix4, Quaternion, Vector2, Vector3};
+use crate::math::{
+    Color, ColorSpace, Euler, EulerOrder, Matrix3, Matrix4, Quaternion, Vector2, Vector3,
+};
 use crate::objects::{Bone, Group, Mesh, Payload, Skeleton, SkinnedMesh};
 use crate::textures::{Texture, Wrapping};
 
@@ -155,7 +157,9 @@ impl FbxObject {
 
     /// `( key, value )` pairs in JS order.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &FbxValue)> {
-        self.keys().into_iter().map(move |k| (k, self.get(k).unwrap()))
+        self.keys()
+            .into_iter()
+            .map(move |k| (k, self.get(k).unwrap()))
     }
 
     /// `object[ key ]` as an object.
@@ -165,7 +169,9 @@ impl FbxObject {
 
     /// `object[ key ].a`, the numeric array of an array node.
     pub fn array(&self, key: &str) -> Option<&[f64]> {
-        self.object(key).and_then(|node| node.get("a")).and_then(FbxValue::as_numbers)
+        self.object(key)
+            .and_then(|node| node.get("a"))
+            .and_then(FbxValue::as_numbers)
     }
 
     /// `object[ key ].value`, a `Properties70` entry's value.
@@ -254,7 +260,11 @@ impl FbxValue {
     /// The value as a JS array of numbers (`.map( MathUtils.degToRad )`, a
     /// transform's `fromArray`): an array's elements, a string's characters.
     fn numbers3(&self) -> [f64; 3] {
-        [self.index_number(0), self.index_number(1), self.index_number(2)]
+        [
+            self.index_number(0),
+            self.index_number(1),
+            self.index_number(2),
+        ]
     }
 }
 
@@ -270,13 +280,14 @@ fn is_js_space(c: char) -> bool {
             | '\u{0020}'
             | '\u{00A0}'
             | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            | '\u{FEFF}'
+            | '\u{2000}'
+            ..='\u{200A}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{202F}'
+                | '\u{205F}'
+                | '\u{3000}'
+                | '\u{FEFF}'
     )
 }
 
@@ -363,7 +374,10 @@ fn js_parse_int(s: &str) -> f64 {
         _ => (1.0, s),
     };
     if rest.len() >= 2 && (rest.starts_with("0x") || rest.starts_with("0X")) {
-        let hex: String = rest[2..].chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+        let hex: String = rest[2..]
+            .chars()
+            .take_while(|c| c.is_ascii_hexdigit())
+            .collect();
         if hex.is_empty() {
             return f64::NAN;
         }
@@ -541,9 +555,14 @@ impl TextParser {
                 parser.parse_node_begin(name, attrs);
             } else if let Some((name, value)) = match_property(line, indent) {
                 parser.parse_node_property(name, value, split.get(i + 1).copied())?;
-            } else if indent >= 1 && tabs_then(line, indent - 1).is_some_and(|r| r.starts_with('}')) {
+            } else if indent >= 1 && tabs_then(line, indent - 1).is_some_and(|r| r.starts_with('}'))
+            {
                 parser.pop_stack();
-            } else if line.chars().next().is_some_and(|c| !is_js_space(c) && c != '}') {
+            } else if line
+                .chars()
+                .next()
+                .is_some_and(|c| !is_js_space(c) && c != '}')
+            {
                 parser.parse_node_property_continued(line);
             }
         }
@@ -652,10 +671,9 @@ impl TextParser {
             if current.has(&node_name) {
                 if node_name == "PoseNode" {
                     Placement::PushPoseNode
-                } else if current
-                    .object(&node_name)
-                    .is_some_and(|existing| existing.has("id") && existing.get("id") != Some(&FbxValue::Undefined))
-                {
+                } else if current.object(&node_name).is_some_and(|existing| {
+                    existing.has("id") && existing.get("id") != Some(&FbxValue::Undefined)
+                }) {
                     Placement::ReplaceThenKeyed(node_name.clone(), id_key_string.clone())
                 } else {
                     Placement::Keyed(node_name.clone(), id_key_string.clone())
@@ -689,7 +707,12 @@ impl TextParser {
         self.stack.push((node, placement));
     }
 
-    fn parse_node_property(&mut self, name: &str, value: &str, content_line: Option<&str>) -> Result<(), Error> {
+    fn parse_node_property(
+        &mut self,
+        name: &str,
+        value: &str,
+        content_line: Option<&str>,
+    ) -> Result<(), Error> {
         let mut prop_name = js_trim(strip_quotes(name)).to_string();
         let mut prop_value_text = js_trim(strip_quotes(value)).to_string();
 
@@ -726,7 +749,9 @@ impl TextParser {
             let mut list = vec![FbxValue::Number(from), FbxValue::Number(to)];
             for elem in parts.iter().skip(3) {
                 let elem = js_trim(elem);
-                list.push(FbxValue::String(elem.strip_prefix('"').unwrap_or(elem).to_string()));
+                list.push(FbxValue::String(
+                    elem.strip_prefix('"').unwrap_or(elem).to_string(),
+                ));
             }
             prop_name = "connections".to_string();
             prop_value = FbxValue::List(list);
@@ -790,15 +815,21 @@ impl TextParser {
         let raw_value = props.get(4).cloned();
 
         let value = match (type1.as_deref(), &raw_value) {
-            (Some("int" | "enum" | "bool" | "ULongLong" | "double" | "Number" | "FieldOfView"), Some(v)) => {
-                FbxValue::Number(js_parse_float(v))
-            }
-            (Some("int" | "enum" | "bool" | "ULongLong" | "double" | "Number" | "FieldOfView"), None) => {
-                FbxValue::Number(f64::NAN)
-            }
-            (Some("Color" | "ColorRGB" | "Vector3D" | "Lcl_Translation" | "Lcl_Rotation" | "Lcl_Scaling"), Some(v)) => {
-                FbxValue::Numbers(parse_number_array(v))
-            }
+            (
+                Some("int" | "enum" | "bool" | "ULongLong" | "double" | "Number" | "FieldOfView"),
+                Some(v),
+            ) => FbxValue::Number(js_parse_float(v)),
+            (
+                Some("int" | "enum" | "bool" | "ULongLong" | "double" | "Number" | "FieldOfView"),
+                None,
+            ) => FbxValue::Number(f64::NAN),
+            (
+                Some(
+                    "Color" | "ColorRGB" | "Vector3D" | "Lcl_Translation" | "Lcl_Rotation"
+                    | "Lcl_Scaling",
+                ),
+                Some(v),
+            ) => FbxValue::Numbers(parse_number_array(v)),
             (_, Some(v)) => FbxValue::String(v.clone()),
             (_, None) => FbxValue::Undefined,
         };
@@ -814,7 +845,9 @@ impl TextParser {
         // `Properties70`).
         let depth = self.stack.len();
         if depth >= 2 {
-            self.stack[depth - 2].0.set(inner_name, FbxValue::Object(entry));
+            self.stack[depth - 2]
+                .0
+                .set(inner_name, FbxValue::Object(entry));
         }
     }
 }
@@ -831,7 +864,10 @@ impl<'a> BinaryReader<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], Error> {
         let end = self.offset.checked_add(n).filter(|&e| e <= self.data.len());
         let Some(end) = end else {
-            return Err(fbx_error("binary", format!("read of {n} bytes past the end at {}", self.offset)));
+            return Err(fbx_error(
+                "binary",
+                format!("read of {n} bytes past the end at {}", self.offset),
+            ));
         };
         let bytes = &self.data[self.offset..end];
         self.offset = end;
@@ -918,7 +954,10 @@ struct BinaryParser;
 
 impl BinaryParser {
     fn parse(buffer: &[u8]) -> Result<FbxObject, Error> {
-        let mut reader = BinaryReader { data: buffer, offset: 0 };
+        let mut reader = BinaryReader {
+            data: buffer,
+            offset: 0,
+        };
         reader.take(23)?; // the magic
         let version = reader.u32()?;
         if version < 6400 {
@@ -944,8 +983,16 @@ impl BinaryParser {
 
     fn parse_node(reader: &mut BinaryReader, version: u32) -> Result<Option<BinaryNode>, Error> {
         let wide = version >= 7500;
-        let end_offset = if wide { reader.u64()? } else { f64::from(reader.u32()?) };
-        let num_properties = if wide { reader.u64()? } else { f64::from(reader.u32()?) };
+        let end_offset = if wide {
+            reader.u64()?
+        } else {
+            f64::from(reader.u32()?)
+        };
+        let num_properties = if wide {
+            reader.u64()?
+        } else {
+            f64::from(reader.u32()?)
+        };
         if wide {
             reader.u64()?;
         } else {
@@ -1009,7 +1056,10 @@ impl BinaryParser {
         let object = &mut node.object;
         if sub.single_property {
             let value = sub.property_list[0].clone();
-            if matches!(value, FbxValue::Numbers(_) | FbxValue::Bools(_) | FbxValue::List(_)) {
+            if matches!(
+                value,
+                FbxValue::Numbers(_) | FbxValue::Bools(_) | FbxValue::List(_)
+            ) {
                 let mut sub_object = sub.object;
                 sub_object.set("a", value);
                 object.set(sub.name, FbxValue::Object(sub_object));
@@ -1029,8 +1079,16 @@ impl BinaryParser {
         } else if name == "Properties70" && sub.name == "P" {
             let list = &sub.property_list;
             let text = |i: usize| list.get(i).cloned().unwrap_or(FbxValue::Undefined);
-            let mut inner_name = list.first().and_then(FbxValue::as_str).unwrap_or("").to_string();
-            let mut type1 = list.get(1).and_then(FbxValue::as_str).unwrap_or("").to_string();
+            let mut inner_name = list
+                .first()
+                .and_then(FbxValue::as_str)
+                .unwrap_or("")
+                .to_string();
+            let mut type1 = list
+                .get(1)
+                .and_then(FbxValue::as_str)
+                .unwrap_or("")
+                .to_string();
             if inner_name.starts_with("Lcl ") {
                 inner_name = inner_name.replacen("Lcl ", "Lcl_", 1);
             }
@@ -1085,8 +1143,12 @@ impl BinaryParser {
         Ok(match kind {
             b'C' => FbxValue::Bool(reader.u8()? & 1 == 1),
             b'D' => FbxValue::Number(f64::from_le_bytes(reader.take(8)?.try_into().unwrap())),
-            b'F' => FbxValue::Number(f64::from(f32::from_le_bytes(reader.take(4)?.try_into().unwrap()))),
-            b'I' => FbxValue::Number(f64::from(i32::from_le_bytes(reader.take(4)?.try_into().unwrap()))),
+            b'F' => FbxValue::Number(f64::from(f32::from_le_bytes(
+                reader.take(4)?.try_into().unwrap(),
+            ))),
+            b'I' => FbxValue::Number(f64::from(i32::from_le_bytes(
+                reader.take(4)?.try_into().unwrap(),
+            ))),
             b'L' => FbxValue::Number(reader.i64()?),
             b'R' => {
                 let length = reader.u32()? as usize;
@@ -1096,7 +1158,9 @@ impl BinaryParser {
                 let length = reader.u32()? as usize;
                 FbxValue::String(reader.string(length)?)
             }
-            b'Y' => FbxValue::Number(f64::from(i16::from_le_bytes(reader.take(2)?.try_into().unwrap()))),
+            b'Y' => FbxValue::Number(f64::from(i16::from_le_bytes(
+                reader.take(2)?.try_into().unwrap(),
+            ))),
             b'b' | b'c' | b'd' | b'f' | b'i' | b'l' => {
                 let array_length = reader.u32()? as usize;
                 let encoding = reader.u32()?;
@@ -1107,7 +1171,10 @@ impl BinaryParser {
                     let compressed = reader.take(compressed_length)?;
                     let data = miniz_oxide::inflate::decompress_to_vec_zlib(compressed)
                         .map_err(|e| fbx_error("FBX zlib array", format!("{e:?}")))?;
-                    let mut inner = BinaryReader { data: &data, offset: 0 };
+                    let mut inner = BinaryReader {
+                        data: &data,
+                        offset: 0,
+                    };
                     inner.array(kind, array_length)?
                 }
             }
@@ -1140,7 +1207,8 @@ pub fn is_fbx_format_binary(buffer: &[u8]) -> bool {
 /// kept as it is.
 fn is_fbx_format_ascii(text: &str) -> bool {
     const CORRECT: [char; 20] = [
-        'K', 'a', 'y', 'd', 'a', 'r', 'a', '\\', 'F', 'B', 'X', '\\', 'B', 'i', 'n', 'a', 'r', 'y', '\\', '\\',
+        'K', 'a', 'y', 'd', 'a', 'r', 'a', '\\', 'F', 'B', 'X', '\\', 'B', 'i', 'n', 'a', 'r', 'y',
+        '\\', '\\',
     ];
     let units: Vec<u16> = text.encode_utf16().collect();
     let mut start = 0usize;
@@ -1162,7 +1230,10 @@ fn get_fbx_version(text: &str) -> Result<f64, Error> {
     let mut from = 0;
     while let Some(i) = text[from..].find(marker) {
         let start = from + i + marker.len();
-        let digits: String = text[start..].chars().take_while(|c| c.is_ascii_digit()).collect();
+        let digits: String = text[start..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
         if !digits.is_empty() {
             return Ok(js_parse_int(&digits));
         }
@@ -1279,7 +1350,10 @@ struct TransformData {
 #[derive(Clone, Debug)]
 enum FbxImage {
     File(String),
-    Embedded { bytes: Vec<u8>, mime: &'static str },
+    Embedded {
+        bytes: Vec<u8>,
+        mime: &'static str,
+    },
     /// An embedded image of a type three's loader does not decode: three
     /// falls back to its file name, so does this.
     Unsupported(String),
@@ -1402,7 +1476,11 @@ fn empty_object() -> &'static FbxObject {
 /// `getEulerOrder( order )`: the intrinsic order three uses for the FBX
 /// extrinsic one; `None` is three's `undefined` (an order past the table).
 fn get_euler_order(order: f64) -> Option<EulerOrder> {
-    let order = if order.is_nan() || order == 0.0 { 0.0 } else { order };
+    let order = if order.is_nan() || order == 0.0 {
+        0.0
+    } else {
+        order
+    };
     if order == 6.0 {
         return Some(EulerOrder::ZYX);
     }
@@ -1635,7 +1713,11 @@ impl<'a> TreeParser<'a> {
     }
 
     fn parse_connections(&mut self) {
-        let Some(FbxValue::List(raw)) = self.tree.object("Connections").and_then(|c| c.get("connections")) else {
+        let Some(FbxValue::List(raw)) = self
+            .tree
+            .object("Connections")
+            .and_then(|c| c.get("connections"))
+        else {
             return;
         };
         for raw_connection in raw {
@@ -1649,12 +1731,18 @@ impl<'a> TreeParser<'a> {
                 .entry(id_key(from))
                 .or_default()
                 .parents
-                .push(Connection { id: to, relationship: relationship.clone() });
+                .push(Connection {
+                    id: to,
+                    relationship: relationship.clone(),
+                });
             self.connections
                 .entry(id_key(to))
                 .or_default()
                 .children
-                .push(Connection { id: from, relationship });
+                .push(Connection {
+                    id: from,
+                    relationship,
+                });
         }
     }
 
@@ -1668,20 +1756,23 @@ impl<'a> TreeParser<'a> {
             };
             let filename = match video.get("RelativeFilename").and_then(FbxValue::as_str) {
                 Some(f) if !f.is_empty() => f.to_string(),
-                _ => video.get("Filename").and_then(FbxValue::as_str).unwrap_or("").to_string(),
+                _ => video
+                    .get("Filename")
+                    .and_then(FbxValue::as_str)
+                    .unwrap_or("")
+                    .to_string(),
             };
-            images.push((js_key(js_parse_int(node_id)), FbxImage::File(filename.clone())));
+            images.push((
+                js_key(js_parse_int(node_id)),
+                FbxImage::File(filename.clone()),
+            ));
             let content = match video.get("Content") {
                 Some(FbxValue::Bytes(b)) if !b.is_empty() => Some(b.clone()),
                 Some(FbxValue::String(s)) if !s.is_empty() => Some(decode_base64(s)),
                 _ => None,
             };
             if let Some(bytes) = content {
-                let extension = filename
-                    .rsplit('.')
-                    .next()
-                    .unwrap_or("")
-                    .to_lowercase();
+                let extension = filename.rsplit('.').next().unwrap_or("").to_lowercase();
                 let mime = match extension.as_str() {
                     "bmp" => Some("image/bmp"),
                     "jpg" | "jpeg" => Some("image/jpeg"),
@@ -1736,7 +1827,10 @@ impl<'a> TreeParser<'a> {
         let children = self.rel(id).map(|r| r.children.clone()).unwrap_or_default();
         let image = children.first().and_then(|child| {
             let key = js_key(child.id);
-            images.iter().find(|(k, _)| *k == key).map(|(_, image)| image.clone())
+            images
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, image)| image.clone())
         });
         let (texture, file) = match &image {
             Some(FbxImage::File(name)) => {
@@ -1758,8 +1852,16 @@ impl<'a> TreeParser<'a> {
         let wrap = |key: &str| node.prop(key).map(FbxValue::to_number).unwrap_or(0.0);
         let repeat_wrap = [wrap("WrapModeU") == 0.0, wrap("WrapModeV") == 0.0];
         texture.set_wrapping(
-            if repeat_wrap[0] { Wrapping::Repeat } else { Wrapping::ClampToEdge },
-            if repeat_wrap[1] { Wrapping::Repeat } else { Wrapping::ClampToEdge },
+            if repeat_wrap[0] {
+                Wrapping::Repeat
+            } else {
+                Wrapping::ClampToEdge
+            },
+            if repeat_wrap[1] {
+                Wrapping::Repeat
+            } else {
+                Wrapping::ClampToEdge
+            },
         );
         let mut repeat = [1.0, 1.0];
         if let Some(values) = node.prop("Scaling") {
@@ -1794,7 +1896,10 @@ impl<'a> TreeParser<'a> {
             .map(|&i| self.textures[i].texture.clone())
     }
 
-    fn parse_materials(&self, textures: &HashMap<u64, usize>) -> HashMap<u64, MeshBasicNodeMaterial> {
+    fn parse_materials(
+        &self,
+        textures: &HashMap<u64, usize>,
+    ) -> HashMap<u64, MeshBasicNodeMaterial> {
         let mut map = HashMap::new();
         for (node_id, node) in self.kind("Material").iter() {
             let Some(node) = node.as_object() else {
@@ -1807,10 +1912,17 @@ impl<'a> TreeParser<'a> {
         map
     }
 
-    fn parse_material(&self, node: &FbxObject, textures: &HashMap<u64, usize>) -> Option<MeshBasicNodeMaterial> {
+    fn parse_material(
+        &self,
+        node: &FbxObject,
+        textures: &HashMap<u64, usize>,
+    ) -> Option<MeshBasicNodeMaterial> {
         let id = node.id().unwrap_or(f64::NAN);
         let shading = match node.get("ShadingModel") {
-            Some(FbxValue::Object(o)) => o.get("value").and_then(FbxValue::as_str).map(str::to_string),
+            Some(FbxValue::Object(o)) => o
+                .get("value")
+                .and_then(FbxValue::as_str)
+                .map(str::to_string),
             Some(FbxValue::String(s)) => Some(s.clone()),
             _ => None,
         };
@@ -1837,14 +1949,22 @@ impl<'a> TreeParser<'a> {
                 other => other.to_number(),
             })
         };
-        let color_type = |key: &str| node.object(key).and_then(|p| p.get("type")).and_then(FbxValue::as_str).map(str::to_string);
+        let color_type = |key: &str| {
+            node.object(key)
+                .and_then(|p| p.get("type"))
+                .and_then(FbxValue::as_str)
+                .map(str::to_string)
+        };
 
         if let Some(v) = number("BumpFactor") {
             material.bump_scale = v;
         }
         if let Some(v) = node.prop("Diffuse") {
             material.color = srgb_color(v);
-        } else if matches!(color_type("DiffuseColor").as_deref(), Some("Color" | "ColorRGB")) {
+        } else if matches!(
+            color_type("DiffuseColor").as_deref(),
+            Some("Color" | "ColorRGB")
+        ) {
             material.color = srgb_color(node.prop("DiffuseColor").unwrap_or(&FbxValue::Undefined));
         }
         if let Some(v) = number("DisplacementFactor") {
@@ -1852,8 +1972,12 @@ impl<'a> TreeParser<'a> {
         }
         if let Some(v) = node.prop("Emissive") {
             material.emissive = srgb_color(v);
-        } else if matches!(color_type("EmissiveColor").as_deref(), Some("Color" | "ColorRGB")) {
-            material.emissive = srgb_color(node.prop("EmissiveColor").unwrap_or(&FbxValue::Undefined));
+        } else if matches!(
+            color_type("EmissiveColor").as_deref(),
+            Some("Color" | "ColorRGB")
+        ) {
+            material.emissive =
+                srgb_color(node.prop("EmissiveColor").unwrap_or(&FbxValue::Undefined));
         }
         if let Some(v) = float("EmissiveFactor") {
             material.emissive_intensity = v;
@@ -1874,7 +1998,8 @@ impl<'a> TreeParser<'a> {
             if let Some(v) = node.prop("Specular") {
                 material.specular = srgb_color(v);
             } else if color_type("SpecularColor").as_deref() == Some("Color") {
-                material.specular = srgb_color(node.prop("SpecularColor").unwrap_or(&FbxValue::Undefined));
+                material.specular =
+                    srgb_color(node.prop("SpecularColor").unwrap_or(&FbxValue::Undefined));
             }
         }
 
@@ -1938,7 +2063,8 @@ impl<'a> TreeParser<'a> {
                         if bone_node.attr_type() != Some("Cluster") {
                             continue;
                         }
-                        let transform_link = matrix_from(bone_node.array("TransformLink").unwrap_or(&[]));
+                        let transform_link =
+                            matrix_from(bone_node.array("TransformLink").unwrap_or(&[]));
                         let (indices, weights) = if bone_node.has("Indexes") {
                             (
                                 bone_node.array("Indexes").unwrap_or(&[]).to_vec(),
@@ -1947,10 +2073,19 @@ impl<'a> TreeParser<'a> {
                         } else {
                             (Vec::new(), Vec::new())
                         };
-                        raw_bones.push(RawBone { id: child.id, indices, weights, transform_link });
+                        raw_bones.push(RawBone {
+                            id: child.id,
+                            indices,
+                            weights,
+                            transform_link,
+                        });
                     }
                     let n = raw_bones.len();
-                    skeletons.push(SkeletonDef { id: node_id.to_string(), raw_bones, bones: vec![None; n] });
+                    skeletons.push(SkeletonDef {
+                        id: node_id.to_string(),
+                        raw_bones,
+                        bones: vec![None; n],
+                    });
                 }
                 Some("BlendShape") => {
                     let mut raw_targets = Vec::new();
@@ -1996,12 +2131,17 @@ impl<'a> TreeParser<'a> {
             let relationships = self.rel_or_empty(id);
             match node.attr_type() {
                 Some("Mesh") => {
-                    if let Some(geometry) = self.parse_mesh_geometry(&relationships, node, skeletons, morph_targets) {
+                    if let Some(geometry) =
+                        self.parse_mesh_geometry(&relationships, node, skeletons, morph_targets)
+                    {
                         map.push((id, geometry));
                     }
                 }
                 Some("NurbsCurve") => {
-                    return Err(fbx_error("FBX geometry", "NurbsCurve (NURBSCurve is not ported)".to_string()));
+                    return Err(fbx_error(
+                        "FBX geometry",
+                        "NurbsCurve (NURBSCurve is not ported)".to_string(),
+                    ));
                 }
                 _ => {}
             }
@@ -2041,7 +2181,12 @@ impl<'a> TreeParser<'a> {
         let model_node = model_nodes[0].unwrap_or(empty_object());
         let mut data = TransformData::default();
         if model_node.has("RotationOrder") {
-            data.euler_order = Some(get_euler_order(model_node.prop("RotationOrder").map(FbxValue::to_number).unwrap_or(f64::NAN)));
+            data.euler_order = Some(get_euler_order(
+                model_node
+                    .prop("RotationOrder")
+                    .map(FbxValue::to_number)
+                    .unwrap_or(f64::NAN),
+            ));
         }
         if model_node.has("InheritType") {
             data.inherit_type = Some(inherit_type(model_node));
@@ -2074,9 +2219,19 @@ impl<'a> TreeParser<'a> {
         }
 
         if skeleton.is_some() {
-            let indices: Vec<u16> = buffers.weights_indices.iter().map(|&v| js_to_uint16(v)).collect();
-            geo.set_attribute("skinIndex", BufferAttribute::from_typed(TypedArray::U16(indices), 4, false));
-            geo.set_attribute("skinWeight", BufferAttribute::new(f32s(&buffers.vertex_weights), 4));
+            let indices: Vec<u16> = buffers
+                .weights_indices
+                .iter()
+                .map(|&v| js_to_uint16(v))
+                .collect();
+            geo.set_attribute(
+                "skinIndex",
+                BufferAttribute::from_typed(TypedArray::U16(indices), 4, false),
+            );
+            geo.set_attribute(
+                "skinWeight",
+                BufferAttribute::new(f32s(&buffers.vertex_weights), 4),
+            );
         }
 
         if !buffers.normal.is_empty() {
@@ -2088,14 +2243,24 @@ impl<'a> TreeParser<'a> {
         }
 
         for (i, uv) in buffers.uvs.iter().enumerate() {
-            let name = if i == 0 { "uv".to_string() } else { format!("uv{i}") };
+            let name = if i == 0 {
+                "uv".to_string()
+            } else {
+                format!("uv{i}")
+            };
             geo.set_attribute(&name, BufferAttribute::new(f32s(uv), 2));
         }
 
         if let Some(material) = &geo_info.material {
             if material.mapping_type != "AllSame" && !buffers.material_index.is_empty() {
                 let indices = &buffers.material_index;
-                let group_index = |v: f64| if v.is_finite() && v >= 0.0 { v as usize } else { usize::MAX };
+                let group_index = |v: f64| {
+                    if v.is_finite() && v >= 0.0 {
+                        v as usize
+                    } else {
+                        usize::MAX
+                    }
+                };
                 let mut previous = indices[0];
                 let mut start = 0usize;
                 for (i, &current) in indices.iter().enumerate() {
@@ -2108,7 +2273,11 @@ impl<'a> TreeParser<'a> {
                 if let Some(last) = geo.groups.last() {
                     let last_index = last.start + last.count;
                     if last_index != indices.len() {
-                        geo.add_group(last_index, indices.len() - last_index, group_index(previous));
+                        geo.add_group(
+                            last_index,
+                            indices.len() - last_index,
+                            group_index(previous),
+                        );
                     }
                 }
                 if geo.groups.is_empty() {
@@ -2126,7 +2295,8 @@ impl<'a> TreeParser<'a> {
     }
 
     fn parse_geo_node(&self, geo_node: &FbxObject, skeleton: Option<&SkeletonDef>) -> GeoInfo {
-        let layer = |key: &str, i: usize| geo_node.object(key).and_then(|l| l.object(&i.to_string()));
+        let layer =
+            |key: &str, i: usize| geo_node.object(key).and_then(|l| l.object(&i.to_string()));
         let mut info = GeoInfo {
             vertex_positions: geo_node.array("Vertices").unwrap_or(&[]).to_vec(),
             vertex_indices: geo_node.array("PolygonVertexIndex").unwrap_or(&[]).to_vec(),
@@ -2164,7 +2334,10 @@ impl<'a> TreeParser<'a> {
                     info.weight_table
                         .entry(id_key(index))
                         .or_insert_with(Vec::new)
-                        .push((i as f64, raw_bone.weights.get(j).copied().unwrap_or(f64::NAN)));
+                        .push((
+                            i as f64,
+                            raw_bone.weights.get(j).copied().unwrap_or(f64::NAN),
+                        ));
                 }
             }
         }
@@ -2187,7 +2360,11 @@ impl<'a> TreeParser<'a> {
             let mut weight_indices: Vec<f64> = Vec::new();
             let mut weights: Vec<f64> = Vec::new();
 
-            face.position_indexes.extend([vertex_index * 3.0, vertex_index * 3.0 + 1.0, vertex_index * 3.0 + 2.0]);
+            face.position_indexes.extend([
+                vertex_index * 3.0,
+                vertex_index * 3.0 + 1.0,
+                vertex_index * 3.0 + 2.0,
+            ]);
 
             if let Some(color) = &info.color {
                 let data = get_data(polygon_vertex_index, polygon_index, vertex_index, color);
@@ -2237,7 +2414,8 @@ impl<'a> TreeParser<'a> {
             let mut material_index = f64::NAN;
             if let Some(material) = &info.material {
                 if material.mapping_type != "AllSame" {
-                    material_index = get_data(polygon_vertex_index, polygon_index, vertex_index, material)[0];
+                    material_index =
+                        get_data(polygon_vertex_index, polygon_index, vertex_index, material)[0];
                     if material_index < 0.0 {
                         self.negative_material_indices = true;
                         material_index = 0.0;
@@ -2308,10 +2486,16 @@ impl<'a> TreeParser<'a> {
         name: Option<&str>,
     ) -> BufferAttribute {
         let base_positions = parent_geo_node.array("Vertices").unwrap_or(&[]).to_vec();
-        let base_indices = parent_geo_node.array("PolygonVertexIndex").unwrap_or(&[]).to_vec();
+        let base_indices = parent_geo_node
+            .array("PolygonVertexIndex")
+            .unwrap_or(&[])
+            .to_vec();
         let sparse = morph_geo_node.array("Vertices").unwrap_or(&[]);
         let morph_indices = morph_geo_node.array("Indexes").unwrap_or(&[]);
-        let length = parent_geo.get_attribute("position").map(|a| a.count() * 3).unwrap_or(0);
+        let length = parent_geo
+            .get_attribute("position")
+            .map(|a| a.count() * 3)
+            .unwrap_or(0);
         let mut morph_positions = vec![0.0f64; length];
         for (i, &index) in morph_indices.iter().enumerate() {
             let at = index * 3.0;
@@ -2321,7 +2505,8 @@ impl<'a> TreeParser<'a> {
             let at = at as usize;
             for k in 0..3 {
                 if at + k < length {
-                    morph_positions[at + k] = f64::from(sparse.get(i * 3 + k).copied().unwrap_or(f64::NAN) as f32);
+                    morph_positions[at + k] =
+                        f64::from(sparse.get(i * 3 + k).copied().unwrap_or(f64::NAN) as f32);
                 }
             }
         }
@@ -2360,7 +2545,10 @@ impl<'a> TreeParser<'a> {
             self.set_look_at_properties(model, *id, model_node, &scene_graph);
             let parents = self.rel_or_empty(*id).parents;
             for connection in &parents {
-                if let Some((_, parent)) = model_map.iter().find(|(pid, _)| id_key(*pid) == id_key(connection.id)) {
+                if let Some((_, parent)) = model_map
+                    .iter()
+                    .find(|(pid, _)| id_key(*pid) == id_key(connection.id))
+                {
                     parent.add(model);
                 }
             }
@@ -2439,7 +2627,11 @@ impl<'a> TreeParser<'a> {
 
         self.bind_skeleton(skeletons, &geometry_map, &model_map);
 
-        let animations = AnimationParser { tree: &self, trim: self.trim }.parse(&scene_graph)?;
+        let animations = AnimationParser {
+            tree: &self,
+            trim: self.trim,
+        }
+        .parse(&scene_graph)?;
 
         // A file whose models are already in one group: that group.
         let children = scene_graph.children();
@@ -2447,7 +2639,11 @@ impl<'a> TreeParser<'a> {
             scene_graph = children[0].clone();
         }
 
-        if let Some(up) = self.tree.object("GlobalSettings").and_then(|g| g.prop("UpAxis")) {
+        if let Some(up) = self
+            .tree
+            .object("GlobalSettings")
+            .and_then(|g| g.prop("UpAxis"))
+        {
             if up.to_number() == 2.0 {
                 scene_graph.borrow_mut().set_rotation(-PI / 2.0, 0.0, 0.0);
             }
@@ -2577,7 +2773,11 @@ impl<'a> TreeParser<'a> {
             return Object3D::new_node();
         };
         let number = |key: &str| attr.prop(key).map(FbxValue::to_number);
-        let projection = if number("CameraProjectionType") == Some(1.0) { 1 } else { 0 };
+        let projection = if number("CameraProjectionType") == Some(1.0) {
+            1
+        } else {
+            0
+        };
         let near = number("NearPlane").map(|v| v / 1000.0).unwrap_or(1.0);
         let far = number("FarPlane").map(|v| v / 1000.0).unwrap_or(1000.0);
         let (mut width, mut height) = (1.0, 1.0);
@@ -2587,7 +2787,11 @@ impl<'a> TreeParser<'a> {
         }
         let aspect = width / height;
         let fov = number("FieldOfView").unwrap_or(45.0);
-        let focal_length = if attr.has("FocalLength") { number("FocalLength") } else { None };
+        let focal_length = if attr.has("FocalLength") {
+            number("FocalLength")
+        } else {
+            None
+        };
         if projection == 1 {
             // `console.warn( 'THREE.FBXLoader: Orthographic cameras not supported yet.' )`
             return Object3D::new_node();
@@ -2617,7 +2821,11 @@ impl<'a> TreeParser<'a> {
         }
         let mut distance = 0.0;
         if let Some(end) = number("FarAttenuationEnd") {
-            distance = if number("EnableFarAttenuation") == Some(0.0) { 0.0 } else { end };
+            distance = if number("EnableFarAttenuation") == Some(0.0) {
+                0.0
+            } else {
+                end
+            };
         }
         let decay = 1.0;
         let model = match light_type {
@@ -2672,7 +2880,10 @@ impl<'a> TreeParser<'a> {
         let mut geometry: Option<&ParsedGeometry> = None;
         let mut materials: Vec<MeshBasicNodeMaterial> = Vec::new();
         for child in &relationships.children {
-            if let Some((_, g)) = geometry_map.iter().find(|(id, _)| id_key(*id) == id_key(child.id)) {
+            if let Some((_, g)) = geometry_map
+                .iter()
+                .find(|(id, _)| id_key(*id) == id_key(child.id))
+            {
                 geometry = Some(g);
             }
             if let Some(m) = materials_map.get(&id_key(child.id)) {
@@ -2720,7 +2931,11 @@ impl<'a> TreeParser<'a> {
                 let n = attributes.len();
                 let mut dictionary: Vec<(String, usize)> = Vec::new();
                 for (m, attribute) in attributes.iter().enumerate() {
-                    let key = if attribute.name.is_empty() { m.to_string() } else { attribute.name.clone() };
+                    let key = if attribute.name.is_empty() {
+                        m.to_string()
+                    } else {
+                        attribute.name.clone()
+                    };
                     match dictionary.iter_mut().find(|(k, _)| *k == key) {
                         Some(slot) => slot.1 = m,
                         None => dictionary.push((key, m)),
@@ -2750,7 +2965,11 @@ impl<'a> TreeParser<'a> {
             data.inherit_type = Some(inherit_type(node));
         }
         data.euler_order = Some(if node.has("RotationOrder") {
-            get_euler_order(node.prop("RotationOrder").map(FbxValue::to_number).unwrap_or(f64::NAN))
+            get_euler_order(
+                node.prop("RotationOrder")
+                    .map(FbxValue::to_number)
+                    .unwrap_or(f64::NAN),
+            )
         } else {
             get_euler_order(0.0)
         });
@@ -2766,7 +2985,13 @@ impl<'a> TreeParser<'a> {
         self.transform_data.insert(model.borrow().id, data);
     }
 
-    fn set_look_at_properties(&self, model: &ObjectRef, id: f64, model_node: &FbxObject, scene_graph: &ObjectRef) {
+    fn set_look_at_properties(
+        &self,
+        model: &ObjectRef,
+        id: f64,
+        model_node: &FbxObject,
+        scene_graph: &ObjectRef,
+    ) {
         if !model_node.has("LookAtProperty") {
             return;
         }
@@ -2822,11 +3047,17 @@ impl<'a> TreeParser<'a> {
                 .collect();
             let parents = self.rel_or_empty(js_parse_int(&skeleton.id)).parents;
             for parent in &parents {
-                if !geometry_map.iter().any(|(id, _)| id_key(*id) == id_key(parent.id)) {
+                if !geometry_map
+                    .iter()
+                    .any(|(id, _)| id_key(*id) == id_key(parent.id))
+                {
                     continue;
                 }
                 for geo_parent in self.rel_or_empty(parent.id).parents {
-                    let Some((_, model)) = model_map.iter().find(|(id, _)| id_key(*id) == id_key(geo_parent.id)) else {
+                    let Some((_, model)) = model_map
+                        .iter()
+                        .find(|(id, _)| id_key(*id) == id_key(geo_parent.id))
+                    else {
                         continue;
                     };
                     if model.borrow().payload.skinned_mesh().is_none() {
@@ -2834,7 +3065,10 @@ impl<'a> TreeParser<'a> {
                     }
                     model.update_matrix_world(true);
                     let matrix_world = model.borrow().matrix_world;
-                    let skeleton = Rc::new(RefCell::new(Skeleton::new(bones.clone(), Some(bone_inverses.clone()))));
+                    let skeleton = Rc::new(RefCell::new(Skeleton::new(
+                        bones.clone(),
+                        Some(bone_inverses.clone()),
+                    )));
                     SkinnedMesh::bind(model, skeleton, Some(matrix_world));
                 }
             }
@@ -2847,7 +3081,10 @@ impl<'a> TreeParser<'a> {
             let Some(pose) = pose.as_object() else {
                 continue;
             };
-            let count = pose.get("NbPoseNodes").map(FbxValue::to_number).unwrap_or(f64::NAN);
+            let count = pose
+                .get("NbPoseNodes")
+                .map(FbxValue::to_number)
+                .unwrap_or(f64::NAN);
             if pose.attr_type() != Some("BindPose") || !(count > 0.0) {
                 continue;
             }
@@ -2998,10 +3235,18 @@ struct Face {
 }
 
 fn text_of(node: &FbxObject, key: &str) -> String {
-    node.get(key).and_then(FbxValue::as_str).unwrap_or("").to_string()
+    node.get(key)
+        .and_then(FbxValue::as_str)
+        .unwrap_or("")
+        .to_string()
 }
 
-fn layer_info(node: &FbxObject, data_size: usize, buffer_key: &str, index_keys: &[&str]) -> LayerInfo {
+fn layer_info(
+    node: &FbxObject,
+    data_size: usize,
+    buffer_key: &str,
+    index_keys: &[&str],
+) -> LayerInfo {
     let reference_type = text_of(node, "ReferenceInformationType");
     let mut indices = Vec::new();
     if reference_type == "IndexToDirect" {
@@ -3036,7 +3281,12 @@ fn parse_vertex_colors(node: &FbxObject) -> LayerInfo {
     while i < buffer.len() {
         let get = |b: &Vec<f64>, k: usize| b.get(k).copied().unwrap_or(f64::NAN);
         let mut c = Color::default();
-        c.set_rgb(get(buffer, i), get(buffer, i + 1), get(buffer, i + 2), ColorSpace::Srgb);
+        c.set_rgb(
+            get(buffer, i),
+            get(buffer, i + 1),
+            get(buffer, i + 2),
+            ColorSpace::Srgb,
+        );
         for (k, v) in [c.r, c.g, c.b].into_iter().enumerate() {
             if i + k < buffer.len() {
                 buffer[i + k] = v;
@@ -3073,7 +3323,12 @@ fn parse_material_indices(node: &FbxObject) -> LayerInfo {
 }
 
 /// `getData( polygonVertexIndex, polygonIndex, vertexIndex, infoObject )`.
-fn get_data(polygon_vertex_index: usize, polygon_index: usize, vertex_index: f64, info: &LayerInfo) -> [f64; 4] {
+fn get_data(
+    polygon_vertex_index: usize,
+    polygon_index: usize,
+    vertex_index: f64,
+    info: &LayerInfo,
+) -> [f64; 4] {
     let mut index = match info.mapping_type.as_str() {
         "ByPolygonVertex" => polygon_vertex_index as f64,
         "ByPolygon" => polygon_index as f64,
@@ -3105,11 +3360,20 @@ fn at(array: &[f64], index: f64) -> f64 {
 /// `ShapeUtils.triangulateShape` in the plane of its Newell normal).
 fn gen_face(buffers: &mut Buffers, info: &GeoInfo, face: &Face, face_length: usize) {
     let triangles: Vec<[usize; 3]> = if face_length > 3 {
-        let positions = info.base_vertex_positions.as_ref().unwrap_or(&info.vertex_positions);
+        let positions = info
+            .base_vertex_positions
+            .as_ref()
+            .unwrap_or(&info.vertex_positions);
         let vertices: Vec<Vector3> = face
             .position_indexes
             .chunks(3)
-            .map(|c| Vector3::new(at(positions, c[0]), at(positions, c[1]), at(positions, c[2])))
+            .map(|c| {
+                Vector3::new(
+                    at(positions, c[0]),
+                    at(positions, c[1]),
+                    at(positions, c[2]),
+                )
+            })
             .collect();
         let (tangent, bitangent) = normal_tangent_and_bitangent(&vertices);
         let mut input: Vec<Vector2> = vertices
@@ -3125,7 +3389,10 @@ fn gen_face(buffers: &mut Buffers, info: &GeoInfo, face: &Face, face_length: usi
     for [i0, i1, i2] in triangles {
         for i in [i0, i1, i2] {
             for k in 0..3 {
-                buffers.vertex.push(at(&info.vertex_positions, get(&face.position_indexes, i * 3 + k)));
+                buffers.vertex.push(at(
+                    &info.vertex_positions,
+                    get(&face.position_indexes, i * 3 + k),
+                ));
             }
         }
         if info.skeleton {
@@ -3136,7 +3403,9 @@ fn gen_face(buffers: &mut Buffers, info: &GeoInfo, face: &Face, face_length: usi
             }
             for i in [i0, i1, i2] {
                 for k in 0..4 {
-                    buffers.weights_indices.push(get(&face.weight_indices, i * 4 + k));
+                    buffers
+                        .weights_indices
+                        .push(get(&face.weight_indices, i * 4 + k));
                 }
             }
         }
@@ -3147,7 +3416,11 @@ fn gen_face(buffers: &mut Buffers, info: &GeoInfo, face: &Face, face_length: usi
                 }
             }
         }
-        if info.material.as_ref().is_some_and(|m| m.mapping_type != "AllSame") {
+        if info
+            .material
+            .as_ref()
+            .is_some_and(|m| m.mapping_type != "AllSame")
+        {
             for _ in 0..3 {
                 buffers.material_index.push(face.material_index);
             }
@@ -3274,7 +3547,10 @@ impl AnimationParser<'_, '_> {
                 continue;
             }
             let id = raw.id().unwrap_or(f64::NAN);
-            let node = CurveNode { attr: attr.to_string(), curves: Curves::default() };
+            let node = CurveNode {
+                attr: attr.to_string(),
+                curves: Curves::default(),
+            };
             match map.iter_mut().find(|(k, _)| id_key(*k) == id_key(id)) {
                 Some(slot) => slot.1 = node,
                 None => map.push((id, node)),
@@ -3290,7 +3566,12 @@ impl AnimationParser<'_, '_> {
             };
             let id = raw.id().unwrap_or(f64::NAN);
             let curve = Curve {
-                times: raw.array("KeyTime").unwrap_or(&[]).iter().map(|&t| fbx_time_to_seconds(t)).collect(),
+                times: raw
+                    .array("KeyTime")
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|&t| fbx_time_to_seconds(t))
+                    .collect(),
                 values: raw.array("KeyValueFloat").unwrap_or(&[]).to_vec(),
             };
             let Some(relationships) = self.tree.rel(id) else {
@@ -3300,7 +3581,10 @@ impl AnimationParser<'_, '_> {
                 continue;
             };
             let relationship = first.relationship.as_deref().unwrap_or("");
-            let Some((_, node)) = curve_nodes.iter_mut().find(|(k, _)| id_key(*k) == id_key(first.id)) else {
+            let Some((_, node)) = curve_nodes
+                .iter_mut()
+                .find(|(k, _)| id_key(*k) == id_key(first.id))
+            else {
                 continue;
             };
             if relationship.contains('X') {
@@ -3329,7 +3613,10 @@ impl AnimationParser<'_, '_> {
             };
             let mut layer: Vec<Option<LayerNode>> = Vec::new();
             for (i, child) in connection.children.iter().enumerate() {
-                let Some((_, curve_node)) = curve_nodes.iter().find(|(k, _)| id_key(*k) == id_key(child.id)) else {
+                let Some((_, curve_node)) = curve_nodes
+                    .iter()
+                    .find(|(k, _)| id_key(*k) == id_key(child.id))
+                else {
                     continue;
                 };
                 if layer.len() <= i {
@@ -3362,7 +3649,9 @@ impl AnimationParser<'_, '_> {
                         };
                         scene_graph.traverse(&mut |child| {
                             let object_id = child.borrow().id;
-                            if tree.model_ids.get(&object_id).map(|v| id_key(*v)) == Some(id_key(raw_id)) {
+                            if tree.model_ids.get(&object_id).map(|v| id_key(*v))
+                                == Some(id_key(raw_id))
+                            {
                                 node.transform = Some(child.borrow().matrix);
                                 if let Some(data) = tree.transform_data.get(&object_id) {
                                     node.euler_order = data.euler_order;
@@ -3394,10 +3683,15 @@ impl AnimationParser<'_, '_> {
                             continue;
                         };
                         let deformer_id = first.id;
-                        let morpher_id = tree.rel_or_empty(deformer_id).parents.first().map(|p| p.id);
-                        let geo_id = morpher_id.and_then(|m| tree.rel_or_empty(m).parents.first().map(|p| p.id));
-                        let model_id = geo_id.and_then(|g| tree.rel_or_empty(g).parents.first().map(|p| p.id));
-                        let raw_model = model_id.and_then(|m| tree.node("Model", m)).unwrap_or(empty_object());
+                        let morpher_id =
+                            tree.rel_or_empty(deformer_id).parents.first().map(|p| p.id);
+                        let geo_id = morpher_id
+                            .and_then(|m| tree.rel_or_empty(m).parents.first().map(|p| p.id));
+                        let model_id =
+                            geo_id.and_then(|g| tree.rel_or_empty(g).parents.first().map(|p| p.id));
+                        let raw_model = model_id
+                            .and_then(|m| tree.node("Model", m))
+                            .unwrap_or(empty_object());
                         layer[i] = Some(LayerNode {
                             model_name: match raw_model.attr_name() {
                                 Some(n) if !n.is_empty() => sanitize_node_name(n),
@@ -3435,7 +3729,12 @@ impl AnimationParser<'_, '_> {
                     .find(|(id, _)| id_key(*id) == id_key(first.id))
                     .map(|(_, l)| l.clone())
             });
-            let time = |key: &str| raw_stack.prop(key).map(|v| fbx_time_to_seconds(v.to_number())).unwrap_or(0.0);
+            let time = |key: &str| {
+                raw_stack
+                    .prop(key)
+                    .map(|v| fbx_time_to_seconds(v.to_number()))
+                    .unwrap_or(0.0)
+            };
             clips.push(RawClip {
                 name: raw_stack.attr_name().unwrap_or("").to_string(),
                 layer,
@@ -3457,7 +3756,11 @@ impl AnimationParser<'_, '_> {
         Ok(AnimationClip::from_tracks(&raw_clip.name, tracks))
     }
 
-    fn generate_tracks(&self, raw: &LayerNode, scene_graph: &ObjectRef) -> Result<Vec<KeyframeTrack>, Error> {
+    fn generate_tracks(
+        &self,
+        raw: &LayerNode,
+        scene_graph: &ObjectRef,
+    ) -> Result<Vec<KeyframeTrack>, Error> {
         let mut tracks = Vec::new();
         let mut initial_position = Vector3::ZERO;
         let mut initial_scale = Vector3::ZERO;
@@ -3467,7 +3770,12 @@ impl AnimationParser<'_, '_> {
         }
         if let Some(t) = raw.t.as_ref().filter(|t| t.curves.any()) {
             let initial = [initial_position.x, initial_position.y, initial_position.z];
-            tracks.push(generate_vector_track(&raw.model_name, &t.curves, initial, "position")?);
+            tracks.push(generate_vector_track(
+                &raw.model_name,
+                &t.curves,
+                initial,
+                "position",
+            )?);
         }
         if let Some(r) = raw.r.as_ref().filter(|r| r.curves.any()) {
             if let Some(track) = generate_rotation_track(raw, &r.curves)? {
@@ -3476,7 +3784,12 @@ impl AnimationParser<'_, '_> {
         }
         if let Some(s) = raw.s.as_ref().filter(|s| s.curves.any()) {
             let initial = [initial_scale.x, initial_scale.y, initial_scale.z];
-            tracks.push(generate_vector_track(&raw.model_name, &s.curves, initial, "scale")?);
+            tracks.push(generate_vector_track(
+                &raw.model_name,
+                &s.curves,
+                initial,
+                "scale",
+            )?);
         }
         if raw.deform_percent.is_some() {
             if let Some(track) = generate_morph_track(raw, scene_graph)? {
@@ -3516,12 +3829,21 @@ fn times_for_all_axes(curves: &Curves) -> Vec<f64> {
     times
 }
 
-fn generate_vector_track(model_name: &str, curves: &Curves, initial: [f64; 3], kind: &str) -> Result<KeyframeTrack, Error> {
+fn generate_vector_track(
+    model_name: &str,
+    curves: &Curves,
+    initial: [f64; 3],
+    kind: &str,
+) -> Result<KeyframeTrack, Error> {
     let times = times_for_all_axes(curves);
     let mut previous = initial;
     let mut values = Vec::with_capacity(times.len() * 3);
     let (mut xi, mut yi, mut zi) = (None, None, None);
-    let index_of = |curve: &Option<Curve>, time: f64| curve.as_ref().and_then(|c| c.times.iter().position(|&t| t == time));
+    let index_of = |curve: &Option<Curve>, time: f64| {
+        curve
+            .as_ref()
+            .and_then(|c| c.times.iter().position(|&t| t == time))
+    };
     for &time in &times {
         if curves.x.is_some() {
             xi = index_of(&curves.x, time);
@@ -3532,10 +3854,19 @@ fn generate_vector_track(model_name: &str, curves: &Curves, initial: [f64; 3], k
         if curves.z.is_some() {
             zi = index_of(&curves.z, time);
         }
-        for (axis, (index, curve)) in [(xi, &curves.x), (yi, &curves.y), (zi, &curves.z)].into_iter().enumerate() {
+        for (axis, (index, curve)) in [(xi, &curves.x), (yi, &curves.y), (zi, &curves.z)]
+            .into_iter()
+            .enumerate()
+        {
             match index {
                 Some(i) => {
-                    let v = curve.as_ref().unwrap().values.get(i).copied().unwrap_or(f64::NAN);
+                    let v = curve
+                        .as_ref()
+                        .unwrap()
+                        .values
+                        .get(i)
+                        .copied()
+                        .unwrap_or(f64::NAN);
                     values.push(v);
                     previous[axis] = v;
                 }
@@ -3543,19 +3874,33 @@ fn generate_vector_track(model_name: &str, curves: &Curves, initial: [f64; 3], k
             }
         }
     }
-    KeyframeTrack::vector(&format!("{model_name}.{kind}"), f32_round(times), f32_round(values), None)
+    KeyframeTrack::vector(
+        &format!("{model_name}.{kind}"),
+        f32_round(times),
+        f32_round(values),
+        None,
+    )
 }
 
 /// `synchronizeCurve( curve, targetTimes, initialValue )`.
 fn synchronize_curve(curve: &Option<Curve>, target_times: &[f64], initial: f64) -> Curve {
     let Some(curve) = curve else {
-        return Curve { times: target_times.to_vec(), values: vec![initial; target_times.len()] };
+        return Curve {
+            times: target_times.to_vec(),
+            values: vec![initial; target_times.len()],
+        };
     };
     if curve.times.len() == target_times.len() {
         return curve.clone();
     }
-    let values = target_times.iter().map(|&t| sample_curve_value(curve, t, initial)).collect();
-    Curve { times: target_times.to_vec(), values }
+    let values = target_times
+        .iter()
+        .map(|&t| sample_curve_value(curve, t, initial))
+        .collect();
+    Curve {
+        times: target_times.to_vec(),
+        values,
+    }
 }
 
 /// `sampleCurveValue( curve, time, initialValue )`.
@@ -3571,7 +3916,11 @@ fn sample_curve_value(curve: &Curve, time: f64, initial: f64) -> f64 {
         return value(0);
     }
     if time >= times[times.len() - 1] {
-        return if values.is_empty() { f64::NAN } else { value(values.len() - 1) };
+        return if values.is_empty() {
+            f64::NAN
+        } else {
+            value(values.len() - 1)
+        };
     }
     for i in 0..times.len() - 1 {
         if time >= times[i] && time <= times[i + 1] {
@@ -3586,12 +3935,21 @@ fn sample_curve_value(curve: &Curve, time: f64, initial: f64) -> f64 {
 }
 
 /// `interpolateRotations( curvex, curvey, curvez, eulerOrder )`.
-fn interpolate_rotations(cx: &Curve, cy: &Curve, cz: &Curve, order: Option<EulerOrder>) -> (Vec<f64>, Vec<f64>) {
+fn interpolate_rotations(
+    cx: &Curve,
+    cy: &Curve,
+    cz: &Curve,
+    order: Option<EulerOrder>,
+) -> (Vec<f64>, Vec<f64>) {
     let order = order.unwrap_or(EulerOrder::XYZ);
     let v = |c: &Curve, i: usize| c.values.get(i).copied().unwrap_or(f64::NAN);
     let t = |c: &Curve, i: usize| c.times.get(i).copied().unwrap_or(f64::NAN);
     let mut times = vec![t(cx, 0)];
-    let mut values = vec![deg_to_rad(v(cx, 0)), deg_to_rad(v(cy, 0)), deg_to_rad(v(cz, 0))];
+    let mut values = vec![
+        deg_to_rad(v(cx, 0)),
+        deg_to_rad(v(cy, 0)),
+        deg_to_rad(v(cz, 0)),
+    ];
 
     for i in 1..cx.values.len() {
         let initial = [v(cx, i - 1), v(cy, i - 1), v(cz, i - 1)];
@@ -3604,15 +3962,29 @@ fn interpolate_rotations(cx: &Curve, cy: &Curve, cz: &Curve, order: Option<Euler
             continue;
         }
         let current_rad = current.map(deg_to_rad);
-        let span = [current[0] - initial[0], current[1] - initial[1], current[2] - initial[2]];
+        let span = [
+            current[0] - initial[0],
+            current[1] - initial[1],
+            current[2] - initial[2],
+        ];
         let absolute = span.map(f64::abs);
         if absolute[0] >= 180.0 || absolute[1] >= 180.0 || absolute[2] >= 180.0 {
             let max_abs = absolute[0].max(absolute[1]).max(absolute[2]);
             let sub_intervals = max_abs / 180.0;
             let mut q1 = Quaternion::default();
-            q1.set_from_euler(&Euler::new_with_order(initial_rad[0], initial_rad[1], initial_rad[2], order));
+            q1.set_from_euler(&Euler::new_with_order(
+                initial_rad[0],
+                initial_rad[1],
+                initial_rad[2],
+                order,
+            ));
             let mut q2 = Quaternion::default();
-            q2.set_from_euler(&Euler::new_with_order(current_rad[0], current_rad[1], current_rad[2], order));
+            q2.set_from_euler(&Euler::new_with_order(
+                current_rad[0],
+                current_rad[1],
+                current_rad[2],
+                order,
+            ));
             if q1.dot(&q2) < 0.0 {
                 q2.set(-q2.x, -q2.y, -q2.z, -q2.w);
             }
@@ -3641,7 +4013,10 @@ fn interpolate_rotations(cx: &Curve, cy: &Curve, cz: &Curve, order: Option<Euler
 }
 
 /// `generateRotationTrack(...)`.
-fn generate_rotation_track(raw: &LayerNode, curves: &Curves) -> Result<Option<KeyframeTrack>, Error> {
+fn generate_rotation_track(
+    raw: &LayerNode,
+    curves: &Curves,
+) -> Result<Option<KeyframeTrack>, Error> {
     let order = raw.euler_order.flatten();
     let mut times = None;
     let mut values = None;
@@ -3661,12 +4036,22 @@ fn generate_rotation_track(raw: &LayerNode, curves: &Curves) -> Result<Option<Ke
     let default_order = EulerOrder::ZYX;
     let pre_rotation = raw.pre_rotation.map(|r| {
         let mut q = Quaternion::default();
-        q.set_from_euler(&Euler::new_with_order(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2]), default_order));
+        q.set_from_euler(&Euler::new_with_order(
+            deg_to_rad(r[0]),
+            deg_to_rad(r[1]),
+            deg_to_rad(r[2]),
+            default_order,
+        ));
         q
     });
     let post_rotation = raw.post_rotation.map(|r| {
         let mut q = Quaternion::default();
-        q.set_from_euler(&Euler::new_with_order(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2]), default_order));
+        q.set_from_euler(&Euler::new_with_order(
+            deg_to_rad(r[0]),
+            deg_to_rad(r[1]),
+            deg_to_rad(r[2]),
+            default_order,
+        ));
         q.invert();
         q
     });
@@ -3708,32 +4093,47 @@ fn generate_rotation_track(raw: &LayerNode, curves: &Curves) -> Result<Option<Ke
 }
 
 /// `generateMorphTrack( rawTracks )`.
-fn generate_morph_track(raw: &LayerNode, scene_graph: &ObjectRef) -> Result<Option<KeyframeTrack>, Error> {
-    let Some(curve) = raw.deform_percent.as_ref().and_then(|d| d.curves.morph.clone()) else {
+fn generate_morph_track(
+    raw: &LayerNode,
+    scene_graph: &ObjectRef,
+) -> Result<Option<KeyframeTrack>, Error> {
+    let Some(curve) = raw
+        .deform_percent
+        .as_ref()
+        .and_then(|d| d.curves.morph.clone())
+    else {
         return Ok(None);
     };
     let values: Vec<f64> = curve.values.iter().map(|v| v / 100.0).collect();
-    let morph_index = scene_graph.get_object_by_name(&raw.model_name).and_then(|node| {
-        let n = node.borrow();
-        let geometry = match &n.payload {
-            Payload::Mesh(mesh) => Some(mesh.geometry.clone()),
-            Payload::SkinnedMesh(skin) => Some(skin.mesh.geometry.clone()),
-            _ => None,
-        }?;
-        let (_, attributes) = geometry.morph_attributes().next()?;
-        let name = raw.morph_name.as_deref().unwrap_or("undefined");
-        // `updateMorphTargets()`: `morphTargetDictionary[ name || String( m ) ] = m`,
-        // a later duplicate name overwriting an earlier one.
-        let mut found = None;
-        for (m, attribute) in attributes.iter().enumerate() {
-            let key = if attribute.name.is_empty() { m.to_string() } else { attribute.name.clone() };
-            if key == name {
-                found = Some(m);
+    let morph_index = scene_graph
+        .get_object_by_name(&raw.model_name)
+        .and_then(|node| {
+            let n = node.borrow();
+            let geometry = match &n.payload {
+                Payload::Mesh(mesh) => Some(mesh.geometry.clone()),
+                Payload::SkinnedMesh(skin) => Some(skin.mesh.geometry.clone()),
+                _ => None,
+            }?;
+            let (_, attributes) = geometry.morph_attributes().next()?;
+            let name = raw.morph_name.as_deref().unwrap_or("undefined");
+            // `updateMorphTargets()`: `morphTargetDictionary[ name || String( m ) ] = m`,
+            // a later duplicate name overwriting an earlier one.
+            let mut found = None;
+            for (m, attribute) in attributes.iter().enumerate() {
+                let key = if attribute.name.is_empty() {
+                    m.to_string()
+                } else {
+                    attribute.name.clone()
+                };
+                if key == name {
+                    found = Some(m);
+                }
             }
-        }
-        found
-    });
-    let index = morph_index.map(|m| m.to_string()).unwrap_or_else(|| "undefined".to_string());
+            found
+        });
+    let index = morph_index
+        .map(|m| m.to_string())
+        .unwrap_or_else(|| "undefined".to_string());
     Ok(Some(KeyframeTrack::number(
         &format!("{}.morphTargetInfluences[{index}]", raw.model_name),
         f32_round(curve.times.clone()),
@@ -3757,7 +4157,13 @@ fn trim_tracks(tracks: Vec<KeyframeTrack>, start_time: f64, end_time: f64) -> Ve
             }
             times.push(time - start);
             for k in 0..stride {
-                values.push(track.values.get(j * stride + k).copied().unwrap_or(f64::NAN));
+                values.push(
+                    track
+                        .values
+                        .get(j * stride + k)
+                        .copied()
+                        .unwrap_or(f64::NAN),
+                );
             }
         }
         if times.is_empty() {
@@ -3810,16 +4216,42 @@ mod tests {
     fn a_small_ascii_file_parses_into_three_s_tree() {
         let text = "; FBX 7.3.0 project file\nFBXHeaderExtension:  {\n\tFBXVersion: 7300\n}\nObjects:  {\n\tModel: 100, \"Model::Box One\", \"Mesh\" {\n\t\tVersion: 232\n\t\tProperties70:  {\n\t\t\tP: \"Lcl Translation\", \"Lcl Translation\", \"\", \"A\",1,2,3\n\t\t\tP: \"RotationOrder\", \"enum\", \"\", \"\",4\n\t\t}\n\t}\n\tGeometry: 200, \"Geometry::\", \"Mesh\" {\n\t\tVertices: *3 {\n\t\t\ta: 0,1,2\n\t\t}\n\t\tLayerElementUV: 0 {\n\t\t\tMappingInformationType: \"ByPolygonVertex\"\n\t\t}\n\t}\n}\nConnections:  {\n\tC: \"OO\",200,100\n\tC: \"OP\",300,100, \"DiffuseColor\"\n}\n";
         let tree = parse_fbx_tree(text.as_bytes()).unwrap();
-        let model = tree.object("Objects").unwrap().object("Model").unwrap().object("100").unwrap();
+        let model = tree
+            .object("Objects")
+            .unwrap()
+            .object("Model")
+            .unwrap()
+            .object("100")
+            .unwrap();
         assert_eq!(model.attr_name(), Some("Box One"));
         assert_eq!(model.attr_type(), Some("Mesh"));
-        assert_eq!(model.prop("Lcl_Translation"), Some(&FbxValue::Numbers(vec![1.0, 2.0, 3.0])));
+        assert_eq!(
+            model.prop("Lcl_Translation"),
+            Some(&FbxValue::Numbers(vec![1.0, 2.0, 3.0]))
+        );
         assert_eq!(model.prop("RotationOrder"), Some(&FbxValue::Number(4.0)));
-        assert_eq!(model.get("Version"), Some(&FbxValue::String("232".to_string())));
-        let geometry = tree.object("Objects").unwrap().object("Geometry").unwrap().object("200").unwrap();
+        assert_eq!(
+            model.get("Version"),
+            Some(&FbxValue::String("232".to_string()))
+        );
+        let geometry = tree
+            .object("Objects")
+            .unwrap()
+            .object("Geometry")
+            .unwrap()
+            .object("200")
+            .unwrap();
         assert_eq!(geometry.array("Vertices"), Some(&[0.0, 1.0, 2.0][..]));
-        assert!(geometry.object("LayerElementUV").unwrap().object("0").is_some());
-        let connections = tree.object("Connections").unwrap().get("connections").unwrap();
+        assert!(geometry
+            .object("LayerElementUV")
+            .unwrap()
+            .object("0")
+            .is_some());
+        let connections = tree
+            .object("Connections")
+            .unwrap()
+            .get("connections")
+            .unwrap();
         assert_eq!(
             connections,
             &FbxValue::List(vec![
@@ -3843,7 +4275,11 @@ mod tests {
         };
         let m = generate_transform(&data);
         let e = m.elements;
-        assert!((e[12] - 1.0).abs() < 1e-12 && (e[13] - 2.0).abs() < 1e-12 && (e[14] - 3.0).abs() < 1e-12);
+        assert!(
+            (e[12] - 1.0).abs() < 1e-12
+                && (e[13] - 2.0).abs() < 1e-12
+                && (e[14] - 3.0).abs() < 1e-12
+        );
         // a quarter turn about y takes x to -z
         assert!(e[0].abs() < 1e-12 && (e[2] + 1.0).abs() < 1e-12);
     }

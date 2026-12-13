@@ -503,7 +503,8 @@ impl Sss {
     /// default; `None` unless `thicknessColorNode` is set (`useSSS`).
     pub fn of(material: &super::MeshBasicNodeMaterial) -> Option<Self> {
         let color = material.thickness_color_node.clone()?;
-        let or = |node: &Option<NodeRef>, default: f64| node.clone().unwrap_or_else(|| float(default));
+        let or =
+            |node: &Option<NodeRef>, default: f64| node.clone().unwrap_or_else(|| float(default));
         Some(Self {
             color,
             distortion: or(&material.thickness_distortion_node, 0.1),
@@ -537,9 +538,12 @@ impl Sss {
             .add(self.ambient.clone())
             .mul(self.color.clone())
             .to_vec3();
-        out.push(direct_diffuse().assign(direct_diffuse().add(
-            scattering_illu.mul(self.attenuation.clone().mul(light_color.clone())),
-        )));
+        out.push(
+            direct_diffuse().assign(
+                direct_diffuse()
+                    .add(scattering_illu.mul(self.attenuation.clone().mul(light_color.clone()))),
+            ),
+        );
     }
 }
 

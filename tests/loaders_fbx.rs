@@ -89,8 +89,7 @@ fn live_reference() -> Option<Value> {
 
 fn committed() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE);
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     parse(&text, FIXTURE)
 }
 
@@ -109,7 +108,10 @@ fn number(value: &Value) -> f64 {
             if t.is_empty() {
                 0.0
             } else {
-                t.parse::<f64>().ok().filter(|_| !t.ends_with('.') && !t.starts_with('.')).unwrap_or(f64::NAN)
+                t.parse::<f64>()
+                    .ok()
+                    .filter(|_| !t.ends_with('.') && !t.starts_with('.'))
+                    .unwrap_or(f64::NAN)
             }
         }
         _ => value
@@ -136,7 +138,9 @@ fn close_f32(want: f64, got: f64) -> bool {
         return want.is_nan() && got.is_nan();
     }
     let (w, g) = (want as f32, got as f32);
-    w == g || (w - g).abs() <= f32::EPSILON * 4.0 * w.abs().max(g.abs()).max(1e-6) || close(want, got)
+    w == g
+        || (w - g).abs() <= f32::EPSILON * 4.0 * w.abs().max(g.abs()).max(1e-6)
+        || close(want, got)
 }
 
 fn assert_close(what: &str, want: &Value, got: f64) {
@@ -238,7 +242,10 @@ fn assert_geometry(what: &str, want: &Value, geometry: &BufferGeometry) {
     for ((key, attribute), want) in attributes.iter().zip(want_attributes) {
         assert_attribute(&format!("{what}.{key}"), want, attribute);
     }
-    assert!(geometry.index.is_none() && want["index"].is_null(), "{what}: an index");
+    assert!(
+        geometry.index.is_none() && want["index"].is_null(),
+        "{what}: an index"
+    );
 
     let groups: Vec<[u64; 3]> = geometry
         .groups
@@ -261,11 +268,19 @@ fn assert_geometry(what: &str, want: &Value, geometry: &BufferGeometry) {
 
     let morph: Vec<(&str, &[BufferAttribute])> = geometry.morph_attributes().collect();
     let want_morph = want["morphAttributes"].as_array().unwrap();
-    assert_eq!(morph.len(), want_morph.len(), "{what}: morph attribute keys");
+    assert_eq!(
+        morph.len(),
+        want_morph.len(),
+        "{what}: morph attribute keys"
+    );
     for ((key, targets), want) in morph.iter().zip(want_morph) {
         assert_eq!(*key, want["key"].as_str().unwrap(), "{what}: morph key");
         let want_targets = want["targets"].as_array().unwrap();
-        assert_eq!(targets.len(), want_targets.len(), "{what}: morph targets of {key}");
+        assert_eq!(
+            targets.len(),
+            want_targets.len(),
+            "{what}: morph targets of {key}"
+        );
         for (i, (target, want)) in targets.iter().zip(want_targets).enumerate() {
             assert_attribute(&format!("{what}.morph.{key}[{i}]"), want, target);
         }
@@ -321,18 +336,62 @@ fn assert_material(what: &str, want: &Value, material: &MeshBasicNodeMaterial, f
     };
     assert_eq!(kind, want["type"].as_str().unwrap(), "{what}: type");
     let rgb = |c: &three_rs::Color| [c.r, c.g, c.b];
-    assert_array(&format!("{what}.color"), &want["color"], &rgb(&material.color));
-    assert_array(&format!("{what}.emissive"), &want["emissive"], &rgb(&material.emissive));
-    assert_close(&format!("{what}.emissiveIntensity"), &want["emissiveIntensity"], material.emissive_intensity);
-    assert_close(&format!("{what}.opacity"), &want["opacity"], material.opacity);
-    assert_eq!(material.transparent, want["transparent"].as_bool().unwrap(), "{what}: transparent");
-    assert_eq!(material.vertex_colors, want["vertexColors"].as_bool().unwrap(), "{what}: vertexColors");
-    assert_close(&format!("{what}.bumpScale"), &want["bumpScale"], material.bump_scale);
-    assert_close(&format!("{what}.displacementScale"), &want["displacementScale"], material.displacement_scale);
-    assert_close(&format!("{what}.reflectivity"), &want["reflectivity"], material.reflectivity);
+    assert_array(
+        &format!("{what}.color"),
+        &want["color"],
+        &rgb(&material.color),
+    );
+    assert_array(
+        &format!("{what}.emissive"),
+        &want["emissive"],
+        &rgb(&material.emissive),
+    );
+    assert_close(
+        &format!("{what}.emissiveIntensity"),
+        &want["emissiveIntensity"],
+        material.emissive_intensity,
+    );
+    assert_close(
+        &format!("{what}.opacity"),
+        &want["opacity"],
+        material.opacity,
+    );
+    assert_eq!(
+        material.transparent,
+        want["transparent"].as_bool().unwrap(),
+        "{what}: transparent"
+    );
+    assert_eq!(
+        material.vertex_colors,
+        want["vertexColors"].as_bool().unwrap(),
+        "{what}: vertexColors"
+    );
+    assert_close(
+        &format!("{what}.bumpScale"),
+        &want["bumpScale"],
+        material.bump_scale,
+    );
+    assert_close(
+        &format!("{what}.displacementScale"),
+        &want["displacementScale"],
+        material.displacement_scale,
+    );
+    assert_close(
+        &format!("{what}.reflectivity"),
+        &want["reflectivity"],
+        material.reflectivity,
+    );
     if kind == "MeshPhongMaterial" {
-        assert_array(&format!("{what}.specular"), &want["specular"], &rgb(&material.specular));
-        assert_close(&format!("{what}.shininess"), &want["shininess"], material.shininess);
+        assert_array(
+            &format!("{what}.specular"),
+            &want["specular"],
+            &rgb(&material.specular),
+        );
+        assert_close(
+            &format!("{what}.shininess"),
+            &want["shininess"],
+            material.shininess,
+        );
     }
     let slots: [(&str, &Option<Texture>); 8] = [
         ("map", &material.map),
@@ -349,7 +408,11 @@ fn assert_material(what: &str, want: &Value, material: &MeshBasicNodeMaterial, f
         match (texture, want_maps.get(slot)) {
             (None, None) => {}
             (Some(texture), Some(w)) => assert_texture(&format!("{what}.{slot}"), w, texture, fbx),
-            (got, w) => panic!("{what}.{slot}: the port has {}, three has {}", got.is_some(), w.is_some()),
+            (got, w) => panic!(
+                "{what}.{slot}: the port has {}, three has {}",
+                got.is_some(),
+                w.is_some()
+            ),
         }
     }
     // `envMap`: three's is an equirectangular texture, the port's a cube one;
@@ -367,15 +430,39 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
     let what = format!("{what}/{}", want["name"].as_str().unwrap_or(""));
     {
         let o = node.borrow();
-        assert_eq!(o.object_type, want["type"].as_str().unwrap(), "{what}: type");
+        assert_eq!(
+            o.object_type,
+            want["type"].as_str().unwrap(),
+            "{what}: type"
+        );
         assert_eq!(o.name, want["name"].as_str().unwrap(), "{what}: name");
         let original = o.user_data.get("originalName").and_then(|v| v.as_str());
-        assert_eq!(original, want["originalName"].as_str(), "{what}: userData.originalName");
-        assert_array(&format!("{what}.position"), &want["position"], &[o.position.x, o.position.y, o.position.z]);
+        assert_eq!(
+            original,
+            want["originalName"].as_str(),
+            "{what}: userData.originalName"
+        );
+        assert_array(
+            &format!("{what}.position"),
+            &want["position"],
+            &[o.position.x, o.position.y, o.position.z],
+        );
         let q = o.quaternion;
-        assert_array(&format!("{what}.quaternion"), &want["quaternion"], &[q.x, q.y, q.z, q.w]);
-        assert_array(&format!("{what}.scale"), &want["scale"], &[o.scale.x, o.scale.y, o.scale.z]);
-        assert_array(&format!("{what}.matrixWorld"), &want["matrixWorld"], &matrix(&o.matrix_world));
+        assert_array(
+            &format!("{what}.quaternion"),
+            &want["quaternion"],
+            &[q.x, q.y, q.z, q.w],
+        );
+        assert_array(
+            &format!("{what}.scale"),
+            &want["scale"],
+            &[o.scale.x, o.scale.y, o.scale.z],
+        );
+        assert_array(
+            &format!("{what}.matrixWorld"),
+            &want["matrixWorld"],
+            &matrix(&o.matrix_world),
+        );
 
         let mesh = match &o.payload {
             Payload::Mesh(mesh) => Some(mesh),
@@ -383,16 +470,28 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
             _ => None,
         };
         if let Some(mesh) = mesh {
-            assert_geometry(&format!("{what}.geometry"), &want["geometry"], &mesh.geometry);
+            assert_geometry(
+                &format!("{what}.geometry"),
+                &want["geometry"],
+                &mesh.geometry,
+            );
             let array = !mesh.materials.is_empty();
-            assert_eq!(array, want["materialArray"].as_bool().unwrap(), "{what}: material array");
+            assert_eq!(
+                array,
+                want["materialArray"].as_bool().unwrap(),
+                "{what}: material array"
+            );
             let materials: Vec<&MeshBasicNodeMaterial> = if array {
                 mesh.materials.iter().collect()
             } else {
                 mesh.material.iter().collect()
             };
             let want_materials = want["materials"].as_array().unwrap();
-            assert_eq!(materials.len(), want_materials.len(), "{what}: material count");
+            assert_eq!(
+                materials.len(),
+                want_materials.len(),
+                "{what}: material count"
+            );
             for (i, (m, w)) in materials.iter().zip(want_materials).enumerate() {
                 assert_material(&format!("{what}.material[{i}]"), w, m, fbx);
             }
@@ -400,13 +499,23 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
             let want_influences = want["morphTargetInfluences"].as_u64().unwrap_or(0) as usize;
             assert_eq!(influences, want_influences, "{what}: morphTargetInfluences");
         } else {
-            assert!(want.get("geometry").is_none(), "{what}: three has a mesh here");
+            assert!(
+                want.get("geometry").is_none(),
+                "{what}: three has a mesh here"
+            );
         }
 
         if let Payload::SkinnedMesh(skin) = &o.payload {
-            let skeleton = skin.skeleton.as_ref().unwrap_or_else(|| panic!("{what}: no skeleton"));
+            let skeleton = skin
+                .skeleton
+                .as_ref()
+                .unwrap_or_else(|| panic!("{what}: no skeleton"));
             let skeleton = skeleton.borrow();
-            let names: Vec<String> = skeleton.bones.iter().map(|b| b.borrow().name.clone()).collect();
+            let names: Vec<String> = skeleton
+                .bones
+                .iter()
+                .map(|b| b.borrow().name.clone())
+                .collect();
             let want_names: Vec<&str> = want["skeleton"]["bones"]
                 .as_array()
                 .unwrap()
@@ -415,21 +524,44 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
                 .collect();
             assert_eq!(names, want_names, "{what}: skeleton bones");
             let inverses = want["skeleton"]["boneInverses"].as_array().unwrap();
-            assert_eq!(skeleton.bone_inverses.len(), inverses.len(), "{what}: boneInverses");
+            assert_eq!(
+                skeleton.bone_inverses.len(),
+                inverses.len(),
+                "{what}: boneInverses"
+            );
             for (i, (m, w)) in skeleton.bone_inverses.iter().zip(inverses).enumerate() {
                 assert_array(&format!("{what}.boneInverses[{i}]"), w, &matrix(m));
             }
-            assert_array(&format!("{what}.bindMatrix"), &want["bindMatrix"], &matrix(&skin.bind_matrix));
+            assert_array(
+                &format!("{what}.bindMatrix"),
+                &want["bindMatrix"],
+                &matrix(&skin.bind_matrix),
+            );
         } else {
-            assert!(want.get("skeleton").is_none(), "{what}: three has a skinned mesh here");
+            assert!(
+                want.get("skeleton").is_none(),
+                "{what}: three has a skinned mesh here"
+            );
         }
 
         if let Some(light) = o.payload.light() {
             let w = &want["light"];
             let c = light.light.color;
-            assert_array(&format!("{what}.light.color"), &w["color"], &[c.r, c.g, c.b]);
-            assert_close(&format!("{what}.light.intensity"), &w["intensity"], light.light.intensity);
-            assert_eq!(o.cast_shadow, w["castShadow"].as_bool().unwrap(), "{what}: castShadow");
+            assert_array(
+                &format!("{what}.light.color"),
+                &w["color"],
+                &[c.r, c.g, c.b],
+            );
+            assert_close(
+                &format!("{what}.light.intensity"),
+                &w["intensity"],
+                light.light.intensity,
+            );
+            assert_eq!(
+                o.cast_shadow,
+                w["castShadow"].as_bool().unwrap(),
+                "{what}: castShadow"
+            );
             if let Some(d) = w.get("distance") {
                 assert_close(&format!("{what}.light.distance"), d, light.distance);
             }
@@ -443,12 +575,18 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
                 assert_close(&format!("{what}.light.penumbra"), p, light.penumbra);
             }
             if let Some(t) = w.get("target") {
-                let target = light.target.as_ref().unwrap_or_else(|| panic!("{what}: no target"));
+                let target = light
+                    .target
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("{what}: no target"));
                 let p = target.borrow().position;
                 assert_array(&format!("{what}.light.target"), t, &[p.x, p.y, p.z]);
             }
         } else {
-            assert!(want.get("light").is_none(), "{what}: three has a light here");
+            assert!(
+                want.get("light").is_none(),
+                "{what}: three has a light here"
+            );
         }
     }
 
@@ -462,15 +600,28 @@ fn assert_object(what: &str, want: &Value, node: &ObjectRef, fbx: &Fbx) {
         assert_close(&format!("{what}.aspect"), &w["aspect"], camera.aspect);
         assert_close(&format!("{what}.near"), &w["near"], camera.near);
         assert_close(&format!("{what}.far"), &w["far"], camera.far);
-        assert_close(&format!("{what}.focalLength"), &w["focalLength"], camera.get_focal_length());
+        assert_close(
+            &format!("{what}.focalLength"),
+            &w["focalLength"],
+            camera.get_focal_length(),
+        );
     }
 
     let children = node.children();
     let want_children = want["children"].as_array().unwrap();
-    let got_names: Vec<String> = children.iter().map(|c| format!("{}:{}", c.borrow().object_type, c.borrow().name)).collect();
+    let got_names: Vec<String> = children
+        .iter()
+        .map(|c| format!("{}:{}", c.borrow().object_type, c.borrow().name))
+        .collect();
     let want_names: Vec<String> = want_children
         .iter()
-        .map(|c| format!("{}:{}", c["type"].as_str().unwrap(), c["name"].as_str().unwrap()))
+        .map(|c| {
+            format!(
+                "{}:{}",
+                c["type"].as_str().unwrap(),
+                c["name"].as_str().unwrap()
+            )
+        })
         .collect();
     assert_eq!(got_names, want_names, "{what}: children");
     for (child, w) in children.iter().zip(want_children) {
@@ -522,7 +673,11 @@ fn assert_load(origin: &str, name: &str, want: &Value, fbx: &Fbx) {
 fn assert_synthetic(origin: &str, reference: &Value) {
     let synthetic = &reference["synthetic"];
     let text = synthetic["text"].as_str().unwrap();
-    assert!(synthetic.get("error").is_none(), "{origin}: three refused the synthetic file: {}", synthetic["error"]);
+    assert!(
+        synthetic.get("error").is_none(),
+        "{origin}: three refused the synthetic file: {}",
+        synthetic["error"]
+    );
     let fbx = FbxLoader::new()
         .parse(text.as_bytes(), PathBuf::new())
         .unwrap_or_else(|e| panic!("{origin}: the port refused the synthetic file: {e}"));
@@ -537,12 +692,20 @@ fn assert_files(origin: &str, reference: &Value) -> usize {
         let path = dir.join(name);
         let result = FbxLoader::new().load(&path);
         if let Some(error) = want.get("error") {
-            assert!(result.is_err(), "{origin}: {name}: three refused it ({error}), the port loaded it");
+            assert!(
+                result.is_err(),
+                "{origin}: {name}: three refused it ({error}), the port loaded it"
+            );
             continue;
         }
         if let Some((_, word)) = REFUSED.iter().find(|(file, _)| file == name) {
-            let error = result.err().unwrap_or_else(|| panic!("{origin}: {name} was expected to be refused"));
-            assert!(error.to_string().contains(word), "{origin}: {name} refused with {error}, not for {word}");
+            let error = result
+                .err()
+                .unwrap_or_else(|| panic!("{origin}: {name} was expected to be refused"));
+            assert!(
+                error.to_string().contains(word),
+                "{origin}: {name} refused with {error}, not for {word}"
+            );
             continue;
         }
         let fbx = result.unwrap_or_else(|e| panic!("{origin}: {name}: the port refused it: {e}"));

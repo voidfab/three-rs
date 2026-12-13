@@ -106,7 +106,9 @@ macro_rules! film_fn {
         $module::film
     };
     ( $module:ident against ) => {
-        |app: &mut $module::App, delta: f64| film_orbit_against($module::controls_and_camera(app), delta)
+        |app: &mut $module::App, delta: f64| {
+            film_orbit_against($module::controls_and_camera(app), delta)
+        }
     };
 }
 
