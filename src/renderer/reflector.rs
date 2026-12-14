@@ -21,7 +21,7 @@ use crate::math::{CoordinateSystem, Matrix4, Plane, Vector3, Vector4};
 use crate::nodes::reflector_node::{self, Reflector};
 use crate::nodes::{BindingDesc, TextureSource};
 use crate::objects::Scene;
-use crate::textures::{MinFilter, TextureType};
+use crate::textures::{DepthTexture, MinFilter, TextureType};
 
 use super::{RenderTarget, RenderTargetOptions, Renderable, Renderer};
 
@@ -51,15 +51,22 @@ impl Renderer {
             let program = self.node_builder_state(item, output_components, sample_count);
             let mut reflectors: Vec<Reflector> = Vec::new();
             for desc in program.groups.iter().flatten() {
-                if let BindingDesc::Texture {
-                    source: TextureSource::Texture2D(texture),
-                    ..
-                } = desc
-                {
-                    if let Some(reflector) = reflector_node::lookup(texture.id()) {
-                        if !reflectors.iter().any(|r| r.key() == reflector.key()) {
-                            reflectors.push(reflector);
-                        }
+                // The colour, or with `depth` the depth node's texture: either
+                // binding is a sample of the reflector.
+                let id = match desc {
+                    BindingDesc::Texture {
+                        source: TextureSource::Texture2D(texture),
+                        ..
+                    } => texture.id(),
+                    BindingDesc::Texture {
+                        source: TextureSource::Depth(texture),
+                        ..
+                    } => texture.id(),
+                    _ => continue,
+                };
+                if let Some(reflector) = reflector_node::lookup(id) {
+                    if !reflectors.iter().any(|r| r.key() == reflector.key()) {
+                        reflectors.push(reflector);
                     }
                 }
             }
@@ -90,7 +97,18 @@ impl Renderer {
 
             item.texture_overrides = reflectors
                 .iter()
-                .map(|reflector| (reflector.default_texture_id(), reflector.value()))
+                .flat_map(|reflector| {
+                    let colour = (
+                        reflector.default_texture_id(),
+                        TextureSource::Texture2D(reflector.value()),
+                    );
+                    // `this.textureNode.getDepthNode().value = renderTarget.depthTexture`.
+                    let depth = reflector
+                        .default_depth_texture_id()
+                        .zip(reflector.depth_value())
+                        .map(|(id, value)| (id, TextureSource::Depth(value)));
+                    std::iter::once(colour).chain(depth)
+                })
                 .collect();
         }
     }
@@ -159,6 +177,7 @@ impl Renderer {
             .unwrap_or_else(|| clone_camera(camera));
         let virtual_camera_id = virtual_camera.node.borrow().id;
         let generate_mipmaps = reflector.borrow().generate_mipmaps;
+        let depth = reflector.borrow().depth;
         let render_target = {
             let mut base = reflector.borrow_mut();
             let samples = base.samples;
@@ -179,6 +198,11 @@ impl Renderer {
                         let texture = render_target.texture();
                         texture.set_min_filter(MinFilter::LinearMipmapLinear);
                         texture.set_generate_mipmaps(true);
+                    }
+                    // `if ( this.depth === true ) renderTarget.depthTexture =
+                    // new DepthTexture();`
+                    if depth {
+                        render_target.set_depth_texture(DepthTexture::new());
                     }
                     render_target
                 })
@@ -300,6 +324,9 @@ impl Renderer {
         //
 
         reflector.borrow_mut().value = render_target.texture();
+        if depth {
+            reflector.borrow_mut().depth_value = render_target.depth_texture();
+        }
 
         set_material_visible(object, false);
 

@@ -379,9 +379,10 @@ struct Renderable {
     sub_draws: Vec<SubDraw>,
     /// `textureNode.value` for each reflector this item's material samples,
     /// as the reflector left it when the item came up in the render list:
-    /// (the reflector's default texture id, the texture to bind instead). See
+    /// (the reflector's default texture id, the texture to bind instead) —
+    /// its colour, and with `depth` its depth texture too. See
     /// `nodes::reflector_node` and `docs/nodes.md` §55.
-    texture_overrides: Vec<(usize, Texture)>,
+    texture_overrides: Vec<(usize, TextureSource)>,
     /// `renderObject.group` — the `geometry.groups` entry of a multi-material
     /// mesh's render item, whose `start` / `count` `getDrawParameters()`
     /// intersects with `geometry.drawRange`. `None` for every other draw.
@@ -1079,7 +1080,7 @@ pub struct Renderer {
     /// The draw being bound's reflector textures; see
     /// [`Renderable::texture_overrides`]. Empty outside `draw()`'s binding
     /// build.
-    texture_overrides: Vec<(usize, Texture)>,
+    texture_overrides: Vec<(usize, TextureSource)>,
     /// `ReflectorNode.js`' module-level `_inReflector`.
     in_reflector: bool,
     /// `new Mesh( geometry )`'s implicit `MeshBasicMaterial`, and the shadow
@@ -6247,11 +6248,14 @@ impl Renderer {
     /// [`Renderable::texture_overrides`]).
     fn texture_override(&self, source: &TextureSource) -> Option<TextureSource> {
         match source {
-            TextureSource::Texture2D(texture) if !self.texture_overrides.is_empty() => self
-                .texture_overrides
-                .iter()
-                .find(|(id, _)| *id == texture.id())
-                .map(|(_, value)| TextureSource::Texture2D(value.clone())),
+            TextureSource::Texture2D(_) | TextureSource::Depth(_)
+                if !self.texture_overrides.is_empty() =>
+            {
+                self.texture_overrides
+                    .iter()
+                    .find(|(id, _)| *id == source.id())
+                    .map(|(_, value)| value.clone())
+            }
             _ => None,
         }
     }

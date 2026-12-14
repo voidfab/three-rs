@@ -30,13 +30,12 @@ use std::rc::Rc;
 
 use crate::cameras::PerspectiveCamera;
 use crate::core::{Object3D, ObjectRef, WeakObjectRef};
-use crate::nodes::tsl::{screen_uv, texture_uv};
+use crate::nodes::tsl::{pass_depth_texture_uv, screen_uv, texture_uv};
 use crate::nodes::NodeRef;
 use crate::renderer::RenderTarget;
-use crate::textures::Texture;
+use crate::textures::{DepthTexture, Texture};
 
-/// `reflector( parameters )`'s options. `depth` is not ported: no graded page
-/// sets it.
+/// `reflector( parameters )`'s options.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub struct ReflectorParameters {
@@ -54,6 +53,10 @@ pub struct ReflectorParameters {
     /// reflection render, so a material can read the reflection blurred
     /// (`textureBicubic( reflection, … )` in `webgpu_reflection_roughness`).
     pub generate_mipmaps: bool,
+    /// `depth` — give each mirrored camera's render target a `DepthTexture`,
+    /// read through [`ReflectorNode::depth_node`]
+    /// (`webgpu_reflection_blurred` masks its blurred reflection by it).
+    pub depth: bool,
 }
 
 impl Default for ReflectorParameters {
@@ -64,6 +67,7 @@ impl Default for ReflectorParameters {
             bounces: true,
             samples: 0,
             generate_mipmaps: false,
+            depth: false,
         }
     }
 }
@@ -81,6 +85,8 @@ pub struct ReflectorBase {
     pub samples: u32,
     /// `generateMipmaps`.
     pub generate_mipmaps: bool,
+    /// `depth`.
+    pub depth: bool,
     /// `forceUpdate`.
     pub force_update: bool,
     /// `hasOutput`.
@@ -94,6 +100,10 @@ pub struct ReflectorBase {
     pub(crate) default_render_target: RenderTarget,
     /// `textureNode.value`.
     pub(crate) value: Texture,
+    /// `textureNode.getDepthNode().value` — the default target's depth
+    /// texture until the reflector renders, then the mirrored camera's.
+    /// `None` without `depth`.
+    pub(crate) depth_value: Option<DepthTexture>,
     /// The object [`ReflectorNode::add_target_on_setup`] defers
     /// `object.add( target )` to, until the reflector is first set up.
     pub(crate) add_target_to: Option<WeakObjectRef>,
@@ -140,6 +150,21 @@ impl Reflector {
     pub fn value(&self) -> Texture {
         self.0.borrow().value.clone()
     }
+
+    /// The id of the depth texture the depth node was built over — the
+    /// default target's — when the reflector was made with `depth`.
+    pub(crate) fn default_depth_texture_id(&self) -> Option<usize> {
+        self.0
+            .borrow()
+            .default_render_target
+            .depth_texture()
+            .map(|texture| texture.id())
+    }
+
+    /// `textureNode.getDepthNode().value`.
+    pub fn depth_value(&self) -> Option<DepthTexture> {
+        self.0.borrow().depth_value.clone()
+    }
 }
 
 thread_local! {
@@ -159,13 +184,24 @@ thread_local! {
 
 impl ReflectorBase {
     /// Whether anything outside this reflector — a material graph, a built
-    /// program's bindings — still holds its default texture.
+    /// program's bindings — still holds its default texture, or with `depth`
+    /// its default depth texture (a graph may read the depth node alone).
     fn is_sampled(&self) -> bool {
         let texture = self.default_render_target.texture();
         // This clone, the render target's own handle, and `value` when it is
         // still the default texture.
         let own = 2 + usize::from(self.value.id() == texture.id());
         texture.handle_count() > own
+            || self
+                .default_render_target
+                .depth_texture()
+                .is_some_and(|depth| {
+                    // The same three, for the depth texture and `depth_value`.
+                    let own = 2 + usize::from(
+                        self.depth_value.as_ref().map(DepthTexture::id) == Some(depth.id()),
+                    );
+                    depth.handle_count() > own
+                })
     }
 }
 
@@ -187,6 +223,37 @@ pub(crate) fn any() -> bool {
         prune(&mut registry);
         !registry.is_empty()
     })
+}
+
+/// `reflectorNode.getDepthNode()` — a second `ReflectorNode` over the
+/// default target's `depthTexture`, sharing the reflector: the renderer swaps
+/// its binding for the mirrored camera's depth texture as it swaps the
+/// colour. A depth texture is unfilterable, so a read is three's
+/// `textureLoad` at the uv's texel, with no sampler and (as every
+/// `ReflectorNode`, `setUpdateMatrix( false )`) no uv matrix.
+#[derive(Clone, Debug)]
+pub struct ReflectorDepthNode {
+    /// `uvNode` — `screenUV.flipX()`, the depth node's own default.
+    pub uv_node: NodeRef,
+    depth_texture: DepthTexture,
+}
+
+impl ReflectorDepthNode {
+    /// The node as a graph uses it: the depth at [`uv_node`](Self::uv_node).
+    pub fn node(&self) -> NodeRef {
+        pass_depth_texture_uv(&self.depth_texture, self.uv_node.clone())
+    }
+
+    /// `depthNode.sample( uv )`: the depth at `uv`.
+    pub fn sample(&self, uv: impl Into<NodeRef>) -> NodeRef {
+        pass_depth_texture_uv(&self.depth_texture, uv.into())
+    }
+}
+
+impl From<&ReflectorDepthNode> for NodeRef {
+    fn from(node: &ReflectorDepthNode) -> Self {
+        node.node()
+    }
 }
 
 /// `ReflectorNode` — the `TextureNode` half.
@@ -239,6 +306,29 @@ impl ReflectorNode {
         let texture = self.reflector.0.borrow().default_render_target.texture();
         texture_uv(&texture, self.uv_node.clone())
     }
+
+    /// `reflectorNode.sample( uv )` — the reflection at `uv`: a clone of the
+    /// node with that uv (`ReflectorNode.clone()` keeps
+    /// `setUpdateMatrix( false )`, so still no uv transform).
+    pub fn sample(&self, uv: impl Into<NodeRef>) -> NodeRef {
+        let texture = self.reflector.0.borrow().default_render_target.texture();
+        texture_uv(&texture, uv.into())
+    }
+
+    /// `reflectorNode.getDepthNode()` — the mirror's depth, for a reflector
+    /// made with `depth: true`; `None` otherwise, where three throws.
+    pub fn depth_node(&self) -> Option<ReflectorDepthNode> {
+        let depth_texture = self
+            .reflector
+            .0
+            .borrow()
+            .default_render_target
+            .depth_texture()?;
+        Some(ReflectorDepthNode {
+            uv_node: DEFAULT_UV.with(|uv| uv.clone()),
+            depth_texture,
+        })
+    }
 }
 
 impl From<&ReflectorNode> for NodeRef {
@@ -254,6 +344,15 @@ pub fn reflector(parameters: ReflectorParameters) -> ReflectorNode {
     let default_render_target = RenderTarget::new(1, 1);
     let value = default_render_target.texture();
     let texture_id = value.id();
+    // `_defaultRT.depthTexture = new DepthTexture( 1, 1 )` — one shared by
+    // every reflector in three; one each here, as the colour is.
+    let depth_value = parameters.depth.then(|| {
+        default_render_target.set_depth_texture(DepthTexture::new());
+        default_render_target
+            .depth_texture()
+            .expect("three-rs: just set")
+    });
+    let depth_texture_id = depth_value.as_ref().map(DepthTexture::id);
 
     let base = Rc::new(RefCell::new(ReflectorBase {
         target: parameters
@@ -263,17 +362,23 @@ pub fn reflector(parameters: ReflectorParameters) -> ReflectorNode {
         bounces: parameters.bounces,
         samples: parameters.samples,
         generate_mipmaps: parameters.generate_mipmaps,
+        depth: parameters.depth,
         force_update: false,
         has_output: false,
         virtual_cameras: HashMap::new(),
         render_targets: HashMap::new(),
         default_render_target,
         value,
+        depth_value,
         add_target_to: None,
     }));
 
     REGISTRY.with(|registry| {
-        registry.borrow_mut().insert(texture_id, base.clone());
+        let mut registry = registry.borrow_mut();
+        registry.insert(texture_id, base.clone());
+        if let Some(depth_texture_id) = depth_texture_id {
+            registry.insert(depth_texture_id, base.clone());
+        }
     });
 
     ReflectorNode {

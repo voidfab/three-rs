@@ -140,12 +140,16 @@ type SampleCallback = Rc<dyn Fn(NodeRef) -> NodeRef>;
 /// What a `NodeMaterial` hands a post-processing pass as "the thing to
 /// sample".
 ///
-/// Three's `sample( callback, uv )` also takes a uv, stores it as `uvNode`
-/// and never reads it; the port leaves it out.
+/// Three's `sample( callback, uv )` also takes a uv and stores it as
+/// `uvNode`. The node itself never reads it (`setup()` samples at `uv()`),
+/// but a consumer may: `hashBlur` blurs round `textureNode.uvNode || uv()`
+/// ([`hash_blur_node`](crate::nodes::display::hash_blur_node)).
+/// [`sample_at`] keeps it; [`sample`] leaves it `None`.
 #[derive(Clone)]
 pub struct SampleNode {
     callback: SampleCallback,
     node: NodeRef,
+    uv_node: Option<NodeRef>,
 }
 
 impl std::fmt::Debug for SampleNode {
@@ -184,6 +188,12 @@ impl SampleNode {
     pub fn node(&self) -> NodeRef {
         self.node.clone()
     }
+
+    /// `sampleNode.uvNode` — the uv [`sample_at`] was given, `None` from
+    /// [`sample`].
+    pub fn uv_node(&self) -> Option<NodeRef> {
+        self.uv_node.clone()
+    }
 }
 
 impl From<&SampleNode> for NodeRef {
@@ -200,7 +210,20 @@ impl From<SampleNode> for NodeRef {
 
 /// `sample( callback )` — see [`SampleNode`].
 pub fn sample(callback: impl Fn(NodeRef) -> NodeRef + 'static) -> SampleNode {
-    let callback: SampleCallback = Rc::new(callback);
+    sample_node(Rc::new(callback), None)
+}
+
+/// `sample( callback, uv )` — [`sample`] that keeps `uv` as the node's
+/// `uvNode` (`webgpu_reflection_blurred` hands `reflection.uvNode`, which
+/// `hashBlur` then blurs round).
+pub fn sample_at(
+    callback: impl Fn(NodeRef) -> NodeRef + 'static,
+    uv: impl Into<NodeRef>,
+) -> SampleNode {
+    sample_node(Rc::new(callback), Some(uv.into()))
+}
+
+fn sample_node(callback: SampleCallback, uv_node: Option<NodeRef>) -> SampleNode {
     // The port types nodes eagerly, so the callback runs once here to learn
     // the type of what it returns; `setup()` runs it again at each build.
     let ty = callback(uv()).ty();
@@ -208,7 +231,11 @@ pub fn sample(callback: impl Fn(NodeRef) -> NodeRef + 'static) -> SampleNode {
         callback: callback.clone(),
         ty,
     });
-    SampleNode { callback, node }
+    SampleNode {
+        callback,
+        node,
+        uv_node,
+    }
 }
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 use crate::nodes::node::Type;
 use crate::nodes::tsl::{
     block, float, loop_options, premultiply_alpha, rand, texture_uv, to_const, to_var,
-    unpremultiply_alpha, uv, vec2_join, vec4,
+    unpremultiply_alpha, uv, vec2_join, vec4, SampleNode,
 };
 use crate::nodes::NodeRef;
 use crate::textures::Texture;
@@ -34,6 +34,25 @@ impl Default for HashBlurOptions {
 /// `uv()`. [`hash_blur_with`] is the general form.
 pub fn hash_blur(map: &Texture, blur_amount: NodeRef, options: HashBlurOptions) -> NodeRef {
     hash_blur_with(|coord| texture_uv(map, coord), uv(), blur_amount, options)
+}
+
+/// [`hash_blur`] over a [`SampleNode`] — `hashBlur( sample( fn, uv ), … )`:
+/// each tap is `node.sample( uv )`, the callback at the tap's uv, round the
+/// node's `uvNode` (or `uv()` without one). `webgpu_reflection_blurred` blurs
+/// a reflection masked by the reflector's depth this way.
+pub fn hash_blur_node(
+    node: &SampleNode,
+    blur_amount: NodeRef,
+    options: HashBlurOptions,
+) -> NodeRef {
+    let target_uv = node.uv_node().unwrap_or_else(uv);
+    let node = node.clone();
+    hash_blur_with(
+        move |coord| node.sample(coord),
+        target_uv,
+        blur_amount,
+        options,
+    )
 }
 
 /// [`hash_blur`] over any texture node: `tap( uv )` is the only thing three

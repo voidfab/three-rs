@@ -85,7 +85,7 @@ pub use fxaa::{fxaa, FxaaNode};
 pub use gaussian_blur::{gaussian_blur, GaussianBlurNode, GaussianBlurOptions};
 pub use godrays::{godrays, GodraysNode};
 pub use gtao::{ao, GtaoNode};
-pub use hash_blur::{hash_blur, hash_blur_with, HashBlurOptions};
+pub use hash_blur::{hash_blur, hash_blur_node, hash_blur_with, HashBlurOptions};
 pub use importance_sampled_environment::{
     EnvMapCdfGenerator, EnvironmentLobe, ImportanceSampledEnvironment,
 };
