@@ -184,6 +184,25 @@ have their own sections after the release they ship with. The format follows [Ke
   `isPowerOfTwo` (`tests/animation_keyframe_track.rs`,
   `tests/animation_animation_mixer.rs`, `tests/math_math_utils.rs`,
   `examples/bezier_clip.rs`).
+- **`webgpu_lights_sunlight`, graded on Metal** (TRS14, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`addons::lights::SunLight`**: three's `SunLight` (`examples/jsm/lights`),
+    parallel rays from its position towards the origin, no target.
+  - **Its `SunLightShadow`** (`LightShadow::cascades`, `SunCascades`): two
+    cascades by the practical split, a 10% fade band, each fitted to a
+    bounding sphere of its slice in light space, snapped to its texels, the
+    ceiling raised one shadow range towards the light, the tiles inset by
+    the filter radius (`tests/addons_sun_light.rs` holds four fits against
+    three's own class under node to 1e-9).
+  - **Its `SunShadowNode`**: one depth atlas two maps across, cleared once
+    and drawn once per cascade into its tile; the receiver picks and blends
+    the cascades by view depth (`ShadowMap::Cascaded`). `VSMShadowMap`
+    falls back to PCF with a warning, as three's does.
+- **`LightProbeGrid` bakes a `SunLight`** (TRS14): three's `replaceSunLights()`
+  / `restoreSunLights()` — a shadow-casting sun is hidden for the bake and a
+  `DirectionalLight` fitted to the casters' bounding sphere lights the probes
+  in its place, then removed (`tests/addons_light_probe_grid.rs`).
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
