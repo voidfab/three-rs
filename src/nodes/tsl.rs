@@ -1223,6 +1223,30 @@ pub fn linear_depth() -> NodeRef {
     view_z_to_orthographic_depth(position_view().z(), camera_near(), camera_far())
 }
 
+/// `depth` — `ViewportDepthNode.DEPTH`: the fragment's own depth in `[0, 1]`
+/// from its view-space z, `viewZToPerspectiveDepth( positionView.z,
+/// cameraNear, cameraFar )` under a perspective camera and
+/// `viewZToOrthographicDepth( … )` under an orthographic one
+/// (`webgpu_shadow_contact`'s depth material).
+///
+/// **Divergence**: three picks the formula from `camera.isPerspectiveCamera`
+/// when it sets the node up. A node made outside a material's setup cannot
+/// see the camera in the port (`linear_depth_of` has the same limit), so the
+/// pick is made in the shader from the projection matrix, as the port's
+/// `Line2NodeMaterial` makes it: an orthographic projection's `[2][3]` is 0,
+/// a perspective one's -1. Each camera gets three's value.
+pub fn depth() -> NodeRef {
+    let view_z = position_view().z();
+    let orthographic = camera_projection_matrix()
+        .element(2)
+        .element(3)
+        .not_equal(float(-1.0));
+    orthographic.select(
+        view_z_to_orthographic_depth(view_z.clone(), camera_near(), camera_far()),
+        view_z_to_perspective_depth(view_z, camera_near(), camera_far()),
+    )
+}
+
 /// `linearDepth( value )` — a depth-buffer value made linear:
 /// `viewZToOrthographicDepth( perspectiveDepthToViewZ( value, cameraNear,
 /// cameraFar ), cameraNear, cameraFar )`.

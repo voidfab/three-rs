@@ -474,6 +474,9 @@ mod webgpu_particles_soft;
 #[path = "webgpu_reflection_blurred.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_blurred;
+#[path = "webgpu_shadow_contact.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_shadow_contact;
 #[path = "webgpu_skinning_points.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_points;
@@ -818,6 +821,9 @@ const GRADED: &[(&str, fn())] = &[
         drop(webgpu_reflection_blurred::init())
     }),
     ("webgpu_lightprobes", || drop(webgpu_lightprobes::init())),
+    ("webgpu_shadow_contact", || {
+        drop(webgpu_shadow_contact::init())
+    }),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

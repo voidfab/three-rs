@@ -666,6 +666,10 @@ mod webgpu_reflection_blurred;
 #[allow(dead_code)]
 mod webgpu_lightprobes;
 
+#[path = "../../examples/webgpu_shadow_contact.rs"]
+#[allow(dead_code)]
+mod webgpu_shadow_contact;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7313,6 +7317,20 @@ fn webgpu_reflection_blurred() {
 )]
 fn webgpu_lightprobes() {
     metal_rung!(webgpu_lightprobes);
+}
+
+/// Three normal-shaded shapes over a white ground, with a contact shadow:
+/// the scene drawn from under the ground through an orthographic camera into
+/// a 512² target with an override material whose opacity is `( 1 - depth ) *
+/// darkness`, read back through `gaussianBlur` as a ground plane's opacity.
+/// Three's own frame passes on the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS13); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_shadow_contact() {
+    metal_rung!(webgpu_shadow_contact);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
