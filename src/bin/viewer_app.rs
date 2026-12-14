@@ -340,6 +340,7 @@ ComputeGeometry, webgpu_compute_geometry, "../../examples/webgpu_compute_geometr
 ReflectionBlurred, webgpu_reflection_blurred, "../../examples/webgpu_reflection_blurred.rs";
 Lightprobes, webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs";
 ShadowContact, webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs";
+LightsSunlight, webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs";
 }
 
 impl Which {

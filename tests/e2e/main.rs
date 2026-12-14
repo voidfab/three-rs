@@ -670,6 +670,10 @@ mod webgpu_lightprobes;
 #[allow(dead_code)]
 mod webgpu_shadow_contact;
 
+#[path = "../../examples/webgpu_lights_sunlight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_sunlight;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7331,6 +7335,20 @@ fn webgpu_lightprobes() {
 )]
 fn webgpu_shadow_contact() {
     metal_rung!(webgpu_shadow_contact);
+}
+
+/// An avenue under a `SunLight` 10° up: Cascaded Shadow Maps (two 2048²
+/// cascades in one atlas, fitted to the view out to 1000) from 120 thin
+/// posts and 60 instanced towers over a 10 000-unit ground, a `SkyMesh`
+/// with static clouds whose PMREM lights the scene at intensity 0.5, a
+/// `Fog` tinted with the sun towards dusk, ACES Filmic at exposure 0.6.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS14); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lights_sunlight() {
+    metal_rung!(webgpu_lights_sunlight);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

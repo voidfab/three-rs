@@ -235,6 +235,7 @@ pages! {
     webgpu_reflection_blurred, "../../examples/webgpu_reflection_blurred.rs", true;
     webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs", false;
     webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs", false;
+    webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs", false, film;
 }
 
 #[cfg(test)]
@@ -243,7 +244,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 37);
+        assert_eq!(NAMES.len(), 38);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -315,7 +316,8 @@ mod tests {
     /// custom_fog_scattering's `FirstPersonControls`, lensflares'
     /// `FlyControls`, displacementmap's orthographic camera and
     /// compute_geometry's pointer on the jelly head, the last three only where
-    /// a three.js checkout is named).
+    /// a three.js checkout is named, and lights_sunlight's `FirstPersonControls`
+    /// walk down the avenue).
     #[test]
     fn the_film_path_moves_each_page_it_drives() {
         let assets = three_rs::testing::three_js_dir().join("examples").is_dir();
@@ -325,6 +327,7 @@ mod tests {
             "webgpu_lensflares",
             "webgpu_materials_displacementmap",
             "webgpu_compute_geometry",
+            "webgpu_lights_sunlight",
         ];
         let run = |name: &str, film: bool| -> Vec<u8> {
             three_rs::testing::pin_time(Some(0.0));

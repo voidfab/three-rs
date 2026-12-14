@@ -468,6 +468,9 @@ mod webgpu_compute_geometry;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
+#[path = "webgpu_lights_sunlight.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lights_sunlight;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
@@ -823,6 +826,9 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_lightprobes", || drop(webgpu_lightprobes::init())),
     ("webgpu_shadow_contact", || {
         drop(webgpu_shadow_contact::init())
+    }),
+    ("webgpu_lights_sunlight", || {
+        drop(webgpu_lights_sunlight::init())
     }),
 ];
 

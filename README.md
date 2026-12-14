@@ -386,6 +386,7 @@ same screenshots at the same threshold (see
 | webgpu_reflection_blurred | 97 (Metal; Three itself scores 99 against the same JPEG) | 1.98 | 8 | 60197 | yes |
 | webgpu_lightprobes | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.68 | 13 | 4029 | yes |
 | webgpu_shadow_contact | 3 (Metal) | 1.15 | 6 | 12325 | yes |
+| webgpu_lights_sunlight | 0 (Metal) | 1.30 | 9 | 6495 |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
