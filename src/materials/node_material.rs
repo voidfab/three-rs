@@ -1390,10 +1390,9 @@ fn setup_phong(
         // `PhongLightingModel.direct()`'s `materialSpecularStrength`, the
         // Blinn-Phong lobe's scale.
         let specular_strength = specular.then(|| material_specular_strength(material));
-        let ambient: Vec<usize> = lights
+        let ambient: Vec<&LightDesc> = lights
             .iter()
             .filter(|light| light.kind == LightKind::Ambient)
-            .map(|light| light.index)
             .collect();
 
         // No accumulator is zeroed explicitly. Each is a var with a `vec3( 0
@@ -1958,6 +1957,7 @@ mod tests {
                 shadow_map: None,
                 map: None,
                 ies_map: None,
+                color_node: None,
             }],
             ambient_occlusion,
             ..SetupContext::default()

@@ -19,6 +19,7 @@ fn fragment(material: &MeshBasicNodeMaterial, kinds: &[LightKind]) -> String {
             .map(|(index, &kind)| LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index,
                 kind,
                 shadow_map: None,

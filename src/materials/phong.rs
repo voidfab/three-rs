@@ -183,6 +183,12 @@ pub struct LightDesc {
     /// `IESSpotLight.iesMap`, which `IESSpotLightNode.getSpotAttenuation()`
     /// reads in place of the cone. `None` on every other kind.
     pub ies_map: Option<crate::textures::Texture>,
+    /// `light.colorNode`, which `AnalyticLightNode` takes in place of its
+    /// colour uniform (see [`LightObject::color_node`]). `None` on every
+    /// light without one, and on every `Spot`.
+    ///
+    /// [`LightObject::color_node`]: crate::lights::LightObject::color_node
+    pub color_node: Option<NodeRef>,
 }
 
 /// By identity for the map, as a texture contributes its `uuid` to
@@ -200,6 +206,7 @@ impl std::hash::Hash for LightDesc {
             .as_ref()
             .map(crate::textures::Texture::id)
             .hash(state);
+        self.color_node.as_ref().map(NodeRef::key).hash(state);
     }
 }
 
@@ -261,7 +268,7 @@ pub(crate) fn setup_light(
     match light.kind {
         // `AmbientLightNode.setup()` — `irradiance += lightColor`.
         LightKind::Ambient => {
-            out.push(irradiance().assign(irradiance().add(light_color_intensity(index))));
+            out.push(irradiance().assign(irradiance().add(color_node(light))));
             return None;
         }
         // `HemisphereLightNode.setup()`: a sky/ground mix by the world
@@ -272,7 +279,7 @@ pub(crate) fn setup_light(
             let hemi_diffuse_weight = dot_nl.mul(0.5).add(0.5);
             let value = mix(
                 light_ground_color(index),
-                light_color_intensity(index),
+                color_node(light),
                 hemi_diffuse_weight,
             );
             out.push(irradiance().assign(irradiance().add(value)));
@@ -291,7 +298,7 @@ pub(crate) fn setup_light(
 
     // `AnalyticLightNode.setupShadow()`'s `colorNode = colorNode.mul( shadow )`
     // — before the light's own attenuation.
-    let mut color = light_color_intensity(index);
+    let mut color = color_node(light);
     if let Some(map) = &light.shadow_map {
         let (map, context) = match map {
             ShadowMap::Context { map, shadow } => (&**map, Some(shadow)),
@@ -350,6 +357,16 @@ pub(crate) fn setup_light(
         }
         LightKind::Directional => (light_target_direction(index), color),
     })
+}
+
+/// `AnalyticLightNode`'s `this.colorNode = ( light && light.colorNode ) ||
+/// uniform( this.color )`: the light's own node, or the render-group colour
+/// uniform (`color * intensity`).
+fn color_node(light: &LightDesc) -> NodeRef {
+    light
+        .color_node
+        .clone()
+        .unwrap_or_else(|| light_color_intensity(light.index))
 }
 
 /// `IESSpotLightNode.getSpotAttenuation( builder, angleCosine )` with an
@@ -496,11 +513,12 @@ pub(crate) fn shadow_factor_transmitted(
     }
 }
 
-/// `AmbientLightNode.setup()` — `irradiance += lightColor`, no attenuation.
+/// `AmbientLightNode.setup()` — `irradiance += lightColor`, no attenuation;
+/// `lightColor` is the light's `colorNode` when it has one.
 /// The first one's assign emits `irradiance`'s zero initialiser above it.
-pub(crate) fn ambient_lights(indices: &[usize], out: &mut Vec<NodeRef>) {
-    for index in indices {
-        out.push(irradiance().assign(irradiance().add(light_color_intensity(*index))));
+pub(crate) fn ambient_lights(lights: &[&LightDesc], out: &mut Vec<NodeRef>) {
+    for light in lights {
+        out.push(irradiance().assign(irradiance().add(color_node(light))));
     }
 }
 

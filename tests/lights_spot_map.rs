@@ -31,6 +31,7 @@ fn fragment(map: Option<Texture>) -> String {
             shadow_map: None,
             map,
             ies_map: None,
+            color_node: None,
         }],
         ..SetupContext::default()
     };

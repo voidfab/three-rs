@@ -9,6 +9,7 @@
 use super::{Light, LightShadow};
 use crate::core::{Object3D, ObjectRef};
 use crate::math::{Color, Matrix4, SphericalHarmonics3, Vector3};
+use crate::nodes::NodeRef;
 use crate::objects::Payload;
 use crate::textures::Texture;
 
@@ -74,6 +75,16 @@ pub struct LightObject {
     /// and the twist round it (`IESSpotLightNode.getSpotAttenuation()`).
     /// Read by `Spot` only.
     pub ies_map: Option<Texture>,
+    /// `light.colorNode` — `AnalyticLightNode`'s constructor takes it in
+    /// place of `uniform( color )`, so it stands for the colour *and* the
+    /// intensity, and it is evaluated per fragment: a node over
+    /// `positionWorld` paints the light by where it lands
+    /// (`webgpu_reflection_blurred`'s floor light). Read by `Point`,
+    /// `Directional`, `Ambient` and the sky colour of `Hemisphere`;
+    /// `SpotLightNode` replaces its `colorNode` with the uniform and reads
+    /// `light.colorNode` as a function of the light's projected coordinate,
+    /// which is not ported.
+    pub color_node: Option<NodeRef>,
 }
 
 /// `SpotLight.copy()` / `DirectionalLight.copy()` clone the target rather
@@ -95,6 +106,7 @@ impl Clone for LightObject {
             shadow: self.shadow.clone(),
             map: self.map.clone(),
             ies_map: self.ies_map.clone(),
+            color_node: self.color_node.clone(),
         }
     }
 }
@@ -115,6 +127,7 @@ impl LightObject {
             shadow: None,
             map: None,
             ies_map: None,
+            color_node: None,
         }
     }
 

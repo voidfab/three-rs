@@ -2174,6 +2174,7 @@ impl Renderer {
             bool,
             Option<crate::textures::Texture>,
             Option<crate::textures::Texture>,
+            Option<crate::nodes::NodeRef>,
         )> = render_list
             .lights
             .iter()
@@ -2190,6 +2191,10 @@ impl Renderer {
                         .flatten(),
                     (light.kind == LightKind::Spot)
                         .then(|| light.ies_map.clone())
+                        .flatten(),
+                    // `SpotLightNode` swaps its `colorNode` for the uniform.
+                    (light.kind != LightKind::Spot)
+                        .then(|| light.color_node.clone())
                         .flatten(),
                 )
             })
@@ -2548,29 +2553,32 @@ impl Renderer {
                     lights: light_descs
                         .iter()
                         .enumerate()
-                        .map(|(index, (kind, casts, map, ies_map))| LightDesc {
-                            index,
-                            kind: *kind,
-                            map: map.clone(),
-                            ies_map: ies_map.clone(),
-                            shadow_map: (*casts
-                                && object.receive_shadow
-                                && self.shadow_map_enabled)
-                                .then(|| self.shadow_maps.get(&index).cloned())
-                                .flatten()
-                                // `AnalyticLightNode.setupShadow()`'s
-                                // `builder.context.getShadow( this, builder )`,
-                                // which runs only where the shadow does.
-                                .map(|map| match &context_shadow {
-                                    Some((light, shadow)) if *light == index => {
-                                        ShadowMap::Context {
-                                            map: Box::new(map),
-                                            shadow: shadow.clone(),
+                        .map(
+                            |(index, (kind, casts, map, ies_map, color_node))| LightDesc {
+                                index,
+                                kind: *kind,
+                                map: map.clone(),
+                                ies_map: ies_map.clone(),
+                                color_node: color_node.clone(),
+                                shadow_map: (*casts
+                                    && object.receive_shadow
+                                    && self.shadow_map_enabled)
+                                    .then(|| self.shadow_maps.get(&index).cloned())
+                                    .flatten()
+                                    // `AnalyticLightNode.setupShadow()`'s
+                                    // `builder.context.getShadow( this, builder )`,
+                                    // which runs only where the shadow does.
+                                    .map(|map| match &context_shadow {
+                                        Some((light, shadow)) if *light == index => {
+                                            ShadowMap::Context {
+                                                map: Box::new(map),
+                                                shadow: shadow.clone(),
+                                            }
                                         }
-                                    }
-                                    _ => map,
-                                }),
-                        })
+                                        _ => map,
+                                    }),
+                            },
+                        )
                         .collect(),
                     morph: morph.clone(),
                     skin: skin.as_ref().map(|s| s.0),

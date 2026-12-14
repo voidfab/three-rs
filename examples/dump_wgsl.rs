@@ -350,6 +350,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Hemisphere,
                     shadow_map: None,
@@ -357,6 +358,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -415,6 +417,7 @@ fn main() {
                 .map(|index| LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -422,6 +425,7 @@ fn main() {
                 .chain(std::iter::once(LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 3,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -577,6 +581,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -584,6 +589,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Directional,
                 shadow_map: None,
@@ -739,6 +745,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -746,6 +753,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -822,6 +830,7 @@ fn main() {
             .map(|index| LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index,
                 kind: LightKind::Point,
                 shadow_map: None,
@@ -862,6 +871,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Point,
                 shadow_map: shadow,
@@ -869,6 +879,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Hemisphere,
                 shadow_map: None,
@@ -971,6 +982,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -978,6 +990,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -1024,6 +1037,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -1031,6 +1045,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Spot,
                 shadow_map: shadows.then(|| ShadowMap::Planar(spot_map.clone())),
@@ -1038,6 +1053,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 2,
                 kind: LightKind::Directional,
                 shadow_map: shadows.then(|| ShadowMap::Planar(dir_map.clone())),
@@ -1162,6 +1178,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -1169,6 +1186,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Spot,
                 shadow_map: Some(ShadowMap::Filtered {
@@ -1179,6 +1197,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 2,
                 kind: LightKind::Directional,
                 shadow_map: Some(ShadowMap::Filtered {
@@ -1201,6 +1220,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -1208,6 +1228,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Point,
                 shadow_map: Some(ShadowMap::Cube(three_rs::textures::CubeDepthTexture::new(
@@ -1217,6 +1238,7 @@ fn main() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 2,
                 kind: LightKind::Point,
                 shadow_map: Some(ShadowMap::Cube(three_rs::textures::CubeDepthTexture::new(
@@ -1464,6 +1486,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -1471,6 +1494,7 @@ fn main() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -1784,6 +1808,7 @@ fn main() {
             lights: vec![LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Directional,
                 shadow_map: None,
@@ -2166,6 +2191,7 @@ fn main() {
             lights: vec![LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Directional,
                 shadow_map: None,
@@ -2195,6 +2221,7 @@ fn dump_refraction() {
                 .map(|index| LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -2214,6 +2241,7 @@ fn dump_backdrop() {
         lights: vec![LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index: 0,
             kind: LightKind::Spot,
             shadow_map: None,
@@ -2245,6 +2273,7 @@ fn dump_modifier_curve() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Directional,
                     shadow_map: None,
@@ -2252,6 +2281,7 @@ fn dump_modifier_curve() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -2309,6 +2339,7 @@ fn dump_deferred() {
         .map(|index| LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index,
             kind: LightKind::Point,
             shadow_map: None,
@@ -2450,6 +2481,7 @@ fn dump_room_environment() {
         lights: vec![LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index: 0,
             kind: LightKind::Point,
             shadow_map: None,
@@ -2500,6 +2532,7 @@ fn dump_room_environment() {
         lights: vec![LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index: 0,
             kind: LightKind::Point,
             shadow_map: None,
@@ -2538,6 +2571,7 @@ fn dump_room_environment() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -2545,6 +2579,7 @@ fn dump_room_environment() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Directional,
                 shadow_map: None,
@@ -2561,6 +2596,7 @@ fn dump_room_environment() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -2568,6 +2604,7 @@ fn dump_room_environment() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Point,
                 shadow_map: None,
@@ -2699,6 +2736,7 @@ fn dump_room_environment() {
                 .map(|index| LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index,
                     kind: LightKind::Point,
                     shadow_map: None,
@@ -2738,6 +2776,7 @@ fn dump_camera_array() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -2745,6 +2784,7 @@ fn dump_camera_array() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Directional,
                     shadow_map: Some(ShadowMap::Planar(map)),
@@ -2766,6 +2806,7 @@ fn dump_scene_fog() {
         lights: vec![LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index: 0,
             kind: LightKind::Directional,
             shadow_map: None,
@@ -2807,6 +2848,7 @@ fn dump_scene_fog() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Directional,
                     shadow_map: None,
@@ -2814,6 +2856,7 @@ fn dump_scene_fog() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -2855,6 +2898,7 @@ fn dump_shadowmap_opacity() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 0,
                     kind: LightKind::Ambient,
                     shadow_map: None,
@@ -2862,6 +2906,7 @@ fn dump_shadowmap_opacity() {
                 LightDesc {
                     map: None,
                     ies_map: None,
+                    color_node: None,
                     index: 1,
                     kind: LightKind::Directional,
                     shadow_map: Some(ShadowMap::Transmitted {
@@ -2895,6 +2940,7 @@ fn dump_shadowmap_opacity() {
             .map(|index| LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index,
                 kind: LightKind::Point,
                 shadow_map: None,
@@ -3133,6 +3179,7 @@ fn dump_tsl_halftone() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Ambient,
                 shadow_map: None,
@@ -3140,6 +3187,7 @@ fn dump_tsl_halftone() {
             LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 1,
                 kind: LightKind::Directional,
                 shadow_map: None,
@@ -3203,6 +3251,7 @@ fn dump_tsl_earth() {
             lights: vec![LightDesc {
                 map: None,
                 ies_map: None,
+                color_node: None,
                 index: 0,
                 kind: LightKind::Directional,
                 shadow_map: None,

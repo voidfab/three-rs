@@ -32,6 +32,7 @@ fn spot(shadow_map: ShadowMap) -> SetupContext {
         lights: vec![LightDesc {
             map: None,
             ies_map: None,
+            color_node: None,
             index: 0,
             kind: LightKind::Spot,
             shadow_map: Some(shadow_map),

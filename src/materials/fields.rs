@@ -949,6 +949,7 @@ mod tests {
                 shadow_map: None,
                 map: None,
                 ies_map: None,
+                color_node: None,
             }],
             sprite: matches!(kind, MaterialKind::Sprite | MaterialKind::Points),
             vertex_color_size: 3,
