@@ -225,7 +225,10 @@ pub fn animate(app: &mut App) {
     app.mixer.update(delta);
 
     if app.rotate {
-        app.spheres.borrow_mut().rotation.y += delta * 0.5;
+        // `spheres.rotation.y += delta * 0.5`, through the Euler's `onChange`.
+        let mut spheres = app.spheres.borrow_mut();
+        let r = spheres.rotation;
+        spheres.set_rotation(r.x, r.y + delta * 0.5, r.z);
     }
 
     // The blur first (three's `updateBefore()` order): its horizontal pass

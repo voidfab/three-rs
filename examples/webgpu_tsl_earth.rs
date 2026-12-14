@@ -235,7 +235,12 @@ pub fn animate(app: &mut App) {
     app.timer.update();
 
     let delta = app.timer.get_delta();
-    app.globe.borrow_mut().rotation.y += delta * 0.025;
+    // `globe.rotation.y += delta * 0.025`, through the Euler's `onChange`.
+    {
+        let mut globe = app.globe.borrow_mut();
+        let r = globe.rotation;
+        globe.set_rotation(r.x, r.y + delta * 0.025, r.z);
+    }
 
     app.controls.update(&mut app.camera, None);
 
