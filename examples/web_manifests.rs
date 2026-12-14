@@ -468,6 +468,9 @@ mod webgpu_compute_geometry;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
+#[path = "webgpu_reflection_blurred.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_reflection_blurred;
 #[path = "webgpu_skinning_points.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_points;
@@ -807,6 +810,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_compute_geometry", || {
         drop(webgpu_compute_geometry::init())
+    }),
+    ("webgpu_reflection_blurred", || {
+        drop(webgpu_reflection_blurred::init())
     }),
 ];
 

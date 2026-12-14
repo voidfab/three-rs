@@ -371,6 +371,7 @@ LinesFatWireframe, webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_
 MaterialsSss, webgpu_materials_sss, "../../examples/webgpu_materials_sss.rs";
 AnimationRetargetingReadyplayer, webgpu_animation_retargeting_readyplayer, "../../examples/webgpu_animation_retargeting_readyplayer.rs";
 ComputeGeometry, webgpu_compute_geometry, "../../examples/webgpu_compute_geometry.rs";
+ReflectionBlurred, webgpu_reflection_blurred, "../../examples/webgpu_reflection_blurred.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

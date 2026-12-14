@@ -658,6 +658,10 @@ mod webgpu_animation_retargeting_readyplayer;
 #[allow(dead_code)]
 mod webgpu_compute_geometry;
 
+#[path = "../../examples/webgpu_reflection_blurred.rs"]
+#[allow(dead_code)]
+mod webgpu_reflection_blurred;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7275,6 +7279,21 @@ fn webgpu_animation_retargeting_readyplayer() {
 )]
 fn webgpu_compute_geometry() {
     metal_rung!(webgpu_compute_geometry);
+}
+
+/// Michelle on a blurred mirror: `reflector( { depth: true } )`, a
+/// `sample()` node masking the reflection by `getDepthNode()`, and
+/// `hashBlur` over that node, under a point light whose `colorNode` is
+/// rings over `positionWorld`. Graded at time 0 (the clip's first frame,
+/// every `hue( …, time )` the identity). Three's own frame is 99 of 100000
+/// on the M2 Max, just inside the limit.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS11); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_reflection_blurred() {
+    metal_rung!(webgpu_reflection_blurred);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
