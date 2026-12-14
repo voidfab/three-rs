@@ -143,6 +143,29 @@ have their own sections after the release they ship with. The format follows [Ke
   - **`LightObject::color_node`**: three's `light.colorNode`, read by
     `AnalyticLightNode` in place of `color * intensity` for every light but
     a spot light (`tests/lights_color_node.rs`).
+- **`webgpu_lightprobes`, graded on Metal** (TRS12, `metal_rung!`;
+  0 of 100000, three's own 0; not yet run on Vulkan), a
+  `three-rs-pages` page, with the rows it is the evidence for:
+  - **`addons::lighting::LightProbeGrid`** (three's `LightProbeGrid`, the
+    `WebGPURenderer` grid): `bake()` (and `bake_async()` for a browser)
+    renders a half-float cube at every probe, projects it to L2 spherical
+    harmonics with the bake shader's own quadrature and packs three's
+    `rgba16float` atlas, `nx × ny × 7 (nz + 2)` with its padding slices;
+    ranged bakes (`start`, `count`, `pass`) and `bounces` as three's, its
+    errors three's messages. The projection runs on the CPU, where three's
+    runs on the GPU into a `RenderTarget3D` the port does not have; the
+    atlas a material reads is the same (`tests/addons_light_probe_grid.rs`
+    holds a probe against `LightProbeGenerator` over the same cube).
+  - **`LightProbeGridNode`**: the grid is a light (`LightKind::ProbeGrid`)
+    whose node adds the atlas' trilinear read at the world position, offset
+    along the normal, to the irradiance, with three's `falloff`.
+  - **`addons::helpers::LightProbeGridHelper`**: a sphere at every probe in
+    one `InstancedMesh` draw, each shaded by its own probe.
+- **`material.geometryNode` other than a `ComputeNode` is a typed error**
+  (TRS12): `check_supported()` and `NodeBuilder::try_build()` return
+  `Error::UnsupportedNode`, and `render()` skips that material's draws and
+  says so once, where the build used to panic inside `render()`
+  (`tests/nodes_geometry_node_error.rs`).
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
