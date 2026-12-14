@@ -5252,7 +5252,8 @@ how the renderer tells a reflector binding from any other texture. A
 thread-local registry maps the id to the reflector. The registry holds the
 reflector strongly, since in the port the material graph holds only the
 texture node. It drops a reflector once nothing but the reflector itself
-holds that default texture any more.
+holds that default texture, or with `depth` its default depth texture, any
+more (a graph may read the depth node alone; TRS11).
 
 A render nested inside another neither resets `renderer.info` nor starts a
 new frame (`Renderer::call_depth`). It is part of the frame around it.
@@ -5273,9 +5274,31 @@ nodeVar0.x )`.
 
 ### 55.4 Not ported
 
-`generateMipmaps`, `depth` (the reflector's `getDepthNode()`) and
-`reflector.forceUpdate` from outside are not ported, since no graded page
-uses them. The clip bias is 0, as in three.
+`reflector.forceUpdate` from outside is not ported, since no graded page
+uses it. The clip bias is 0, as in three. `generateMipmaps` was ported in
+TRS3 (`webgpu_reflection_roughness`) and `depth` in TRS11 (§55.5).
+
+### 55.5 `depth` and `getDepthNode()` (`webgpu_reflection_blurred`)
+
+`reflector( { depth: true } )` gives the default target a `DepthTexture`, and
+each per-camera target gets one too (`renderTarget.depthTexture = new
+DepthTexture()`). `ReflectorNode::depth_node()` is three's `getDepthNode()`:
+a `ReflectorDepthNode` over the default depth texture, read with the
+reflector's own uv. The registry knows the reflector by either id, so an
+item that samples only the depth still fires the reflector's update, and
+`texture_overrides` (now any `TextureSource`) carry both halves of
+`updateBefore()`'s
+
+```js
+this.textureNode.value = renderTarget.texture;
+if ( this.depth === true ) this.textureNode.getDepthNode().value = renderTarget.depthTexture;
+```
+
+The page reads them through `sample( ( uv ) => …, reflection.uvNode )`:
+`tsl::sample_at` keeps the uv that `sample()` used to drop, and
+`hash_blur_node` taps the sample node round it, as `hashBlur` does when its
+input is a `SampleNode`. `tests/nodes_reflector_depth.rs` reads the mirrored
+camera's depth through a floor painted with nothing else.
 ## 53. `webgpu_tsl_halftone` and `webgpu_tsl_earth` — a deferred `Fn()` as `outputNode`, and `bumpMap()` of an expression
 
 The page mixes two halftone dot screens into every material's `output`:

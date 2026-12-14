@@ -131,6 +131,21 @@ have their own sections after the release they ship with. The format follows [Ke
     `tsl::compute`) runs a kernel with an `onInit` before every draw;
     `tests/renderer_compute_geometry.rs` checks the head at rest, without
     the node, and pulled by the pointer.
+- **`webgpu_reflection_blurred`, graded on Metal** (TRS11, `metal_rung!`;
+  97 of 100000, three's own 99; not yet run on Vulkan), a `three-rs-pages`
+  page, with the rows it is the evidence for:
+  - **`reflector( { depth: true } )` and `ReflectorNode::depth_node()`**
+    (three's `getDepthNode()`): the mirrored camera's targets carry a
+    `DepthTexture`, and the depth node reads it
+    (`tests/nodes_reflector_depth.rs`).
+  - **`tsl::sample_at( callback, uv )`**: `sample()` keeps its uv, and
+    **`hash_blur_node`** blurs a sample node round it, as `hashBlur` does.
+  - **`LightObject::color_node`**: three's `light.colorNode`, read by
+    `AnalyticLightNode` in place of `color * intensity` for every light but
+    a spot light (`tests/lights_color_node.rs`).
+- **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
+  unmerged upstream PR #348, merged into the fork with his three commits
+  kept; see its section below.
 - **`Object3D::on_update_matrix_world`** (TRS10): a class's
   `updateMatrixWorld()` override, run by `ObjectRef::update_matrix_world`
   before the node's own update. `SkeletonHelper` installs one, so the scene
@@ -235,6 +250,10 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A reflector read only through its depth node** (TRS11) was dropped from
+  the reflector registry, which counted samplers of the colour texture
+  alone, and its depth was never rendered; it now counts the depth
+  texture's too.
 - **`Skeleton::pose()` under a non-bone parent** (TRS10): a bone whose
   parent is not a bone (the skeleton's root under the skinned mesh's group)
   takes its bind matrix as its local matrix, as three's `pose()` does
@@ -318,6 +337,14 @@ have their own sections after the release they ship with. The format follows [Ke
 Breaking: the ground's knob is a signed curvature `k` instead of a radius,
 and the sphere can now close round the camera. Ships on its own, against
 `three-rs` 0.3.
+
+By Tom O'Neill (oneilltomhq), whose three commits (8eaff81, 5061755,
+ddf4fe1) are upstream PR #348, not yet merged there. The voidfab fork
+grafted them unchanged into `trs11` with a merge commit that keeps them
+(TRS11); the fork's only addition is the `heli` demo's `--film DIR`, which
+walks a scripted curvature sweep (plane, planet, small planet, bowl,
+panopticon) into numbered frames and a `reel.json` for a film, with two
+tests that the sweep reaches each beat.
 
 - **`Ground` takes a curvature.** `Ground::new(k)` with `k = 0` the plane
   exactly, `k > 0` a planet of radius `1 / k` (what 0.2 had), and `k < 0` a
