@@ -8,6 +8,7 @@ use crate::nodes::NodeRef;
 use crate::textures::{CubeDepthTexture, TextureType};
 
 use super::shadow_filter::ShadowFilterFn;
+use super::sun_shadow::SunCascades;
 
 /// `LightShadow.camera` — a `PerspectiveCamera` for `SpotLightShadow`, an
 /// `OrthographicCamera` for `DirectionalLightShadow`.
@@ -171,6 +172,13 @@ pub struct LightShadow {
     /// shadow render, whichever comes first, so a node built before the first
     /// frame (`GodraysNode`) and the renderer name the same texture.
     pub(crate) point_depth_texture: Option<CubeDepthTexture>,
+    /// `SunLightShadow`'s cascades — present on a
+    /// [`SunLight`](crate::addons::lights::SunLight)'s shadow only, and what
+    /// makes the renderer draw it as a cascaded atlas
+    /// (`SunShadowNode.renderShadow()`) instead of one map through
+    /// [`camera`](Self::camera). `camera.near` / `camera.far` are then the
+    /// caster ceiling's offset and the maximum shadow distance.
+    pub cascades: Option<Box<SunCascades>>,
 }
 
 /// Field for field, except the point light's cube depth texture, which the
@@ -194,6 +202,7 @@ impl Clone for LightShadow {
             filter_node: self.filter_node.clone(),
             shadow_node: self.shadow_node.clone(),
             point_depth_texture: None,
+            cascades: self.cascades.clone(),
         }
     }
 }
@@ -221,6 +230,25 @@ impl LightShadow {
         )))
     }
 
+    /// `new SunLightShadow()` — `super( new OrthographicCamera( - 5, 5, 5,
+    /// - 5, 0.5, 500 ) )`, `mapSize` 1024 x 1024, and the cascades.
+    pub fn sun() -> Self {
+        let mut shadow = Self::directional();
+        shadow.map_size = Vector2::new(1024.0, 1024.0);
+        shadow.cascades = Some(Box::new(SunCascades::new()));
+        shadow
+    }
+
+    /// `shadow.getFrameExtents()` — the atlas is this many maps across and
+    /// down: 2 x 1 for a sun's cascades, one map otherwise.
+    pub fn frame_extents(&self) -> Vector2 {
+        if self.cascades.is_some() {
+            super::sun_shadow::FRAME_EXTENTS
+        } else {
+            Vector2::new(1.0, 1.0)
+        }
+    }
+
     fn new(camera: ShadowCamera) -> Self {
         Self {
             camera,
@@ -237,6 +265,7 @@ impl LightShadow {
             filter_node: None,
             shadow_node: None,
             point_depth_texture: None,
+            cascades: None,
         }
     }
 

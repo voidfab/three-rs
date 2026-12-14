@@ -136,6 +136,15 @@ pub enum ShadowMap {
         map: Box<ShadowMap>,
         shadow: NodeRef,
     },
+    /// A `SunLight`'s cascaded atlas (`SunShadowNode`): `cascades` tiles of
+    /// one depth map, each read through the filter at its own matrix and
+    /// picked by the fragment's view depth. Never `Transmitted`: the sun's
+    /// `setupShadow()` has no colour branch.
+    Cascaded {
+        map: ShadowFilterMap,
+        filter: ShadowFilter,
+        cascades: usize,
+    },
 }
 
 /// By identity, as a texture contributes its `uuid` to `Node.getCacheKey()`:
@@ -158,6 +167,15 @@ impl std::hash::Hash for ShadowMap {
             ShadowMap::Context { map, shadow } => {
                 map.hash(state);
                 shadow.key().hash(state);
+            }
+            ShadowMap::Cascaded {
+                map,
+                filter,
+                cascades,
+            } => {
+                map.hash(state);
+                filter.hash(state);
+                cascades.hash(state);
             }
         }
     }
@@ -234,6 +252,11 @@ pub(crate) fn shadow_node(
             filter,
         } => point_shadow_filtered(index, map, filter),
         ShadowMap::Filtered { map, filter } => shadow_factor_filtered(index, map, filter),
+        ShadowMap::Cascaded {
+            map,
+            filter,
+            cascades,
+        } => crate::lights::sun_shadow_factor(index, map, filter, *cascades, out),
         ShadowMap::Transmitted { map, color } => match &**map {
             ShadowMap::Planar(depth) => shadow_factor_transmitted(
                 index,
@@ -475,33 +498,8 @@ pub(crate) fn shadow_factor_transmitted(
         float(1.0),
     ]));
 
-    // `setupShadowCoord`: the perspective divide, then the Y flip WebGPU needs
-    // and `bias` added to the depth. Both cameras take this branch —
-    // `logarithmicDepthBuffer` is off.
-    let divided = position.clone().xyz().div(position.w());
-    let coord = vec3_join(vec![
-        divided.clone().x(),
-        float(1.0).sub(divided.clone().y()),
-        divided.z().add(shadow_bias(index)),
-    ]);
-
-    // `setupShadowFilter`'s frustum test. Note there is no `z >= 0` term.
-    let frustum_test = coord
-        .clone()
-        .x()
-        .greater_than_equal(float(0.0))
-        .and(coord.clone().x().less_than_equal(float(1.0)))
-        .and(coord.clone().y().greater_than_equal(float(0.0)))
-        .and(coord.clone().y().less_than_equal(float(1.0)))
-        .and(coord.clone().z().less_than_equal(float(1.0)));
-
-    let filtered = filter.apply(&ShadowFilterInputs {
-        index,
-        map: map.clone(),
-        shadow_coord: coord.clone(),
-        dp: None,
-    });
-    let shadow = frustum_test.select(filtered, float(1.0));
+    let coord = shadow_coord(index, position);
+    let shadow = shadow_filter_test(index, map, filter, coord.clone());
 
     match color {
         None => mix(float(1.0), shadow, shadow_intensity(index)),
@@ -520,6 +518,56 @@ pub(crate) fn shadow_factor_transmitted(
             .xyz()
         }
     }
+}
+
+/// `ShadowNode.setupShadowCoord( builder, shadowPosition )`: the perspective
+/// divide, then the Y flip WebGPU needs and `bias` added to the depth. Every
+/// camera takes this branch — `logarithmicDepthBuffer` is off.
+pub(crate) fn shadow_coord(index: usize, position: NodeRef) -> NodeRef {
+    let divided = position.clone().xyz().div(position.w());
+    vec3_join(vec![
+        divided.clone().x(),
+        float(1.0).sub(divided.clone().y()),
+        divided.z().add(shadow_bias(index)),
+    ])
+}
+
+/// `ShadowNode.setupShadowFilter()`: the filter at `coord`, behind the
+/// frustum test. Note there is no `z >= 0` term.
+pub(crate) fn shadow_filter_test(
+    index: usize,
+    map: &ShadowFilterMap,
+    filter: &ShadowFilter,
+    coord: NodeRef,
+) -> NodeRef {
+    let frustum_test = coord
+        .clone()
+        .x()
+        .greater_than_equal(float(0.0))
+        .and(coord.clone().x().less_than_equal(float(1.0)))
+        .and(coord.clone().y().greater_than_equal(float(0.0)))
+        .and(coord.clone().y().less_than_equal(float(1.0)))
+        .and(coord.clone().z().less_than_equal(float(1.0)));
+
+    let filtered = filter.apply(&ShadowFilterInputs {
+        index,
+        map: map.clone(),
+        shadow_coord: coord,
+        dp: None,
+    });
+    frustum_test.select(filtered, float(1.0))
+}
+
+/// [`shadow_coord`] then [`shadow_filter_test`] — one cascade of
+/// `SunShadowNode._setupCascades()`, `position` already through the
+/// cascade's matrix.
+pub(crate) fn shadow_coord_test(
+    index: usize,
+    map: &ShadowFilterMap,
+    filter: &ShadowFilter,
+    position: NodeRef,
+) -> NodeRef {
+    shadow_filter_test(index, map, filter, shadow_coord(index, position))
 }
 
 /// `AmbientLightNode.setup()` — `irradiance += lightColor`, no attenuation;

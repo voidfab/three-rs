@@ -328,6 +328,14 @@ pub enum UniformSource {
     ShadowMapSize(usize),
     /// `reference( 'intensity', 'float', shadow )`.
     ShadowIntensity(usize),
+    /// `SunShadowNode`'s `uniform( 'mat4' ).onRenderUpdate( () =>
+    /// shadow.getMatrix( i ) )`: light `.0`'s cascade `.1` shadow matrix,
+    /// its atlas tile baked in.
+    SunCascadeMatrix(usize, usize),
+    /// `SunShadowNode`'s `uniform( 'vec4' ).onRenderUpdate( () =>
+    /// shadow._cascadeData[ i ] )`: light `.0`'s cascade `.1` `( begin, end,
+    /// fade start, 0 )` view depths.
+    SunCascadeData(usize, usize),
     /// `materialLineWidth` — `MaterialNode.LINE_WIDTH`, i.e.
     /// `material.linewidth`. Only a fat-line material reads it; a hairline
     /// `Line` ignores it, as WebGL and WebGPU both do.
@@ -2229,6 +2237,11 @@ impl std::hash::Hash for UniformSource {
             | UniformSource::ShadowBlurSamples(i)
             | UniformSource::ShadowMapSize(i)
             | UniformSource::ShadowIntensity(i) => i.hash(state),
+            UniformSource::SunCascadeMatrix(i, cascade)
+            | UniformSource::SunCascadeData(i, cascade) => {
+                i.hash(state);
+                cascade.hash(state);
+            }
             // A baked `uniform( value )`: two materials can generate identical
             // WGSL and differ only here (a texture's uv matrix, say), so the
             // bits are part of the key.

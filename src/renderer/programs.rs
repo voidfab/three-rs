@@ -490,6 +490,12 @@ pub struct LightState {
     /// light.intensity`, each padded to a `vec4` as `uniformArray()` pads it.
     /// Zero for every light that is not a probe.
     pub sh: [[f32; 4]; 9],
+    /// A `SunLight`'s `shadow.getMatrix( i )` per cascade. Identity on every
+    /// other light.
+    pub cascade_matrices: [Matrix4; crate::lights::SUN_CASCADE_COUNT],
+    /// A `SunLight`'s `shadow._cascadeData[ i ]` per cascade. Zero on every
+    /// other light.
+    pub cascade_data: [Vector4; crate::lights::SUN_CASCADE_COUNT],
 }
 
 impl Default for LightState {
@@ -514,6 +520,8 @@ impl Default for LightState {
             shadow_map_size: Vector2::new(512.0, 512.0),
             shadow_intensity: 1.0,
             sh: [[0.0; 4]; 9],
+            cascade_matrices: [Matrix4::identity(); crate::lights::SUN_CASCADE_COUNT],
+            cascade_data: [Vector4::new(0.0, 0.0, 0.0, 0.0); crate::lights::SUN_CASCADE_COUNT],
         }
     }
 }
@@ -1093,6 +1101,14 @@ impl UniformContext<'_> {
                     vec![s.x as f32, s.y as f32]
                 }
                 UniformSource::ShadowIntensity(i) => vec![self.lights[*i].shadow_intensity as f32],
+                UniformSource::SunCascadeMatrix(i, cascade) => self.lights[*i].cascade_matrices
+                    [*cascade]
+                    .to_f32_array()
+                    .to_vec(),
+                UniformSource::SunCascadeData(i, cascade) => {
+                    let d = self.lights[*i].cascade_data[*cascade];
+                    vec![d.x as f32, d.y as f32, d.z as f32, d.w as f32]
+                }
                 UniformSource::ToneMappingExposure => vec![self.tone_mapping_exposure as f32],
                 UniformSource::Value(values) => values.iter().map(|&v| v as f32).collect(),
                 // Read per draw, so `sampleWeight.value = …` between two

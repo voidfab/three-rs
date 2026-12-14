@@ -1,4 +1,7 @@
-//! Port of `three.js/examples/jsm/lights/LightProbeGenerator.js`.
+//! Ports of `three.js/examples/jsm/lights/LightProbeGenerator.js` and of
+//! `SunLight.js` / `SunLightNode.js` (whose shadow, `SunLightShadow.js` and
+//! `SunShadowNode.js`, lives in [`crate::lights`], where the renderer draws
+//! it).
 
 use crate::core::ObjectRef;
 use crate::error::Error;
@@ -6,6 +9,42 @@ use crate::lights::LightProbe;
 use crate::math::{Color, ColorSpace, SphericalHarmonics3, Vector3};
 use crate::renderer::Renderer;
 use crate::textures::{CubeTexture, TextureType};
+
+/// `class SunLight extends Light` — a sun-like light: parallel rays shining
+/// from its position towards the origin (it has no target; like
+/// `HemisphereLight`, its direction is its position), casting Cascaded
+/// Shadow Maps through its `SunLightShadow` ([`LightShadow::cascades`]),
+/// suited for lighting large scenes.
+///
+/// Three's own caution holds: a small, bounded scene (a diorama, a room, a
+/// model viewer) does not benefit, because most of it lands in the last,
+/// coarsest cascade.
+///
+/// `shadow.camera.far` is the maximum shadow distance and `shadow.camera.near`
+/// the caster ceiling's offset; `shadow.mapSize` is one cascade's tile (the
+/// atlas is two tiles across). Under `VSMShadowMap` the sun falls back to PCF.
+///
+/// [`LightShadow::cascades`]: crate::lights::LightShadow::cascades
+pub struct SunLight;
+
+impl SunLight {
+    /// `new SunLight( color, intensity )`, as a scene-graph [`ObjectRef`] —
+    /// at `Object3D.DEFAULT_UP`, so an unmoved sun shines straight down.
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js's constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(color: Color, intensity: f64) -> ObjectRef {
+        crate::lights::sun_light_node(color, intensity)
+    }
+
+    /// `SunLight.registerNode( SunLightNode )`. Three needs it before
+    /// `WebGPURenderer` can light the scene with a sun; the port's renderer
+    /// knows the sun's node and shadow already, so this does nothing.
+    pub fn register_node() {}
+
+    /// `light.isSunLight`.
+    pub fn is_sun_light(object: &ObjectRef) -> bool {
+        object.borrow().object_type == "SunLight"
+    }
+}
 
 /// `class LightProbeGenerator` — builds a [`LightProbe`] out of an
 /// environment cube by projecting its radiance onto the nine order-2

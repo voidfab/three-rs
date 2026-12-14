@@ -1,14 +1,18 @@
 //! Ports of `three.js/src/lights`: `Light`, the six light types this port
-//! uses, the `LightShadow` family and `PointShadowNode`.
+//! uses, the `LightShadow` family and `PointShadowNode`, and the cascades of
+//! `three.js/examples/jsm/lights/SunLightShadow.js` / `SunShadowNode.js`,
+//! which the renderer draws.
 
 mod light;
 mod light_object;
 mod light_shadow;
 pub(crate) mod point_shadow;
 mod shadow_filter;
+mod sun_shadow;
 
 pub use light::Light;
 pub(crate) use light_object::probe_grid_node;
+pub(crate) use light_object::sun_light_node;
 pub use light_object::{
     AmbientLight, DirectionalLight, HemisphereLight, IesSpotLight, LightKind, LightObject,
     LightProbe, PointLight, SpotLight,
@@ -20,4 +24,9 @@ pub use shadow_filter::{
     basic_shadow_filter, pcf_shadow_filter, vsm_pass_horizontal, vsm_pass_vertical,
     vsm_shadow_filter, ShadowFilter, ShadowFilterFn, ShadowFilterInputs, ShadowFilterMap,
     ShadowMapType,
+};
+pub(crate) use sun_shadow::sun_shadow_factor;
+pub use sun_shadow::{
+    SunCascades, SunViewCamera, CASCADE_COUNT as SUN_CASCADE_COUNT,
+    CASCADE_FADE as SUN_CASCADE_FADE, FRAME_EXTENTS as SUN_FRAME_EXTENTS,
 };

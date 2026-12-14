@@ -341,6 +341,32 @@ impl DirectionalLight {
     }
 }
 
+/// `class SunLight extends Light` (`three/addons/lights/SunLight.js`)'s light
+/// half, which [`SunLight`](crate::addons::lights::SunLight) wraps: parallel
+/// rays like a [`DirectionalLight`], but with no target — the light shines
+/// from its position towards the origin, as `SunLightNode.setupDirect()`'s
+/// `cameraViewMatrix.transformDirection( lightPosition( light ) )` says — and
+/// a `SunLightShadow` whose cascades ([`LightShadow::cascades`]) the renderer
+/// fits to the view camera each frame. `this.position.copy(
+/// Object3D.DEFAULT_UP ); this.updateMatrix()`, so an unmoved sun shines
+/// straight down.
+///
+/// The light is a [`LightKind::Directional`] whose target is the origin: the
+/// direction three's `SunLightNode` computes, `normalize( lightPosition )` in
+/// view space, is `DirectionalLightNode`'s `lightTargetDirection` with the
+/// target at the origin.
+pub(crate) fn sun_light_node(color: Color, intensity: f64) -> ObjectRef {
+    let mut light = LightObject::base(LightKind::Directional, color, intensity);
+    light.shadow = Some(Box::new(LightShadow::sun()));
+    let node = into_node("SunLight", light);
+    {
+        let mut object = node.borrow_mut();
+        object.position.set(0.0, 1.0, 0.0);
+        object.update_matrix();
+    }
+    node
+}
+
 /// `class LightProbe extends Light`.
 ///
 /// A probe holds the irradiance of an environment as nine spherical-harmonic
