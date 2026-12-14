@@ -6,7 +6,7 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 
 | area | rows | Present | Partial | Absent | N.A. | Present of applicable |
 |---|---|---|---|---|---|---|
-| math | 29 | 26 | 2 | 1 | 0 | 90% |
+| math | 29 | 27 | 2 | 0 | 0 | 93% |
 | core | 29 | 11 | 8 | 7 | 3 | 42% |
 | geometries | 21 | 20 | 0 | 1 | 0 | 95% |
 | extras | 21 | 17 | 0 | 2 | 2 | 89% |
@@ -22,12 +22,12 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 11 | 7 | 3 | 18 | 52% |
 | nodes | 141 | 102 | 28 | 6 | 5 | 75% |
-| tsl | 683 | 569 | 50 | 39 | 25 | 86% |
+| tsl | 683 | 570 | 50 | 38 | 25 | 87% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 11 | 4 | 56 | 0 | 15% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
 | addons/other | 123 | 25 | 6 | 69 | 23 | 25% |
-| **total** | **1338** | **862** | **141** | **212** | **123** | **71%** |
+| **total** | **1338** | **864** | **141** | **210** | **123** | **71%** |
 
 TSL by family:
 
@@ -121,7 +121,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## math
 
-29 rows: 26 Present, 2 Partial, 1 Absent, 0 N.A.
+29 rows: 27 Present, 2 Partial, 0 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -129,7 +129,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `LinearInterpolant` | Present | LinearInterpolant alias (src/math/interpolants/linear.rs:10) | tests/math_interpolants.rs |  |
 | `DiscreteInterpolant` | Present | DiscreteInterpolant alias (src/math/interpolants/discrete.rs:11) | tests/math_interpolants.rs |  |
 | `CubicInterpolant` | Present | CubicInterpolant alias (src/math/interpolants/cubic.rs:38) | tests/math_interpolants.rs |  |
-| `BezierInterpolant` | Absent | — | — | not ported; Bezier tracks get no interpolant; comment only: src/animation/keyframe_track.rs:31 |
+| `BezierInterpolant` | Present | BezierInterpolant alias, bezier_interpolant (src/math/interpolants/bezier.rs:23) | tests/animation_keyframe_track.rs, tests/animation_animation_mixer.rs | from erkamyaman/three-rs abf96e7 (TRS13): per-component time handles and three's Newton solve; the Bézier settings' tangents as `BezierHandles` |
 | `Interpolant` | Present | Interpolant<I> (src/math/interpolant.rs:110) | tests/math_interpolant.rs |  |
 | `Triangle` | Present | Triangle (src/math/triangle.rs:10) | tests/math_triangle.rs |  |
 | `MathUtils` | Partial | math_utils fns (src/math/math_utils.rs:16), seeded_random (src/math/math_utils.rs:30) | tests/math_math_utils.rs; seededRandom: tests/addons_tree_generator.rs (201 calls against three's), webgpu_custom_fog_scattering (graded on Metal, TRS5) | no generateUUID/randInt/randFloat/randFloatSpread/setQuaternionFromProperEuler/normalize/denormalize |
@@ -261,7 +261,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `BooleanKeyframeTrack` | Present | KeyframeTrack::boolean / TrackValueType::Bool (src/animation/keyframe_track.rs:227) | tests/animation_keyframe_track.rs |  |
 | `PropertyMixer` | Present | PropertyMixer (src/animation/property_mixer.rs:62) | tests/animation_property_mixer.rs |  |
 | `PropertyBinding` | Partial | parse_track_name (src/animation/property_binding.rs:278) + SceneResolver (src/animation/object3d_target.rs:113; `.bones[ name ]` by bone_of, :124) | tests/animation_property_binding.rs; tests/skeleton_utils.rs (`.bones[ name ]` tracks played against three's mixer under node); webgpu_skinning; webgpu_animation_retargeting_readyplayer | binds position/quaternion/scale/morphTargetInfluences, on the node or on a skeleton's bone (`.bones[ name ]`, by name or index, TRS10); no material.*, by-name morph |
-| `KeyframeTrack` | Present | KeyframeTrack (src/animation/keyframe_track.rs:177) | tests/animation_keyframe_track.rs | Bezier interpolation returns None |
+| `KeyframeTrack` | Present | KeyframeTrack (src/animation/keyframe_track.rs:181) | tests/animation_keyframe_track.rs | Bezier tracks carry their handles through trim, shift, scale and optimize, and play through `BezierInterpolant` (TRS13, erkamyaman/three-rs abf96e7 and 658cc21) |
 | `AnimationUtils` | Present | animation_utils module fns (src/animation/animation_utils.rs:29) | tests/animation_animation_utils.rs | no convertArray/isTypedArray (JS-only) |
 | `AnimationObjectGroup` | Present | AnimationObjectGroup (src/animation/animation_object_group.rs:303) | tests/animation_animation_object_group.rs |  |
 | `AnimationMixer` | Present | AnimationMixer (src/animation/animation_mixer.rs:328) | tests/animation_animation_mixer.rs; webgpu_skinning | `loop`/`finished` are a `MixerEvent` queue, `take_events()`, not listeners (#326) |
@@ -587,7 +587,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `ScreenNode` | Present | screen_uv, viewport_size, viewport_coordinate, viewport_uv (src/nodes/tsl.rs) | webgpu_mrt, webgpu_tsl_halftone; tests/nodes_tsl_batch.rs (viewport_coords_match) |  |
 | `ToneMappingNode` | Partial | tone_mapping_node (src/materials/node_material.rs:1078) | tests/nodes_custom.rs, tests/nodes_tsl_batch.rs (cineon_tone_mapping_node_matches), webgpu_custom_fog_background | no Custom tone mapping |
 | `ToonOutlinePassNode` | Present | toon_outline_pass (src/nodes/display/toon_outline_pass.rs:40) | webgpu_materials_toon |  |
-| `ViewportDepthNode` | Partial | perspective_depth_to_view_z (src/nodes/tsl.rs:845) | webgpu_depth_texture | no viewportDepth/linearDepth #169 |
+| `ViewportDepthNode` | Partial | perspective_depth_to_view_z (src/nodes/tsl.rs:845) | webgpu_depth_texture; webgpu_shadow_contact (`depth`, TRS13) | no viewportDepth/linearDepth #169 |
 | `ViewportDepthTextureNode` | Partial | viewport_depth_texture (src/nodes/display/viewport_texture.rs:188) | tests/addons_soft_particles.rs | read by `webgpu_particles_soft` (graded on Metal, 0 of 100000; TRS7); the MSAA copy as `viewportDepthTexture` |
 | `ViewportSharedTextureNode` | Present | ViewportTextureNode, Framebuffer::Shared (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded); tests/nodes_display_wgsl.rs refraction_backdrop_matches_three; tests/nodes_water_wgsl.rs (Water2Mesh) | issue 169 closed |
 | `ViewportTextureNode` | Present | ViewportTextureNode (src/nodes/display/viewport_texture.rs:70) | webgpu_backdrop (graded) | one node type behind viewportTexture, viewportSharedTexture and viewportDepthTexture; transmission's viewportOpaqueMipTexture stays separate |
@@ -1468,9 +1468,9 @@ Partial: `tangentViewFrame`, `bitangentViewFrame`, `builtin`, `cameraViewport`, 
 
 ### display/postprocessing
 
-62 of 75 applicable present (7 Partial, 6 Absent, 0 N.A.).
+63 of 75 applicable present (7 Partial, 5 Absent, 0 N.A.).
 
-Missing (Absent): `getScreenPositionFromClip`, `workingToColorSpace`, `convertColorSpace`, `viewportMipTexture`, `viewportOpaqueMipTexture`, `depth`.
+Missing (Absent): `getScreenPositionFromClip`, `workingToColorSpace`, `convertColorSpace`, `viewportMipTexture`, `viewportOpaqueMipTexture`.
 
 Partial: `colorSpaceToWorking`, `negateOnBackSide`, `viewportTexture`, `viewportDepthTexture`, `linearDepth`, `viewportLinearDepth`, `passTexture`.
 
@@ -1536,7 +1536,7 @@ Partial: `colorSpaceToWorking`, `negateOnBackSide`, `viewportTexture`, `viewport
 | `perspectiveDepthToViewZ` | Present | perspective_depth_to_view_z (src/nodes/tsl.rs:845) | indirect: used by src/renderer/pass.rs |  |
 | `viewZToLogarithmicDepth` | Present | view_z_to_logarithmic_depth (src/nodes/tsl.rs:1106) | tests/nodes_tsl_batch.rs (logarithmic_depth_matches) |  |
 | `logarithmicDepthToViewZ` | Present | logarithmic_depth_to_view_z (src/nodes/tsl.rs:1120) | tests/nodes_tsl_batch.rs (logarithmic_depth_matches) |  |
-| `depth` | Absent | — | — | comment only: src/error.rs |
+| `depth` | Present | depth (src/nodes/tsl.rs:1238) | webgpu_shadow_contact (graded on Metal, 3 of 100000; TRS13) | the perspective/orthographic pick is made in the shader from the projection matrix |
 | `linearDepth` | Partial | linear_depth, linear_depth_of (src/nodes/tsl.rs:928,941) | — | defined; no gate or graded example renders it yet |
 | `viewportLinearDepth` | Partial | viewport_linear_depth (src/nodes/display/viewport_texture.rs:193) | — | defined; no gate or graded example renders it yet |
 | `toonOutlinePass` | Present | toon_outline_pass (src/nodes/display/toon_outline_pass.rs:40) | webgpu_materials_toon (graded) |  |
@@ -1798,6 +1798,6 @@ Round ten (TRS10) ported `SkeletonUtils` (Partial: `retarget()` and `retargetCli
 
 Round twelve (TRS12) ported `LightProbeGrid` (the irradiance volume: a half-float cube at every probe, projected to L2 spherical harmonics with the bake shader's own Fibonacci quadrature and packed into three's padded `rgba16float` atlas, with ranged bakes, the bounce passes and three's refusals), `LightProbeGridNode` (the grid is a light whose node adds the atlas' trilinear read to the irradiance) and `LightProbeGridHelper`. Three bakes on the GPU into a `RenderTarget3D`; the port has none, so it reads each cube back and projects it on the CPU, as `LightProbeGenerator.fromCubeRenderTarget()` does, and `tests/addons_light_probe_grid.rs` holds a probe against `LightProbeGenerator` over the same cube. With them `webgpu_lightprobes` passes on Metal (0, three 0). A `geometryNode` other than a `ComputeNode` is a typed error now (`Error::UnsupportedNode`), and the renderer skips that material's draws where the build used to panic.
 
-The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12): `webgpu_shadow_contact`, `webgpu_lights_sunlight`, `webgpu_generator_building`, `webgpu_lights_clustered`, `webgpu_backdrop_water`, `webgpu_animation_retargeting`, `webgpu_gaussian_splat`, `webgpu_tsl_wood`, `webgpu_lights_dynamic`, `webgpu_shadowmap_csm`, `webgpu_volume_caustics`, `webgpu_tsl_vfx_tornado`, `webgpu_compute_particles_snow`, `webgpu_compute_particles_rain`, `webgpu_materials_retroreflection`, `webgpu_tsl_procedural_terrain`, `webgpu_reflection`, `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_lightprobes_complex`, `webgpu_shadowmap_array`, `webgpu_postprocessing_fog`, `webgpu_compute_water`, `webgpu_geometry_loft`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-five more. `webgpu_shadow_contact`, the shortest, was ported and run in TRS12 and is not graded: 4035 of 100000, the contact shadows solid black where three's fade with the height above the plane. Its depth material is an opaque `scene.overrideMaterial` whose opacity is `( 1 - depth ) * darkness`; the port clamps that alpha to 1 for an opaque material, as `NodeBuilder.isOpaque()` reads, so `depth` changes nothing (a TSL `depth` port graded the same count as a constant), while three's own frame keeps the fade. Where three keeps it is the open question.
+The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13): `webgpu_lights_sunlight`, `webgpu_generator_building`, `webgpu_lights_clustered`, `webgpu_backdrop_water`, `webgpu_animation_retargeting`, `webgpu_gaussian_splat`, `webgpu_tsl_wood`, `webgpu_lights_dynamic`, `webgpu_shadowmap_csm`, `webgpu_volume_caustics`, `webgpu_tsl_vfx_tornado`, `webgpu_compute_particles_snow`, `webgpu_compute_particles_rain`, `webgpu_materials_retroreflection`, `webgpu_tsl_procedural_terrain`, `webgpu_reflection`, `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_lightprobes_complex`, `webgpu_shadowmap_array`, `webgpu_postprocessing_fog`, `webgpu_compute_water`, `webgpu_geometry_loft`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
 
 Seven more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_loader_texture_ktx2`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`.

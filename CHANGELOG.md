@@ -166,6 +166,24 @@ have their own sections after the release they ship with. The format follows [Ke
   `Error::UnsupportedNode`, and `render()` skips that material's draws and
   says so once, where the build used to panic inside `render()`
   (`tests/nodes_geometry_node_error.rs`).
+- **`webgpu_shadow_contact`, graded on Metal** (TRS13, `metal_rung!`;
+  3 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  row it is the evidence for:
+  - **`tsl::depth()`**: `ViewportDepthNode.DEPTH`, the fragment's depth from
+    its view-space z, perspective or orthographic by the projection matrix
+    (three picks by `camera.isPerspectiveCamera` at setup).
+- **`BezierInterpolant` and Bézier keyframe tracks** (TRS13, cherry-picked
+  from erkamyaman/three-rs abf96e7 and 658cc21 by Kam, MIT; see
+  `THIRD_PARTY_NOTICES.md`): three's `BezierInterpolant.js` with per-component
+  time handles and its Newton solve, the settings' tangents as
+  `BezierHandles` on `KeyframeTrack` (incomplete arrays are
+  `Error::InvalidTangents`), carried through trim, shift, scale and optimize,
+  so a Bézier clip plays through the mixer; `KeyframeTrack.scale()` keeps full
+  precision outside clip import; `js_min` / `js_max` order -0 before +0, and
+  `is_power_of_two` / `is_power_of_two_number` follow three's current
+  `isPowerOfTwo` (`tests/animation_keyframe_track.rs`,
+  `tests/animation_animation_mixer.rs`, `tests/math_math_utils.rs`,
+  `examples/bezier_clip.rs`).
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
@@ -273,6 +291,28 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`scene.overrideMaterial` over opaque objects** (TRS13): three sets the
+  override's `transparent` from its source with an `||` chain that ends on
+  `null`, not `false`, for an opaque source, so its pipeline keeps the
+  fragment alpha and NormalBlending while the `=== true` tests still read
+  it as opaque. The port drew the override as an opaque material with alpha
+  forced to 1. It now carries the same null through
+  `materials::apply_scene_override()`; this is where
+  webgpu_shadow_contact's fade lives (4035 to 530 of 100000).
+- **A turn written to `rotation` alone** (TRS13): three's Euler `onChange`
+  refreshes the quaternion the matrix is composed from; the port's public
+  field does not, so `webgpu_shadow_contact`, `webgpu_mrt_mask` and
+  `webgpu_tsl_earth` now turn through `set_rotation()` (the latter two
+  never turned in the viewer or the browser; their graded frames, at a
+  delta of 0, are unchanged).
+- **The LUT and OBJ oracles on Apple silicon** (TRS13, erkamyaman/three-rs
+  afd8c61 by Kam): `loaders_lut::three_dl_quirks_match_three` and
+  `loaders_obj::synthetic_inputs_match_three` failed on aarch64 because the
+  oracles were made on x86-64, whose default NaN carries the sign bit. Only
+  that one NaN (0 / 0 in the all-zero 3dl table, -inf - -inf in the malformed
+  OBJ face normal) is compared sign-free now, and two tests hold that no
+  other bit pattern is touched. `tools/prepare-treemap.mjs` fetches the
+  treemap input of the sdf-text d3 cases by checksum.
 - **A reflector read only through its depth node** (TRS11) was dropped from
   the reflector registry, which counted samplers of the colour texture
   alone, and its depth was never rendered; it now counts the depth

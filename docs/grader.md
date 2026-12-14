@@ -97,6 +97,8 @@ where three's own frame passes its reference on that machine, so:
   99) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS12 page `webgpu_lightprobes` (0 of 100000; three's own
   0) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
+- the TRS13 page `webgpu_shadow_contact` (3 of 100000; three's own frame
+  passes) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
   `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
   (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623
