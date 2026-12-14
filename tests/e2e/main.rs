@@ -662,6 +662,10 @@ mod webgpu_compute_geometry;
 #[allow(dead_code)]
 mod webgpu_reflection_blurred;
 
+#[path = "../../examples/webgpu_lightprobes.rs"]
+#[allow(dead_code)]
+mod webgpu_lightprobes;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7294,6 +7298,21 @@ fn webgpu_compute_geometry() {
 )]
 fn webgpu_reflection_blurred() {
     metal_rung!(webgpu_reflection_blurred);
+}
+
+/// A Cornell box lit by one shadow-casting point light and a 6 x 6 x 6
+/// `LightProbeGrid` baked in `init()` (32² half-float cube captures, the SH
+/// projection, the packed atlas): the red and green walls bleed onto the
+/// boxes, the sphere and the floor through `LightProbeGridNode`'s trilinear
+/// read, under `ACESFilmicToneMapping`. Three's own frame is 0 of 100000 on
+/// the M2 Max.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS12); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lightprobes() {
+    metal_rung!(webgpu_lightprobes);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

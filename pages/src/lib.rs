@@ -233,6 +233,7 @@ pages! {
     webgpu_animation_retargeting_readyplayer, "../../examples/webgpu_animation_retargeting_readyplayer.rs", true;
     webgpu_compute_geometry, "../../examples/webgpu_compute_geometry.rs", true, film;
     webgpu_reflection_blurred, "../../examples/webgpu_reflection_blurred.rs", true;
+    webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs", false;
 }
 
 #[cfg(test)]
@@ -241,7 +242,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 35);
+        assert_eq!(NAMES.len(), 36);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

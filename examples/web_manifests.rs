@@ -465,6 +465,9 @@ mod webgpu_materials_sss;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_lightprobes.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lightprobes;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
@@ -814,6 +817,7 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_reflection_blurred", || {
         drop(webgpu_reflection_blurred::init())
     }),
+    ("webgpu_lightprobes", || drop(webgpu_lightprobes::init())),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.
