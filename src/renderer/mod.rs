@@ -438,6 +438,10 @@ const VARIANT_FRONT_SIDE: u64 = 5;
 /// `MaterialKey::variant` (hashed with the function's own variant and the
 /// draw's) for a material a [`RenderObjectFunction`] derived.
 const VARIANT_RENDER_OBJECT_FUNCTION: u64 = 7;
+/// `MaterialKey::variant` bit for `scene.overrideMaterial` drawn over a source
+/// that is not transparent, whose `transparent` three leaves `null`
+/// ([`materials::apply_scene_override`]); or-ed with the side variant.
+const VARIANT_OVERRIDE_NULLISH: u64 = 8;
 
 /// How [`Renderer::render`] holds its camera: a mutable borrow the caller
 /// lends for the call, or a `RefCell` the caller shares with a pass, which
@@ -2317,10 +2321,17 @@ impl Renderer {
                         .unwrap_or(&self.default_material),
                 };
                 // `material.transparent === true && material.side ===
-                // DoubleSide && material.forceSinglePass === false`.
-                let split = material.transparent
-                    && material.side == Side::Double
-                    && !material.force_single_pass;
+                // DoubleSide && material.forceSinglePass === false`, after
+                // the override's `transparent` was set from the source's.
+                let transparent = match (&self.outline_selection, &scene.override_material) {
+                    (None, Some(_)) => item
+                        .material(&object)
+                        .unwrap_or(&self.default_material)
+                        .in_transparent_list(),
+                    _ => material.transparent,
+                };
+                let split =
+                    transparent && material.side == Side::Double && !material.force_single_pass;
                 drop(object);
                 if split {
                     draws.push((item, Some(Side::Back)));
@@ -2383,6 +2394,12 @@ impl Renderer {
                     .as_ref()
                     .or(item.material(&object))
                     .unwrap_or(&self.default_material),
+            };
+            // The source material under `scene.overrideMaterial`, whose
+            // `transparent` the override takes before the draw.
+            let override_source = match (&self.outline_selection, &scene.override_material) {
+                (None, Some(_)) => Some(item.material(&object).unwrap_or(&self.default_material)),
+                _ => None,
             };
 
             let primitive = Primitive::of(&object, &geometry, material.wireframe);
@@ -2478,8 +2495,17 @@ impl Renderer {
                 Some(Side::Front) => VARIANT_FRONT_SIDE,
                 _ => 0,
             };
-            let key = MaterialKey::of(material).variant(side_variant);
+            let override_nullish =
+                override_source.is_some_and(|source| !source.in_transparent_list());
+            let key = MaterialKey::of(material).variant(if override_nullish {
+                side_variant | VARIANT_OVERRIDE_NULLISH
+            } else {
+                side_variant
+            });
             let mut material = material.clone();
+            if let Some(source) = override_source {
+                materials::apply_scene_override(&mut material, source);
+            }
             if let Some(side) = side {
                 material.side = side;
             }

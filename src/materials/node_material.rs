@@ -333,6 +333,27 @@ pub fn shadow_material_for(
     material
 }
 
+/// `Renderer._renderObjectDirect()`'s line for `scene.overrideMaterial`
+/// (any override but the shadow pass's own material):
+///
+/// ```js
+/// overrideMaterial.transparent = material.transparent || material.transmission > 0 ||
+///     ( material.transmissionNode && material.transmissionNode.isNode ) ||
+///     ( material.backdropNode && material.backdropNode.isNode );
+/// ```
+///
+/// applied to the renderer's per-draw copy of the override. For a source
+/// that is none of those the chain's value is `backdropNode`'s `null`, never
+/// `false`: [`transparent_nullish`](MeshBasicNodeMaterial::transparent_nullish).
+/// The other lines of that block (`alphaTest`, `alphaMap`, the displacement
+/// map and the source's `positionNode`) are not ported.
+#[doc(hidden)]
+pub fn apply_scene_override(material: &mut MeshBasicNodeMaterial, source: &MeshBasicNodeMaterial) {
+    let transparent = source.in_transparent_list();
+    material.transparent = transparent;
+    material.transparent_nullish = !transparent;
+}
+
 /// `materialOpacity` — `MaterialNode.OPACITY`: the `opacity` uniform, times
 /// `texture( alphaMap )` when the material has one. The product is a `vec4`
 /// (three multiplies by the whole texel, not its green channel), and the

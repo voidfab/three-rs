@@ -14,10 +14,10 @@ pub(crate) mod toon;
 pub mod transmission;
 
 pub use node_material::{
-    background_color_node, background_environment_color_node, background_node_color_node,
-    background_pmrem_color_node, background_vertex_node, instanced_range, output_fragment_node,
-    quad_vertex_node, render_output, setup, shadow_material, shadow_material_for,
-    tone_mapping_node, AoContext, MrtContext, OutputContext, SetupContext,
+    apply_scene_override, background_color_node, background_environment_color_node,
+    background_node_color_node, background_pmrem_color_node, background_vertex_node,
+    instanced_range, output_fragment_node, quad_vertex_node, render_output, setup, shadow_material,
+    shadow_material_for, tone_mapping_node, AoContext, MrtContext, OutputContext, SetupContext,
 };
 
 pub use blending::{BlendEquation, BlendFactor, BlendMode, Blending};
@@ -744,6 +744,20 @@ pub struct MeshBasicNodeMaterial {
     /// `Material.transparent` — which of the render list's two arrays the object
     /// goes into, and so whether it is sorted front-to-back or back-to-front.
     pub transparent: bool,
+    /// `transparent` holding JS `null` / `undefined` rather than `false`:
+    /// what `Renderer._renderObjectDirect()` leaves on `scene.overrideMaterial`
+    /// for a source that is not transparent, since its `material.transparent
+    /// || material.transmission > 0 || … || ( material.backdropNode &&
+    /// material.backdropNode.isNode )` ends on `backdropNode`'s `null`.
+    /// `NodeBuilder.isOpaque()` asks `transparent === false` and the
+    /// pipeline's blend gate `transparent !== false`, so such a material
+    /// keeps its fragment alpha and blends; the tests that ask `=== true`
+    /// (the `DoubleSide` split, `isOITCapable`, the AO context) see it as not
+    /// transparent. The renderer sets it on its per-draw copy of the
+    /// override ([`apply_scene_override`](crate::materials::apply_scene_override));
+    /// it is not a field to set by hand.
+    #[doc(hidden)]
+    pub transparent_nullish: bool,
     /// `Material.forceSinglePass` — a transparent `DoubleSide` material is
     /// drawn once, both faces together, instead of as three's back-then-front
     /// pair.
@@ -944,6 +958,7 @@ impl Default for MeshBasicNodeMaterial {
             side: Side::Front,
             visible: true,
             transparent: false,
+            transparent_nullish: false,
             force_single_pass: false,
             wireframe: false,
             blending: Blending::Normal,
@@ -1086,7 +1101,8 @@ impl MeshBasicNodeMaterial {
     /// pipeline gets none at all.
     pub(crate) fn blend_state(&self) -> Option<wgpu::BlendState> {
         let mode = self.blend_mode();
-        if blending::needs_blend_state(&mode, self.transparent) {
+        // `transparent !== false`, which `null` passes.
+        if blending::needs_blend_state(&mode, self.transparent || self.transparent_nullish) {
             blending::blending(&mode)
         } else {
             None
@@ -1136,9 +1152,14 @@ impl MeshBasicNodeMaterial {
 
     /// `NodeBuilder.isOpaque()` — `transparent === false && blending ===
     /// NormalBlending && alphaToCoverage === false`. What decides whether
-    /// `setupDiffuseColor()` ends with `diffuseColor.a = 1.0`.
+    /// `setupDiffuseColor()` ends with `diffuseColor.a = 1.0`. A
+    /// [`transparent_nullish`](Self::transparent_nullish) override is not
+    /// `=== false`, so it is not opaque.
     pub(crate) fn is_opaque(&self) -> bool {
-        !self.transparent && self.blending == Blending::Normal && !self.alpha_to_coverage
+        !self.transparent
+            && !self.transparent_nullish
+            && self.blending == Blending::Normal
+            && !self.alpha_to_coverage
     }
 
     /// `new SpriteNodeMaterial()`. `SpriteNodeMaterial`'s constructor sets
