@@ -24,19 +24,22 @@
 //! GPU writes a half-float target). What reaches a material is three's atlas;
 //! the cost is a readback per probe.
 //!
-//! `SunLight` is not ported, so `replaceSunLights()` has nothing to replace;
-//! the shadow maps are re-rendered with every face rather than frozen for the
-//! bake (`LightShadow.autoUpdate` is not ported), which costs time and not a
-//! texel.
+//! Shadow-casting [`SunLight`](crate::addons::lights::SunLight)s are swapped
+//! for fitted directional lights for the bake, as three's
+//! `LightProbeGridUtils.js` `replaceSunLights()` / `restoreSunLights()` do
+//! (their cascades follow the view camera, which a probe's cube camera is
+//! not). The shadow maps are re-rendered with every face rather than frozen
+//! for the bake (`LightShadow.autoUpdate` is not ported), which costs time and
+//! not a texel.
 
 use std::cell::RefCell;
 use std::f64::consts::PI;
 use std::rc::{Rc, Weak};
 
 use crate::cameras::CubeCamera;
-use crate::core::ObjectRef;
+use crate::core::{ObjectRef, WeakObjectRef};
 use crate::error::Error;
-use crate::lights::probe_grid_node;
+use crate::lights::{probe_grid_node, DirectionalLight, ShadowCamera};
 use crate::math::{Box3, Vector3};
 use crate::nodes::node::LiveValue;
 use crate::nodes::tsl::{
@@ -47,6 +50,22 @@ use crate::nodes::{NodeRef, Type, UniformGroup, UniformSource};
 use crate::objects::Scene;
 use crate::renderer::{CubeRenderTarget, Renderer};
 use crate::textures::{Data3DTexture, MinFilter, TextureFilter, TextureType};
+
+/// `restoreSunLights( scene, replacements )` (`LightProbeGridUtils.js`) —
+/// the bake lights leave the scene and their suns are shown again.
+fn restore_sun_lights(scene: &Scene, replacements: &[(ObjectRef, ObjectRef)]) {
+    for (sun_light, bake_light) in replacements {
+        let target = bake_light
+            .borrow()
+            .light()
+            .and_then(|light| light.target.clone());
+        scene.remove(bake_light);
+        if let Some(target) = target {
+            scene.remove(&target);
+        }
+        sun_light.borrow_mut().visible = true;
+    }
+}
 
 /// `ATLAS_PADDING` — the padding slices at each end of every atlas sub-volume
 /// (a copy of the nearest edge slice), so the hardware trilinear filter never
@@ -111,6 +130,9 @@ struct GridState {
     /// `this._bounceGrid` / `this._bouncePass`.
     bounce_grid: Option<LightProbeGrid>,
     bounce_pass: i64,
+    /// `LightProbeGridUtils.js`' `_bakeLights` `WeakMap`: one bake light per
+    /// `SunLight`, kept across bakes.
+    sun_bake_lights: Vec<(WeakObjectRef, ObjectRef)>,
 }
 
 /// `class LightProbeGrid extends Light` — a 3D grid of L2 spherical-harmonic
@@ -175,6 +197,7 @@ impl LightProbeGrid {
                 atlas: Vec::new(),
                 bounce_grid: None,
                 bounce_pass: -1,
+                sun_bake_lights: Vec::new(),
             })),
         };
         grid.update_bounding_box();
@@ -354,6 +377,8 @@ impl LightProbeGrid {
         // The scene is static during the bake: update it once.
         scene.update_matrix_world();
 
+        let replaced_sun_lights = self.replace_sun_lights(scene);
+
         let mut result = Ok(());
         for pass in first_pass..=first_pass + bounces {
             self.update_bounce_grid(scene, pass, start);
@@ -366,11 +391,127 @@ impl LightProbeGrid {
             self.upload_atlas();
         }
 
+        if let Some(replacements) = replaced_sun_lights {
+            restore_sun_lights(scene, &replacements);
+        }
         self.node.borrow_mut().visible = visible;
         if let Some(bounce) = &self.state.borrow().bounce_grid {
             scene.remove(&bounce.node);
         }
         result
+    }
+
+    /// `replaceSunLights( scene )` (`LightProbeGridUtils.js`) — every visible,
+    /// shadow-casting `SunLight` is hidden and a `DirectionalLight` fitted to
+    /// the shadow casters takes its place: the casters' bounding sphere
+    /// (radius at least 1) is the shadow camera's square, `0.5 r` to `3.5 r`
+    /// deep, the light `2 r` from the centre along the sun's direction. The
+    /// replacements, or `None` without such a sun, go to
+    /// [`restore_sun_lights`].
+    fn replace_sun_lights(&self, scene: &Scene) -> Option<Vec<(ObjectRef, ObjectRef)>> {
+        let mut sun_lights = Vec::new();
+        scene.node.traverse(&mut |object| {
+            let o = object.borrow();
+            if o.object_type == "SunLight" && o.visible && o.cast_shadow {
+                sun_lights.push(object.clone());
+            }
+        });
+        if sun_lights.is_empty() {
+            return None;
+        }
+
+        let mut caster_box = Box3::default();
+        caster_box.make_empty();
+        scene.node.traverse(&mut |object| {
+            let is_caster = {
+                let o = object.borrow();
+                o.is_mesh() && o.cast_shadow
+            };
+            if is_caster {
+                caster_box.expand_by_object(object, false);
+            }
+        });
+        let caster_sphere = caster_box.get_bounding_sphere();
+        let center = caster_sphere.center;
+        let radius = caster_sphere.radius.max(1.0);
+
+        let mut replacements = Vec::new();
+        for sun_light in sun_lights {
+            let bake_light = {
+                let mut state = self.state.borrow_mut();
+                state
+                    .sun_bake_lights
+                    .retain(|(sun, _)| sun.upgrade().is_some());
+                let cached = state.sun_bake_lights.iter().find_map(|(sun, light)| {
+                    sun.upgrade()
+                        .filter(|sun| ObjectRef::ptr_eq(sun, &sun_light))
+                        .map(|_| light.clone())
+                });
+                cached.unwrap_or_else(|| {
+                    let light = DirectionalLight::new(crate::math::Color::from_hex(0xffffff), 1.0);
+                    light.borrow_mut().cast_shadow = true;
+                    state
+                        .sun_bake_lights
+                        .push((sun_light.downgrade(), light.clone()));
+                    light
+                })
+            };
+
+            let (color, intensity, map_size, sun_world) = {
+                let sun = sun_light.borrow();
+                let light = sun.light().expect("a SunLight is a light");
+                let shadow = light.shadow.as_ref().expect("a SunLight has a shadow");
+                (
+                    light.light.color,
+                    light.light.intensity,
+                    shadow.map_size,
+                    sun.matrix_world,
+                )
+            };
+            let mut sun_direction = Vector3::default();
+            sun_direction
+                .set_from_matrix_position(&sun_world)
+                .normalize();
+
+            let target = {
+                let mut object = bake_light.borrow_mut();
+                let light = object.light_mut().expect("a DirectionalLight is a light");
+                light.light.color = color;
+                light.light.intensity = intensity;
+                let shadow = light
+                    .shadow
+                    .as_mut()
+                    .expect("a DirectionalLight has a shadow");
+                shadow.map_size = map_size;
+                if let ShadowCamera::Orthographic(camera) = &mut shadow.camera {
+                    camera.left = -radius;
+                    camera.right = radius;
+                    camera.top = radius;
+                    camera.bottom = -radius;
+                    camera.near = radius * 0.5;
+                    camera.far = radius * 3.5;
+                    camera.update_projection_matrix();
+                }
+                let target = light
+                    .target
+                    .clone()
+                    .expect("a DirectionalLight has a target");
+                let mut position = center;
+                position.add_scaled_vector(&sun_direction, radius * 2.0);
+                object.position = position;
+                target
+            };
+            target.borrow_mut().position = center;
+
+            scene.add(&bake_light);
+            scene.add(&target);
+            target.update_matrix_world(false);
+            bake_light.update_matrix_world(false);
+
+            sun_light.borrow_mut().visible = false;
+            replacements.push((sun_light, bake_light));
+        }
+        Some(replacements)
     }
 
     /// `_updateBounceGrid( renderer, scene, pass, start )` — before an

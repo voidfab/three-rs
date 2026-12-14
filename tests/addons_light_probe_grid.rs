@@ -11,13 +11,14 @@ use std::rc::Rc;
 
 use three_rs::addons::helpers::LightProbeGridHelper;
 use three_rs::addons::lighting::{BakeOptions, LightProbeGrid};
-use three_rs::addons::lights::LightProbeGenerator;
+use three_rs::addons::lights::{LightProbeGenerator, SunLight};
+use three_rs::lights::ShadowCamera;
 use three_rs::materials::Side;
 use three_rs::textures::TextureType;
 use three_rs::{
-    plane_geometry, AmbientLight, Color, CubeCamera, CubeRenderTarget, Error, Mesh,
-    MeshBasicNodeMaterial, MeshStandardNodeMaterial, ObjectRef, PerspectiveCamera, Renderer,
-    RendererParameters, Scene,
+    box_geometry, plane_geometry, AmbientLight, Color, CubeCamera, CubeRenderTarget,
+    DirectionalLight, Error, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, ObjectRef,
+    PerspectiveCamera, Renderer, RendererParameters, Scene, Vector2, Vector3,
 };
 
 const SIZE: f64 = 64.0;
@@ -356,4 +357,118 @@ fn a_bounce_adds_the_grid_s_own_light() {
             .count(),
         0
     );
+}
+
+/// A lit floor under a shadow-casting box, lit by `light` alone.
+fn sunlit_box(light: &ObjectRef) -> Scene {
+    let mut scene = Scene::new();
+    scene.set_background(Color::from_hex(0x000000));
+    let floor = Mesh::new(
+        Rc::new(plane_geometry(6.0, 6.0, 1, 1)),
+        MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), 1.0, 0.0),
+    );
+    {
+        let mut object = floor.borrow_mut();
+        object.set_rotation(-std::f64::consts::FRAC_PI_2, 0.0, 0.0);
+        object.receive_shadow = true;
+    }
+    scene.add(&floor);
+    let caster = Mesh::new(
+        Rc::new(box_geometry(1.0, 1.0, 1.0, 1, 1, 1)),
+        MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), 1.0, 0.0),
+    );
+    {
+        let mut object = caster.borrow_mut();
+        object.position.set(0.0, 1.5, 0.0);
+        object.cast_shadow = true;
+    }
+    scene.add(&caster);
+    scene.add(light);
+    scene
+}
+
+/// `replaceSunLights()` / `restoreSunLights()` (`LightProbeGridUtils.js`): a
+/// shadow-casting `SunLight` is baked as the `DirectionalLight` three fits to
+/// the casters — their bounding sphere (here the box's, centred at
+/// ( 0, 1.5, 0 ), radius √3 / 2, so `max( r, 1 )` makes it 1), `2 r` out along
+/// the sun's direction, a `± r` square `0.5 r` to `3.5 r` deep, the sun's map
+/// size — and is back, visible, with nothing left in the scene afterwards.
+#[test]
+fn a_sun_is_baked_as_the_directional_light_three_fits_to_the_casters() {
+    let mut renderer = renderer();
+    renderer.shadow_map_enabled = true;
+    let bake = options();
+    let sun_position = Vector3::new(1.0, 2.0, 0.5);
+
+    let sun = SunLight::new(Color::from_hex(0xffffff), 2.0);
+    {
+        let mut object = sun.borrow_mut();
+        object.position = sun_position;
+        object.cast_shadow = true;
+    }
+    let mut scene = sunlit_box(&sun);
+    let children = scene.children().len();
+    let grid = LightProbeGrid::new(4.0, 0.5, 4.0, Some(3), Some(2), Some(3));
+    grid.node.borrow_mut().position.y = 0.3;
+    grid.bake(&mut renderer, &mut scene, &bake).unwrap();
+    assert!(
+        sun.borrow().visible,
+        "restoreSunLights() shows the sun again"
+    );
+    assert_eq!(scene.children().len(), children, "the bake light is gone");
+
+    // The same bake under the light three swaps in, placed by hand.
+    let radius = ((3.0f64).sqrt() / 2.0).max(1.0);
+    let center = Vector3::new(0.0, 1.5, 0.0);
+    let mut direction = sun_position;
+    direction.normalize();
+    let fitted = DirectionalLight::new(Color::from_hex(0xffffff), 2.0);
+    {
+        let mut object = fitted.borrow_mut();
+        let mut position = center;
+        position.add_scaled_vector(&direction, radius * 2.0);
+        object.position = position;
+        object.cast_shadow = true;
+        let light = object.light_mut().unwrap();
+        let target = light.target.clone().unwrap();
+        target.borrow_mut().position = center;
+        target.update_matrix_world(false);
+        let shadow = light.shadow.as_mut().unwrap();
+        // `bakeLight.shadow.mapSize.copy( sunLight.shadow.mapSize )`: the
+        // sun's 1024², not a DirectionalLight's 512².
+        shadow.map_size = Vector2::new(1024.0, 1024.0);
+        if let ShadowCamera::Orthographic(camera) = &mut shadow.camera {
+            (camera.left, camera.right) = (-radius, radius);
+            (camera.top, camera.bottom) = (radius, -radius);
+            (camera.near, camera.far) = (radius * 0.5, radius * 3.5);
+            camera.update_projection_matrix();
+        }
+    }
+    let mut reference_scene = sunlit_box(&fitted);
+    let reference = LightProbeGrid::new(4.0, 0.5, 4.0, Some(3), Some(2), Some(3));
+    reference.node.borrow_mut().position.y = 0.3;
+    reference
+        .bake(&mut renderer, &mut reference_scene, &bake)
+        .unwrap();
+
+    let mut lit = 0.0f64;
+    for ix in 0..3 {
+        for iy in 0..2 {
+            for iz in 0..3 {
+                let a = grid.probe_coefficients(ix, iy, iz).unwrap();
+                let b = reference.probe_coefficients(ix, iy, iz).unwrap();
+                lit = lit.max(b[0].x);
+                for (k, (a, b)) in a.iter().zip(b.iter()).enumerate() {
+                    for (x, y) in [(a.x, b.x), (a.y, b.y), (a.z, b.z)] {
+                        assert!(
+                            (x - y).abs() <= 1e-3 * y.abs().max(1.0),
+                            "probe ( {ix}, {iy}, {iz} ) coefficient {k}: \
+                             the sun's {a:?}, the fitted light's {b:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    assert!(lit > 0.1, "the sun lights the floor the probes see: {lit}");
 }
