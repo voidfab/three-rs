@@ -8,6 +8,7 @@ pub(crate) mod point_shadow;
 mod shadow_filter;
 
 pub use light::Light;
+pub(crate) use light_object::probe_grid_node;
 pub use light_object::{
     AmbientLight, DirectionalLight, HemisphereLight, IesSpotLight, LightKind, LightObject,
     LightProbe, PointLight, SpotLight,

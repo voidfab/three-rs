@@ -31,6 +31,14 @@ pub enum LightKind {
     /// `LightProbe` — irradiance from nine spherical-harmonic coefficients,
     /// added to `irradiance` like an ambient light and never a direct term.
     Probe,
+    /// `LightProbeGrid` (`three/addons/lighting/LightProbeGrid.js`) — a 3D
+    /// grid of baked spherical-harmonic probes, read per fragment by
+    /// `LightProbeGridNode` and added to `irradiance`. The read is the light's
+    /// [`color_node`](LightObject::color_node), which
+    /// [`LightProbeGrid`](crate::addons::lighting::LightProbeGrid) sets once
+    /// it has baked; until then (`light.texture === null`) the grid adds
+    /// nothing.
+    ProbeGrid,
 }
 
 /// `class <X>Light extends Light extends Object3D`, minus the `Object3D` half
@@ -196,6 +204,16 @@ impl LightObject {
             None => Vector3::new(0.0, 0.0, 0.0),
         }
     }
+}
+
+/// `class LightProbeGrid extends Light`'s `Light` half: `super( 0xffffff, 1 )`
+/// and nothing else the lighting reads but the grid's own node. See
+/// [`LightProbeGrid`](crate::addons::lighting::LightProbeGrid).
+pub(crate) fn probe_grid_node() -> ObjectRef {
+    into_node(
+        "LightProbeGrid",
+        LightObject::base(LightKind::ProbeGrid, Color::default(), 1.0),
+    )
 }
 
 fn into_node(object_type: &'static str, light: LightObject) -> ObjectRef {

@@ -5875,37 +5875,33 @@ pub(crate) fn light_probe_sh(index: usize) -> UniformArray {
 /// the `2.0 * …` constants are folded the way JavaScript folds them, so the
 /// WGSL is three's character for character.
 pub fn get_sh_irradiance_at(normal: NodeRef, sh: &UniformArray) -> NodeRef {
+    get_sh_irradiance_at_nodes(normal, std::array::from_fn(|i| sh.element(i)))
+}
+
+/// [`get_sh_irradiance_at`] over nine coefficient nodes rather than a uniform
+/// array — `getShIrradianceAt( normal, array( [ … ] ) )`, which
+/// `LightProbeGridNode` and `LightProbeGridHelper` call with the nine `vec3`s
+/// they unpack from the grid's atlas. Each coefficient is read once, in the
+/// same order and with the same constants.
+pub fn get_sh_irradiance_at_nodes(normal: NodeRef, sh: [NodeRef; 9]) -> NodeRef {
     let (x, y, z) = (normal.x(), normal.y(), normal.z());
+    let [sh0, sh1, sh2, sh3, sh4, sh5, sh6, sh7, sh8] = sh;
 
     // band 0
-    let mut result = sh.element(0).mul(0.886227);
+    let mut result = sh0.mul(0.886227);
 
     // band 1
-    result = result.add(sh.element(1).mul(2.0 * 0.511664).mul(y.clone()));
-    result = result.add(sh.element(2).mul(2.0 * 0.511664).mul(z.clone()));
-    result = result.add(sh.element(3).mul(2.0 * 0.511664).mul(x.clone()));
+    result = result.add(sh1.mul(2.0 * 0.511664).mul(y.clone()));
+    result = result.add(sh2.mul(2.0 * 0.511664).mul(z.clone()));
+    result = result.add(sh3.mul(2.0 * 0.511664).mul(x.clone()));
 
     // band 2
-    result = result.add(
-        sh.element(4)
-            .mul(2.0 * 0.429043)
-            .mul(x.clone())
-            .mul(y.clone()),
-    );
-    result = result.add(
-        sh.element(5)
-            .mul(2.0 * 0.429043)
-            .mul(y.clone())
-            .mul(z.clone()),
-    );
-    result = result.add(
-        sh.element(6)
-            .mul(z.mul(z.clone()).mul(0.743125).sub(0.247708)),
-    );
-    result = result.add(sh.element(7).mul(2.0 * 0.429043).mul(x.clone()).mul(z));
+    result = result.add(sh4.mul(2.0 * 0.429043).mul(x.clone()).mul(y.clone()));
+    result = result.add(sh5.mul(2.0 * 0.429043).mul(y.clone()).mul(z.clone()));
+    result = result.add(sh6.mul(z.mul(z.clone()).mul(0.743125).sub(0.247708)));
+    result = result.add(sh7.mul(2.0 * 0.429043).mul(x.clone()).mul(z));
     result.add(
-        sh.element(8)
-            .mul(0.429043)
+        sh8.mul(0.429043)
             .mul(x.mul(x.clone()).sub(y.mul(y.clone()))),
     )
 }

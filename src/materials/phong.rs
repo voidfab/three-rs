@@ -293,6 +293,15 @@ pub(crate) fn setup_light(
             out.push(irradiance().assign(irradiance().add(value)));
             return None;
         }
+        // `LightProbeGridNode.setup()` — `builder.context.irradiance.addAssign(
+        // irradiance )`, the grid's trilinear SH read (built by the grid,
+        // carried as the light's node); nothing before the first bake.
+        LightKind::ProbeGrid => {
+            if let Some(value) = &light.color_node {
+                out.push(irradiance().assign(irradiance().add(value.clone())));
+            }
+            return None;
+        }
         _ => {}
     }
 
@@ -313,7 +322,7 @@ pub(crate) fn setup_light(
     }
 
     Some(match light.kind {
-        LightKind::Ambient | LightKind::Hemisphere | LightKind::Probe => {
+        LightKind::Ambient | LightKind::Hemisphere | LightKind::Probe | LightKind::ProbeGrid => {
             unreachable!("three-rs: the irradiance-only lights are summed above")
         }
         LightKind::Point => {

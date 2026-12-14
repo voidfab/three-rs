@@ -121,3 +121,103 @@ impl LightProbeHelper {
         object.scale.set(self.size, self.size, self.size);
     }
 }
+
+/// Port of `three.js/examples/jsm/helpers/LightProbeGridHelper.js` (three.js
+/// r187, MIT): a sphere at every probe of a
+/// [`LightProbeGrid`](crate::addons::lighting::LightProbeGrid), shaded with
+/// that probe's L2 spherical harmonics, all in one `InstancedMesh` draw.
+///
+/// Each instance carries its probe's texel-centre coordinate (three's
+/// `instanceUVW` attribute) and the fragment reads the grid's atlas there,
+/// exactly as `LightProbeGridNode` reads it at a surface. The coordinate
+/// array travels with the node in the port, so [`update`](Self::update)
+/// rebuilds the material's fragment node with the matrices.
+pub struct LightProbeGridHelper {
+    /// The `InstancedMesh` itself.
+    pub node: ObjectRef,
+    /// `this.probes` — the grid shown. After changing it or re-baking, call
+    /// [`update`](Self::update).
+    pub probes: crate::addons::lighting::LightProbeGrid,
+}
+
+impl LightProbeGridHelper {
+    /// `new LightProbeGridHelper( probes, sphereSize = 0.12 )`.
+    pub fn new(probes: &crate::addons::lighting::LightProbeGrid, sphere_size: f64) -> Self {
+        let [nx, ny, nz] = probes.resolution();
+        let count = (nx * ny * nz) as usize;
+        let geometry = std::rc::Rc::new(sphere_geometry(sphere_size, 16, 16));
+        let node =
+            crate::objects::InstancedMesh::new(geometry, MeshBasicNodeMaterial::new(), count);
+        node.borrow_mut().object_type = "LightProbeGridHelper";
+        let helper = Self {
+            node,
+            probes: probes.clone(),
+        };
+        helper.update();
+        helper
+    }
+
+    /// `update()` — the instance matrices and texel coordinates from the
+    /// current grid, and the shading node rebound to its atlas.
+    pub fn update(&self) {
+        let probes = &self.probes;
+        let [nx, ny, nz] = probes.resolution();
+        let count = (nx * ny * nz) as usize;
+
+        let mut uvw = Vec::with_capacity(count * 3);
+        let mut matrices = Vec::with_capacity(count);
+        for iz in 0..nz {
+            for iy in 0..ny {
+                for ix in 0..nx {
+                    // Remap to texel centers (must match LightProbeGridNode).
+                    uvw.push(((f64::from(ix) + 0.5) / f64::from(nx)) as f32);
+                    uvw.push(((f64::from(iy) + 0.5) / f64::from(ny)) as f32);
+                    uvw.push(((f64::from(iz) + 0.5) / f64::from(nz)) as f32);
+                    let p = probes.probe_position(ix, iy, iz);
+                    let mut matrix = crate::math::Matrix4::identity();
+                    matrix.make_translation(p.x, p.y, p.z);
+                    matrices.push(matrix);
+                }
+            }
+        }
+
+        let fragment = probes.texture().map(|atlas| {
+            let uvw = crate::nodes::tsl::instanced_data_attribute(
+                &std::rc::Rc::new(uvw),
+                3,
+                0,
+                Type::Vec3,
+            );
+            let res = crate::nodes::tsl::vec3(f64::from(nx), f64::from(ny), f64::from(nz));
+            let irradiance =
+                crate::addons::lighting::evaluate_grid_irradiance(&atlas, uvw, res, normal_world());
+            vec4_join(vec![irradiance, float(1.0)])
+        });
+
+        let mut object = self.node.borrow_mut();
+        let instanced = object
+            .payload
+            .instanced_mesh_mut()
+            .expect("three-rs: LightProbeGridHelper is an InstancedMesh");
+        if instanced.instance_matrix.count() != count {
+            instanced.instance_matrix =
+                crate::objects::InstancedBufferAttribute::new(vec![0.0; count * 16], 16);
+        }
+        instanced.count = count;
+        for (i, matrix) in matrices.iter().enumerate() {
+            instanced.set_matrix_at(i, matrix);
+        }
+        instanced.instance_matrix.set_needs_update();
+        instanced.compute_bounding_sphere();
+        if let Some(material) = instanced.mesh.material.as_mut() {
+            material.fragment_node = Some(fragment.unwrap_or_else(|| {
+                vec4_join(vec![crate::nodes::tsl::vec3(0.0, 0.0, 0.0), float(1.0)])
+            }));
+            material.set_needs_update();
+        }
+    }
+
+    /// `dispose()` — nothing to free by hand: the geometry and material go
+    /// with the last handle on [`node`](Self::node).
+    pub fn dispose(self) {}
+}
