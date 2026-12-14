@@ -628,6 +628,10 @@ struct MaterialStates {
     /// `SetupContext`, fog, `MaterialKey::variant` and its maps' filters and
     /// wrap modes.
     by_dynamic_key: HashMap<u64, Rc<NodeProgram>>,
+    /// The dynamic keys whose build refused the material
+    /// ([`NodeBuilder::try_build`]): their draws are skipped without another
+    /// `setup()`, and the refusal is printed once.
+    refused: HashSet<u64>,
 }
 
 /// One uploaded 2D texture, with the `Texture.version` its pixels came from.
@@ -3937,11 +3941,13 @@ impl Renderer {
             // `NodeManager.getForRender( renderObject )`: the material's built
             // program, from the cache on a steady frame and from
             // `NodeMaterial.setup()` → `NodeBuilder.build()` on a miss.
-            let node = self.node_builder_state(
+            let Some(node) = self.node_builder_state(
                 item,
                 target.color_format.components(),
                 target.sample_count,
-            );
+            ) else {
+                continue;
+            };
             if self.subgroups_unsupported(node.subgroups) {
                 continue;
             }
@@ -5396,7 +5402,7 @@ impl Renderer {
         item: &Renderable,
         output_components: u8,
         sample_count: u32,
-    ) -> Rc<NodeProgram> {
+    ) -> Option<Rc<NodeProgram>> {
         // `builder.renderer.currentSamples > 0` (the target's samples) with
         // `material.alphaToCoverage`: `shapeCircle()` reads it at build time,
         // so it keys the build. A material edit bumps the version anyway.
@@ -5421,6 +5427,7 @@ impl Renderer {
                 version: item.key.version,
                 last_used: frames,
                 by_dynamic_key: HashMap::new(),
+                refused: HashSet::new(),
             });
         states.last_used = frames;
         if states.version != item.key.version {
@@ -5432,10 +5439,14 @@ impl Renderer {
                 }
             }
             states.by_dynamic_key.clear();
+            states.refused.clear();
             states.version = item.key.version;
         }
         if let Some(node) = states.by_dynamic_key.get(&dynamic_key) {
-            return node.clone();
+            return Some(node.clone());
+        }
+        if states.refused.contains(&dynamic_key) {
+            return None;
         }
 
         materials::fields::warn_unsupported(item.key.id, &item.material, &item.setup);
@@ -5453,12 +5464,24 @@ impl Renderer {
         // `NodeMaterial.setup()` → `NodeBuilder.build()`: the WGSL and the
         // bindings the material declares.
         let flow = materials::setup(&item.material, &item.setup, item.fog.as_ref());
-        let node = Rc::new(
-            NodeBuilder::new()
-                .with_output_components(output_components as u32)
-                .with_array_cameras(item.setup.array_cameras)
-                .build(&flow),
-        );
+        let built = NodeBuilder::new()
+            .with_output_components(output_components as u32)
+            .with_array_cameras(item.setup.array_cameras)
+            .try_build(&flow);
+        let node = match built {
+            Ok(program) => Rc::new(program),
+            Err(error) => {
+                // A material the port cannot build draws nothing, as one
+                // whose module fails to validate would in three; the rest
+                // of the frame is drawn. Said once per material version.
+                eprintln!(
+                    "three-rs: material {}: {error}; its draws are skipped",
+                    item.key.id
+                );
+                states.refused.insert(dynamic_key);
+                return None;
+            }
+        };
         self.info.build.programs_compiled += 1;
         // A material that needs subgroups on a device without them has no
         // `Program` — its module would not validate — and the pass skips
@@ -5475,7 +5498,7 @@ impl Renderer {
         }
         states.by_dynamic_key.insert(dynamic_key, node.clone());
         self.count_programs();
-        node
+        Some(node)
     }
 
     /// `info.memory.programs`: the compiled render programs and compute

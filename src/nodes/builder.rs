@@ -4116,8 +4116,25 @@ impl NodeBuilder {
         self
     }
 
+    /// [`build`](Self::build), refusing what the port cannot build instead
+    /// of panicking: what the renderer calls.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::UnsupportedNode`](crate::Error::UnsupportedNode) for a
+    /// `geometryNode` that is not a `ComputeNode` (the one kind three's
+    /// examples assign, `webgpu_compute_geometry`).
+    pub fn try_build(self, flow: &MaterialFlow) -> Result<NodeProgram, crate::Error> {
+        check_geometry_node(flow.geometry.as_ref())?;
+        Ok(self.build(flow))
+    }
+
     /// `NodeBuilder.build()`: analyse both stages, generate fragment then
     /// vertex, and assemble the vertex and fragment shader strings.
+    ///
+    /// # Panics
+    ///
+    /// For a flow [`try_build`](Self::try_build) refuses.
     pub fn build(mut self, flow: &MaterialFlow) -> NodeProgram {
         // `builder.context.clipSpace = vertexNode` — what `clipSpace` reads.
         let _clip_space = push_context(|cx| {
@@ -4821,6 +4838,26 @@ impl NodeBuilder {
             Stage::Compute => unreachable!("three-rs: assemble_compute writes the compute entry"),
         }
         out
+    }
+}
+
+/// `material.geometryNode` as the port builds it: a `ComputeNode` (whose
+/// `updateBefore` is all a geometry node builds to outside the compute
+/// stage), or nothing.
+///
+/// # Errors
+///
+/// [`Error::UnsupportedNode`](crate::Error::UnsupportedNode) for any other
+/// node.
+pub(crate) fn check_geometry_node(node: Option<&NodeRef>) -> Result<(), crate::Error> {
+    match node {
+        Some(node) if !matches!(node.node(), Node::Compute { .. }) => {
+            Err(crate::Error::UnsupportedNode {
+                field: "geometryNode",
+                expected: "ComputeNode",
+            })
+        }
+        _ => Ok(()),
     }
 }
 

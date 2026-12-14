@@ -48,7 +48,10 @@ impl Renderer {
                 continue;
             };
 
-            let program = self.node_builder_state(item, output_components, sample_count);
+            let Some(program) = self.node_builder_state(item, output_components, sample_count)
+            else {
+                continue;
+            };
             let mut reflectors: Vec<Reflector> = Vec::new();
             for desc in program.groups.iter().flatten() {
                 // The colour, or with `depth` the depth node's texture: either

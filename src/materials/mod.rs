@@ -1032,8 +1032,15 @@ impl MeshBasicNodeMaterial {
     /// `Err(Error::Unsupported)` for the first of
     /// [`unsupported_fields`](Self::unsupported_fields), so an application
     /// that would rather fail than draw a material differently from three can
-    /// ask before its first frame.
+    /// ask before its first frame; and `Err(Error::UnsupportedNode)` for a
+    /// [`geometry_node`](Self::geometry_node) that is not a `ComputeNode`,
+    /// the one material the renderer refuses to build and skips.
+    ///
+    /// # Errors
+    ///
+    /// As above.
     pub fn check_supported(&self) -> Result<(), crate::Error> {
+        crate::nodes::builder::check_geometry_node(self.geometry_node.as_ref())?;
         match self.unsupported_fields().first() {
             Some(&field) => Err(crate::Error::Unsupported {
                 field,

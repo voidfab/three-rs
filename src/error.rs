@@ -143,6 +143,25 @@ pub enum Error {
         /// The material kind it was set on.
         kind: crate::materials::MaterialKind,
     },
+    /// A material node slot holding a kind of node the port does not build
+    /// there: `geometryNode` is ported for a `ComputeNode` only. `field` is
+    /// the three.js name and `expected` the node kind it takes. Three would
+    /// build any node; the port, rather than panic at the material's build,
+    /// returns this from
+    /// [`MeshBasicNodeMaterial::check_supported`](crate::materials::MeshBasicNodeMaterial::check_supported)
+    /// and the build, and the renderer skips the draw.
+    UnsupportedNode {
+        /// The three.js field name.
+        field: &'static str,
+        /// The node kind the port takes there.
+        expected: &'static str,
+    },
+    /// `LightProbeGrid.bake()` refused its arguments: three's `RangeError` or
+    /// `Error`, its message less the `THREE.LightProbeGrid: ` prefix.
+    LightProbeGrid {
+        /// Three's message.
+        reason: &'static str,
+    },
 }
 
 /// What went wrong inside a glTF asset, as far as the loader reads it.
@@ -268,6 +287,10 @@ impl fmt::Display for Error {
                     "material.{field} is not supported on a {kind:?} material"
                 )
             }
+            Self::UnsupportedNode { field, expected } => {
+                write!(f, "material.{field} is ported for a {expected} only")
+            }
+            Self::LightProbeGrid { reason } => write!(f, "THREE.LightProbeGrid: {reason}"),
         }
     }
 }
