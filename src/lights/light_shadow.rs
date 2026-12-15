@@ -7,6 +7,7 @@ use crate::math::{Matrix4, Vector2, Vector3, RAD2DEG};
 use crate::nodes::NodeRef;
 use crate::textures::{CubeDepthTexture, TextureType};
 
+use super::csm_shadow::CsmShadowNodeRef;
 use super::shadow_filter::ShadowFilterFn;
 use super::sun_shadow::SunCascades;
 
@@ -179,6 +180,13 @@ pub struct LightShadow {
     /// [`camera`](Self::camera). `camera.near` / `camera.far` are then the
     /// caster ceiling's offset and the maximum shadow distance.
     pub cascades: Option<Box<SunCascades>>,
+    /// `this.shadowNode` when it is a `CSMShadowNode`
+    /// (`three/addons/csm/CSMShadowNode.js`): the light's shadow is then
+    /// [`cascades`](crate::lights::CsmShadowNode::cascades) maps, each
+    /// rendered through a copy of this shadow, and no map is rendered
+    /// through [`camera`](Self::camera). Shared with the page, as three's
+    /// node object is.
+    pub csm: Option<CsmShadowNodeRef>,
 }
 
 /// Field for field, except the point light's cube depth texture, which the
@@ -203,6 +211,7 @@ impl Clone for LightShadow {
             shadow_node: self.shadow_node.clone(),
             point_depth_texture: None,
             cascades: self.cascades.clone(),
+            csm: self.csm.clone(),
         }
     }
 }
@@ -266,7 +275,25 @@ impl LightShadow {
             shadow_node: None,
             point_depth_texture: None,
             cascades: None,
+            csm: None,
         }
+    }
+
+    /// Three's `shadow.clone()` — `new this.constructor().copy( this )`:
+    /// `LightShadow.copy()` takes the camera (cloned), `intensity`, `bias`,
+    /// `radius`, `normalBias`, `blurSamples` and `mapSize`, and nothing else,
+    /// so the copy has the default `mapType`, no `filterNode`, no
+    /// `shadowNode` and a matrix of its own. (The port's [`Clone`] is field
+    /// for field instead.)
+    pub fn copied(&self) -> Self {
+        let mut copy = Self::new(self.camera.clone());
+        copy.intensity = self.intensity;
+        copy.bias = self.bias;
+        copy.radius = self.radius;
+        copy.normal_bias = self.normal_bias;
+        copy.blur_samples = self.blur_samples;
+        copy.map_size = self.map_size;
+        copy
     }
 
     /// `light.shadow.map.depthTexture` for a point light: the cube depth

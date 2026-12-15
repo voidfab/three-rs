@@ -1,8 +1,10 @@
 //! Ports of `three.js/src/lights`: `Light`, the six light types this port
-//! uses, the `LightShadow` family and `PointShadowNode`, and the cascades of
-//! `three.js/examples/jsm/lights/SunLightShadow.js` / `SunShadowNode.js`,
+//! uses, the `LightShadow` family and `PointShadowNode`, the cascades of
+//! `three.js/examples/jsm/lights/SunLightShadow.js` / `SunShadowNode.js`
+//! and of `three.js/examples/jsm/csm/CSMShadowNode.js` / `CSMFrustum.js`,
 //! which the renderer draws.
 
+mod csm_shadow;
 mod light;
 mod light_object;
 mod light_shadow;
@@ -10,6 +12,11 @@ pub(crate) mod point_shadow;
 mod shadow_filter;
 mod sun_shadow;
 
+pub(crate) use csm_shadow::csm_shadow_factor;
+pub use csm_shadow::{
+    CsmCamera, CsmData, CsmFrustum, CsmFrustumData, CsmFrustumVertices, CsmLight, CsmMode,
+    CsmShadowNode, CsmShadowNodeRef, CsmSplitsCallback, MAX_CASCADES as CSM_MAX_CASCADES,
+};
 pub use light::Light;
 pub(crate) use light_object::probe_grid_node;
 pub(crate) use light_object::sun_light_node;
