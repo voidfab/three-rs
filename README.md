@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 136 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 138 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -236,6 +236,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_materials_sss`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_sss.rs) | [`webgpu_animation_retargeting_readyplayer`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_animation_retargeting_readyplayer.rs) | [`webgpu_compute_geometry`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_geometry.rs) | [`webgpu_reflection_blurred`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection_blurred.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lightprobes.jpg" alt="webgpu_lightprobes" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lightprobes) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_shadow_contact.jpg" alt="webgpu_shadow_contact" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_shadow_contact) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lights_sunlight.jpg" alt="webgpu_lights_sunlight" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lights_sunlight) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_generator_building.jpg" alt="webgpu_generator_building" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_generator_building) |
 | [`webgpu_lightprobes`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lightprobes.rs) | [`webgpu_shadow_contact`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadow_contact.rs) | [`webgpu_lights_sunlight`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_sunlight.rs) | [`webgpu_generator_building`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_generator_building.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_shadowmap_csm.jpg" alt="webgpu_shadowmap_csm" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_shadowmap_csm) |  |  |  |
+| [`webgpu_shadowmap_csm`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadowmap_csm.rs) |  |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -388,6 +390,7 @@ same screenshots at the same threshold (see
 | webgpu_shadow_contact | 3 (Metal) | 1.15 | 6 | 12325 | yes |
 | webgpu_lights_sunlight | 0 (Metal) | 1.30 | 9 | 6495 | yes |
 | webgpu_generator_building | 0 (Metal) | 2.66 | 5 | 65099 | yes |
+| webgpu_shadowmap_csm | 0 (Metal) | 44.6 | 339 | 6609 | yes |
 | webgpu_lights_clustered | 76 (Metal) | 4.52 | 8 | 856836 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less

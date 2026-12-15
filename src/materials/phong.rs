@@ -145,6 +145,15 @@ pub enum ShadowMap {
         filter: ShadowFilter,
         cascades: usize,
     },
+    /// A `CSMShadowNode`'s cascades: one map per cascade (each rendered by
+    /// its own `ShadowNode`), read through the same filter, the cascade
+    /// picked — or, with `fade`, blended — by the fragment's linear view
+    /// depth. Never `Transmitted`: the port draws the cascades' depth only.
+    Csm {
+        maps: Vec<ShadowFilterMap>,
+        filter: ShadowFilter,
+        fade: bool,
+    },
 }
 
 /// By identity, as a texture contributes its `uuid` to `Node.getCacheKey()`:
@@ -176,6 +185,11 @@ impl std::hash::Hash for ShadowMap {
                 map.hash(state);
                 filter.hash(state);
                 cascades.hash(state);
+            }
+            ShadowMap::Csm { maps, filter, fade } => {
+                maps.hash(state);
+                filter.hash(state);
+                fade.hash(state);
             }
         }
     }
@@ -257,6 +271,9 @@ pub(crate) fn shadow_node(
             filter,
             cascades,
         } => crate::lights::sun_shadow_factor(index, map, filter, *cascades, out),
+        ShadowMap::Csm { maps, filter, fade } => {
+            crate::lights::csm_shadow_factor(index, maps, filter, *fade, out)
+        }
         ShadowMap::Transmitted { map, color } => match &**map {
             ShadowMap::Planar(depth) => shadow_factor_transmitted(
                 index,

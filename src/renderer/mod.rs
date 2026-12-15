@@ -57,7 +57,7 @@ use crate::lights::{
 };
 use crate::materials::phong::{LightDesc, ShadowMap};
 use crate::materials::{self, MeshBasicNodeMaterial, MrtContext, SetupContext, Side, ToneMapping};
-use crate::math::{Color, Matrix4, Vector2, Vector4};
+use crate::math::{Color, Matrix4, Vector2, Vector3, Vector4};
 use crate::nodes::builder::VertexBufferSource;
 use crate::nodes::node::{BufferSource, TextureSource};
 use crate::nodes::tsl::FogNode;
@@ -1241,13 +1241,19 @@ pub struct Renderer {
     /// pass draws into, kept across frames because `ShadowNode` allocates it
     /// once.
     shadow_targets: HashMap<usize, RenderTarget>,
+    /// The map of each cascade of a `CSMShadowNode` — its cascade's
+    /// `ShadowNode`'s `shadow.map` — by light index and cascade.
+    csm_shadow_targets: HashMap<(usize, usize), RenderTarget>,
     /// `PointShadowNode.setupRenderTarget()`'s cube render target: the
     /// `CubeDepthTexture` the shader samples plus the colour attachment the
     /// pass needs and nothing samples.
     cube_shadow_targets: HashMap<usize, (CubeDepthTexture, wgpu::Texture)>,
     /// `ShadowNode.vsmShadowMapVertical` / `vsmShadowMapHorizontal` and the
-    /// two `NodeMaterial`s that blur into them, per VSM-shadowed light.
-    vsm_passes: HashMap<usize, VsmPasses>,
+    /// two `NodeMaterial`s that blur into them, per VSM-shadowed map: by
+    /// light index and map — `0` for a light's own map, `1 + i` for its
+    /// `CSMShadowNode`'s cascade `i`, each of which is a `ShadowNode` of its
+    /// own.
+    vsm_passes: HashMap<(usize, usize), VsmPasses>,
 
     /// Whether the device enabled `FLOAT32_FILTERABLE`; see `new()`.
     float32_filterable: bool,
@@ -1634,6 +1640,7 @@ impl Renderer {
             vsm_passes: HashMap::new(),
             shadow_maps: HashMap::new(),
             shadow_targets: HashMap::new(),
+            csm_shadow_targets: HashMap::new(),
             cube_shadow_targets: HashMap::new(),
             float32_filterable,
             info: Info::new(),
@@ -3003,6 +3010,22 @@ impl Renderer {
         let shadow_type = self.shadow_map_type.resolved();
 
         for (index, node) in render_list.lights.iter().enumerate() {
+            // A `CSMShadowNode` as the light's `shadow.shadowNode`: its
+            // `updateBefore()`, then every cascade's `ShadowNode` renders
+            // its own map.
+            let is_csm = {
+                let object = node.borrow();
+                object.cast_shadow
+                    && object
+                        .light()
+                        .and_then(|l| l.shadow.as_ref())
+                        .is_some_and(|s| s.csm.is_some())
+            };
+            if is_csm {
+                self.render_csm_shadow(index, node, scene, camera);
+                continue;
+            }
+
             // `AnalyticLightNode.setupShadow()`: a `shadow.shadowNode` is the
             // light's whole shadow factor. It is not a `ShadowNode`, so
             // nothing renders a map for it.
@@ -3168,7 +3191,7 @@ impl Renderer {
             let shadow_map = if vsm {
                 // `ShadowNode.vsmPass()`, and the filter reads the second
                 // pass's target instead of the depth texture.
-                let moments = self.render_vsm_passes(index, &depth, &shadow);
+                let moments = self.render_vsm_passes(index, 0, &depth, &shadow);
                 ShadowMap::Filtered {
                     map: ShadowFilterMap::Moments(moments),
                     filter,
@@ -3352,6 +3375,172 @@ impl Renderer {
         );
     }
 
+    /// A `DirectionalLight` whose `shadow.shadowNode` is a `CSMShadowNode`,
+    /// at `index`. The node's first setup (`_init()`) takes the camera being
+    /// rendered and copies the light's shadow once per cascade;
+    /// `updateBefore()` then places each cascade's placeholder light, and
+    /// each cascade's `ShadowNode` renders as a directional light's does —
+    /// `shadow.updateMatrices( lwLight )` and `renderer.render( scene,
+    /// shadow.camera )` into the cascade's own map, cleared to `( 0, 0, 0, 0
+    /// )`.
+    ///
+    /// Under `VSMShadowMap` each cascade blurs its own moments, as each
+    /// cascade's `ShadowNode` does. `shadowMap.transmitted` is not ported for
+    /// the cascades: they draw depth only.
+    fn render_csm_shadow(
+        &mut self,
+        index: usize,
+        node: &ObjectRef,
+        scene: &Scene,
+        camera: &dyn RenderCamera,
+    ) {
+        let shadow_type = self.shadow_map_type.resolved();
+        let vsm = shadow_type == ShadowMapType::Vsm;
+
+        // `light.position`, `light.target.position` and the parent's world
+        // matrix the placeholder lights are added under.
+        let (csm, light_shadow, light_position, light_target, parent_world) = {
+            let object = node.borrow();
+            let light = object
+                .light()
+                .expect("three-rs: the light list only holds lights");
+            let shadow = light
+                .shadow
+                .as_ref()
+                .expect("three-rs: a CSM light has a shadow");
+            let target = light
+                .target
+                .as_ref()
+                .map_or(Vector3::ZERO, |t| t.borrow().position);
+            let parent_world = object
+                .parent
+                .as_ref()
+                .and_then(|p| p.upgrade())
+                .map_or_else(Matrix4::identity, |p| p.borrow().matrix_world);
+            (
+                shadow.csm.clone().expect("three-rs: checked by the caller"),
+                shadow.copied(),
+                object.position,
+                target,
+                parent_world,
+            )
+        };
+
+        let cascades: Vec<LightShadow> = {
+            let mut csm = csm.borrow_mut();
+            // `setup( builder )`: `if ( this.camera === null ) this._init( builder )`.
+            if csm.camera.is_none() {
+                csm.init(&light_shadow, crate::lights::CsmCamera::of(camera));
+            }
+            // `this.camera` is read live: the frame's view of the camera
+            // (the projection stays the one the frustums were split with).
+            if let Some(view) = csm.camera.as_mut() {
+                view.near = camera.near();
+                view.far = camera.far();
+                view.matrix_world = camera.matrix_world();
+            }
+            csm.update_before(&light_position, &light_target);
+
+            for light in csm.lights.iter_mut() {
+                // `lwLight.updateMatrixWorld()` / `target.updateMatrixWorld()`
+                // under the light's parent, then `ShadowNode.renderShadow()`'s
+                // `shadow.updateMatrices( lwLight )`.
+                let mut position = light.position;
+                position.apply_matrix4(&parent_world);
+                let mut target = light.target;
+                target.apply_matrix4(&parent_world);
+                light.shadow.update_matrices(position, target);
+            }
+            csm.lights.iter().map(|l| l.shadow.clone()).collect()
+        };
+
+        let mut maps = Vec::with_capacity(cascades.len());
+        for (i, shadow) in cascades.iter().enumerate() {
+            let (width, height) = (shadow.map_size.x as u32, shadow.map_size.y as u32);
+            let map_type = shadow.map_type;
+            let target = self
+                .csm_shadow_targets
+                .entry((index, i))
+                .or_insert_with(|| {
+                    let target = RenderTarget::new_with_options(
+                        width,
+                        height,
+                        RenderTargetOptions {
+                            texture_type: map_type,
+                            samples: 0,
+                            depth_buffer: true,
+                            min_filter: TextureFilter::Linear,
+                            mag_filter: TextureFilter::Linear,
+                        },
+                    )
+                    .expect("three-rs: shadow.mapType is a colour type");
+                    let depth = DepthTexture::new();
+                    depth.set_filters(TextureFilter::Linear, TextureFilter::Linear);
+                    target.set_depth_texture(depth);
+                    target
+                })
+                .clone();
+            target.set_size(width, height);
+            let depth_filter = if shadow_type == ShadowMapType::Pcf {
+                TextureFilter::Linear
+            } else {
+                TextureFilter::Nearest
+            };
+            target
+                .depth_texture()
+                .expect("three-rs: the shadow target has a depth texture")
+                .set_filters(depth_filter, depth_filter);
+
+            let projection = shadow.camera.projection_matrix();
+            let view = shadow.camera.matrix_world_inverse();
+            let items =
+                self.shadow_pass_items(scene, camera, &projection, &view, shadow_type, true);
+
+            let uniforms = UniformContext {
+                camera_projection: projection,
+                camera_projection_inverse: {
+                    let mut inverse = projection;
+                    inverse.invert();
+                    inverse
+                },
+                camera_view: view,
+                camera_world: shadow.camera.matrix_world(),
+                time: self.node_frame.time,
+                delta_time: self.node_frame.delta_time,
+                frame_id: self.node_frame.frame_id as u32,
+                ..Default::default()
+            };
+
+            let pass_target = self.render_target_pass(&target);
+            self.draw(
+                &items,
+                uniforms,
+                &pass_target,
+                ClearOps::all([0.0, 0.0, 0.0, 0.0]),
+            );
+
+            let depth = target
+                .depth_texture()
+                .expect("three-rs: the shadow target has a depth texture");
+            maps.push(if vsm {
+                // The cascade's own `ShadowNode.vsmPass()`.
+                ShadowFilterMap::Moments(self.render_vsm_passes(index, 1 + i, &depth, shadow))
+            } else {
+                ShadowFilterMap::Depth(depth)
+            });
+        }
+
+        let fade = csm.borrow().fade;
+        self.shadow_maps.insert(
+            index,
+            ShadowMap::Csm {
+                maps,
+                filter: ShadowFilter::of(shadow_type, None),
+                fade,
+            },
+        );
+    }
+
     /// The caster draws of one shadow render — `renderer.render( scene,
     /// shadowCamera )` under `ShadowNode.updateShadow()`'s override material
     /// and render-object function — for a shadow camera with `projection`
@@ -3524,11 +3713,12 @@ impl Renderer {
     fn render_vsm_passes(
         &mut self,
         index: usize,
+        map: usize,
         depth: &DepthTexture,
         shadow: &LightShadow,
     ) -> Texture {
         let (width, height) = (shadow.map_size.x as u32, shadow.map_size.y as u32);
-        let passes = self.vsm_passes.entry(index).or_insert_with(|| {
+        let passes = self.vsm_passes.entry((index, map)).or_insert_with(|| {
             // `builder.createRenderTarget( w, h, { format: RGFormat, type:
             // HalfFloatType, depthBuffer: false } )`.
             let target = || {
@@ -9221,6 +9411,26 @@ fn gather_light_state(
         cascade_matrices = cascades.matrices;
         cascade_data = cascades.cascade_data;
     }
+    // A `CSMShadowNode`'s per-cascade shadows and split ranges, as fitted
+    // by this frame's shadow pass.
+    let mut csm_matrices = [Matrix4::identity(); crate::lights::CSM_MAX_CASCADES];
+    let mut csm_biases = [0.0; crate::lights::CSM_MAX_CASCADES];
+    let mut csm_cascades = [Vector2::new(0.0, 0.0); crate::lights::CSM_MAX_CASCADES];
+    let (mut csm_shadow_far, mut csm_camera_near) = (1.0, 0.0);
+    if let Some(csm) = shadow.and_then(|s| s.csm.as_ref()) {
+        let csm = csm.borrow();
+        if let Some(camera) = &csm.camera {
+            for (i, light) in csm.lights.iter().enumerate() {
+                csm_matrices[i] = light.shadow.matrix;
+                csm_biases[i] = light.shadow.bias;
+            }
+            for (i, range) in csm.cascade_ranges.iter().enumerate() {
+                csm_cascades[i] = *range;
+            }
+            csm_shadow_far = csm.max_far.min(camera.far);
+            csm_camera_near = camera.near;
+        }
+    }
     let shadow_map_size = shadow.map_or(Vector2::new(512.0, 512.0), |s| {
         let extents = s.frame_extents();
         Vector2::new(s.map_size.x * extents.x, s.map_size.y * extents.y)
@@ -9247,6 +9457,11 @@ fn gather_light_state(
         sh: light.sh_intensity(),
         cascade_matrices,
         cascade_data,
+        csm_matrices,
+        csm_biases,
+        csm_cascades,
+        csm_shadow_far,
+        csm_camera_near,
     }
 }
 

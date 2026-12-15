@@ -336,6 +336,21 @@ pub enum UniformSource {
     /// shadow._cascadeData[ i ] )`: light `.0`'s cascade `.1` `( begin, end,
     /// fade start, 0 )` view depths.
     SunCascadeData(usize, usize),
+    /// `CSMShadowNode`'s cascade `.1` `ShadowNode`'s
+    /// `lightShadowMatrix( lwLight )` for light `.0`: the cascade shadow's
+    /// `shadow.matrix`.
+    CsmShadowMatrix(usize, usize),
+    /// `reference( 'bias', 'float', shadow )` of light `.0`'s cascade `.1`
+    /// shadow — the light's bias times `.1 + 1`.
+    CsmShadowBias(usize, usize),
+    /// `reference( '_cascades', 'vec2', csm ).element( .1 )` for light `.0`:
+    /// the cascade's `( break before, break )`.
+    CsmCascade(usize, usize),
+    /// `CSMShadowNode`'s `shadowFar`, `Math.min( csm.maxFar, csm.camera.far )`,
+    /// for light `.0`.
+    CsmShadowFar(usize),
+    /// `reference( 'camera.near', 'float', csm )` for light `.0`.
+    CsmCameraNear(usize),
     /// `materialLineWidth` — `MaterialNode.LINE_WIDTH`, i.e.
     /// `material.linewidth`. Only a fat-line material reads it; a hairline
     /// `Line` ignores it, as WebGL and WebGPU both do.
@@ -2236,9 +2251,14 @@ impl std::hash::Hash for UniformSource {
             | UniformSource::ShadowRadius(i)
             | UniformSource::ShadowBlurSamples(i)
             | UniformSource::ShadowMapSize(i)
-            | UniformSource::ShadowIntensity(i) => i.hash(state),
+            | UniformSource::ShadowIntensity(i)
+            | UniformSource::CsmShadowFar(i)
+            | UniformSource::CsmCameraNear(i) => i.hash(state),
             UniformSource::SunCascadeMatrix(i, cascade)
-            | UniformSource::SunCascadeData(i, cascade) => {
+            | UniformSource::SunCascadeData(i, cascade)
+            | UniformSource::CsmShadowMatrix(i, cascade)
+            | UniformSource::CsmShadowBias(i, cascade)
+            | UniformSource::CsmCascade(i, cascade) => {
                 i.hash(state);
                 cascade.hash(state);
             }

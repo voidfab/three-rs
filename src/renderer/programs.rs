@@ -496,6 +496,17 @@ pub struct LightState {
     /// A `SunLight`'s `shadow._cascadeData[ i ]` per cascade. Zero on every
     /// other light.
     pub cascade_data: [Vector4; crate::lights::SUN_CASCADE_COUNT],
+    /// A `CSMShadowNode`'s per-cascade `shadow.matrix`. Identity on every
+    /// other light and past the node's cascades.
+    pub csm_matrices: [Matrix4; crate::lights::CSM_MAX_CASCADES],
+    /// A `CSMShadowNode`'s per-cascade `shadow.bias`.
+    pub csm_biases: [f64; crate::lights::CSM_MAX_CASCADES],
+    /// A `CSMShadowNode`'s `_cascades`, each `( break before, break )`.
+    pub csm_cascades: [Vector2; crate::lights::CSM_MAX_CASCADES],
+    /// A `CSMShadowNode`'s `shadowFar`, `min( maxFar, camera.far )`.
+    pub csm_shadow_far: f64,
+    /// A `CSMShadowNode`'s `camera.near`.
+    pub csm_camera_near: f64,
 }
 
 impl Default for LightState {
@@ -522,6 +533,11 @@ impl Default for LightState {
             sh: [[0.0; 4]; 9],
             cascade_matrices: [Matrix4::identity(); crate::lights::SUN_CASCADE_COUNT],
             cascade_data: [Vector4::new(0.0, 0.0, 0.0, 0.0); crate::lights::SUN_CASCADE_COUNT],
+            csm_matrices: [Matrix4::identity(); crate::lights::CSM_MAX_CASCADES],
+            csm_biases: [0.0; crate::lights::CSM_MAX_CASCADES],
+            csm_cascades: [Vector2::new(0.0, 0.0); crate::lights::CSM_MAX_CASCADES],
+            csm_shadow_far: 1.0,
+            csm_camera_near: 0.0,
         }
     }
 }
@@ -1105,6 +1121,18 @@ impl UniformContext<'_> {
                     [*cascade]
                     .to_f32_array()
                     .to_vec(),
+                UniformSource::CsmShadowMatrix(i, cascade) => {
+                    self.lights[*i].csm_matrices[*cascade].to_f32_array().to_vec()
+                }
+                UniformSource::CsmShadowBias(i, cascade) => {
+                    vec![self.lights[*i].csm_biases[*cascade] as f32]
+                }
+                UniformSource::CsmCascade(i, cascade) => {
+                    let c = self.lights[*i].csm_cascades[*cascade];
+                    vec![c.x as f32, c.y as f32]
+                }
+                UniformSource::CsmShadowFar(i) => vec![self.lights[*i].csm_shadow_far as f32],
+                UniformSource::CsmCameraNear(i) => vec![self.lights[*i].csm_camera_near as f32],
                 UniformSource::SunCascadeData(i, cascade) => {
                     let d = self.lights[*i].cascade_data[*cascade];
                     vec![d.x as f32, d.y as f32, d.z as f32, d.w as f32]

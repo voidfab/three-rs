@@ -342,6 +342,7 @@ Lightprobes, webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs";
 ShadowContact, webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs";
 LightsSunlight, webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs";
 GeneratorBuilding, webgpu_generator_building, "../../examples/webgpu_generator_building.rs";
+ShadowmapCsm, webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs";
 LightsClustered, webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs";
 }
 
