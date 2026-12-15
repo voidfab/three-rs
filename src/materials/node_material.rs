@@ -1473,7 +1473,11 @@ fn setup_phong(
         // A custom lights node's own loop, after the built-in lights; each
         // of its lights ends in `PhongLightingModel.direct()`. (Toon's
         // `direct()` is not wired to one.)
-        if let Some(custom) = ctx.custom_lights.as_ref().filter(|_| !ctx.lighting_disabled) {
+        if let Some(custom) = ctx
+            .custom_lights
+            .as_ref()
+            .filter(|_| !ctx.lighting_disabled)
+        {
             custom.0.setup_lights(
                 &mut |light_direction, light_color, body| {
                     phong::direct(

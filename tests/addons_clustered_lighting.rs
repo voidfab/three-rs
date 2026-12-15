@@ -26,7 +26,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use three_rs::addons::clustered_lighting::{update_lights_data, ClusteredLight, ClusteredLightsNode};
+use three_rs::addons::clustered_lighting::{
+    update_lights_data, ClusteredLight, ClusteredLightsNode,
+};
 use three_rs::core::ObjectRef;
 use three_rs::{Color, ColorSpace, DirectionalLight, Matrix4, PointLight, SpotLight, Vector3};
 
@@ -116,7 +118,11 @@ fn vector(value: &serde_json::Value) -> Vector3 {
 
 /// Every float of `got` is the `f32` three stored.
 fn assert_f32s(name: &str, origin: &str, what: &str, want: &[f64], got: &[f32]) {
-    assert_eq!(want.len(), got.len(), "{name}: {what} length against {origin}");
+    assert_eq!(
+        want.len(),
+        got.len(),
+        "{name}: {what} length against {origin}"
+    );
     for (i, (w, g)) in want.iter().zip(got).enumerate() {
         assert_eq!(
             (*w as f32).to_bits(),
@@ -130,7 +136,10 @@ fn assert_f32s(name: &str, origin: &str, what: &str, want: &[f64], got: &[f32]) 
 fn view_matrix(scenario: &serde_json::Value) -> (Matrix4, f64, f64) {
     let camera = &scenario["camera"];
     let mut view = Matrix4::identity();
-    view.from_array(&floats(&camera["matrixWorldInverse"], "matrixWorldInverse"), 0);
+    view.from_array(
+        &floats(&camera["matrixWorldInverse"], "matrixWorldInverse"),
+        0,
+    );
     (
         view,
         camera["near"].as_f64().unwrap(),
@@ -214,7 +223,11 @@ fn mixed_lights() -> Vec<ObjectRef> {
 /// colours and intensities, and every position.
 fn assert_inputs(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_json::Value) {
     let want = want.as_array().expect("lights");
-    assert_eq!(lights.len(), want.len(), "{name}: light count against {origin}");
+    assert_eq!(
+        lights.len(),
+        want.len(),
+        "{name}: light count against {origin}"
+    );
     for (i, (light, want)) in lights.iter().zip(want).enumerate() {
         let object = light.borrow();
         let mut position = Vector3::default();
@@ -226,10 +239,14 @@ fn assert_inputs(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_js
         );
         let light = object.light().unwrap();
         let color = floats(&want["color"], "color");
-        for (channel, (got, w)) in [light.light.color.r, light.light.color.g, light.light.color.b]
-            .iter()
-            .zip(&color)
-            .enumerate()
+        for (channel, (got, w)) in [
+            light.light.color.r,
+            light.light.color.g,
+            light.light.color.b,
+        ]
+        .iter()
+        .zip(&color)
+        .enumerate()
         {
             assert!(
                 (got - w).abs() <= 1e-15,
@@ -242,8 +259,16 @@ fn assert_inputs(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_js
             "{name}: light {i} intensity is {}, {origin} says {intensity}",
             light.light.intensity
         );
-        assert_eq!(light.distance, want["distance"].as_f64().unwrap(), "{name}: light {i} distance");
-        assert_eq!(light.decay, want["decay"].as_f64().unwrap(), "{name}: light {i} decay");
+        assert_eq!(
+            light.distance,
+            want["distance"].as_f64().unwrap(),
+            "{name}: light {i} distance"
+        );
+        assert_eq!(
+            light.decay,
+            want["decay"].as_f64().unwrap(),
+            "{name}: light {i} decay"
+        );
         assert_eq!(
             object.cast_shadow,
             want["castShadow"].as_bool().unwrap(),
@@ -256,9 +281,17 @@ fn assert_inputs(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_js
 fn assert_node(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_json::Value) {
     let node = ClusteredLightsNode::new(MAX_LIGHTS, TILE_SIZE, Z_SLICES, MAX_LIGHTS_PER_CLUSTER);
     let taken = node.set_lights(lights);
-    assert_eq!(taken, indices(&want["clustered"], "clustered"), "{name}: clustered lights against {origin}");
+    assert_eq!(
+        taken,
+        indices(&want["clustered"], "clustered"),
+        "{name}: clustered lights against {origin}"
+    );
     let material: Vec<usize> = (0..lights.len()).filter(|i| !taken.contains(i)).collect();
-    assert_eq!(material, indices(&want["material"], "material"), "{name}: material lights against {origin}");
+    assert_eq!(
+        material,
+        indices(&want["material"], "material"),
+        "{name}: material lights against {origin}"
+    );
     assert_eq!(
         node.clustered_count(),
         want["lightsCount"].as_u64().unwrap() as usize,
@@ -271,11 +304,29 @@ fn assert_node(name: &str, origin: &str, lights: &[ObjectRef], want: &serde_json
     let count = taken.len();
     let line = MAX_LIGHTS * 4;
     node.lights_texture().with_f32(|data| {
-        assert_f32s(name, origin, "row 0", &floats(&want["row0"], "row0"), &data[..count * 4]);
-        assert_f32s(name, origin, "row 1", &floats(&want["row1"], "row1"), &data[line..line + count * 4]);
+        assert_f32s(
+            name,
+            origin,
+            "row 0",
+            &floats(&want["row0"], "row0"),
+            &data[..count * 4],
+        );
+        assert_f32s(
+            name,
+            origin,
+            "row 1",
+            &floats(&want["row1"], "row1"),
+            &data[line..line + count * 4],
+        );
     });
     node.z_slice_ranges_texture().with_f32(|data| {
-        assert_f32s(name, origin, "z ranges", &floats(&want["zRanges"], "zRanges"), data);
+        assert_f32s(
+            name,
+            origin,
+            "z ranges",
+            &floats(&want["zRanges"], "zRanges"),
+            data,
+        );
     });
 }
 
@@ -302,9 +353,27 @@ fn assert_data(name: &str, origin: &str, want: &serde_json::Value) {
     update_lights_data(&lights, &view, near, far, line, &mut data, &mut z_ranges);
 
     let count = lights.len();
-    assert_f32s(name, origin, "row 0", &floats(&want["row0"], "row0"), &data[..count * 4]);
-    assert_f32s(name, origin, "row 1", &floats(&want["row1"], "row1"), &data[line..line + count * 4]);
-    assert_f32s(name, origin, "z ranges", &floats(&want["zRanges"], "zRanges"), &z_ranges);
+    assert_f32s(
+        name,
+        origin,
+        "row 0",
+        &floats(&want["row0"], "row0"),
+        &data[..count * 4],
+    );
+    assert_f32s(
+        name,
+        origin,
+        "row 1",
+        &floats(&want["row1"], "row1"),
+        &data[line..line + count * 4],
+    );
+    assert_f32s(
+        name,
+        origin,
+        "z ranges",
+        &floats(&want["zRanges"], "zRanges"),
+        &z_ranges,
+    );
 }
 
 fn assert_matches(origin: &str, reference: &serde_json::Value) {

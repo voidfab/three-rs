@@ -82,7 +82,11 @@ pub trait CustomLightsNode: Debug {
     /// ending in `direct( lightDirection, lightColor, body )` — the
     /// material's lighting model's `direct()` (`LightsNode.setupDirectLight()`),
     /// which appends its own statements to the `body` it is handed.
-    fn setup_lights(&self, direct: &mut dyn FnMut(NodeRef, NodeRef, &mut Vec<NodeRef>), out: &mut Vec<NodeRef>);
+    fn setup_lights(
+        &self,
+        direct: &mut dyn FnMut(NodeRef, NodeRef, &mut Vec<NodeRef>),
+        out: &mut Vec<NodeRef>,
+    );
 }
 
 /// A [`CustomLightsNode`] as it rides in a material's setup context: the
