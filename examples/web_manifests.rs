@@ -480,6 +480,9 @@ mod webgpu_reflection_blurred;
 #[path = "webgpu_shadow_contact.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_shadow_contact;
+#[path = "webgpu_shadowmap_csm.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_shadowmap_csm;
 #[path = "webgpu_skinning_points.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_points;
@@ -830,6 +833,10 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_lights_sunlight", || {
         drop(webgpu_lights_sunlight::init())
     }),
+    (
+        "webgpu_shadowmap_csm",
+        || drop(webgpu_shadowmap_csm::init()),
+    ),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

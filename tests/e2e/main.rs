@@ -674,6 +674,10 @@ mod webgpu_shadow_contact;
 #[allow(dead_code)]
 mod webgpu_lights_sunlight;
 
+#[path = "../../examples/webgpu_shadowmap_csm.rs"]
+#[allow(dead_code)]
+mod webgpu_shadowmap_csm;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7349,6 +7353,20 @@ fn webgpu_shadow_contact() {
 )]
 fn webgpu_lights_sunlight() {
     metal_rung!(webgpu_lights_sunlight);
+}
+
+/// Two rows of forty boxes at seeded heights down a 10 000-unit floor under
+/// a `DirectionalLight` whose shadow is a `CSMShadowNode`: four 2048²
+/// cascades split by the practical scheme out to 1000, each fitted to its
+/// slice of the view and snapped to its texels, the receivers picking a
+/// cascade by linear view depth; a navy fill light and an ambient one.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS15); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_shadowmap_csm() {
+    metal_rung!(webgpu_shadowmap_csm);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
