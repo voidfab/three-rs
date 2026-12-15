@@ -376,6 +376,7 @@ Lightprobes, webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs", await;
 ShadowContact, webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs";
 LightsSunlight, webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs";
 GeneratorBuilding, webgpu_generator_building, "../../examples/webgpu_generator_building.rs";
+LightsClustered, webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

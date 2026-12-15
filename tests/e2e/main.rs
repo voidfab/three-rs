@@ -678,6 +678,10 @@ mod webgpu_lights_sunlight;
 #[allow(dead_code)]
 mod webgpu_generator_building;
 
+#[path = "../../examples/webgpu_lights_clustered.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_clustered;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7368,6 +7372,22 @@ fn webgpu_lights_sunlight() {
 )]
 fn webgpu_generator_building() {
     metal_rung!(webgpu_generator_building);
+}
+
+/// 876 coloured point lights (`PointLight( color, 1, 9 )` at 45 lm) on a
+/// 30 x 30 grid, each inside an unlit instanced ball, over a Phong ground and
+/// four Phong spheres: `renderer.lighting = new ClusteredLighting()`, so the
+/// lights leave the materials' list, a compute pass bins them into the 25 x
+/// 16 x 24 clusters of the frame, and every lit fragment loops over its own
+/// cluster's. Neutral tone mapping, then FXAA; the heat overlay is built but
+/// weighted 0.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS17); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lights_clustered() {
+    metal_rung!(webgpu_lights_clustered);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

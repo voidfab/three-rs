@@ -388,6 +388,7 @@ same screenshots at the same threshold (see
 | webgpu_shadow_contact | 3 (Metal) | 1.15 | 6 | 12325 | yes |
 | webgpu_lights_sunlight | 0 (Metal) | 1.30 | 9 | 6495 | yes |
 | webgpu_generator_building | 0 (Metal) | 2.66 | 5 | 65099 | yes |
+| webgpu_lights_clustered | 76 (Metal) | 4.52 | 8 | 856836 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
