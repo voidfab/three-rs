@@ -20,14 +20,14 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | materials | 36 | 7 | 19 | 8 | 2 | 21% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
-| renderers | 39 | 11 | 7 | 3 | 18 | 52% |
+| renderers | 39 | 12 | 6 | 3 | 18 | 57% |
 | nodes | 141 | 102 | 28 | 6 | 5 | 75% |
 | tsl | 683 | 570 | 50 | 38 | 25 | 87% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 11 | 4 | 56 | 0 | 15% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 127 | 30 | 8 | 66 | 23 | 29% |
-| **total** | **1342** | **871** | **143** | **205** | **123** | **71%** |
+| addons/other | 129 | 32 | 8 | 66 | 23 | 30% |
+| **total** | **1344** | **874** | **142** | **205** | **123** | **72%** |
 
 TSL by family:
 
@@ -459,7 +459,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## renderers
 
-39 rows: 11 Present, 7 Partial, 3 Absent, 18 N.A.
+39 rows: 12 Present, 6 Partial, 3 Absent, 18 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -480,7 +480,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `Renderer` | Partial | Renderer (src/renderer/mod.rs:649) | tests/e2e/main.rs, tests/renderer_*.rs | no copyFramebufferToTexture, compileAsync; caches never evict (#237) |
 | `Backend` | N.A. | — | — | single backend |
 | `WebGLCapabilities` | N.A. | — | — | WebGL-only |
-| `Lighting` | Partial | Renderer.lighting_enabled (src/renderer/mod.rs:714) | webgpu_deferred, webgpu_lights_selective | flag only; no swappable Lighting object (TiledLighting) |
+| `Lighting` | Present | Renderer.lighting (src/renderer/mod.rs), renderer::lighting::Lighting (src/renderer/lighting.rs), Renderer.lighting_enabled | webgpu_lights_clustered (graded on Metal, TRS17, 76 of 100000); webgpu_deferred, webgpu_lights_selective | `renderer.lighting = system`: a system's node takes lights out of the materials' list (`getBuiltinLights()`), runs its `updateBefore()` once per render and appends its loop to every lit material's `setupLights()`; `None` is three's default `Lighting`, whose plain `LightsNode` the port builds inline (TRS17) |
 | `BundleGroup` | Absent | — | — | not ported; comment only: docs/scene-graph.md:453 |
 | `QuadMesh` | Present | QuadMesh (src/objects/quad_mesh.rs:12), Renderer::render_quad | webgpu_rtt, webgpu_deferred, webgpu_depth_texture |  |
 | `PMREMGenerator` | Present | PmremGenerator (src/renderer/pmrem.rs:174) | tests/pmrem.rs, tests/pmrem_scene.rs, tests/pmrem_equirect.rs; webgpu_pmrem_test, webgpu_pmrem_scene |  |
@@ -786,7 +786,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-127 rows: 30 Present, 8 Partial, 66 Absent, 23 N.A.
+129 rows: 32 Present, 8 Partial, 66 Absent, 23 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -888,6 +888,8 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `SunLightNode` | Present | the Directional arm of the lights node with a target-less light (src/materials/phong.rs) | webgpu_lights_sunlight (graded on Metal, TRS14) | `cameraViewMatrix.transformDirection( lightPosition )` is a directional light aimed at the origin, which is what a target-less directional light is in the port; row added in TRS14 |
 | `LightProbeGrid` | Present | LightProbeGrid (src/addons/lighting.rs:147) | webgpu_lightprobes (graded on Metal, TRS12); tests/addons_light_probe_grid.rs (a probe against LightProbeGenerator over the same cube, ranged bakes, bounces, three's refusals) | the SH projection and the repack run on the CPU over each probe's read-back cube, where three's run on the GPU into a RenderTarget3D; the atlas is three's; a shadow-casting SunLight is baked as the DirectionalLight three's `replaceSunLights()` fits to the casters and restored after (TRS14; tests/addons_light_probe_grid.rs bakes a sun against that light placed by hand); row added after the first extraction missed `examples/jsm/lighting/` |
 | `LightProbeGridNode` | Present | light_probe_grid_node (src/addons/lighting.rs:719), LightKind::ProbeGrid in setup_light (src/materials/phong.rs:299) | webgpu_lightprobes (graded on Metal, TRS12); tests/addons_light_probe_grid.rs (lights a floor by where it is) | the grid is a light whose node is added to the irradiance; row added after the first extraction missed `examples/jsm/tsl/lighting/` |
+| `ClusteredLighting` | Present | addons::clustered_lighting::ClusteredLighting (src/addons/clustered_lighting.rs) | webgpu_lights_clustered (graded on Metal, TRS17, 76 of 100000) | one node per scene, keyed by the scene root's id; row added after the first extraction missed `examples/jsm/lighting/` (TRS17) |
+| `ClusteredLightsNode` | Present | addons::clustered_lighting::{ClusteredLightsNode, update_lights_data} (src/addons/clustered_lighting.rs) | tests/addons_clustered_lighting.rs (`setLights()`'s split and `updateLightsTexture()`'s two textures, bit for bit, against three's node under node over the page's 876 lights at two times and cameras and a mixed list); tests/renderer_clustered_lights.rs (the kernel's `_lightIndexes` read back after the page's first frame, every cluster's list against the binning done on the CPU); webgpu_lights_clustered (graded on Metal, TRS17, 76 of 100000) | the kernel's light loop ends in `Break()` where three's `Return()`s (the loop is its last statement); `getClusterLightCount()`'s index starts at 0, not at a copy of the shading index (three overwrites it for every slice ≥ 0); `updateBefore()` runs once per render, not only when a lit material draws; row added after the first extraction missed `examples/jsm/tsl/lighting/` (TRS17) |
 | `OctreeHelper` | Absent | — | — |  |
 | `PositionalAudioHelper` | N.A. | — | — | audio DOM |
 | `RapierHelper` | Absent | — | — |  |
@@ -1805,6 +1807,8 @@ Round twelve (TRS12) ported `LightProbeGrid` (the irradiance volume: a half-floa
 Round fourteen (TRS14) ported `SunLight` with its `SunLightShadow` and `SunShadowNode` (`examples/jsm/lights`): Cascaded Shadow Maps, two cascades by the practical split scheme, each fitted to a bounding sphere of its slice of the view frustum in light space and snapped to its texels, drawn into the two tiles of one depth atlas, the receiver blending them by view depth over a 10% fade band. `tests/addons_sun_light.rs` holds the fit against three's own class under node, to 1e-9, over four views. With it `webgpu_lights_sunlight` passes on Metal (0 of 100000; 275 with the cascades taken off the sun, which leaves a target-less directional light whose one small map misses the avenue). `LightProbeGrid` now bakes a sun as three does, through the `DirectionalLight` `replaceSunLights()` fits to the casters.
 
 Round sixteen (TRS16) ported the generator `webgpu_generator_building` needs: `city/SkyscraperGenerator` (80 kB of JS, the largest of three's generators) with its facade material, `bumpNormal()` from `city/CityGeneratorUtils` and the merging half of `BufferGeometryUtils`. `tests/addons_skyscraper_generator.rs` holds six towers against three's own class under node (the page's 97 626 vertices among them) attribute by attribute; the material is the JS's node graph, rooms and shops raymarched behind the glass, keyed off flat varyings. The page's ground is a `ShadowMaterial`, which needed `ShadowNodeMaterial` and its `ShadowMaskModel`: a lighting model now sees each light's `shadowNode`. The page passes on Metal (0 of 100000; 10454 with the tower on the generator's plain standard material and no shadow catcher). The rest of three's generators are not ported: `CityGenerator` and the city's street furniture, `ForestGenerator` and `TerrainGenerator`; no page three passes on needs them yet.
+
+Round seventeen (TRS17) ported Forward+ clustered shading for `webgpu_lights_clustered`: `ClusteredLighting` and `ClusteredLightsNode` (`examples/jsm/lighting/`, `examples/jsm/tsl/lighting/`), and the seam three gives them, `renderer.lighting`, as a `Lighting` trait a system implements. The node takes every shadowless point light out of the materials' list, sorts them by view depth into two float data textures with a per-slice range table, and dispatches a compute kernel each render that lists, per cluster of a 32-pixel tile by one of 24 exponential depth slices, up to 64 lights whose spheres reach it; every lit material then loops over its own cluster's list into its lighting model's `direct()`. `tests/addons_clustered_lighting.rs` holds the CPU half against three's node under node, bit for bit, over the page's 876 lights. The page passes on Metal (76 of 100000; 5766 with the shading loop stubbed out, the lights taken from the materials and shaded by nothing). `DynamicLighting` and its `DynamicLightsNode`, the other custom system in r187, are not ported; no row was extracted for them.
 
 The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13, `webgpu_lights_sunlight` in TRS14 and `webgpu_generator_building` in TRS16): `webgpu_lights_clustered`, `webgpu_backdrop_water`, `webgpu_animation_retargeting`, `webgpu_gaussian_splat`, `webgpu_tsl_wood`, `webgpu_lights_dynamic`, `webgpu_shadowmap_csm`, `webgpu_volume_caustics`, `webgpu_tsl_vfx_tornado`, `webgpu_compute_particles_snow`, `webgpu_compute_particles_rain`, `webgpu_materials_retroreflection`, `webgpu_tsl_procedural_terrain`, `webgpu_reflection`, `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_lightprobes_complex`, `webgpu_shadowmap_array`, `webgpu_postprocessing_fog`, `webgpu_compute_water`, `webgpu_geometry_loft`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
 

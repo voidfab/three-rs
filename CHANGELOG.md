@@ -225,6 +225,24 @@ have their own sections after the release they ship with. The format follows [Ke
     shadow factor.
   - **`tsl::to_varying_flat()`**: `varying( … ).setInterpolation( FLAT,
     EITHER )` for any type.
+- **`webgpu_lights_clustered`, graded on Metal** (TRS17, `metal_rung!`;
+  76 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`Renderer::lighting`** and **`renderer::lighting::Lighting`**: three's
+    `renderer.lighting`, a lighting system whose node takes lights out of
+    the materials' list, runs once per render and appends its own loop to
+    every lit material's `setupLights()` (Phong and the physical models).
+  - **`addons::clustered_lighting::ClusteredLighting`** and
+    **`ClusteredLightsNode`**: three's Forward+ clustered shading — the
+    lights sorted by view depth into two float data textures, a compute
+    kernel binning them into 32-pixel tiles by 24 depth slices, each lit
+    fragment looping over its own cluster's lights;
+    `get_cluster_light_count()` for a debug overlay
+    (`tests/addons_clustered_lighting.rs` holds the CPU half against three's
+    node under node, bit for bit; `tests/renderer_clustered_lights.rs`
+    reads the kernel's lists back against the same binning on the CPU).
+  - **`materials::phong::direct_point_light()`**: TSL's
+    `directPointLight()`, a point light's direction and attenuated colour.
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
