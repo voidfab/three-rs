@@ -674,6 +674,10 @@ mod webgpu_shadow_contact;
 #[allow(dead_code)]
 mod webgpu_lights_sunlight;
 
+#[path = "../../examples/webgpu_generator_building.rs"]
+#[allow(dead_code)]
+mod webgpu_generator_building;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7349,6 +7353,21 @@ fn webgpu_shadow_contact() {
 )]
 fn webgpu_lights_sunlight() {
     metal_rung!(webgpu_lights_sunlight);
+}
+
+/// One procedural skyscraper (`SkyscraperGenerator`, seed 7: 100 m on a
+/// chamfered 34 x 28 m footprint, 97 626 vertices) under its one
+/// `partId`-driven facade material — brick, stone, interior-mapped rooms and
+/// shops, AC units, awnings — at 17:00: a `SkyMesh` whose PMREM fills at 0.25,
+/// a 2048² directional key whose shadow a `ShadowNodeMaterial` ground
+/// catches, ACES Filmic at exposure 0.25.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS16); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_generator_building() {
+    metal_rung!(webgpu_generator_building);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
