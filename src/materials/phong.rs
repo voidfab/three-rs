@@ -639,3 +639,50 @@ pub(crate) fn direct_light(
         );
     }
 }
+
+/// `PhongLightingModel.direct( { lightDirection, lightColor } )` on its own,
+/// for a light that is not one of `LightsNode`'s built-in list: a custom
+/// lights node (`ClusteredLightsNode`) hands each of its lights' pair here
+/// through `LightsNode.setupDirectLight()`. The same statements as the tail
+/// of [`direct_light`]; `specular` as there.
+pub(crate) fn direct(
+    light_direction: NodeRef,
+    light_color: NodeRef,
+    specular: Option<&NodeRef>,
+    out: &mut Vec<NodeRef>,
+) {
+    let dot_nl = normal_view().dot(light_direction.clone()).clamp(0.0, 1.0);
+    let irr = dot_nl.mul(light_color);
+
+    out.push(
+        direct_diffuse()
+            .assign(direct_diffuse().add(irr.clone().mul(brdf_lambert(diffuse_color().xyz())))),
+    );
+    if let Some(strength) = specular {
+        out.push(
+            direct_specular().assign(
+                direct_specular().add(
+                    irr.mul(brdf_blinn_phong(light_direction))
+                        .mul(strength.clone()),
+                ),
+            ),
+        );
+    }
+}
+
+/// `directPointLight( { color, lightVector, cutoffDistance, decayExponent } )`
+/// (`src/nodes/lighting/PointLightNode.js`): a point light's direction and
+/// attenuated colour from the vector to it, for a light whose parameters are
+/// nodes rather than its own uniforms — `ClusteredLightsNode` reads them out
+/// of a data texture.
+pub fn direct_point_light(
+    color: NodeRef,
+    light_vector: NodeRef,
+    cutoff_distance: NodeRef,
+    decay_exponent: NodeRef,
+) -> (NodeRef, NodeRef) {
+    let light_direction = light_vector.clone().normalize();
+    let light_distance = length(light_vector);
+    let attenuation = distance_attenuation(light_distance, cutoff_distance, decay_exponent);
+    (light_direction, color.mul(attenuation))
+}

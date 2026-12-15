@@ -49,6 +49,12 @@ pub struct SetupContext {
     /// both change the generated code, so they are part of the program's cache
     /// key by construction.
     pub lights: Vec<LightDesc>,
+    /// A custom lighting system's node (`renderer.lighting`, see
+    /// [`crate::renderer::lighting`]): the lights it took out of
+    /// [`lights`](Self::lights) are shaded by its own loop, which
+    /// `setupLights()` appends after the built-in lights. Part of the key by
+    /// its identity and its cache key.
+    pub custom_lights: Option<crate::renderer::lighting::CustomLightsContext>,
     /// `getEntry( geometry )` when the geometry has morph attributes: what
     /// `NodeMaterial.setupPosition()` needs to emit `morphReference()`.
     pub morph: Option<crate::nodes::morph::MorphEntry>,
@@ -1429,6 +1435,14 @@ fn setup_phong(
         // lands in the first direct light, `directSpecular` after that
         // light's diffuse term, and Lambert's `directSpecular` /
         // `indirectSpecular` in `totalSpecular`'s line.
+        // `ClusteredLightsNode.setupLights()` opens with
+        // `lightingModel.directDiffuse.toStack()` and `directSpecular`'s, so
+        // both accumulators are declared before its loop adds to them.
+        if ctx.custom_lights.is_some() && !ctx.lighting_disabled {
+            fragment.push(direct_diffuse());
+            fragment.push(direct_specular());
+        }
+
         if !ambient.is_empty() {
             phong::ambient_lights(&ambient, fragment);
         }
@@ -1454,6 +1468,23 @@ fn setup_phong(
                     fragment,
                 );
             }
+        }
+
+        // A custom lights node's own loop, after the built-in lights; each
+        // of its lights ends in `PhongLightingModel.direct()`. (Toon's
+        // `direct()` is not wired to one.)
+        if let Some(custom) = ctx.custom_lights.as_ref().filter(|_| !ctx.lighting_disabled) {
+            custom.0.setup_lights(
+                &mut |light_direction, light_color, body| {
+                    phong::direct(
+                        light_direction,
+                        light_color,
+                        specular_strength.as_ref(),
+                        body,
+                    );
+                },
+                fragment,
+            );
         }
 
         // `setupLightMap()`'s `IrradianceNode( materialLightMap )`, the
@@ -1870,7 +1901,10 @@ fn setup_standard(
 
     // The `AONode` is one of the `materialLightings` too, so an occluded
     // material runs the chain even with no light and no environment.
-    let outgoing = if scene_lighting && (environment.is_some() || has_ao || !lights.is_empty()) {
+    let custom_lights = ctx.custom_lights.as_ref().filter(|_| scene_lighting);
+    let outgoing = if scene_lighting
+        && (environment.is_some() || has_ao || !lights.is_empty() || custom_lights.is_some())
+    {
         let mut model = Physical::start(
             use_sheen,
             use_clearcoat,
@@ -1904,6 +1938,15 @@ fn setup_standard(
                 &model,
                 light,
                 material.received_shadow_position_node.as_ref(),
+                fragment,
+            );
+        }
+        // A custom lights node's own loop, after the built-in lights.
+        if let Some(custom) = custom_lights {
+            custom.0.setup_lights(
+                &mut |light_direction, light_color, body| {
+                    model.direct(light_direction, light_color, body);
+                },
                 fragment,
             );
         }

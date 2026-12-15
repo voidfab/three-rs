@@ -7,6 +7,7 @@ mod bindings;
 pub mod cube_render_target;
 mod direct_render_pipeline;
 mod info;
+pub mod lighting;
 mod mipmap;
 mod occlusion;
 mod pass;
@@ -956,9 +957,14 @@ pub struct Renderer {
     /// G-buffer pass write unlit `diffuseColor`.
     ///
     /// Three models this as a `Lighting` object the pass swaps in; the port
-    /// carries only the flag, because nothing on the ladder uses a `Lighting`
-    /// for anything else.
+    /// carries the flag here and a custom system's node in
+    /// [`lighting`](Self::lighting).
     pub lighting_enabled: bool,
+    /// `renderer.lighting = lighting` — a custom lighting system
+    /// (`ClusteredLighting`), whose node shades some of the scene's lights
+    /// itself. `None` is three's default `Lighting`: every light goes through
+    /// the built-in `LightsNode`. See [`lighting::Lighting`].
+    pub lighting: Option<Rc<dyn lighting::Lighting>>,
     /// `renderer.contextNode`'s `getShadow` — the `builtinShadowContext` of
     /// the pass being rendered, which `PassNode.updateBefore()` merges into
     /// the renderer's context for the duration of its render. Every scene
@@ -1552,6 +1558,7 @@ impl Renderer {
             opaque: true,
             transparent: true,
             lighting_enabled: true,
+            lighting: None,
             context_shadow: None,
             context_ao: None,
             toon_outline: None,
@@ -2172,6 +2179,21 @@ impl Renderer {
             self.render_shadows(scene, &render_list, camera);
         }
 
+        // `renderer.lighting.getNode( scene )` for a custom lighting system:
+        // its `setLights()` and `updateBefore()` (a `RENDER` update, once per
+        // render), before any material of this render is built. The lights
+        // it takes are left out of every material's built-in list below
+        // (`getBuiltinLights()`), and its own loop rides in the setup context.
+        // The list it is handed is sorted by id where three's is the render
+        // list's traversal order; they agree whenever lights are created in
+        // the order they are added, as on every page that uses one.
+        let custom_lights = match self.lighting.clone() {
+            Some(lighting) if self.lighting_enabled => {
+                lighting.update_before(self, scene, camera, &render_list.lights)
+            }
+            _ => None,
+        };
+
         // `LightsNode`'s list, as the materials see it: the kind decides which
         // `AnalyticLightNode` subclass generates, and the shadow map (present
         // only for a light that casts and an object that receives) decides
@@ -2584,6 +2606,11 @@ impl Renderer {
                     lights: light_descs
                         .iter()
                         .enumerate()
+                        .filter(|(index, _)| {
+                            !custom_lights
+                                .as_ref()
+                                .is_some_and(|custom| custom.takes(*index))
+                        })
                         .map(
                             |(index, (kind, casts, map, ies_map, color_node))| LightDesc {
                                 index,
@@ -2611,6 +2638,7 @@ impl Renderer {
                             },
                         )
                         .collect(),
+                    custom_lights: custom_lights.as_ref().map(|custom| custom.node.clone()),
                     morph: morph.clone(),
                     skin: skin.as_ref().map(|s| s.0),
                     batch: batch.clone(),
@@ -3439,6 +3467,8 @@ impl Renderer {
                     // shadow draw too; the walk left the others out.
                     clipping: item.clipping.clone(),
                     lights: Vec::new(),
+                    // A depth-only draw is never lit.
+                    custom_lights: None,
                     // The shadow pass does not carry morph targets yet:
                     // nothing in the ladder both morphs and casts a shadow.
                     morph: None,
@@ -3799,6 +3829,8 @@ impl Renderer {
                         // shadow draw too; the walk left the others out.
                         clipping: item.clipping.clone(),
                         lights: Vec::new(),
+                        // A depth-only draw is never lit.
+                        custom_lights: None,
                         morph: None,
                         skin: None,
                         batch: None,

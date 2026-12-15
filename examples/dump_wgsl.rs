@@ -217,6 +217,7 @@ fn main() {
             instanced: true,
             instance_color: None,
             lights: Vec::new(),
+            custom_lights: None,
             morph: None,
             skin: None,
             batch: None,
