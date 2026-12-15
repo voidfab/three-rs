@@ -286,6 +286,19 @@ pub(crate) fn setup_light(
     received_shadow_position: Option<&NodeRef>,
     out: &mut Vec<NodeRef>,
 ) -> Option<(NodeRef, NodeRef)> {
+    setup_light_with_shadow(light, received_shadow_position, out)
+        .map(|(light_direction, light_color, _)| (light_direction, light_color))
+}
+
+/// [`setup_light`], also handing back the light's `shadowNode` — the shadow
+/// factor `AnalyticLightNode.setupShadow()` multiplied the colour by, `None`
+/// for a light without a shadow on this receiver — which is what
+/// `ShadowMaskModel.direct()` reads off the `lightNode`.
+pub(crate) fn setup_light_with_shadow(
+    light: &LightDesc,
+    received_shadow_position: Option<&NodeRef>,
+    out: &mut Vec<NodeRef>,
+) -> Option<(NodeRef, NodeRef, Option<NodeRef>)> {
     let index = light.index;
 
     match light.kind {
@@ -331,12 +344,15 @@ pub(crate) fn setup_light(
     // `AnalyticLightNode.setupShadow()`'s `colorNode = colorNode.mul( shadow )`
     // — before the light's own attenuation.
     let mut color = color_node(light);
+    let mut light_shadow = None;
     if let Some(map) = &light.shadow_map {
         let (map, context) = match map {
             ShadowMap::Context { map, shadow } => (&**map, Some(shadow)),
             map => (map, None),
         };
-        color = color.mul(shadow_node(index, map, received_shadow_position, out));
+        let shadow = shadow_node(index, map, received_shadow_position, out);
+        color = color.mul(shadow.clone());
+        light_shadow = Some(shadow);
         // `builder.context.getShadow( this, builder )` —
         // `builtinShadowContext`'s `shadowColorNode.mul( shadowNode )`.
         if let Some(shadow) = context {
@@ -344,7 +360,7 @@ pub(crate) fn setup_light(
         }
     }
 
-    Some(match light.kind {
+    let (light_direction, light_color) = match light.kind {
         LightKind::Ambient | LightKind::Hemisphere | LightKind::Probe | LightKind::ProbeGrid => {
             unreachable!("three-rs: the irradiance-only lights are summed above")
         }
@@ -388,7 +404,8 @@ pub(crate) fn setup_light(
             (light_direction, light_color)
         }
         LightKind::Directional => (light_target_direction(index), color),
-    })
+    };
+    Some((light_direction, light_color, light_shadow))
 }
 
 /// `AnalyticLightNode`'s `this.colorNode = ( light && light.colorNode ) ||

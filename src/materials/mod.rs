@@ -1315,6 +1315,23 @@ impl MeshBasicNodeMaterial {
         }
     }
 
+    /// `new ShadowNodeMaterial( { color, opacity } )` — `ShadowMaterial`:
+    /// a transparent, lit material whose `ShadowMaskModel`
+    /// ([`lighting_model::ShadowMaskModel`]) shows `color` at `opacity` only
+    /// where a light's shadow falls on it, and nothing elsewhere: a shadow
+    /// catcher. Three's defaults are black and `transparent = true`.
+    pub fn shadow(color: Color, opacity: f64) -> Self {
+        Self {
+            color,
+            opacity,
+            transparent: true,
+            lights: true,
+            lighting_model: Some(std::rc::Rc::new(lighting_model::ShadowMaskModel::default())),
+            refraction_ratio: 0.0,
+            ..Self::default()
+        }
+    }
+
     /// `new MeshPhysicalNodeMaterial()` — a Standard material plus
     /// `setupSpecular()`'s ior/specular block. `GLTFLoader` builds one whenever
     /// the asset declares `KHR_materials_specular` or `KHR_materials_ior`.
@@ -1340,6 +1357,10 @@ impl MeshBasicNodeMaterial {
 /// shared because `WebGPURenderer` treats every material as a `NodeMaterial`
 /// and the renderer must hold them in one list.
 pub type MeshPhongNodeMaterial = MeshBasicNodeMaterial;
+
+/// three.js' name for the shadow catcher [`MeshBasicNodeMaterial::shadow`]
+/// builds. The struct is shared for the reason [`MeshPhongNodeMaterial`] is.
+pub type ShadowNodeMaterial = MeshBasicNodeMaterial;
 
 /// three.js' name for a `NodeMaterial` whose kind is `Lambert`. The struct is
 /// shared for the reason [`MeshPhongNodeMaterial`] is.
