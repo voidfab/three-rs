@@ -465,15 +465,15 @@ mod webgpu_materials_sss;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_generator_building.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_generator_building;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
 #[path = "webgpu_lights_sunlight.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_sunlight;
-#[path = "webgpu_generator_building.rs"]
-#[allow(dead_code)] // only `init()` is called here
-mod webgpu_generator_building;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
