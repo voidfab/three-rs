@@ -101,6 +101,8 @@ where three's own frame passes its reference on that machine, so:
   passes) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS14 page `webgpu_lights_sunlight` (0 of 100000; three's own
   frame passes) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
+- the TRS16 page `webgpu_generator_building` (0 of 100000; not on three's
+  e2e exception list, where its sibling `webgpu_generator_city` is) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS15 page `webgpu_shadowmap_csm` (0 of 100000; three's own
   frame passes) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and

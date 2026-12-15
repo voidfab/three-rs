@@ -20,6 +20,7 @@
 //! statements the rest of the material setup writes into. See
 //! `docs/nodes.md` §40.
 
+use std::cell::RefCell;
 use std::fmt::Debug;
 
 use super::phong::{self, LightDesc};
@@ -67,6 +68,10 @@ pub struct DirectLightData {
     pub light_color: NodeRef,
     /// The accumulators this light's contribution is added to.
     pub reflected_light: ReflectedLight,
+    /// `lightNode.shadowNode`: the light's shadow factor on this receiver
+    /// (already folded into [`light_color`](Self::light_color)), `None` when
+    /// the light casts no shadow onto it.
+    pub shadow_node: Option<NodeRef>,
 }
 
 /// The part of `NodeBuilder` a lighting model sees: the statement stack its
@@ -94,15 +99,18 @@ impl LightingBuilder<'_> {
     /// `irradiance` property instead, as their `setup()`s do.
     pub fn setup_lights<M: LightingModel + ?Sized>(&mut self, model: &M) {
         for light in self.lights {
-            let Some((light_direction, light_color)) =
-                phong::setup_light(light, self.received_shadow_position, &mut self.stack)
-            else {
+            let Some((light_direction, light_color, shadow_node)) = phong::setup_light_with_shadow(
+                light,
+                self.received_shadow_position,
+                &mut self.stack,
+            ) else {
                 continue;
             };
             let data = DirectLightData {
                 light_direction,
                 light_color,
                 reflected_light: self.reflected_light.clone(),
+                shadow_node,
             };
             model.direct(&data, self);
         }
@@ -131,6 +139,57 @@ pub trait LightingModel: Debug {
 
     /// `indirect( builder )`.
     fn indirect(&self, _builder: &mut LightingBuilder) {}
+}
+
+/// `ShadowMaskModel` — `ShadowNodeMaterial`'s lighting model: it lights
+/// nothing, and only multiplies every light's shadow factor into a
+/// `shadowMask` var, which `finish()` turns into the material's alpha. A
+/// [`MeshBasicNodeMaterial::shadow`](super::MeshBasicNodeMaterial::shadow)
+/// is drawn with it: fully transparent where lit, and its colour at its
+/// opacity where something shadows it.
+#[derive(Debug, Default)]
+pub struct ShadowMaskModel {
+    /// `this.shadowNode = float( 1 ).toVar( 'shadowMask' )`. Three builds a
+    /// new model per material build; the port's model is shared by the
+    /// material, so `start()` makes the var afresh each build.
+    shadow_node: RefCell<Option<NodeRef>>,
+}
+
+impl ShadowMaskModel {
+    fn shadow_mask(&self) -> NodeRef {
+        self.shadow_node
+            .borrow_mut()
+            .get_or_insert_with(|| float(1.0).to_var("shadowMask"))
+            .clone()
+    }
+}
+
+impl LightingModel for ShadowMaskModel {
+    fn start(&self, builder: &mut LightingBuilder) {
+        *self.shadow_node.borrow_mut() = Some(float(1.0).to_var("shadowMask"));
+        builder.setup_lights(self);
+        self.indirect(builder);
+    }
+
+    /// Only used to save the shadow mask.
+    fn direct(&self, data: &DirectLightData, builder: &mut LightingBuilder) {
+        if let Some(shadow) = &data.shadow_node {
+            let mask = self.shadow_mask();
+            builder.push(mask.assign(mask.mul(shadow.clone())));
+        }
+    }
+
+    /// Uses the shadow mask to produce the final colour.
+    fn finish(&self, builder: &mut LightingBuilder) {
+        let mask = self.shadow_mask();
+        builder.push(
+            diffuse_color()
+                .w()
+                .assign(diffuse_color().w().mul(mask.one_minus())),
+        );
+        // "TODO: Optimize LightsNode to avoid this assignment"
+        builder.push(outgoing_light().assign(diffuse_color().xyz()));
+    }
 }
 
 /// `LightsNode.setup()` with a `lightingModel` in the context: `start()`,

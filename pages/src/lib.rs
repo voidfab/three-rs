@@ -236,6 +236,7 @@ pages! {
     webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs", false;
     webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs", false;
     webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs", false, film;
+    webgpu_generator_building, "../../examples/webgpu_generator_building.rs", false;
     webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs", false;
 }
 

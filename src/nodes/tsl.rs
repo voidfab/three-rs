@@ -590,6 +590,20 @@ pub fn to_varying(name: Option<&'static str>, value: NodeRef) -> NodeRef {
     })))
 }
 
+/// `varying( node ).setInterpolation( InterpolationSamplingType.FLAT,
+/// InterpolationSamplingMode.EITHER )`: a varying of any type the rasterizer
+/// does not interpolate (`@interpolate(flat, either)`), so a per-face value
+/// reaches every fragment of the triangle exactly as one vertex wrote it.
+pub fn to_varying_flat(value: NodeRef) -> NodeRef {
+    let ty = value.ty();
+    NodeRef::new(Node::Varying(Rc::new(VaryingDef {
+        name: None,
+        value,
+        ty,
+        flat: true,
+    })))
+}
+
 /// `outputStruct( ...members )` — `OutputStructNode`, for a material's
 /// `outputNode`: the fragment stage writes `members[ i ]` to `@location( i )`,
 /// each as its own type. See [`Node::OutputStruct`].

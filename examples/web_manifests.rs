@@ -465,6 +465,9 @@ mod webgpu_materials_sss;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_generator_building.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_generator_building;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
@@ -832,6 +835,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_lights_sunlight", || {
         drop(webgpu_lights_sunlight::init())
+    }),
+    ("webgpu_generator_building", || {
+        drop(webgpu_generator_building::init())
     }),
     (
         "webgpu_shadowmap_csm",
