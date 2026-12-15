@@ -41,8 +41,8 @@ use crate::cameras::RenderCamera;
 use crate::core::ObjectRef;
 use crate::lights::LightKind;
 use crate::math::{Color, Matrix4, Vector3};
-use crate::nodes::tsl::*;
 use crate::nodes::node::SettableValue;
+use crate::nodes::tsl::*;
 use crate::nodes::{ComputeFlow, NodeRef, Type};
 use crate::objects::Scene;
 use crate::renderer::lighting::{CustomLights, CustomLightsContext, CustomLightsNode, Lighting};
@@ -345,8 +345,16 @@ impl ClusteredLightsNode {
             z_slices,
             max_lights_per_cluster,
             chunks_per_cluster: max_lights_per_cluster.div_ceil(4),
-            lights_texture: DataTexture::new_f32(vec![0.0; max_lights * 4 * 2], max_lights as u32, 2),
-            z_slice_ranges_texture: DataTexture::new_f32(vec![0.0; z_slices * 4], z_slices as u32, 1),
+            lights_texture: DataTexture::new_f32(
+                vec![0.0; max_lights * 4 * 2],
+                max_lights as u32,
+                2,
+            ),
+            z_slice_ranges_texture: DataTexture::new_f32(
+                vec![0.0; z_slices * 4],
+                z_slices as u32,
+                1,
+            ),
             lights_count: Settable::new(Type::I32, vec![0.0]),
             camera_near: Settable::new(Type::F32, vec![0.0]),
             camera_far: Settable::new(Type::F32, vec![0.0]),
@@ -474,7 +482,12 @@ impl ClusteredLightsNode {
     /// moved.
     fn update_program(&self, width: f64, height: f64) {
         let size = (self.buffer_fit_size(width), self.buffer_fit_size(height));
-        let current = self.state.borrow().grid.as_ref().map(|grid| grid.buffer_size);
+        let current = self
+            .state
+            .borrow()
+            .grid
+            .as_ref()
+            .map(|grid| grid.buffer_size);
         if current != Some(size) {
             self.create(size.0, size.1);
         }
@@ -580,8 +593,7 @@ impl ClusteredLightsNode {
                 .mul(2.0 / f64::from(nx))
                 .sub(1.0);
             let ndc_y_max = float(1.0).sub(cy.to(Type::F32).mul(2.0 / f64::from(ny)));
-            let ndc_y_min =
-                float(1.0).sub(cy.add(uint(1)).to(Type::F32).mul(2.0 / f64::from(ny)));
+            let ndc_y_min = float(1.0).sub(cy.add(uint(1)).to(Type::F32).mul(2.0 / f64::from(ny)));
 
             // View-space Z bounds (negative, exponential slicing)
             let far_over_near = far.div(near.clone());
@@ -594,13 +606,7 @@ impl ClusteredLightsNode {
                 )
                 .negate();
             let z_far_cluster = near
-                .mul(
-                    far_over_near.pow(
-                        cz.add(uint(1))
-                            .to(Type::F32)
-                            .mul(1.0 / f64::from(nz)),
-                    ),
-                )
+                .mul(far_over_near.pow(cz.add(uint(1)).to(Type::F32).mul(1.0 / f64::from(nz))))
                 .negate();
 
             let scale_near_x = z_near_cluster.negate().mul(inv_focal_x.clone());
@@ -634,14 +640,16 @@ impl ClusteredLightsNode {
                 vec![cluster_chunk(i.clone()).assign(int(0).to(Type::IVec4))]
             }));
 
+            // `int( 0 ).toVar()`: declared and zeroed here, once per
+            // invocation, before the light loop (the port emits a var's
+            // initialiser where it is first generated, which would otherwise
+            // be inside the loop and reset the count every light).
             let index = to_var(None, int(0));
+            statements.push(index.clone());
 
             // Z-culling: only test lights that can reach this cluster's Z-slice
-            let z_range = texture_load_texel(
-                &self.z_slice_ranges_texture,
-                ivec2(cz, int(0)),
-                Type::Vec4,
-            );
+            let z_range =
+                texture_load_texel(&self.z_slice_ranges_texture, ivec2(cz, int(0)), Type::Vec4);
             let range_start = z_range.clone().x().to(Type::I32);
             let range_end = z_range.y().to(Type::I32);
 
@@ -681,9 +689,7 @@ impl ClusteredLightsNode {
 
         // shading-side: fragment → cluster index
         let screen_cluster_index = {
-            let screen_tile = screen_coordinate()
-                .div(f64::from(tile_size))
-                .floor();
+            let screen_tile = screen_coordinate().div(f64::from(tile_size)).floor();
 
             // view-space depth from positionView (negative in front); take magnitude
             let view_depth = position_view().z().negate();
@@ -695,9 +701,7 @@ impl ClusteredLightsNode {
             let slice_float = log(view_depth.div(near))
                 .mul(inv_log_far_over_near)
                 .mul(float(f64::from(nz)));
-            let z_slice = slice_float
-                .floor()
-                .clamp(0.0, f64::from(nz - 1));
+            let z_slice = slice_float.floor().clamp(0.0, f64::from(nz - 1));
 
             to_var(
                 None,
@@ -787,7 +791,12 @@ impl ClusteredLightsNode {
             ]
         });
 
-        block(vec![pick, count_loop], count)
+        // Both vars declared and zeroed before the pick and the loop that
+        // add to them.
+        block(
+            vec![count.clone(), debug_cluster_index.clone(), pick, count_loop],
+            count,
+        )
     }
 
     /// `_lightIndexes` of the current grid, for a readback.
@@ -797,6 +806,17 @@ impl ClusteredLightsNode {
             .grid
             .as_ref()
             .map(|grid| grid.light_indexes.clone())
+    }
+
+    /// `_compute` of the current grid: the kernel that fills
+    /// [`light_indexes`](Self::light_indexes), for a test that builds it.
+    #[doc(hidden)]
+    pub fn compute_flow(&self) -> Option<ComputeFlow> {
+        self.state
+            .borrow()
+            .grid
+            .as_ref()
+            .map(|grid| grid.compute.clone())
     }
 
     /// `( NX, NY )` of the current grid.
@@ -836,6 +856,9 @@ impl CustomLightsNode for ClusteredLightsNode {
             return;
         };
 
+        // `_screenClusterIndex` is a var of the fragment: computed once, ahead
+        // of the loop that reads it.
+        out.push(grid.screen_cluster_index.clone());
         out.push(loop_n("i", int(self.max_lights_per_cluster as i64), |i| {
             let light_index = self.tile(grid, i.clone());
 
