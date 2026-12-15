@@ -45,6 +45,9 @@ use three_rs::{
 
 pub const INNER_WIDTH: f64 = 800.0;
 pub const INNER_HEIGHT: f64 = 500.0;
+/// The page never calls `renderer.setPixelRatio()`, so the canvas is at CSS
+/// size.
+pub const DPR: f64 = 1.0;
 
 /// `Math.random()` draws `new Inspector()` makes — the same five
 /// `webgpu_mesh_batch` documents, from the `List` constructors of the
