@@ -2037,6 +2037,19 @@ impl NodeBuilder {
         }
     }
 
+    /// `ConditionalNode`'s `condNode.build( builder, 'bool' )`: a number
+    /// condition — `select( step( 0.45, h ), a, b )`, as
+    /// `SkyscraperGenerator`'s shop interior has it — is `bool( x )`, true
+    /// where it is not zero. A condition that already is a `bool` (every
+    /// comparison) is generated as it was.
+    fn select_condition(&mut self, cond: &NodeRef) -> String {
+        if matches!(cond.ty(), Type::F32 | Type::I32 | Type::U32) {
+            self.format(cond, Type::Bool)
+        } else {
+            self.generate(cond)
+        }
+    }
+
     /// `ConditionalNode.generate()` under `builder.context.uniformFlow`, kept
     /// out of [`Self::generate_inner`]'s frame (it bounds node depth in debug
     /// builds).
@@ -2054,7 +2067,7 @@ impl NodeBuilder {
         };
         let (cond, a, b, ty) = (cond.clone(), a.clone(), b.clone(), *ty);
         self.declare_var(None, ty);
-        let scond = self.generate(&cond);
+        let scond = self.select_condition(&cond);
         let sa = self.format(&a, ty);
         let sb = self.format(&b, ty);
         let select = format!("select( {sb}, {sa}, {scond} )");
@@ -2855,7 +2868,7 @@ impl NodeBuilder {
         // *before* the condition, so the result takes the lower
         // `nodeVarN` number when the condition itself needs vars.
         let result = self.declare_var(None, ty);
-        let scond = self.generate(&cond);
+        let scond = self.select_condition(&cond);
         self.emit(String::new());
         self.emit(format!("if ( {scond} ) {{"));
         self.emit(String::new());

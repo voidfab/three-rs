@@ -1805,6 +1805,28 @@ fn select_outside_uniform_flow_is_still_an_if() {
     assert!(!ours.contains("select("), "{ours}");
 }
 
+/// `ConditionalNode` builds its condition as `'bool'`, so a number condition
+/// — `select( step( 0.45, h ), a, b )`, as `SkyscraperGenerator`'s shop
+/// interior writes it — is `bool( x )`, true where it is not zero. Before
+/// TRS16 the port wrote `if ( x )` over an `f32`, which naga refuses.
+#[test]
+fn a_number_condition_is_built_as_a_bool() {
+    let ours = fragment(vec4_join(vec![
+        step(0.5, x()).select(x().mul(2.0), y()),
+        float(0.0),
+        float(0.0),
+        float(1.0),
+    ]));
+    assert!(ours.contains("if ( bool( "), "{ours}");
+    let flow = fragment(vec4_join(vec![
+        uniform_flow(step(0.5, x()).select(x().mul(2.0), y())),
+        float(0.0),
+        float(0.0),
+        float(1.0),
+    ]));
+    assert!(flow.contains(", bool( "), "{flow}");
+}
+
 #[test]
 #[allow(deprecated)]
 fn set_name_matches() {
