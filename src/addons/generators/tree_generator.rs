@@ -529,18 +529,18 @@ fn create_geometry(tubes: &[Tube]) -> BufferGeometry {
 /// `createRandom( seed )`, mulberry32: `( seed >>> 0 ) || 1`, then the JS
 /// body in 32-bit wrapping arithmetic, which is what `| 0`, `Math.imul` and
 /// `>>> 0` compute.
-struct Mulberry32 {
+pub(super) struct Mulberry32 {
     s: u32,
 }
 
 impl Mulberry32 {
-    fn new(seed: u32) -> Self {
+    pub(super) fn new(seed: u32) -> Self {
         Self {
             s: if seed == 0 { 1 } else { seed },
         }
     }
 
-    fn next(&mut self) -> f64 {
+    pub(super) fn next(&mut self) -> f64 {
         self.s = self.s.wrapping_add(0x6D2B_79F5);
         let s = self.s;
         let mut t = (s ^ (s >> 15)).wrapping_mul(1 | s);
