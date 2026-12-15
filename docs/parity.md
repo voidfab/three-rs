@@ -17,7 +17,7 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | lights | 11 | 9 | 0 | 2 | 0 | 82% |
 | helpers | 13 | 10 | 3 | 0 | 0 | 77% |
 | audio | 5 | 0 | 0 | 0 | 5 | — |
-| materials | 36 | 5 | 19 | 10 | 2 | 15% |
+| materials | 36 | 7 | 19 | 8 | 2 | 21% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 11 | 7 | 3 | 18 | 52% |
@@ -26,8 +26,8 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 11 | 4 | 56 | 0 | 15% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 127 | 29 | 6 | 69 | 23 | 28% |
-| **total** | **1342** | **868** | **141** | **210** | **123** | **71%** |
+| addons/other | 127 | 30 | 8 | 66 | 23 | 29% |
+| **total** | **1342** | **871** | **143** | **205** | **123** | **71%** |
 
 TSL by family:
 
@@ -44,7 +44,7 @@ TSL by family:
 | materialx | 49 | 48 | 0 | 1 | 0 |
 | utils | 77 | 47 | 16 | 4 | 10 |
 
-Graded examples: 135 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 35 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 131 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1); and three in TRS7, `webgpu_particles_soft` (0; 0), `webgpu_lensflares` (15; 15) and `webgpu_materials_lightmap` (0; 0, since TRS9's MSAA; 54 at TRS7); and two in TRS8, `webgpu_lines_fat_wireframe` (58; 58) and `webgpu_lights_ies_spotlight` (0; 0); and one in TRS9, `webgpu_materials_sss` (31; 31); and two in TRS10, `webgpu_animation_retargeting_readyplayer` (5; 5) and `webgpu_compute_geometry` (0; 0); and one in TRS11, `webgpu_reflection_blurred` (97; 99); and one in TRS12, `webgpu_lightprobes` (0; 0); and one in TRS13, `webgpu_shadow_contact` (3; three passes); and one in TRS14, `webgpu_lights_sunlight` (0; three passes). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
+Graded examples: 136 (the rows of the README's graded table, `webgpu_textures_2d-array_compressed` among them; its `rung!` spells the name with an underscore): 100 graded on Vulkan (Intel Iris Xe) and 36 on Metal only. 18 more are ported but `#[ignore]`d because three.js fails its own reference on the machine that would grade them; a row whose only check is one of those is Partial. On Metal (Apple M2 Max, `rung0/METAL.md`) 132 pages are graded: 97 of the 100; `webgpu_postprocessing_dof` (0 of 100000) and `webgpu_water` (5), which three's e2e exception list skips (TRS1); `webgpu_postprocessing_ao` (29, three's own 29) and `webgpu_postprocessing_sss` (18, three's own 18), on the same list, once the port's first frame became three's (TRS2: frame 2, drawn without TRAA's jitter; `docs/grader.md`); and six pages ported in TRS2 that three passes on Metal, `webgpu_tonemapping` (2; three 3), `webgpu_morphtargets_face` (1; 1), `webgpu_parallax_uv` (5; 3), `webgpu_backdrop_area` (0; 0), `webgpu_volume_cloud` (0; 0) and `webgpu_mrt_mask` (11; 11), not yet run on Vulkan (`metal_rung!`); and four pages ported in TRS3, each landing with the matrix rows it is the evidence for, `webgpu_materials_displacementmap` (0; 0), `webgpu_reflection_roughness` (0; 0), `webgpu_loader_gltf_dispersion` (0; 0) and `webgpu_cubemap_dynamic` (0; 0), not yet run on Vulkan either; and three pages ported in TRS4, the same way, `webgpu_caustics` (0; 0), `webgpu_textures_2d-array` (0; 0) and `webgpu_skinning_instancing` (29; 29); and four pages ported in TRS5, the same way, `webgpu_custom_fog_scattering` (0; 0), `webgpu_sandbox` (51; 51), `webgpu_cubemap_adjustments` (32; 32) and `webgpu_compute_texture_3d` (0; 0); and two pages ported in TRS6, `webgpu_materials_envmaps_groundprojected` (0; 3) and `webgpu_lights_spotlight` (1; 1); and three in TRS7, `webgpu_particles_soft` (0; 0), `webgpu_lensflares` (15; 15) and `webgpu_materials_lightmap` (0; 0, since TRS9's MSAA; 54 at TRS7); and two in TRS8, `webgpu_lines_fat_wireframe` (58; 58) and `webgpu_lights_ies_spotlight` (0; 0); and one in TRS9, `webgpu_materials_sss` (31; 31); and two in TRS10, `webgpu_animation_retargeting_readyplayer` (5; 5) and `webgpu_compute_geometry` (0; 0); and one in TRS11, `webgpu_reflection_blurred` (97; 99); and one in TRS12, `webgpu_lightprobes` (0; 0); and one in TRS13, `webgpu_shadow_contact` (3; three passes); and one in TRS14, `webgpu_lights_sunlight` (0; three passes); and one in TRS16, `webgpu_generator_building` (0; three passes). Three's own frame fails its reference on Metal for the other three of the 100 (`webgpu_layers`, `webgpu_lines_fat_raycasting`, `webgpu_materials_texture_manualmipmap`) by the same count as the port's.
 
 ### Pages
 
@@ -364,11 +364,11 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## materials
 
-36 rows: 4 Present, 19 Partial, 11 Absent, 2 N.A.
+36 rows: 6 Present, 19 Partial, 9 Absent, 2 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
-| `ShadowMaterial` | Absent | — | — | no shadow-catcher material / ShadowMaskModel; no definition (shadow_material src/materials/node_material.rs:175 is the shadow-pass override, not this) |
+| `ShadowMaterial` | Present | MeshBasicNodeMaterial::shadow (src/materials/mod.rs), ShadowNodeMaterial | webgpu_generator_building (graded on Metal, TRS16, 0 of 100000): the ground that catches the tower's shadow | the WebGPU renderer draws it as `ShadowNodeMaterial`, which is what the port builds (black by default, `transparent`); the shadow-pass override is `shadow_material` (src/materials/node_material.rs), not this |
 | `SpriteMaterial` | Present | MaterialKind::Sprite, MeshBasicNodeMaterial::sprite (src/materials/mod.rs:794) | tests/objects_sprite.rs, tests/renderer_sprites.rs; webgpu_sprites | same impl as SpriteNodeMaterial |
 | `RawShaderMaterial` | N.A. | — | — | GLSL shaders |
 | `ShaderMaterial` | N.A. | — | — | GLSL shaders |
@@ -402,7 +402,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `MeshMatcapNodeMaterial` | Absent | — | — | not ported |
 | `PointsNodeMaterial` | Partial | PointsNodeMaterial alias (src/materials/mod.rs:963) | tests/nodes_compute_indirect_wgsl.rs; webgpu_instance_points, webgpu_compute_points | no materialPointSize scalar; attenuated sprite-size branch not ported |
 | `SpriteNodeMaterial` | Present | SpriteNodeMaterial alias (src/materials/mod.rs:961), ::sprite (src/materials/mod.rs:794) | tests/renderer_sprites.rs; webgpu_sprites, webgpu_instance_sprites |  |
-| `ShadowNodeMaterial` | Absent | — | — | no ShadowMaskModel |
+| `ShadowNodeMaterial` | Present | type ShadowNodeMaterial, MeshBasicNodeMaterial::shadow (src/materials/mod.rs), lighting_model::ShadowMaskModel (src/materials/lighting_model.rs) | webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) | a lit, transparent Basic-kind material whose `lighting_model` is `ShadowMaskModel`: every light's `shadowNode` (now on `DirectLightData`) multiplied into a `shadowMask` var, `diffuseColor.a *= 1 - shadowMask`, `outgoingLight = diffuseColor.rgb`, as three's; TRS16 |
 | `VolumeNodeMaterial` | Absent | — | — | not ported |
 
 ## textures
@@ -523,7 +523,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `InputNode` | Present | Node::Const/Uniform (src/nodes/node.rs:1313,1337) | all *_wgsl gates | role only (no base class) |
 | `InspectorNode` | N.A. | — | — | DOM inspector |
 | `IsolateNode` | Present | Node::Isolate (src/nodes/node.rs:1679), isolate (src/nodes/tsl.rs:158) | tests/nodes_custom.rs |  |
-| `LightingModel` | Partial | trait LightingModel (src/materials/lighting_model.rs:119) | webgpu_lights_custom (ungraded) | no directRectArea/ambientOcclusion; only ungraded example |
+| `LightingModel` | Partial | trait LightingModel (src/materials/lighting_model.rs:119) | webgpu_lights_custom (ungraded); webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) through ShadowMaskModel | no directRectArea/ambientOcclusion; `direct()` now sees the light's `shadowNode` (`DirectLightData::shadow_node`, TRS16) |
 | `MRTNode` | Present | MrtNode (src/nodes/mrt.rs:71) | tests/renderer_mrt.rs, webgpu_mrt, webgpu_oit | setBlendMode takes a full BlendMode; setClearColor/getClearColor per attachment (src/nodes/mrt.rs:171) |
 | `Node` | Present | NodeRef / enum Node (src/nodes/node.rs:1687,1311) | all *_wgsl gates | name clashes with core::Node #250 |
 | `NodeAttribute` | Present | AttributeSlot (src/nodes/builder.rs:180) | all *_wgsl gates |  |
@@ -786,7 +786,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-127 rows: 29 Present, 6 Partial, 69 Absent, 23 N.A.
+127 rows: 30 Present, 8 Partial, 66 Absent, 23 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -826,7 +826,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `Water2` | N.A. | — | — | WebGL-only; Water2Mesh is the WebGPU counterpart (Present) |
 | `Water2Mesh` | Present | Water2Mesh, Water2MeshOptions (src/addons/objects/water2_mesh.rs:127) | tests/nodes_water_wgsl.rs (both flow branches against three's dumps); tests/water2_frames.rs; webgpu_water (graded on Metal, 5 of 100000; three's e2e skips the page) | the graph and mirror are made at construction, the target still added at first build (docs/nodes.md §83); normal maps required; maps not swappable; no isWater |
 | `WaterMesh` | Present | WaterMesh (src/addons/objects/water_mesh.rs:119) | webgpu_ocean (graded); tests/nodes_water_wgsl.rs | the mirror is created at construction rather than at first build; its target is still added at first build, as upstream (docs/nodes.md §76) |
-| `BufferGeometryUtils` | Absent | — | — |  |
+| `BufferGeometryUtils` | Partial | addons::buffer_geometry_utils::{merge_geometries, merge_attributes} (src/addons/buffer_geometry_utils.rs) | its unit tests (concatenation, index offsets and groups, the refusals); tests/addons_skyscraper_generator.rs (every tower is a merge) | `mergeGeometries` / `mergeAttributes` only (TRS16), morph and interleaved attributes refused with `None`; `mergeVertices`, `toTrianglesDrawMode`, `computeMikkTSpaceTangents`, `interleaveAttributes` and the rest not ported |
 | `CameraUtils` | Present | frame_corners (src/addons/camera_utils.rs:23) | tests/cameras_stereo_camera.rs (vs three r187dev, tools/stereo_camera_reference.mjs) |  |
 | `ColorUtils` | Absent | — | — |  |
 | `GaussianSplatUtils` | Absent | — | — |  |
@@ -907,12 +907,12 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `CityGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/BenchGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/CarGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
-| `city/CityGeneratorUtils` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
+| `city/CityGeneratorUtils` | Partial | addons::generators::bump_normal (src/addons/generators/skyscraper_material.rs) | webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) | `bumpNormal()` (TRS16); `part()` needs `mergeVertices`, not ported, and only the city's other generators call it |
 | `city/HydrantGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/InstancedMeshGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/PersonGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/SidewalkGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
-| `city/SkyscraperGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
+| `city/SkyscraperGenerator` | Present | addons::generators::{SkyscraperGenerator, create_skyscraper_material, pick_building_color, BUILDING_PALETTE} (src/addons/generators/skyscraper_generator.rs, skyscraper_material.rs) | tests/addons_skyscraper_generator.rs (the page's tower, the defaults, two arcade towers and two plain seeds against three's class under node: vertex counts, each attribute's sum and samples, vertices per partId, the bounding sphere; the palette and pickBuildingColor over 0..100); webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) | the facade material's node graph is three's, its layout-less `Fn()`s built inline and `valueNoise` a real WGSL `fn`; flat varyings through `to_varying_flat`; TRS16 |
 | `city/StreetlightGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/StreetTreeGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
 | `city/TrafficlightGenerator` | Absent | — | — | `examples/jsm/generators/` (r187); added to the matrix in TRS5 |
@@ -1804,6 +1804,8 @@ Round twelve (TRS12) ported `LightProbeGrid` (the irradiance volume: a half-floa
 
 Round fourteen (TRS14) ported `SunLight` with its `SunLightShadow` and `SunShadowNode` (`examples/jsm/lights`): Cascaded Shadow Maps, two cascades by the practical split scheme, each fitted to a bounding sphere of its slice of the view frustum in light space and snapped to its texels, drawn into the two tiles of one depth atlas, the receiver blending them by view depth over a 10% fade band. `tests/addons_sun_light.rs` holds the fit against three's own class under node, to 1e-9, over four views. With it `webgpu_lights_sunlight` passes on Metal (0 of 100000; 275 with the cascades taken off the sun, which leaves a target-less directional light whose one small map misses the avenue). `LightProbeGrid` now bakes a sun as three does, through the `DirectionalLight` `replaceSunLights()` fits to the casters.
 
-The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13 and `webgpu_lights_sunlight` in TRS14): `webgpu_generator_building`, `webgpu_lights_clustered`, `webgpu_backdrop_water`, `webgpu_animation_retargeting`, `webgpu_gaussian_splat`, `webgpu_tsl_wood`, `webgpu_lights_dynamic`, `webgpu_shadowmap_csm`, `webgpu_volume_caustics`, `webgpu_tsl_vfx_tornado`, `webgpu_compute_particles_snow`, `webgpu_compute_particles_rain`, `webgpu_materials_retroreflection`, `webgpu_tsl_procedural_terrain`, `webgpu_reflection`, `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_lightprobes_complex`, `webgpu_shadowmap_array`, `webgpu_postprocessing_fog`, `webgpu_compute_water`, `webgpu_geometry_loft`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
+Round sixteen (TRS16) ported the generator `webgpu_generator_building` needs: `city/SkyscraperGenerator` (80 kB of JS, the largest of three's generators) with its facade material, `bumpNormal()` from `city/CityGeneratorUtils` and the merging half of `BufferGeometryUtils`. `tests/addons_skyscraper_generator.rs` holds six towers against three's own class under node (the page's 97 626 vertices among them) attribute by attribute; the material is the JS's node graph, rooms and shops raymarched behind the glass, keyed off flat varyings. The page's ground is a `ShadowMaterial`, which needed `ShadowNodeMaterial` and its `ShadowMaskModel`: a lighting model now sees each light's `shadowNode`. The page passes on Metal (0 of 100000; 10454 with the tower on the generator's plain standard material and no shadow catcher). The rest of three's generators are not ported: `CityGenerator` and the city's street furniture, `ForestGenerator` and `TerrainGenerator`; no page three passes on needs them yet.
+
+The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13, `webgpu_lights_sunlight` in TRS14 and `webgpu_generator_building` in TRS16): `webgpu_lights_clustered`, `webgpu_backdrop_water`, `webgpu_animation_retargeting`, `webgpu_gaussian_splat`, `webgpu_tsl_wood`, `webgpu_lights_dynamic`, `webgpu_shadowmap_csm`, `webgpu_volume_caustics`, `webgpu_tsl_vfx_tornado`, `webgpu_compute_particles_snow`, `webgpu_compute_particles_rain`, `webgpu_materials_retroreflection`, `webgpu_tsl_procedural_terrain`, `webgpu_reflection`, `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_lightprobes_complex`, `webgpu_shadowmap_array`, `webgpu_postprocessing_fog`, `webgpu_compute_water`, `webgpu_geometry_loft`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
 
 Seven more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_loader_texture_ktx2`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`.

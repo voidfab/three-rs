@@ -203,6 +203,28 @@ have their own sections after the release they ship with. The format follows [Ke
   / `restoreSunLights()` — a shadow-casting sun is hidden for the bake and a
   `DirectionalLight` fitted to the casters' bounding sphere lights the probes
   in its place, then removed (`tests/addons_light_probe_grid.rs`).
+- **`webgpu_generator_building`, graded on Metal** (TRS16, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`addons::generators::SkyscraperGenerator`**: three's
+    `city/SkyscraperGenerator` — footprint, tiers, bays, piers, windows,
+    spandrels, cornices, parapets, finials, arcades and storefronts baked
+    into one non-indexed geometry with `partId`, `roomCenter` and
+    `roomSize` — with `pick_building_color()` and `BUILDING_PALETTE`
+    (`tests/addons_skyscraper_generator.rs` holds six towers against
+    three's class under node).
+  - **`create_skyscraper_material()`** and **`bump_normal()`**
+    (`city/CityGeneratorUtils`): the facade's one `MeshStandardNodeMaterial`,
+    brick, stone, interior-mapped rooms and shops, AC units and awnings.
+  - **`addons::buffer_geometry_utils::merge_geometries()`** and
+    **`merge_attributes()`**: three's `mergeGeometries()` /
+    `mergeAttributes()` (morph and interleaved attributes refused).
+  - **`ShadowNodeMaterial`** (`MeshBasicNodeMaterial::shadow`): the shadow
+    catcher, drawn by `lighting_model::ShadowMaskModel`;
+    `DirectLightData::shadow_node` gives a lighting model each light's
+    shadow factor.
+  - **`tsl::to_varying_flat()`**: `varying( … ).setInterpolation( FLAT,
+    EITHER )` for any type.
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
