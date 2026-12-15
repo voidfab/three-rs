@@ -184,6 +184,20 @@ have their own sections after the release they ship with. The format follows [Ke
   `isPowerOfTwo` (`tests/animation_keyframe_track.rs`,
   `tests/animation_animation_mixer.rs`, `tests/math_math_utils.rs`,
   `examples/bezier_clip.rs`).
+- **`webgpu_shadowmap_csm`, graded on Metal** (TRS15, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`addons::csm::CsmShadowNode`**: three's `CSMShadowNode`
+    (`examples/jsm/csm`), given to a directional light as
+    `LightShadow::csm`. The uniform, logarithmic, practical and custom split
+    schemes; each cascade a copy of the light's shadow with its own map and
+    `bias * ( i + 1 )`, fitted to its slice once and moved over it, snapped to
+    its texels, every frame; the receiver reads the cascade whose range holds
+    its linear view depth (`ShadowMap::Csm`), with three's fade path and a
+    VSM blur per cascade (`tests/addons_csm.rs` holds four fits against
+    three's own class under node to 1e-9).
+  - **`addons::csm::CsmFrustum`**: three's `CSMFrustum`, its vertices from a
+    projection matrix, its split by breaks and its move into a camera's space.
 - **`webgpu_lights_sunlight`, graded on Metal** (TRS14, `metal_rung!`;
   0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
   rows it is the evidence for:
