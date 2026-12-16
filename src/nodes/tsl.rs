@@ -5862,6 +5862,15 @@ impl UniformArray {
         .xyz()
     }
 
+    /// `.element( i )` on a `Vector4` array with a node index (a loop's `i`)
+    /// — `NodeBuffer_N.value[ i ]`, the whole padded element.
+    pub fn element_vec4(&self, index: NodeRef) -> NodeRef {
+        NodeRef::new(Node::BufferElement {
+            buffer: self.0.clone(),
+            index,
+        })
+    }
+
     /// `.element( i )` on a float array — `NodeBuffer_N.value[ i ].x`, the
     /// index a node (a loop's `i`, or a `u32` constant).
     pub fn element_x(&self, index: NodeRef) -> NodeRef {
