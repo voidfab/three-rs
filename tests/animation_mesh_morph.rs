@@ -9,9 +9,11 @@
 //! no influences are registered. The binding never resolved, and
 //! `webgpu_morphtargets_face` stood on the mesh's default weights forever. The
 //! graded frame is one pixel off three's either way, so the grader could not
-//! see it; the gallery's film did (TRS8). The loader now names the target by
-//! uuid, ports `collectMorphTargets` (a multi-primitive group's sub-meshes get
+//! see it; the gallery's film did (TRS8). The loader then named the target by
+//! uuid, ported `collectMorphTargets` (a multi-primitive group's sub-meshes get
 //! a track each), and a plain `Mesh` keeps the influences the mixer writes.
+//! Since TRS25 (after upstream #375) the unnamed node has three's own name,
+//! its mesh's unique name, and the track targets that.
 
 use three_rs::animation::{AnimationMixer, SceneResolver};
 use three_rs::loaders::{GltfLoader, Ktx2Loader};
@@ -109,10 +111,15 @@ fn find_node_matches_the_uuid() {
     assert_ne!(uuid, root_uuid);
 }
 
-/// facecap's weights track names the head's unnamed mesh node by its uuid,
-/// as `GLTFLoader` names it (`object.name ? object.name : object.uuid`).
+/// facecap's weights track names the head's unnamed mesh node by the name
+/// `GLTFLoader` gives it (`object.name ? object.name : object.uuid`): three
+/// names an unnamed node after its single primitive's mesh,
+/// `createUniqueName( meshDef.name || 'mesh_' + meshIndex )`, so the target
+/// is `mesh_2`, not the uuid (TRS25, after upstream #375;
+/// `tests/gltf_meshopt.rs`' `facecap_mixer_drives_the_render_mesh` reads the
+/// same track name from three's loader under node).
 #[test]
-fn facecap_weights_track_names_the_head_by_uuid() {
+fn facecap_weights_track_names_the_head_by_its_unique_name() {
     let path = three_rs::testing::three_js_dir().join("examples/models/gltf/facecap.glb");
     if !path.is_file() {
         eprintln!("skipped: no {}", path.display());
@@ -129,6 +136,6 @@ fn facecap_weights_track_names_the_head_by_uuid() {
         .iter()
         .map(|t| t.name.as_str())
         .collect();
-    let expected = format!("{}.morphTargetInfluences", head.node.borrow().uuid());
-    assert_eq!(names, [expected.as_str()]);
+    assert_eq!(head.node.borrow().name, "mesh_2");
+    assert_eq!(names, ["mesh_2.morphTargetInfluences"]);
 }

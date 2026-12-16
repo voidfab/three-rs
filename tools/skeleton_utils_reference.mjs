@@ -38,6 +38,8 @@
 // - `gltfPage`: `webgpu_animation_retargeting`'s calls, glTF to glTF
 //   (`Michelle.glb` to `Soldier.glb`), with a `names` map and the page's
 //   `localOffsets`; recorded as `page` is.
+// - `clone`: `SkeletonUtils.clone()` of the Soldier, the copy moved, turned
+//   and animated on its own; both trees' skeletons recorded.
 //
 // The loaders and SkeletonUtils import from the bare specifier 'three', which
 // node cannot resolve out of a checkout, so they and the modules they import
@@ -394,6 +396,71 @@ cases.gltfPage = await ( async () => {
 		afterRetarget,
 		graded,
 		later,
+	};
+
+} )();
+
+// `SkeletonUtils.clone()`: the Soldier cloned, the copy moved and turned and
+// played half a second into a clip by a mixer on the copy alone, then every
+// skeleton updated. Recorded: the copy's tree, and for each skinned mesh of
+// the source and of the copy its skeleton's bones (by name, and whether each
+// is under the copy), the bind matrices, the inverses and `boneMatrices`.
+cases.clone = await ( async () => {
+
+	const model = await loadGltf( 'gltf/Soldier.glb' );
+	const scene = new THREE.Scene();
+	scene.add( model.scene );
+	model.scene.position.x -= .5;
+
+	const copy = SkeletonUtils.clone( model.scene );
+	scene.add( copy );
+	copy.position.x += 1;
+	copy.rotation.y = .6;
+
+	const mixer = new THREE.AnimationMixer( copy );
+	mixer.clipAction( model.animations[ 1 ] ).play();
+	mixer.update( .5 );
+	scene.updateMatrixWorld();
+
+	const skins = ( root ) => {
+
+		const found = [];
+		root.traverse( ( node ) => {
+
+			if ( node.isSkinnedMesh ) found.push( node );
+
+		} );
+		return found;
+
+	};
+
+	const record = ( mesh, source ) => {
+
+		mesh.skeleton.update();
+		return {
+			name: mesh.name,
+			sharesSourceSkeleton: source !== undefined && mesh.skeleton === source.skeleton,
+			sharesSourceGeometry: source !== undefined && mesh.geometry === source.geometry,
+			bones: mesh.skeleton.bones.map( ( bone ) => bone.name ),
+			bonesUnderCopy: mesh.skeleton.bones.map( ( bone ) => copy.getObjectById( bone.id ) !== undefined ),
+			bindMatrix: list( mesh.bindMatrix.elements ),
+			bindMatrixInverse: list( mesh.bindMatrixInverse.elements ),
+			boneInverses: mesh.skeleton.boneInverses.flatMap( ( m ) => list( m.elements ) ),
+			boneMatrices: list( mesh.skeleton.boneMatrices ),
+		};
+
+	};
+
+	const names = [];
+	copy.traverse( ( node ) => names.push( node.name ) );
+	const sourceSkins = skins( model.scene );
+	const copySkins = skins( copy );
+
+	return {
+		clip: model.animations[ 1 ].name,
+		names,
+		source: sourceSkins.map( ( mesh ) => record( mesh ) ),
+		copy: copySkins.map( ( mesh, i ) => record( mesh, sourceSkins[ i ] ) ),
 	};
 
 } )();

@@ -23,7 +23,7 @@
 
 use std::rc::Rc;
 
-use three_rs::nodes::tsl::{float, vec3};
+use three_rs::nodes::tsl::{float, position_local, vec3};
 use three_rs::{
     plane_geometry, Color, Mesh, MeshBasicNodeMaterial, OrthographicCamera, RenderTarget, Renderer,
     RendererParameters, Scene,
@@ -113,4 +113,47 @@ fn an_opaque_material_drawn_as_itself_still_writes_alpha_one() {
     // `diffuseColor.a = 1` and no blending: white, opaque.
     let (both, _) = render(None, quarter_white());
     near(both, 255, "an opaque material's own draw");
+}
+
+/// `if ( material.positionNode && material.positionNode.isNode )
+/// overrideMaterial.positionNode = material.positionNode;` — an override
+/// draws each object where the object's own material puts it, and two
+/// objects with two position nodes are two programs (TRS25,
+/// `webgpu_compute_particles_snow`'s height map over its instanced flakes).
+#[test]
+fn an_override_takes_the_source_materials_position_node() {
+    let mut scene = Scene::new();
+    let mut white = MeshBasicNodeMaterial::new();
+    white.color_node = Some(vec3(1.0, 1.0, 1.0));
+    scene.override_material = Some(white);
+
+    for offset in [0.5, -0.5] {
+        let mut material = MeshBasicNodeMaterial::new();
+        material.position_node = Some(position_local().add(vec3(offset, 0.0, 0.0)));
+        let mesh = Mesh::new(Rc::new(plane_geometry(0.5, 0.5, 1, 1)), material);
+        scene.add(&mesh);
+    }
+
+    let mut camera = OrthographicCamera::new(-1.0, 1.0, 1.0, -1.0, 0.1, 10.0);
+    camera.object.position.z = 5.0;
+    camera.update_matrix_world();
+
+    let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+    renderer.set_size(f64::from(SIZE), f64::from(SIZE));
+    let target = RenderTarget::new(SIZE, SIZE);
+    renderer.set_clear_color(Color::from_hex(0x000000), 0.0);
+    renderer.set_render_target(Some(target.clone()));
+    renderer.render(&scene, &mut camera);
+    let pixels = renderer
+        .read_render_target_pixels(&target, 0, 0, SIZE, SIZE, 0)
+        .unwrap();
+    let red = |x: u32| pixels[((SIZE / 2 * SIZE + x) * 4) as usize];
+
+    assert_eq!(
+        red(SIZE / 2),
+        0,
+        "nothing at the centre: both planes are moved off it"
+    );
+    assert_eq!(red(SIZE * 3 / 4), 255, "the plane moved to x = 0.5");
+    assert_eq!(red(SIZE / 4), 255, "the plane moved to x = -0.5");
 }

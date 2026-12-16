@@ -18,6 +18,169 @@ fn names(gltf: &three_rs::loaders::Gltf) -> Vec<String> {
     out
 }
 
+/// From erkamyaman's oneilltomhq/three-rs#375 (MIT, see
+/// THIRD_PARTY_NOTICES.md): the first duplicate of a name is `_1`, and an
+/// unnamed node with one primitive takes its mesh's unique name (`mesh_<i>`
+/// when the mesh has none), so a weights track can find it by name.
+#[test]
+fn unnamed_mesh_nodes_keep_a_unique_animation_target_name() {
+    let doc = serde_json::json!({
+        "asset": { "version": "2.0" },
+        "accessors": [{ "componentType": 5126, "count": 3, "type": "VEC3",
+                        "min": [0, 0, 0], "max": [0, 0, 0] }],
+        "meshes": [
+            { "name": "jaw left", "primitives": [{ "attributes": { "POSITION": 0 } }] },
+            { "name": "jaw left", "primitives": [{ "attributes": { "POSITION": 0 } }] },
+            { "primitives": [{ "attributes": { "POSITION": 0 } }] },
+            { "name": "unused", "primitives": [{ "attributes": { "POSITION": 0 } }] }
+        ],
+        "nodes": [{ "mesh": 0 }, { "mesh": 1 }, { "mesh": 2 }, { "mesh": 3, "name": "head" }, {}],
+        "scenes": [{ "nodes": [0, 1, 2, 3, 4] }]
+    });
+    let gltf = GltfLoader::parse(doc.to_string().as_bytes(), Default::default()).unwrap();
+    let names: Vec<_> = gltf.nodes.iter().map(|n| n.borrow().name.clone()).collect();
+    assert_eq!(names, ["jaw_left", "jaw_left_1", "mesh_2", "head", ""]);
+}
+
+/// The documents [`names_match_three`] parses on both sides: each a case of
+/// the order three's asynchronous parser hands out `createUniqueName`'s
+/// suffixes in.
+fn naming_documents() -> Vec<serde_json::Value> {
+    use serde_json::json;
+    let accessors = json!([{ "componentType": 5126, "count": 3, "type": "VEC3",
+                             "min": [0, 0, 0], "max": [0, 0, 0] }]);
+    let one = json!([{ "attributes": { "POSITION": 0 } }]);
+    let two = json!([{ "attributes": { "POSITION": 0 } }, { "attributes": { "POSITION": 0 } }]);
+    vec![
+        // #375's own document.
+        json!({
+            "asset": { "version": "2.0" }, "accessors": accessors,
+            "meshes": [
+                { "name": "jaw left", "primitives": one }, { "name": "jaw left", "primitives": one },
+                { "primitives": one }, { "name": "unused", "primitives": one }
+            ],
+            "nodes": [{ "mesh": 0 }, { "mesh": 1 }, { "mesh": 2 }, { "mesh": 3, "name": "head" }, {}],
+            "scenes": [{ "nodes": [0, 1, 2, 3, 4] }]
+        }),
+        // Names are reserved in load order, not index order: the scene first,
+        // then each root node before its children; a child listed first in
+        // `nodes` is still the duplicate. An unreached node is named last.
+        json!({
+            "asset": { "version": "2.0" },
+            "nodes": [{ "name": "A" }, { "name": "A", "children": [0] }, { "name": "Scene" },
+                      { "name": "A" }],
+            "scenes": [{ "name": "Scene", "nodes": [1, 2] }]
+        }),
+        // A mesh's primitives each take `createUniqueName( meshDef.name )`, after
+        // every node name, so a named node with the same name keeps the bare
+        // one and the sub-meshes come before the node's own children.
+        json!({
+            "asset": { "version": "2.0" }, "accessors": accessors,
+            "meshes": [{ "name": "Body", "primitives": two }, { "name": "Body", "primitives": one },
+                       { "primitives": two }],
+            "nodes": [{ "mesh": 0, "children": [1] }, { "name": "Body", "mesh": 1 },
+                      { "name": "Legs", "mesh": 2 }],
+            "scenes": [{ "nodes": [0, 2] }]
+        }),
+        // A mesh three loads once for several nodes: `_getNodeRef`'s clones,
+        // `<name>_instance_<k>` in load order, a named node keeping its own.
+        json!({
+            "asset": { "version": "2.0" }, "accessors": accessors,
+            "meshes": [{ "name": "Wheel", "primitives": one }, { "primitives": two }],
+            "nodes": [{ "mesh": 0 }, { "mesh": 0 }, { "name": "Wheel", "mesh": 0 },
+                      { "mesh": 1 }, { "mesh": 1 }],
+            "scenes": [{ "nodes": [2, 0, 1, 3, 4] }]
+        }),
+        // A skin's joints are named when the skinned node loads, after its
+        // children and before the next root.
+        json!({
+            "asset": { "version": "2.0" },
+            "nodes": [{ "name": "Rig", "skin": 0, "children": [4] }, { "name": "J" }, { "name": "J" },
+                      { "name": "J" }, { "name": "Rig" }],
+            "skins": [{ "joints": [1, 2] }],
+            "scenes": [{ "nodes": [0, 3] }]
+        }),
+    ]
+}
+
+/// The names three's own `GLTFLoader` gives every scene's tree and every
+/// node, for [`naming_documents`], against the port's
+/// (`tools/gltf_names_reference.mjs` under node). Skipped without node or the
+/// checkout.
+#[test]
+fn names_match_three() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let three = three_rs::testing::three_js_dir();
+    if !three.join("build/three.module.js").exists() {
+        eprintln!(
+            "skipping: no three.js checkout at {} (set THREE_JS_DIR)",
+            three.display()
+        );
+        return;
+    }
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tools/gltf_names_reference.mjs"
+    );
+    let documents = naming_documents();
+    let mut child = match Command::new("node")
+        .arg(script)
+        .arg(&three)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+    {
+        Ok(child) => child,
+        Err(error) => {
+            eprintln!("skipping: cannot run node ({error})");
+            return;
+        }
+    };
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(
+            serde_json::Value::Array(documents.clone())
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "the reference script failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let reference: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+
+    let mut failures = Vec::new();
+    for (i, document) in documents.iter().enumerate() {
+        let gltf = GltfLoader::parse(document.to_string().as_bytes(), Default::default()).unwrap();
+        let scenes: Vec<Vec<String>> = gltf
+            .scenes
+            .iter()
+            .map(|scene| {
+                let mut names = Vec::new();
+                scene.traverse(&mut |node| names.push(node.borrow().name.clone()));
+                names
+            })
+            .collect();
+        let nodes: Vec<String> = gltf.nodes.iter().map(|n| n.borrow().name.clone()).collect();
+        let port = serde_json::json!({ "scenes": scenes, "nodes": nodes });
+        if port != reference[i] {
+            failures.push(format!(
+                "document {i}:\n  three {}\n  port  {port}",
+                reference[i]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 #[test]
 fn michelle_tree() {
     let gltf = GltfLoader::load(models().join("Michelle.glb")).unwrap();

@@ -471,6 +471,9 @@ mod webgpu_backdrop_water;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_compute_particles_snow.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_compute_particles_snow;
 #[path = "webgpu_gaussian_splat.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_gaussian_splat;
@@ -904,6 +907,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_volume_caustics", || {
         drop(webgpu_volume_caustics::init())
+    }),
+    ("webgpu_compute_particles_snow", || {
+        drop(webgpu_compute_particles_snow::init())
     }),
     ("webgpu_gaussian_splat", || {
         drop(webgpu_gaussian_splat::init())

@@ -72,3 +72,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+From the same author, merged upstream as oneilltomhq/three-rs#375 (commit
+0f1601d, 2026-12-16, under the licence above): the glTF loader's unnamed
+single-primitive mesh name and `createUniqueName` counter start, the
+normalized animation-sample rounding and `Gltf::scene_resolver_for` in
+`src/loaders/gltf_loader.rs`, the pre-animation pose read from a plain
+`Mesh`'s weights in `src/animation/object3d_target.rs`, the tests
+`unnamed_mesh_nodes_keep_a_unique_animation_target_name` (`tests/gltf_loader.rs`)
+and `facecap_mixer_drives_the_render_mesh` (`tests/gltf_meshopt.rs`), and the
+`--morph` mode of `tools/meshopt_reference.mjs`.

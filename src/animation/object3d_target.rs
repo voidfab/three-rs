@@ -64,6 +64,16 @@ impl BindingTarget for NodeTarget {
             NodeProperty::Quaternion => write(buffer, offset, &object.quaternion.to_array()),
             NodeProperty::Scale => write(buffer, offset, &object.scale.to_array()),
             NodeProperty::MorphTargetInfluences(influences) => {
+                // A plain `Mesh` owns the array the renderer and user code
+                // see, so the pose saved before the clip plays is read from
+                // it (the shared cell may still hold the loader's weights).
+                // From erkamyaman's oneilltomhq/three-rs#375; MIT, see
+                // THIRD_PARTY_NOTICES.md.
+                if let crate::objects::Payload::Mesh(mesh) = &object.payload {
+                    if mesh.morph_target_influences.len() == influences.borrow().len() {
+                        return write(buffer, offset, &mesh.morph_target_influences);
+                    }
+                }
                 write(buffer, offset, &influences.borrow())
             }
         }

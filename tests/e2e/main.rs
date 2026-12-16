@@ -720,6 +720,10 @@ mod webgpu_tsl_vfx_tornado;
 #[allow(dead_code)]
 mod webgpu_volume_caustics;
 
+#[path = "../../examples/webgpu_compute_particles_snow.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_particles_snow;
+
 #[path = "../../examples/webgpu_gaussian_splat.rs"]
 #[allow(dead_code)]
 mod webgpu_gaussian_splat;
@@ -7653,6 +7657,21 @@ fn webgpu_tsl_vfx_tornado() {
 )]
 fn webgpu_volume_caustics() {
     metal_rung!(webgpu_volume_caustics);
+}
+
+/// A hundred thousand instanced snowflakes from two compute kernels over
+/// storage buffers (`hash()` seeds after the Inspector's five draws), a
+/// height map rendered from above with `scene.overrideMaterial` (which
+/// takes each source's `positionNode`) into an `r16float` target the update
+/// kernel reads, fog, and a teapot `pass()` over a bare mesh, blurred and
+/// added under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS25); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_compute_particles_snow() {
+    metal_rung!(webgpu_compute_particles_snow);
 }
 
 /// `lion.v3.spz`'s 195 099 Gaussian splats (SPZ v3, harmonics of degree 2)
