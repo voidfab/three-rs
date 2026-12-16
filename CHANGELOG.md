@@ -457,6 +457,12 @@ have their own sections after the release they ship with. The format follows [Ke
   under node (the Soldier cloned, moved, turned and posed by its own mixer:
   names, bones, bind matrices and bone matrices, value by value).
   `SkeletonUtils` is Present.
+- **`webgpu_compute_particles_snow`, graded on Metal** (TRS25,
+  `metal_rung!`; 6 of 100000, three's own frame 6; not yet run on Vulkan),
+  a `three-rs-pages` page: a hundred thousand instanced flakes from two
+  compute kernels, settling on a height map rendered each frame through
+  `scene.overrideMaterial` (which now takes the source's `positionNode`,
+  see *Fixed*), with a teapot `pass()` over a bare mesh blurred for a glow.
 - **`GltfLoader::scene_resolver_for`** (TRS25, after upstream #375 by
   erkamyaman): a resolver rooted at any object of the loaded tree, for a
   mixer on a sub-tree.
