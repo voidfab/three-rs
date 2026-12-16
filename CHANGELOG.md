@@ -257,6 +257,25 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_gaussian_splat`, graded on Metal** (TRS26, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page at its
+  default source, `lion.v3.spz` ("Lion" by Renaud via superspl.at, CC BY
+  4.0, read from the three.js checkout), with the rows it is the evidence
+  for:
+  - **`loaders::SpzLoader` and `loaders::SplatLoader`**: three's SPZ
+    (versions 1 to 4, gzip and v4's zstd streams) and `.splat` loaders,
+    checked against three's own under node on every splat file the
+    checkout ships and five synthetic files (`tests/loaders_splat.rs`).
+  - **`addons::gaussian_splat_utils`**: `GaussianSplatUtils.js`, the
+    geometry both loaders build (covariance, colour bytes, packed
+    spherical-harmonics bands) and its refusals.
+  - **`addons::counting_sort::CountingSort`**: three's GPU counting sort
+    (`examples/jsm/gpgpu/`), checked on the GPU against its
+    `computeCPU()` (`tests/renderer_counting_sort.rs`).
+  - **`addons::objects::GaussianSplat`**: instanced screen-space splat
+    ellipses, depth-sorted by a `CountingSort`, with their view-dependent
+    harmonics from a compute pass; a page calls `update_sort()` /
+    `before_render()` where three hooks `onBeforeRender`.
 - **`webgpu_volume_caustics`, graded on Metal** (TRS24, `metal_rung!`;
   54 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
   rows it is the evidence for:

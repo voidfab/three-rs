@@ -119,6 +119,9 @@ where three's own frame passes its reference on that machine, so:
 - the TRS24 page `webgpu_volume_caustics` (54 of 100000; not on three's
   e2e exception list) is graded on Metal and not yet run on Vulkan
   (`metal_rung!`);
+- the TRS26 page `webgpu_gaussian_splat` (0 of 100000; not on three's
+  e2e exception list) is graded on Metal and not yet run on Vulkan
+  (`metal_rung!`);
 - the TRS21 pages `webgpu_tsl_procedural_terrain` and `webgpu_geometry_loft`
   (0 and 0 of 100000; not on three's e2e exception list) are graded on Metal
   and not yet run on Vulkan (`metal_rung!`);
