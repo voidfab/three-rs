@@ -3597,8 +3597,32 @@ impl Renderer {
         );
         shadow_list.sort();
 
+        // `BatchedMesh.onBeforeRender()` runs for the shadow render too
+        // (`renderer.render( scene, shadowCamera )`), and the main pass runs
+        // after the shadows, so without it the first frame's casters would
+        // have no draw ranges. The port runs it with the main camera, not
+        // the shadow camera: the indirect texture is one per mesh and the
+        // shadow pass reads it when the frame is submitted, after the main
+        // pass has run the hook again, so both passes must leave it the
+        // same. Only the draw order differs from three's (a sort by the
+        // shadow camera's depth), and a depth-only draw does not depend on it.
+        let batch_camera = crate::objects::BatchCamera {
+            projection_matrix: camera.projection_matrix(),
+            matrix_world_inverse: camera.matrix_world_inverse(),
+            matrix_world: camera.matrix_world(),
+            coordinate_system: camera.coordinate_system(),
+            far: camera.far(),
+        };
+
         let mut items = Vec::with_capacity(shadow_list.len());
         for item in shadow_list.items() {
+            {
+                let mut object = item.node.borrow_mut();
+                let casts = object.cast_shadow || (vsm && object.receive_shadow);
+                if let Some(batched) = object.payload.batched_mesh_mut().filter(|_| casts) {
+                    batched.on_before_render(&item.matrix_world, &batch_camera);
+                }
+            }
             let object = item.node.borrow();
             // `getShadowRenderObjectFunction`: VSM also draws the objects
             // that only *receive* a shadow, so their own depth is in the
@@ -3624,6 +3648,10 @@ impl Renderer {
                 .instance_color()
                 .map(InstancedBufferAttribute::snapshot);
             let instance_count = object.instance_count();
+            let (batch, sub_draws) = match object.payload.batched_mesh() {
+                Some(batched) => (Some(batched.batch_entry()), batched.sub_draws()),
+                None => (None, Vec::new()),
+            };
 
             // The shadow pass is `renderer.render()` with an
             // `overrideMaterial`, and `NodeMaterial.setupPosition()` still
@@ -3684,7 +3712,10 @@ impl Renderer {
                     // nothing in the ladder both morphs and casts a shadow.
                     morph: None,
                     skin: skin.as_ref().map(|s| s.0),
-                    batch: None,
+                    // `object.isBatchedMesh`: `NodeMaterial.setupPosition()`'s
+                    // `batch( object )` places each instance in the shadow
+                    // draw as in the main one.
+                    batch: batch.clone(),
                     // A fat line does not cast a shadow: three's shadow
                     // material takes the plain MVP path, which the quad
                     // geometry is not in.
@@ -3718,7 +3749,7 @@ impl Renderer {
                 bone_matrices: skin.map(|s| s.3).unwrap_or_default(),
                 previous_bone_matrices: Vec::new(),
                 primitive,
-                sub_draws: Vec::new(),
+                sub_draws,
                 texture_overrides: Vec::new(),
                 group: item.group,
             });

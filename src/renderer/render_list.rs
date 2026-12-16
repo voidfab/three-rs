@@ -352,12 +352,21 @@ fn project_drawable(
         let needs_sphere = {
             let o = object.borrow();
             o.frustum_culled
-                && matches!(&o.payload, Payload::InstancedMesh(instanced)
-                    if instanced.bounding_sphere.is_none())
+                && match &o.payload {
+                    Payload::InstancedMesh(instanced) => instanced.bounding_sphere.is_none(),
+                    // `BatchedMesh` sets `boundingSphere = null` too (TRS19):
+                    // culled against the packed geometry's sphere, a forest
+                    // spread over 300 units is a point at the origin, and a
+                    // shadow camera that does not see the origin drops it.
+                    Payload::BatchedMesh(batched) => batched.bounding_sphere.is_none(),
+                    _ => false,
+                }
         };
         if needs_sphere {
-            if let Payload::InstancedMesh(instanced) = &mut object.borrow_mut().payload {
-                instanced.compute_bounding_sphere();
+            match &mut object.borrow_mut().payload {
+                Payload::InstancedMesh(instanced) => instanced.compute_bounding_sphere(),
+                Payload::BatchedMesh(batched) => batched.compute_bounding_sphere(),
+                _ => {}
             }
         }
     }
