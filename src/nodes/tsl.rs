@@ -2615,8 +2615,10 @@ accessor!(
 ///
 /// **Divergence, deliberate** (`docs/nodes.md` §10): three's
 /// `VertexColorNode.generate()` falls back to a white constant when the
-/// geometry has no `color` attribute at all. The port decides on
-/// `material.vertex_colors`, and the attribute has to be there.
+/// geometry has no `color` attribute at all. The port decides in the
+/// material's setup, on `material.vertex_colors` and the geometry's
+/// attributes (`setupDiffuseColor()`'s `geometry.hasAttribute( 'color' )`),
+/// and reads the attribute only when it is there.
 pub fn vertex_color(item_size: usize) -> NodeRef {
     match item_size {
         4 => vertex_color_rgba(),
