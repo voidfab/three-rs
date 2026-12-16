@@ -257,6 +257,24 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_lights_dynamic`, graded on Metal** (TRS18, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`addons::dynamic_lighting::DynamicLighting`** and
+    **`DynamicLightsNode`**: three's batched lighting system on
+    `renderer.lighting` — ambient, directional, point, spot and hemisphere
+    lights that cast no shadow leave the materials' list for fixed-size
+    uniform arrays and a count, one loop per type, so adding or removing a
+    light rebuilds no program (`tests/addons_dynamic_lighting.rs` holds every
+    array against three's five data nodes under node;
+    `tests/renderer_dynamic_lights.rs` draws every type through the loops
+    against the built-in lights and counts the builds a light costs).
+  - **`tsl::UniformArray::element_vec4()`**: `.element( i )` on a `Vector4`
+    array with a node index, the whole padded element.
+- **`webgpu_lights_clustered`'s heat overlay at a 2x pixel ratio** (TRS18):
+  `resize()` hands the overlay the drawing buffer's size, so a host drawing
+  at another pixel ratio than the page's no longer builds it over a grid the
+  first frame replaces.
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
