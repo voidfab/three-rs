@@ -392,6 +392,7 @@ same screenshots at the same threshold (see
 | webgpu_generator_building | 0 (Metal) | 2.66 | 5 | 65099 | yes |
 | webgpu_shadowmap_csm | 0 (Metal) | 44.6 | 339 | 6609 | yes |
 | webgpu_lights_clustered | 76 (Metal) | 4.52 | 8 | 856836 | yes |
+| webgpu_lights_dynamic | 0 (Metal) | 4.35 | 71 | 1917411 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so

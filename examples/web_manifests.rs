@@ -474,6 +474,9 @@ mod webgpu_lightprobes;
 #[path = "webgpu_lights_clustered.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_clustered;
+#[path = "webgpu_lights_dynamic.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lights_dynamic;
 #[path = "webgpu_lights_sunlight.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_sunlight;
@@ -848,6 +851,9 @@ const GRADED: &[(&str, fn())] = &[
     ),
     ("webgpu_lights_clustered", || {
         drop(webgpu_lights_clustered::init())
+    }),
+    ("webgpu_lights_dynamic", || {
+        drop(webgpu_lights_dynamic::init())
     }),
 ];
 
