@@ -38,7 +38,7 @@ fn stage() -> Stage {
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
     renderer.set_size(SIZE * 2.0, SIZE);
 
-    let mut camera = PerspectiveCamera::new(50.0, 2.0, 0.1, 50.0);
+    let camera = PerspectiveCamera::new(50.0, 2.0, 0.1, 50.0);
     camera.node.borrow_mut().position.set(0.0, 0.0, 6.0);
 
     let scene = Scene::new();
