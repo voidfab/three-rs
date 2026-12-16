@@ -585,7 +585,6 @@ impl Physical {
         iridescence: bool,
         opaque_frame: Option<&transmission::OpaqueFrame>,
         dispersion: bool,
-        retroreflection: bool,
         out: &mut Vec<NodeRef>,
     ) -> Self {
         if sheen {
@@ -651,7 +650,8 @@ impl Physical {
             sheen,
             clearcoat,
             diffuse_roughness,
-            retroreflection,
+            // Set by the caller, as `sss` is (`useRetroreflection`).
+            retroreflection: false,
             iridescence_fresnel,
             iridescence_f0_dielectric,
             iridescence_f0_metallic,

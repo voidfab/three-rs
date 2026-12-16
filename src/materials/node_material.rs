@@ -1943,9 +1943,9 @@ fn setup_standard(
             use_iridescence,
             opaque_frame,
             use_dispersion,
-            use_retroreflection,
             fragment,
         );
+        model.retroreflection = use_retroreflection;
         // `MeshSSSNodeMaterial.setupLightingModel()`: `SSSLightingModel`, with
         // `useSSS` when `thicknessColorNode` is set.
         if table.reads(Field::ThicknessColorNode) {
