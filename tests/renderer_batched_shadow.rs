@@ -109,8 +109,9 @@ fn frame(casters: Casters) -> Vec<u8> {
         }
     }
 
+    // On the shadows' side (-z), so the boxes do not hide them.
     let mut camera = PerspectiveCamera::new(50.0, 1.0, 0.5, 100.0);
-    camera.node.borrow_mut().position.set(18.0, 14.0, 14.0);
+    camera.node.borrow_mut().position.set(18.0, 14.0, -14.0);
     camera.look_at(&Vector3::new(18.0, 0.0, 0.0));
 
     renderer.render(&scene, &mut camera);
@@ -132,8 +133,13 @@ fn a_batched_mesh_casts_the_shadow_its_meshes_would() {
     let pixels = (SIZE * SIZE) as usize;
     let shadowed = differing(&meshes, &none);
     let off = differing(&meshes, &batched);
-    println!("batched shadow: {off} of {pixels} pixels off the meshes' frame; {shadowed} shadowed in it");
-    assert!(shadowed > pixels / 100, "the boxes cast visible shadows ({shadowed})");
+    println!(
+        "batched shadow: {off} of {pixels} pixels off the meshes' frame; {shadowed} shadowed in it"
+    );
+    assert!(
+        shadowed > pixels / 100,
+        "the boxes cast visible shadows ({shadowed})"
+    );
     assert!(
         off <= pixels / 1000,
         "the batched boxes shade like the meshes: {off} of {pixels} pixels differ"
