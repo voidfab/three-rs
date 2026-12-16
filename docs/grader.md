@@ -111,6 +111,9 @@ where three's own frame passes its reference on that machine, so:
   e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS19 page `webgpu_shadowmap_array` (0 of 100000; not on three's
   e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
+- the TRS21 pages `webgpu_tsl_procedural_terrain` and `webgpu_geometry_loft`
+  (0 and 0 of 100000; not on three's e2e exception list) are graded on Metal
+  and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
   `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
   (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623

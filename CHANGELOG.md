@@ -294,6 +294,24 @@ have their own sections after the release they ship with. The format follows [Ke
 - **`vertexColors` on a geometry without colours** (TRS19) skips the
   colour multiply, as three's `setupDiffuseColor()` does; it read the
   missing attribute as zero and drew black.
+- **`webgpu_tsl_procedural_terrain`, graded on Metal** (TRS21,
+  `metal_rung!`; 0 of 100000; not yet run on Vulkan), a `three-rs-pages`
+  page: a plane lifted in its `positionNode` by a warped MaterialX noise
+  elevation, its normal passed in a `varying`, over transmissive water,
+  with the page's terrain drag as `pointer_move()` / `pointer_down()` /
+  `pointer_up()` (`tests/renderer_procedural_terrain_drag.rs`).
+- **`webgpu_geometry_loft`, graded on Metal** (TRS21, `metal_rung!`; 0 of
+  100000; not yet run on Vulkan), a `three-rs-pages` page, with the row it
+  is the evidence for:
+  - **`addons::loft_geometry::loft_geometry`**: three's `LoftGeometry`, a
+    surface skinned through cross sections with arc-length uvs, a smooth
+    closed seam and flat caps (`tests/addons_loft_geometry.rs` replays
+    three's own class, run under node by
+    `tools/loft_geometry_reference.mjs`).
+- **`tsl::with_material_side()` is public** (TRS21): a page that builds its
+  own `normalNode` over `normalView` for a `DoubleSide` or `BackSide`
+  material builds it in this scope, so its back faces flip as three's
+  `negateOnBackSide()` does.
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.
