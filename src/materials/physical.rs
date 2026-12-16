@@ -147,6 +147,30 @@ pub(crate) fn brdf_ggx_on(
     normal: NodeRef,
     iridescence_fresnel: Option<NodeRef>,
 ) -> NodeRef {
+    brdf_ggx_toward(
+        light_direction,
+        position_view_direction(),
+        f0,
+        f90,
+        roughness_value,
+        normal,
+        iridescence_fresnel,
+    )
+}
+
+/// `BRDF_GGX( { lightDirection, viewDirection, … } )` — the lobe seen from
+/// `view_direction` rather than `positionViewDirection`: the retroreflective
+/// lobe of [`Physical::direct`] passes the view direction reflected in the
+/// normal (three r187).
+pub(crate) fn brdf_ggx_toward(
+    light_direction: NodeRef,
+    view_direction: NodeRef,
+    f0: NodeRef,
+    f90: NodeRef,
+    roughness_value: NodeRef,
+    normal: NodeRef,
+    iridescence_fresnel: Option<NodeRef>,
+) -> NodeRef {
     // `roughness.max( 0.045 ).pow2()` — UE4's alpha, over the floor "punctual
     // lights need a minimum roughness to show a highlight".
     let floored = max(roughness_value, float(0.045));
@@ -154,16 +178,13 @@ pub(crate) fn brdf_ggx_on(
 
     let half_dir = light_direction
         .clone()
-        .add(position_view_direction())
+        .add(view_direction.clone())
         .normalize();
 
     let dot_nl = normal.clone().dot(light_direction).clamp(0.0, 1.0);
-    let dot_nv = normal
-        .clone()
-        .dot(position_view_direction())
-        .clamp(0.0, 1.0);
+    let dot_nv = normal.clone().dot(view_direction.clone()).clamp(0.0, 1.0);
     let dot_nh = normal.dot(half_dir.clone()).clamp(0.0, 1.0);
-    let dot_vh = position_view_direction().dot(half_dir).clamp(0.0, 1.0);
+    let dot_vh = view_direction.dot(half_dir).clamp(0.0, 1.0);
 
     let f = phong::f_schlick(f0, f90, dot_vh);
     let f = match iridescence_fresnel {
@@ -461,6 +482,10 @@ pub struct Physical {
     /// `this.diffuseRoughness` — `useDiffuseRoughness`: the three diffuse
     /// terms take the EON lobe instead of Lambert's.
     pub diffuse_roughness: bool,
+    /// `this.retroreflection` — `useRetroreflection` (three r187): `direct()`
+    /// mixes the Fresnel and the specular lobe towards their values about the
+    /// view direction reflected in the normal, by `Retroreflectivity`.
+    pub retroreflection: bool,
     /// `this.iridescenceFresnel` — `mix( dielectric, metallic, metalness )`
     /// of the two `evalIridescence` results, read only by `direct()`; `None`
     /// when the material is not iridescent.
@@ -560,6 +585,7 @@ impl Physical {
         iridescence: bool,
         opaque_frame: Option<&transmission::OpaqueFrame>,
         dispersion: bool,
+        retroreflection: bool,
         out: &mut Vec<NodeRef>,
     ) -> Self {
         if sheen {
@@ -625,6 +651,7 @@ impl Physical {
             sheen,
             clearcoat,
             diffuse_roughness,
+            retroreflection,
             iridescence_fresnel,
             iridescence_f0_dielectric,
             iridescence_f0_metallic,
@@ -801,6 +828,51 @@ impl Physical {
         let dot_vh = position_view_direction().dot(half_dir).clamp(0.0, 1.0);
         let f = phong::f_schlick(specular_color(), specular_f90(), dot_vh);
 
+        let specular_brdf = brdf_ggx_on(
+            light_direction.clone(),
+            specular_color_blended(),
+            float(1.0),
+            roughness(),
+            normal_view(),
+            self.iridescence_fresnel.clone(),
+        );
+
+        // The Minimal Retroreflective Microfacet Model
+        // (https://jcgt.org/published/0015/01/04/): the same Fresnel and lobe
+        // about the view direction reflected in the normal, mixed in by
+        // `Retroreflectivity`.
+        let (f, specular_brdf) = if self.retroreflection {
+            let retro_view_direction = reflect(position_view_direction().negate(), normal_view());
+            let retro_half_dir = light_direction
+                .clone()
+                .add(retro_view_direction.clone())
+                .normalize();
+            let dot_retro_vh = retro_view_direction
+                .clone()
+                .dot(retro_half_dir)
+                .clamp(0.0, 1.0);
+            let retro_f = phong::f_schlick(specular_color(), specular_f90(), dot_retro_vh);
+            let retro_specular_brdf = brdf_ggx_toward(
+                light_direction.clone(),
+                retro_view_direction,
+                specular_color_blended(),
+                float(1.0),
+                roughness(),
+                normal_view(),
+                self.iridescence_fresnel.clone(),
+            );
+            (
+                mix(f, retro_f, retroreflectivity().clamp(0.0, 1.0)),
+                mix(
+                    specular_brdf,
+                    retro_specular_brdf,
+                    retroreflectivity().clamp(0.0, 1.0),
+                ),
+            )
+        } else {
+            (f, specular_brdf)
+        };
+
         let diffuse_brdf = if self.diffuse_roughness {
             brdf_eon(
                 light_direction.clone(),
@@ -811,15 +883,6 @@ impl Physical {
         } else {
             brdf_lambert(diffuse_contribution())
         };
-
-        let specular_brdf = brdf_ggx_on(
-            light_direction,
-            specular_color_blended(),
-            float(1.0),
-            roughness(),
-            normal_view(),
-            self.iridescence_fresnel.clone(),
-        );
 
         out.push(
             direct_diffuse().assign(

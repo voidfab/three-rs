@@ -1801,6 +1801,14 @@ fn setup_standard(
         fragment.push(sheen_roughness().assign(material_sheen_roughness().clamp(0.0001, 1.0)));
     }
 
+    // RETROREFLECTION (three r187), gated on `useRetroreflection` —
+    // `this.retroreflectivity > 0` (`retroreflectivityNode` is not ported).
+    let use_retroreflection =
+        table.reads(Field::Retroreflectivity) && material.retroreflectivity > 0.0;
+    if use_retroreflection {
+        fragment.push(retroreflectivity().assign(material_retroreflectivity()));
+    }
+
     // IRIDESCENCE, gated on `useIridescence` — `this.iridescence > 0`.
     // `MaterialNode.IRIDESCENCE_THICKNESS` is the odd one: with no thickness
     // map it is the *maximum* of `iridescenceThicknessRange` alone (the
@@ -1933,6 +1941,7 @@ fn setup_standard(
             use_iridescence,
             opaque_frame,
             use_dispersion,
+            use_retroreflection,
             fragment,
         );
         // `MeshSSSNodeMaterial.setupLightingModel()`: `SSSLightingModel`, with
@@ -1977,7 +1986,13 @@ fn setup_standard(
         // between `indirectDiffuse()` and `indirectSpecular()` — and with them
         // the declarations of `radiance` and `iblIrradiance`.
         if let Some(environment) = environment {
-            environment::setup(environment, use_anisotropy, use_clearcoat, fragment);
+            environment::setup(
+                environment,
+                use_anisotropy,
+                use_clearcoat,
+                use_retroreflection,
+                fragment,
+            );
         }
         // `AONode( context.ambientOcclusion )`, the last entry
         // `setupLightsNode()` pushes, reading the `AmbientOcclusion` property

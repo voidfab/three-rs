@@ -632,6 +632,8 @@ pub struct UniformContext<'a> {
     pub material_displacement_bias: f64,
     /// `MeshPhysicalMaterial.dispersion`.
     pub material_dispersion: f64,
+    /// `MeshPhysicalMaterial.retroreflectivity`.
+    pub material_retroreflectivity: f64,
     /// `PointsMaterial.size`.
     pub material_point_size: f64,
     pub background_rotation: Matrix4,
@@ -757,6 +759,7 @@ impl Default for UniformContext<'_> {
             material_displacement_scale: 1.0,
             material_displacement_bias: 0.0,
             material_dispersion: 0.0,
+            material_retroreflectivity: 0.0,
             material_point_size: 1.0,
             background_rotation: Matrix4::identity(),
             background_blurriness: 0.0,
@@ -938,6 +941,9 @@ impl UniformContext<'_> {
                     vec![self.material_displacement_bias as f32]
                 }
                 UniformSource::MaterialDispersion => vec![self.material_dispersion as f32],
+                UniformSource::MaterialRetroreflectivity => {
+                    vec![self.material_retroreflectivity as f32]
+                }
                 UniformSource::MaterialPointSize => vec![self.material_point_size as f32],
                 UniformSource::MaterialShininess => vec![self.material_shininess as f32],
                 UniformSource::MaterialSpecular => vec![

@@ -4605,6 +4605,7 @@ impl Renderer {
                 material_displacement_scale: item.material.displacement_scale,
                 material_displacement_bias: item.material.displacement_bias,
                 material_dispersion: item.material.dispersion,
+                material_retroreflectivity: item.material.retroreflectivity,
                 material_point_size: item.material.size,
                 // `EnvironmentNode.setup()`: `material.envMap ? reference(
                 // 'envMapIntensity', … material ) : reference(

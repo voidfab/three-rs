@@ -2921,6 +2921,17 @@ accessor!(
     )
 );
 accessor!(
+    /// `materialRetroreflectivity` — `MaterialNode.RETROREFLECTIVITY`,
+    /// `MeshPhysicalMaterial.retroreflectivity` (three r187).
+    material_retroreflectivity,
+    uniform(
+        UniformSource::MaterialRetroreflectivity,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
     /// `materialPointSize` — `PointsMaterial.size`, read from
     /// [`MeshBasicNodeMaterial::size`].
     material_point_size,
@@ -4112,6 +4123,10 @@ prop!(
 prop!(
     /// `sheenRoughness`.
     sheen_roughness, "SheenRoughness", Type::F32);
+// `MeshPhysicalNodeMaterial.setupVariants()`' retroreflection property (three r187).
+prop!(
+    /// `retroreflectivity` — the `Retroreflectivity` property.
+    retroreflectivity, "Retroreflectivity", Type::F32);
 prop!(pub(crate) sheen_specular_direct, "sheenSpecularDirect", Type::Vec3);
 prop!(pub(crate) sheen_specular_indirect, "sheenSpecularIndirect", Type::Vec3);
 // `MeshPhysicalNodeMaterial.setupVariants()`' diffuse-roughness property.

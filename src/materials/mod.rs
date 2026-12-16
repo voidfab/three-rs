@@ -603,6 +603,12 @@ pub struct MeshBasicNodeMaterial {
     /// IORs, `ior ∓ ( ior - 1 ) * dispersion * 0.025` and `ior`, one per
     /// colour channel (`getIBLVolumeRefraction`'s `Loop`).
     pub dispersion: f64,
+    /// `MeshPhysicalMaterial.retroreflectivity` (three r187): how much of the
+    /// specular lobe is sent back towards the light rather than mirrored, `0`
+    /// to `1`. Above 0 it turns on `useRetroreflection`: the lighting model
+    /// mixes a lobe about the view direction reflected in the normal into
+    /// `direct()`, and the environment is also read along the view direction.
+    pub retroreflectivity: f64,
     /// `MeshSSSNodeMaterial.thicknessColorNode` — the translucency colour;
     /// set, it turns on `useSSS` (only on [`MaterialKind::Sss`]).
     pub thickness_color_node: Option<NodeRef>,
@@ -914,6 +920,7 @@ impl Default for MeshBasicNodeMaterial {
             attenuation_distance: f64::INFINITY,
             attenuation_color: Color::new(1.0, 1.0, 1.0),
             dispersion: 0.0,
+            retroreflectivity: 0.0,
             thickness_color_node: None,
             thickness_distortion_node: None,
             thickness_ambient_node: None,
