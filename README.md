@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 144 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 145 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -240,6 +240,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_shadowmap_csm`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadowmap_csm.rs) | [`webgpu_lights_clustered`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_clustered.rs) | [`webgpu_lights_dynamic`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_dynamic.rs) | [`webgpu_shadowmap_array`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadowmap_array.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_backdrop_water.jpg" alt="webgpu_backdrop_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_backdrop_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_animation_retargeting.jpg" alt="webgpu_animation_retargeting" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_animation_retargeting) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_tsl_procedural_terrain.jpg" alt="webgpu_tsl_procedural_terrain" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_tsl_procedural_terrain) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_geometry_loft.jpg" alt="webgpu_geometry_loft" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_geometry_loft) |
 | [`webgpu_backdrop_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_backdrop_water.rs) | [`webgpu_animation_retargeting`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_animation_retargeting.rs) | [`webgpu_tsl_procedural_terrain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_procedural_terrain.rs) | [`webgpu_geometry_loft`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_geometry_loft.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_volume_caustics.jpg" alt="webgpu_volume_caustics" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_volume_caustics) |  |  |  |
+| [`webgpu_volume_caustics`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_caustics.rs) |  |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -400,6 +402,7 @@ same screenshots at the same threshold (see
 | webgpu_animation_retargeting | 12 (Metal) | 1.47 | 10 | 82945 | yes |
 | webgpu_tsl_procedural_terrain | 0 (Metal) | 3.77 | 5 | 1001987 | yes |
 | webgpu_geometry_loft | 0 (Metal) | 5.76 | 106 | 449749 | yes |
+| webgpu_volume_caustics | 54 (Metal) | 4.34 | 19 | 16875 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
