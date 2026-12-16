@@ -26,7 +26,7 @@ use three_rs::nodes::tsl::{
     mis_power_heuristic, osc_sine, pass_depth_texture, perspective_depth_to_view_z, posterize,
     replace_default_uv, saturation, screen_size, screen_uv, smith_g, struct_get,
     texture_3d_sampled, texture_uv, time, to_var, uniform_value, unpack_rgb_to_normal, uv, vec2,
-    vec2_join, vec3, vec3_join, vec4_join,
+    vec2_join, vec3, vec3_join, vec4_join, voronoi2d, voronoi3d,
 };
 use three_rs::nodes::Type;
 use three_rs::textures::{DepthTexture, MinFilter, Texture, TextureFilter};
@@ -1000,6 +1000,7 @@ pub fn display_quads() -> Vec<DisplayQuad> {
     ssr_denoise_page_quads(&mut quads);
     fsr1_quads(&mut quads);
     denoise_ssao_quads(&mut quads);
+    voronoi_noise_quads(&mut quads);
 
     quads
 }
@@ -1417,4 +1418,25 @@ fn denoise_ssao_quads(quads: &mut Vec<DisplayQuad>) {
             material,
         });
     }
+}
+
+/// webgpu_backdrop_water's two noises (voronoiNoise.js), each inside a quad of
+/// its own: the gates compare the `fn`s, which are the same whatever calls
+/// them. `m12` is the water's `voronoi2d( floorUV.mul( 6 ), t )`, `m10` the
+/// floor's `voronoi3d( positionWorld.mul( 6 ), t )`.
+fn voronoi_noise_quads(quads: &mut Vec<DisplayQuad>) {
+    let t = time().mul(0.8);
+    quads.push(quad(
+        "voronoi2d",
+        "webgpu_backdrop_water_m12_water.wgsl",
+        vec4_join(vec![voronoi2d(uv().mul(6.0), t.clone()), float(1.0)]),
+    ));
+    quads.push(quad(
+        "voronoi3d",
+        "webgpu_backdrop_water_m10_floor.wgsl",
+        vec4_join(vec![
+            voronoi3d(vec3_join(vec![uv(), float(0.0)]).mul(6.0), t),
+            float(1.0),
+        ]),
+    ));
 }

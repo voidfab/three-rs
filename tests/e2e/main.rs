@@ -692,6 +692,10 @@ mod webgpu_lights_dynamic;
 #[allow(dead_code)]
 mod webgpu_shadowmap_array;
 
+#[path = "../../examples/webgpu_backdrop_water.rs"]
+#[allow(dead_code)]
+mod webgpu_backdrop_water;
+
 #[path = "../../examples/webgpu_tsl_procedural_terrain.rs"]
 #[allow(dead_code)]
 mod webgpu_tsl_procedural_terrain;
@@ -7514,6 +7518,22 @@ fn webgpu_shadowmap_array_steady_frame_builds_nothing() {
         info.build.bind_groups_created, 0,
         "a steady frame makes no bind group"
     );
+}
+
+/// Michelle on an ice pillar in shallow water among a hundred bobbing ice
+/// balls: the water's `backdropNode` refracts the frame drawn so far by two
+/// `voronoi2d` layers through `viewportSharedTexture()`, the bend held back
+/// by `viewportDepthTexture()`, and fades in by the depth under it; the
+/// pillar takes `voronoi3d` caustics. A shadow-casting sun, two hemisphere
+/// lights, fog, and a `gaussianBlur` of the scene pass steered by its own
+/// linear depth. The balls' heights read three's `Object3D` ids.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS20); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_backdrop_water() {
+    metal_rung!(webgpu_backdrop_water);
 }
 
 /// A 500 x 500-segment plane lifted in its `positionNode` by a warped,

@@ -462,6 +462,9 @@ mod webgpu_materials_lightmap;
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_sss;
 
+#[path = "webgpu_backdrop_water.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_backdrop_water;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
@@ -866,6 +869,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_shadowmap_array", || {
         drop(webgpu_shadowmap_array::init())
+    }),
+    ("webgpu_backdrop_water", || {
+        drop(webgpu_backdrop_water::init())
     }),
     ("webgpu_tsl_procedural_terrain", || {
         drop(webgpu_tsl_procedural_terrain::init())

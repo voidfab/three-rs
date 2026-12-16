@@ -46,6 +46,12 @@ enum Region {
     /// The body of the named WGSL `fn`, through its `return` — for a node
     /// that is one `Fn()` with a layout, where `main()` is only the call.
     Function(&'static str),
+    /// The body of the one WGSL `fn` whose parameter list and return type
+    /// are the text (`( p : vec2<f32>, time : f32 ) -> f32`), through its
+    /// `return` — for an `Fn()` with a layout object, which carries no name:
+    /// three numbers it `fn<N>` from its global counter, the port from its
+    /// builder's, so the two numbers differ.
+    Signature(&'static str),
     /// `main()` from the first statement containing the text to `return
     /// output;` — the tail of a lit material, past the lighting.
     From(&'static str),
@@ -56,10 +62,27 @@ enum Region {
 }
 
 fn region(wgsl: &str, which: Region) -> String {
-    if let Region::Function(name) = which {
-        let start = wgsl
-            .find(&format!("fn {name} ("))
-            .unwrap_or_else(|| panic!("no fn {name}"));
+    let function = match which {
+        Region::Function(name) => {
+            Some((wgsl.find(&format!("fn {name} (")), format!("no fn {name}")))
+        }
+        Region::Signature(signature) => {
+            let found: Vec<usize> = wgsl
+                .match_indices(&format!(" {signature} {{"))
+                .map(|(i, _)| i)
+                .collect();
+            assert!(found.len() <= 1, "more than one fn {signature}");
+            Some((
+                found
+                    .first()
+                    .map(|i| wgsl[..*i].rfind("fn ").expect("a fn")),
+                format!("no fn {signature}"),
+            ))
+        }
+        _ => None,
+    };
+    if let Some((start, missing)) = function {
+        let start = start.unwrap_or_else(|| panic!("{missing}"));
         let body = &wgsl[start..];
         let body = &body[body.find('{').expect("a body")..];
         let mut depth = 0i32;
@@ -75,7 +98,7 @@ fn region(wgsl: &str, which: Region) -> String {
                 _ => {}
             }
         }
-        panic!("fn {name} is not closed");
+        panic!("{missing}: not closed");
     }
     if let Region::Vertex = which {
         let main = &wgsl[wgsl.find("@vertex").expect("a vertex entry point")..];
@@ -87,7 +110,7 @@ fn region(wgsl: &str, which: Region) -> String {
     let body = &body[..body.find("return output;").expect("a return")];
     match which {
         Region::Body => body.to_string(),
-        Region::Function(_) | Region::Vertex => unreachable!(),
+        Region::Function(_) | Region::Signature(_) | Region::Vertex => unreachable!(),
         Region::From(text) => {
             let start = body
                 .find(text)
@@ -283,6 +306,42 @@ fn gaussian_blur_horizontal_matches_three() {
 #[test]
 fn gaussian_blur_vertical_matches_three() {
     check("gaussian_blur_vertical", Region::Body);
+}
+
+// voronoiNoise.js's four `Fn()`s, each with a layout object, against
+// webgpu_backdrop_water's dump: `m12` (the water: `voronoi2d` and its
+// `hash2d`) and `m10` (the caustic floor: `voronoi3d` and its `hash3d`).
+
+#[test]
+fn voronoi2d_matches_three() {
+    check(
+        "voronoi2d",
+        Region::Signature("( p : vec2<f32>, time : f32 ) -> f32"),
+    );
+}
+
+#[test]
+fn voronoi_hash2d_matches_three() {
+    check(
+        "voronoi2d",
+        Region::Signature("( p : vec2<f32> ) -> vec2<f32>"),
+    );
+}
+
+#[test]
+fn voronoi3d_matches_three() {
+    check(
+        "voronoi3d",
+        Region::Signature("( p : vec3<f32>, time : f32 ) -> f32"),
+    );
+}
+
+#[test]
+fn voronoi_hash3d_matches_three() {
+    check(
+        "voronoi3d",
+        Region::Signature("( p : vec3<f32> ) -> vec3<f32>"),
+    );
 }
 
 #[test]
