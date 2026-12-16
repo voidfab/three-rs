@@ -36,6 +36,11 @@
 //! wired; the skeleton is built, invisible, as the page builds it.
 //! `bumpMap()` over a procedural height (no texture inside) takes three equal
 //! taps in three, so its slope is zero; the port builds the same node.
+//! The vase's, the shell's and the ribbon's are built here, before their
+//! `DoubleSide` materials are in scope, as three's page builds them: the
+//! `normalView` inside reads the material's side when the material builds
+//! (the deferred `negateOnBackSide()`, TRS26), so the back faces flip as
+//! three's do. TRS21 built them inside `tsl::with_material_side()`.
 
 use std::f64::consts::PI;
 use std::rc::Rc;
@@ -50,7 +55,6 @@ use three_rs::nodes::materialx::{mx_fractal_noise_float, mx_noise_float, mx_worl
 use three_rs::nodes::pmrem_node::PmremEnvironment;
 use three_rs::nodes::tsl::{
     bump_map_with, distance, float, mix, position_local, screen_uv, smoothstep, uv, vec3_join,
-    with_material_side,
 };
 use three_rs::nodes::NodeRef;
 use three_rs::{
@@ -372,9 +376,7 @@ pub fn init() -> App {
         noise(position_local().mul(1.2)).mul(0.5).add(0.5),
     ));
     vase_material.roughness_node = Some(vase_rings.mul(0.08).add(0.3));
-    vase_material.normal_node = Some(with_material_side(Side::Double, || {
-        bump(vase_rings.mul(0.012))
-    }));
+    vase_material.normal_node = Some(bump(vase_rings.mul(0.012)));
 
     let vase = lofts.mesh(create_vase_geometry(), vase_material);
     let vase_y = add_pedestal(&mut lofts, -10.5, -10.5, 3.6, 1.1);
@@ -393,9 +395,7 @@ pub fn init() -> App {
             .mul(0.5)
             .add(0.5),
     ));
-    shell_material.normal_node = Some(with_material_side(Side::Double, || {
-        bump(uv().x().mul(480.0).sin().mul(0.02))
-    }));
+    shell_material.normal_node = Some(bump(uv().x().mul(480.0).sin().mul(0.02)));
 
     let shell = lofts.mesh(create_shell_geometry(), shell_material);
     let shell_y = add_pedestal(&mut lofts, 10.5, -10.5, 3.6, 1.1) + 1.92;
@@ -434,7 +434,7 @@ pub fn init() -> App {
         MeshStandardNodeMaterial::standard(Color::from_hex(0xffcc44), 1.0, 1.0);
     ribbon_material.side = Side::Double;
     ribbon_material.roughness_node = Some(brush.mul(0.08).add(0.1));
-    ribbon_material.normal_node = Some(with_material_side(Side::Double, || bump(brush.mul(0.004))));
+    ribbon_material.normal_node = Some(bump(brush.mul(0.004)));
     ribbon_material.env_map_intensity = 2.5;
 
     let ribbon = lofts.mesh(create_ribbon_geometry(), ribbon_material);

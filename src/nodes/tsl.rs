@@ -61,7 +61,7 @@ type NormalViewKey = (
     Option<&'static str>,
     Option<usize>,
     bool,
-    Side,
+    Option<Side>,
     bool,
     Option<usize>,
 );
@@ -224,7 +224,7 @@ pub(crate) fn with_material_normal<R>(
     let _material = push_context(|cx| {
         cx.setup_normal = normal;
         cx.flat_shading = flat_shading;
-        cx.material_side = side;
+        cx.material_side = Some(side);
     });
     f()
 }
@@ -250,17 +250,17 @@ pub(crate) fn with_orthographic_camera<R>(orthographic: bool, f: impl FnOnce() -
 /// `builder.material.side` alone, for the window in which
 /// `NodeMaterial.setupNormal()` builds the material's normal node. three.js
 /// calls `setupNormal()` lazily from inside the build, so the side is already
-/// in scope there; the port builds the node up front and so has to open the
-/// scope explicitly, or a `DoubleSide` material's TBN frame would be built
-/// front-sided and then cached.
+/// in scope there; the port builds the node up front and so opens the scope
+/// explicitly, and the material's TBN frame is built for its side then.
 ///
-/// Public for the same reason: a page that builds a `normalNode` itself over
-/// `normalView` (a `bumpMap()` of a procedural height, say) for a
-/// `DoubleSide` or `BackSide` material builds it inside this scope, or its
-/// back faces keep the front's normal where three's `negateOnBackSide()`
-/// flips it (`webgpu_geometry_loft`'s vase, shell and ribbon, TRS21).
+/// A page no longer needs it for its own `normalNode`: a node built outside
+/// every material scope (a `bumpMap()` of a procedural height for a
+/// `DoubleSide` material, `webgpu_geometry_loft`'s vase, shell and ribbon)
+/// gets the deferred `negateOnBackSide()`, which reads the side of the
+/// material it is built into (`docs/nodes.md` §68.9, TRS26). Inside this
+/// scope the side is read at once, as before.
 pub fn with_material_side<R>(side: Side, f: impl FnOnce() -> R) -> R {
-    let _side = push_context(|cx| cx.material_side = side);
+    let _side = push_context(|cx| cx.material_side = Some(side));
     f()
 }
 
@@ -269,11 +269,59 @@ pub fn with_material_side<R>(side: Side, f: impl FnOnce() -> R) -> R {
 /// `faceDirection`, so only the back-facing fragments flip. `normalView` and
 /// the tangent frame both go through it, which is why a `DoubleSide` material's
 /// dump multiplies three vectors by the same `( f32( isFront ) * 2 - 1 )`.
+///
+/// Inside a material scope the side is known and the branch is taken now.
+/// Outside every one (a page building its own node before any material is in
+/// scope) it is [`NegateOnBackSide`], which takes the same branch when the
+/// material it ends up in is built.
 fn negate_on_back_side(vector: NodeRef) -> NodeRef {
     match current_context(|cx| cx.material_side) {
+        Some(side) => negate_for_side(vector, side),
+        None => custom(NegateOnBackSide { vector }),
+    }
+}
+
+/// `negateOnBackSide()`'s three branches for a known side.
+fn negate_for_side(vector: NodeRef, side: Side) -> NodeRef {
+    match side {
         Side::Front => vector,
         Side::Back => vector.mul(float(-1.0)),
         Side::Double => vector.mul(face_direction()),
+    }
+}
+
+/// The deferred `negateOnBackSide( vector )`: three's `Fn` runs inside the
+/// material's build and reads `builder.material.side` there; the port's TSL is
+/// eager, so a node a page builds before any material is in scope carries this
+/// in its place, and the builder sets it up against the flow's
+/// [`material_side`](crate::nodes::NodeBuilder::material_side) — once per
+/// build, so one page node shared by a front- and a double-sided material is
+/// built for each. Not cacheable: it stands for the branch's own node, which
+/// is what is counted and given a var, exactly as the eager branch's is.
+/// A flat-shaded material skips it, as `normalView` and the tangent frame skip
+/// `negateOnBackSide()` under `builder.isFlatShading()`.
+struct NegateOnBackSide {
+    vector: NodeRef,
+}
+
+impl CustomNode for NegateOnBackSide {
+    fn type_name(&self) -> &'static str {
+        "negateOnBackSide"
+    }
+
+    fn node_type(&self) -> Type {
+        self.vector.ty()
+    }
+
+    fn is_cacheable(&self) -> bool {
+        false
+    }
+
+    fn setup(&self, builder: &crate::nodes::NodeBuilder) -> NodeRef {
+        if builder.flat_shading() {
+            return self.vector.clone();
+        }
+        negate_for_side(self.vector.clone(), builder.material_side())
     }
 }
 
@@ -2947,7 +2995,7 @@ accessor!(
 /// See `docs/nodes.md` §68.4.
 fn with_material_normal_scope<R>(material: &MeshBasicNodeMaterial, f: impl FnOnce() -> R) -> R {
     let _material = push_context(|cx| {
-        cx.material_side = material.side;
+        cx.material_side = Some(material.side);
         cx.flat_shading = material.flat_shading;
     });
     f()

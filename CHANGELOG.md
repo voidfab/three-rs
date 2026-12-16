@@ -452,6 +452,14 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **A page's `normalNode` reads its material's side when it builds**
+  (TRS26): `negateOnBackSide()` built outside every material scope (a
+  page's `bumpMap()` or `normalMap()` for a `BackSide` or `DoubleSide`
+  material) is deferred to the build, where it reads the material's `side`
+  and `flatShading` as three's does, instead of taking the front's branch.
+  `webgpu_geometry_loft` no longer wraps its three bump nodes in
+  `tsl::with_material_side()` and still grades 0; inside a scope nothing
+  changed, and no committed WGSL dump moved (`docs/nodes.md` §68.9).
 - **Metal on every Apple target** (TRS8, after upstream #366 by
   erkamyaman): `three_rs::BACKENDS` is `METAL` on `target_vendor =
   "apple"` (iOS as well as macOS), wgpu's `metal` feature is keyed the same

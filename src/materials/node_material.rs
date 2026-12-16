@@ -885,6 +885,8 @@ fn setup_inner(
         geometry_has_tangent: ctx.has_tangent_attribute,
         geometry_attributes: ctx.geometry_attributes.clone(),
         clip_distances: clipping.hardware.map_or(0, |(_, count)| count),
+        material_side: material.side,
+        flat_shading: material.flat_shading,
         position_view: crate::nodes::tsl::material_position_view(),
         geometry: material.geometry_node.clone(),
     }
@@ -2290,5 +2292,67 @@ mod tests {
             [(-2.0, 2.0), (0.1, 1.0), (6.0, 8.0), (0.1, 2.0)],
             "the fragment reads the scale: {fragment_reads_scale}"
         );
+    }
+
+    /// A page's own `normalNode`, `webgpu_geometry_loft`'s `bumpMap()` over a
+    /// procedural height: `height` built fresh, as the page builds it.
+    fn page_bump() -> NodeRef {
+        let height = uv().x().mul(160.0).sin().mul(0.012);
+        bump_map_with(move |_| height.clone(), float(1.0))
+    }
+
+    fn sided(side: Side, normal: NodeRef) -> String {
+        let mut material = standard();
+        material.side = side;
+        material.normal_node = Some(normal);
+        fragment(&material, &lit(None))
+    }
+
+    /// TRS26: the deferred `negateOnBackSide()`. A page builds its
+    /// `normalNode` before any material is in scope, as three's
+    /// `webgpu_geometry_loft` builds the vase's, the shell's and the ribbon's;
+    /// the `normalView` inside it reads the side of the material it is built
+    /// into, so the program is the one the material-side scope built (TRS21's
+    /// `with_material_side()`), for every side.
+    #[test]
+    fn a_page_normal_node_reads_its_materials_side_when_it_builds() {
+        for side in [Side::Front, Side::Back, Side::Double] {
+            let scoped = sided(side, with_material_side(side, page_bump));
+            let page = sided(side, page_bump());
+            assert_eq!(page, scoped, "{side:?}");
+        }
+        // The double-sided program flips the bump's normal on back faces.
+        let double = sided(Side::Double, page_bump());
+        assert!(double.contains("front_facing"), "{double}");
+        assert_ne!(double, sided(Side::Front, page_bump()));
+    }
+
+    /// One page node on a front- and a double-sided material: each build sets
+    /// it up for its own material's side.
+    #[test]
+    fn a_shared_page_normal_node_is_built_for_each_materials_side() {
+        let node = page_bump();
+        let front = sided(Side::Front, node.clone());
+        let double = sided(Side::Double, node);
+        assert_eq!(
+            front,
+            sided(Side::Front, with_material_side(Side::Front, page_bump))
+        );
+        assert_eq!(
+            double,
+            sided(Side::Double, with_material_side(Side::Double, page_bump))
+        );
+    }
+
+    /// A flat-shaded material skips `negateOnBackSide()` in three
+    /// (`builder.isFlatShading()`), so the deferred node does too.
+    #[test]
+    fn a_page_normal_node_is_not_negated_for_a_flat_shaded_material() {
+        let mut material = standard();
+        material.side = Side::Double;
+        material.flat_shading = true;
+        material.normal_node = Some(normal_view().mul(1.0));
+        let wgsl = fragment(&material, &lit(None));
+        assert!(!wgsl.contains("front_facing"), "{wgsl}");
     }
 }

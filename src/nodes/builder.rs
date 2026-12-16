@@ -595,7 +595,12 @@ pub(crate) struct BuildContext {
     pub(crate) flat_shading: bool,
     /// `builder.material.side`: what `negateOnBackSide()` branches on, and so
     /// part of every cache key that reaches `normalView` or the tangent frame.
-    pub(crate) material_side: crate::materials::Side,
+    /// `None` outside every material scope, where a page builds its own
+    /// nodes before any material is in scope: `negateOnBackSide()` is then
+    /// the deferred node that reads the side of the material it is built
+    /// into ([`NodeBuilder::material_side`]), as three's does by running
+    /// inside the material's build (`docs/nodes.md` §68.9).
+    pub(crate) material_side: Option<crate::materials::Side>,
     /// `builder.geometry.hasAttribute( 'tangent' )`: what `Tangent.js` and
     /// `Bitangent.js` branch on. With the attribute the frame comes from the
     /// `tangent` vec4 through `modelViewMatrix`; without it, from the screen
@@ -645,7 +650,7 @@ impl Default for BuildContext {
             override_nodes: None,
             setup_normal: None,
             flat_shading: false,
-            material_side: crate::materials::Side::Front,
+            material_side: None,
             has_tangent: false,
             orthographic_camera: false,
             setup_position_view: None,
@@ -887,6 +892,10 @@ pub struct NodeBuilder {
     geometry_attributes: Vec<AttributeDesc>,
     /// [`MaterialFlow::clip_distances`] for the flow being built.
     clip_distances: usize,
+    /// [`MaterialFlow::material_side`] for the flow being built.
+    material_side: crate::materials::Side,
+    /// [`MaterialFlow::flat_shading`] for the flow being built.
+    flat_shading: bool,
 }
 
 /// `Camera.js`' `ArrayCamera` arm: `uniformArray( matrices ).element(
@@ -987,6 +996,8 @@ impl NodeBuilder {
             geometry_has_tangent: true,
             geometry_attributes: Vec::new(),
             clip_distances: 0,
+            material_side: crate::materials::Side::Front,
+            flat_shading: false,
         };
         for s in &mut b.stages {
             // Statements in `fn main` sit one tab in.
@@ -1182,6 +1193,19 @@ impl NodeBuilder {
     /// `builder.context.getViewZ`.
     pub fn context(&self, key: &str) -> Option<NodeRef> {
         current_context(|cx| cx.extra.get(key).cloned())
+    }
+
+    /// `builder.material.side` for the flow being built: what the deferred
+    /// `negateOnBackSide()` of a node built outside every material scope
+    /// reads (`docs/nodes.md` §68.9).
+    pub(crate) fn material_side(&self) -> crate::materials::Side {
+        self.material_side
+    }
+
+    /// `builder.isFlatShading()` for the flow being built, which the same
+    /// deferred node reads: a flat-shaded material's normal is not negated.
+    pub(crate) fn flat_shading(&self) -> bool {
+        self.flat_shading
     }
 
     /// `builder.shaderStage === 'fragment'`.
@@ -3925,6 +3949,14 @@ pub struct MaterialFlow {
     /// in [`vertex_statements`](Self::vertex_statements). See
     /// [`hardware_clipping`](crate::nodes::clipping::hardware_clipping).
     pub(crate) clip_distances: usize,
+    /// `builder.material.side`, for the `negateOnBackSide()` of a node the
+    /// page built before any material was in scope; the material's own
+    /// setup reads the side eagerly. `Front` in [`MaterialFlow::new`].
+    /// See `docs/nodes.md` §68.9.
+    pub(crate) material_side: crate::materials::Side,
+    /// `builder.isFlatShading()`, beside `material_side` and for the same
+    /// deferred node. `false` in [`MaterialFlow::new`].
+    pub(crate) flat_shading: bool,
     /// `builder.context.setupPositionView`, the material's own (a sprite's
     /// billboard, a point's quad), installed again for the whole build: three
     /// runs every `Fn` body lazily inside the material's build, so an inline
@@ -3981,6 +4013,8 @@ impl MaterialFlow {
             geometry_has_tangent: true,
             geometry_attributes: Vec::new(),
             clip_distances: 0,
+            material_side: crate::materials::Side::Front,
+            flat_shading: false,
             position_view: None,
             geometry: None,
         }
@@ -4183,6 +4217,8 @@ impl NodeBuilder {
         self.geometry_attributes
             .clone_from(&flow.geometry_attributes);
         self.clip_distances = flow.clip_distances;
+        self.material_side = flow.material_side;
+        self.flat_shading = flow.flat_shading;
         // Each stage's flow is analysed in that stage, as three's
         // `build()` sets the shader stage before every stage's pass: a
         // [`CustomNode`] that branches on the stage (`clip_space`) is set up
