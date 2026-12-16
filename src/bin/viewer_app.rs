@@ -350,6 +350,7 @@ BackdropWater, webgpu_backdrop_water, "../../examples/webgpu_backdrop_water.rs";
 AnimationRetargeting, webgpu_animation_retargeting, "../../examples/webgpu_animation_retargeting.rs";
 TslProceduralTerrain, webgpu_tsl_procedural_terrain, "../../examples/webgpu_tsl_procedural_terrain.rs";
 GeometryLoft, webgpu_geometry_loft, "../../examples/webgpu_geometry_loft.rs";
+VolumeCaustics, webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs";
 }
 
 impl Which {

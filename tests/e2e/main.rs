@@ -708,6 +708,10 @@ mod webgpu_tsl_procedural_terrain;
 #[allow(dead_code)]
 mod webgpu_geometry_loft;
 
+#[path = "../../examples/webgpu_volume_caustics.rs"]
+#[allow(dead_code)]
+mod webgpu_volume_caustics;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7585,6 +7589,20 @@ fn webgpu_tsl_procedural_terrain() {
 )]
 fn webgpu_geometry_loft() {
     metal_rung!(webgpu_geometry_loft);
+}
+
+/// `webgpu_caustics`' gold glass duck in fog: a `VolumeNodeMaterial` box on
+/// layer 10 ray-marches the transmitted-shadow spot light through a 3-D
+/// Perlin noise in its own half-resolution pass (no depth buffer, no MSAA,
+/// `bayer16` dithering, occluded by the scene pass' depth), bloomed (1, 1,
+/// 0) and added at 0.7; the duck's caustics term is also its emissive.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS24); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_volume_caustics() {
+    metal_rung!(webgpu_volume_caustics);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

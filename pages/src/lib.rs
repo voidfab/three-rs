@@ -245,6 +245,7 @@ pages! {
     webgpu_animation_retargeting, "../../examples/webgpu_animation_retargeting.rs", true;
     webgpu_tsl_procedural_terrain, "../../examples/webgpu_tsl_procedural_terrain.rs", true;
     webgpu_geometry_loft, "../../examples/webgpu_geometry_loft.rs", false;
+    webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs", true;
 }
 
 #[cfg(test)]
@@ -253,7 +254,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 47);
+        assert_eq!(NAMES.len(), 48);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

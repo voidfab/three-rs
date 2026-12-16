@@ -513,6 +513,9 @@ mod webgpu_sprites;
 #[path = "webgpu_tsl_procedural_terrain.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_procedural_terrain;
+#[path = "webgpu_volume_caustics.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_volume_caustics;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.
@@ -886,6 +889,9 @@ const GRADED: &[(&str, fn())] = &[
         "webgpu_geometry_loft",
         || drop(webgpu_geometry_loft::init()),
     ),
+    ("webgpu_volume_caustics", || {
+        drop(webgpu_volume_caustics::init())
+    }),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.
