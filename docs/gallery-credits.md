@@ -63,7 +63,7 @@ state.
 | `models/json/suzanne_buffergeometry.json` | not stated in three.js | not stated in three.js | three.js examples | - | `webgpu_instance_mesh` |
 | `models/obj/ninja/` | Ninja head from AMD GPU MeshMapper | not stated in three.js | https://web.archive.org/web/2024/https://gpuopen.com/archive/gamescgi/amd-gpu-meshmapper/ | `webgpu_materials_displacementmap.html` | `webgpu_materials_displacementmap` |
 | `models/obj/tree.obj` | not stated in three.js | not stated in three.js | three.js examples | - | `webgpu_postprocessing_outline` |
-| `models/ply/binary/Lucy100k.ply` | Lucy, Stanford 3D Scanning Repository | not stated in three.js | http://graphics.stanford.edu/data/3Dscanrep/ | `webgl_materials_cubemap_refraction.html` | `webgpu_lights_spotlight`, `webgpu_particles_soft` |
+| `models/ply/binary/Lucy100k.ply` | Lucy, Stanford 3D Scanning Repository | not stated in three.js | http://graphics.stanford.edu/data/3Dscanrep/ | `webgl_materials_cubemap_refraction.html` | `webgpu_lights_spotlight`, `webgpu_particles_soft`, `webgpu_postprocessing_fog` |
 | `models/spz/lion.v3.spz` | Lion by Renaud | CC BY 4.0 | https://superspl.at/scene/56155c3f | `models/spz/lion.license.txt` | `webgpu_gaussian_splat` |
 | `textures/2294472375_24a3b8ef46_o.jpg` | photo by Jón Ragnarsson | not stated in three.js | https://www.flickr.com/photos/jonragnarsson/2294472375/ | `webgpu_equirectangular.html`, `webgpu_materials_envmaps.html` | `webgpu_equirectangular`, `webgpu_postprocessing_masking` |
 | `textures/3d/head256x256x109.zip` | Divine Augustine | CPOL (The Code Project Open License) | https://www.codeproject.com/Articles/352270/Getting-started-with-Volume-Rendering | `textures/3d/Readme.txt` | `webgpu_textures_2d-array` |
