@@ -88,6 +88,13 @@ pub struct LightingBuilder<'a> {
 }
 
 impl LightingBuilder<'_> {
+    /// `builder.lightsNode`'s lights, in `LightsNode` order: what a model
+    /// that builds the lights itself (`VolumetricLightingModel`, inside its
+    /// ray-march loop) iterates.
+    pub(crate) fn lights(&self) -> &[LightDesc] {
+        self.lights
+    }
+
     /// `stack.add( node )`.
     pub fn push(&mut self, node: NodeRef) {
         self.stack.push(node);
