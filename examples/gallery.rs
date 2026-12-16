@@ -1487,4 +1487,88 @@ Measured on Intel Iris Xe.
         let src = vec![1, 2, 3];
         assert_eq!(downscale_rgb(&src, 1, 1, 400), (1, 1, src));
     }
+
+    /// `docs/gallery-credits.md` credits every third-party asset a committed
+    /// thumbnail renders. An asset is a path under three.js's `examples/`
+    /// that the example's `web/manifests/<name>.json` lists; the row that
+    /// covers it is the one whose asset cell is that path, or the longest
+    /// folder (a cell ending in `/`) that holds it. That row must list the
+    /// thumbnail, and every thumbnail a row lists must read one of its
+    /// assets, so the images column can neither miss a new rung nor keep a
+    /// dropped one.
+    #[test]
+    fn the_gallery_credits_cover_every_asset() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let credits = fs::read_to_string(root.join("docs/gallery-credits.md"))
+            .expect("docs/gallery-credits.md");
+        let mut rows: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for line in credits.lines().filter(|l| l.starts_with("| `")) {
+            let cells = table_cells(line);
+            assert_eq!(cells.len(), 6, "a credits row has six cells: {line}");
+            for (i, what) in [
+                (1, "author"),
+                (2, "licence"),
+                (3, "source"),
+                (4, "stated in"),
+            ] {
+                assert!(
+                    !cells[i].is_empty(),
+                    "credits row {} has no {what}",
+                    cells[0]
+                );
+            }
+            let images = cells[5]
+                .split(',')
+                .map(|c| c.trim().trim_matches('`').to_string())
+                .filter(|c| !c.is_empty())
+                .collect();
+            let asset = cells[0].trim_matches('`').to_string();
+            assert!(
+                rows.insert(asset.clone(), images).is_none(),
+                "{asset} has two credits rows"
+            );
+        }
+        assert!(
+            !rows.is_empty(),
+            "docs/gallery-credits.md has no credits rows"
+        );
+
+        let thumbs: BTreeSet<String> = fs::read_dir(root.join("docs/gallery"))
+            .expect("docs/gallery")
+            .filter_map(|e| e.ok())
+            .filter_map(|e| {
+                e.file_name()
+                    .to_str()?
+                    .strip_suffix(".jpg")
+                    .map(str::to_string)
+            })
+            .collect();
+        let mut want: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for name in &thumbs {
+            let path = root.join(format!("web/manifests/{name}.json"));
+            let Ok(text) = fs::read_to_string(&path) else {
+                continue;
+            };
+            let assets: Vec<String> =
+                serde_json::from_str(&text).expect("a manifest is a list of paths");
+            for asset in assets {
+                let rel = asset.strip_prefix("examples/").unwrap_or(&asset);
+                let row = rows
+                    .keys()
+                    .filter(|k| *k == rel || (k.ends_with('/') && rel.starts_with(k.as_str())))
+                    .max_by_key(|k| k.len())
+                    .unwrap_or_else(|| {
+                        panic!("{name} renders {asset}, which no row of docs/gallery-credits.md covers")
+                    });
+                want.entry(row.clone()).or_default().insert(name.clone());
+            }
+        }
+        for (asset, images) in &rows {
+            let need = want.remove(asset).unwrap_or_default();
+            assert_eq!(
+                images, &need,
+                "docs/gallery-credits.md's row {asset} lists {images:?}; the thumbnails whose examples read it are {need:?}"
+            );
+        }
+    }
 }

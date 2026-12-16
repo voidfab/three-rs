@@ -248,6 +248,11 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
 
+Some of these frames render models and textures from three.js's own examples, read from a three.js
+checkout at run time and never committed here;
+[`docs/gallery-credits.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery-credits.md)
+names each one's author, licence and source as three.js states them.
+
 Every one of these also runs in a browser, on the browser's own WebGPU, from
 the same `init()`: the graded frame first, then the page's own animation loop,
 with drag to orbit, wheel to dolly and right-drag to pan. See
