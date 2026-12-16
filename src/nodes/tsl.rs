@@ -34,6 +34,7 @@ mod lighting;
 mod rnoise;
 mod specular_helpers;
 mod utils;
+mod voronoi_noise;
 mod wrappers;
 pub use depth_aware_blur::depth_aware_blur;
 pub use gpgpu::*;
@@ -41,6 +42,7 @@ pub use lighting::*;
 pub use rnoise::*;
 pub use specular_helpers::*;
 pub use utils::*;
+pub use voronoi_noise::*;
 pub use wrappers::*;
 
 // ---------------------------------------------------------------------------
