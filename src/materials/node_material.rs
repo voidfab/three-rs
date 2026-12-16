@@ -351,13 +351,25 @@ pub fn shadow_material_for(
 /// applied to the renderer's per-draw copy of the override. For a source
 /// that is none of those the chain's value is `backdropNode`'s `null`, never
 /// `false`: [`transparent_nullish`](MeshBasicNodeMaterial::transparent_nullish).
-/// The other lines of that block (`alphaTest`, `alphaMap`, the displacement
-/// map and the source's `positionNode`) are not ported.
+///
+/// ```js
+/// if ( material.positionNode && material.positionNode.isNode ) {
+///     overrideMaterial.positionNode = material.positionNode;
+/// }
+/// ```
+///
+/// puts the override where the source's own material puts the object
+/// (`webgpu_compute_particles_snow`'s height map over its instanced flakes);
+/// the renderer keys the program by that node. The other lines of the block
+/// (`alphaTest`, `alphaMap` and the displacement map) are not ported.
 #[doc(hidden)]
 pub fn apply_scene_override(material: &mut MeshBasicNodeMaterial, source: &MeshBasicNodeMaterial) {
     let transparent = source.in_transparent_list();
     material.transparent = transparent;
     material.transparent_nullish = !transparent;
+    if let Some(position_node) = &source.position_node {
+        material.position_node = Some(position_node.clone());
+    }
 }
 
 /// `materialOpacity` — `MaterialNode.OPACITY`: the `opacity` uniform, times

@@ -444,6 +444,11 @@ const VARIANT_RENDER_OBJECT_FUNCTION: u64 = 7;
 /// that is not transparent, whose `transparent` three leaves `null`
 /// ([`materials::apply_scene_override`]); or-ed with the side variant.
 const VARIANT_OVERRIDE_NULLISH: u64 = 8;
+/// `MaterialKey::variant` (hashed with the source's `positionNode` and the
+/// draw's other variant bits) for `scene.overrideMaterial` drawn over a source
+/// with a `positionNode`, which the override takes
+/// ([`materials::apply_scene_override`]).
+const VARIANT_OVERRIDE_POSITION: u64 = 9;
 
 /// How [`Renderer::render`] holds its camera: a mutable borrow the caller
 /// lends for the call, or a `RefCell` the caller shares with a pass, which
@@ -2532,11 +2537,19 @@ impl Renderer {
             };
             let override_nullish =
                 override_source.is_some_and(|source| !source.in_transparent_list());
-            let key = MaterialKey::of(material).variant(if override_nullish {
+            let variant = if override_nullish {
                 side_variant | VARIANT_OVERRIDE_NULLISH
             } else {
                 side_variant
-            });
+            };
+            // The override drawn with the source's `positionNode` is a
+            // program per position node, keyed by the node's identity as
+            // every node in a material is.
+            let variant = match override_source.and_then(|source| source.position_node.as_ref()) {
+                Some(node) => hash_of(&(VARIANT_OVERRIDE_POSITION, node.key(), variant)),
+                None => variant,
+            };
+            let key = MaterialKey::of(material).variant(variant);
             let mut material = material.clone();
             if let Some(source) = override_source {
                 materials::apply_scene_override(&mut material, source);
