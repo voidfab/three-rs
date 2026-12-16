@@ -298,10 +298,10 @@ struct Uniforms {
 pub fn init() -> App {
     //   camera = new THREE.PerspectiveCamera( 25, window.innerWidth / window.innerHeight, 0.1, 50 );
     //   camera.position.set( 1, 1, 3 );
-    let mut camera = PerspectiveCamera::new(25.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
+    let camera = PerspectiveCamera::new(25.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
     camera.node.borrow_mut().position.set(1.0, 1.0, 3.0);
 
-    let mut scene = Scene::new();
+    let scene = Scene::new();
 
     // textures
 
