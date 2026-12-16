@@ -728,6 +728,10 @@ mod webgpu_compute_particles_snow;
 #[allow(dead_code)]
 mod webgpu_gaussian_splat;
 
+#[path = "../../examples/webgpu_postprocessing_fog.rs"]
+#[allow(dead_code)]
+mod webgpu_postprocessing_fog;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7686,6 +7690,20 @@ fn webgpu_compute_particles_snow() {
 )]
 fn webgpu_gaussian_splat() {
     metal_rung!(webgpu_gaussian_splat);
+}
+
+/// Lucy in volumetric cloud fog drawn from the scene's depth: a 0.4-scale
+/// `RedFormat` `rtt()` marches sixteen dithered steps of each pixel's ray
+/// through two octaves of a 96³ tri-noise `Data3DTexture` in the slab above
+/// the ground, joint bilateral upsampling brings it back to full size along
+/// the depth edges, and the scene colour mixes towards white under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS28); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_postprocessing_fog() {
+    metal_rung!(webgpu_postprocessing_fog);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

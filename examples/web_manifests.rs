@@ -498,6 +498,9 @@ mod webgpu_lights_sunlight;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
+#[path = "webgpu_postprocessing_fog.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_postprocessing_fog;
 #[path = "webgpu_reflection_blurred.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_blurred;
@@ -913,6 +916,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_gaussian_splat", || {
         drop(webgpu_gaussian_splat::init())
+    }),
+    ("webgpu_postprocessing_fog", || {
+        drop(webgpu_postprocessing_fog::init())
     }),
 ];
 
