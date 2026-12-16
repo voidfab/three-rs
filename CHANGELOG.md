@@ -257,6 +257,19 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_backdrop_water`, graded on Metal** (TRS20, `metal_rung!`;
+  4 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`nodes::tsl::{voronoi2d, voronoi3d, voronoi_hash2d,
+    voronoi_hash3d}`**: `voronoiNoise.js`'s animated Voronoi noise, each a
+    layout `fn` gated against three's own dump of the page
+    (`tests/nodes_display_wgsl.rs`, found by signature through a new
+    `Region::Signature`).
+  - `linearDepth` and `viewportLinearDepth` get their first graded page.
+  - `tests/webgpu_backdrop_water_page.rs` holds the page's CPU half to what
+    three's page logged under the harness: the balls' `Object3D` ids (16 to
+    115), their seeded rotations and the camera after two auto-rotation
+    steps.
 - **`webgpu_lights_dynamic`, graded on Metal** (TRS18, `metal_rung!`;
   0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
   rows it is the evidence for:
