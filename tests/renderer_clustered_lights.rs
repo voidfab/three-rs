@@ -164,3 +164,29 @@ fn the_kernel_lists_every_light_that_reaches_each_cluster() {
         "{off_by_one} lists differ from the CPU's"
     );
 }
+
+/// The heat overlay reads the grid the shading uses, at any pixel ratio: a
+/// host drawing the page at twice its pixels (a 2x still) calls `resize()`
+/// after `setPixelRatio( 2 )`, and the grid `updatePostProcessing()` builds
+/// the overlay over is the one `updateBefore()` then fits to the drawing
+/// buffer, not one it replaces on the first frame (which left the overlay
+/// reading a stale list; TRS17's NOT DONE).
+#[test]
+fn the_overlay_and_the_shading_share_one_grid_at_any_pixel_ratio() {
+    three_rs::testing::pin_time(Some(0.0));
+    let mut app = page::init();
+    app.renderer.set_pixel_ratio(2.0);
+    page::resize(&mut app, 400.0, 250.0);
+
+    let node = app.lighting.get_node(&app.scene.borrow());
+    let built = node.grid_size();
+    page::animate(&mut app);
+    let shaded = node.grid_size();
+
+    // 800 x 500 drawing-buffer pixels in 32-pixel tiles.
+    assert_eq!(shaded, Some((25, 16)), "the grid the shading used");
+    assert_eq!(
+        built, shaded,
+        "the overlay was built over a grid the first frame replaced"
+    );
+}

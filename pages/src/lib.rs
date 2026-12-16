@@ -239,6 +239,7 @@ pages! {
     webgpu_generator_building, "../../examples/webgpu_generator_building.rs", false;
     webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs", false;
     webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs", false;
+    webgpu_lights_dynamic, "../../examples/webgpu_lights_dynamic.rs", false;
     webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs", false;
 }
 

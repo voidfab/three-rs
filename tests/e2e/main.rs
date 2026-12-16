@@ -685,6 +685,9 @@ mod webgpu_shadowmap_csm;
 #[allow(dead_code)]
 mod webgpu_lights_clustered;
 
+#[path = "../../examples/webgpu_lights_dynamic.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_dynamic;
 #[path = "../../examples/webgpu_shadowmap_array.rs"]
 #[allow(dead_code)]
 mod webgpu_shadowmap_array;
@@ -7441,6 +7444,21 @@ fn webgpu_shadowmap_csm_steady_frame_builds_nothing() {
 )]
 fn webgpu_lights_clustered() {
     metal_rung!(webgpu_lights_clustered);
+}
+
+/// Two orbiting coloured point lights (`PointLight( color, 1000 )`) and a dim
+/// ambient over 100 finely tessellated shapes on 50 `MeshStandardMaterial`s,
+/// a metal centre sphere and a floor: `renderer.lighting = new
+/// DynamicLighting()`, so the ambient and both point lights leave the
+/// materials' list and each lit material loops over the point lights'
+/// uniform arrays instead. MSAA, no tone mapping.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS18); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lights_dynamic() {
+    metal_rung!(webgpu_lights_dynamic);
 }
 
 /// A meadow of instanced columns, cubes, spheres and tori and a batched
