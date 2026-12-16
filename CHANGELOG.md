@@ -257,6 +257,13 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_animation_retargeting`, graded on Metal** (TRS22,
+  `metal_rung!`; 12 of 100000; not yet run on Vulkan), a `three-rs-pages`
+  page. Nothing new in the library: `SkeletonUtils.retargetClip()` glTF to
+  glTF with a `names` map and `localOffsets`, a `reflector()` floor and a
+  `blendDodge` background with a layout `Fn` (`lightSpeed`).
+  `tests/skeleton_utils.rs` gains the page's calls as a `gltfPage` case
+  against three's module under node.
 - **`webgpu_backdrop_water`, graded on Metal** (TRS20, `metal_rung!`;
   4 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
   rows it is the evidence for:
