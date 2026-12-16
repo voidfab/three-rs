@@ -16,6 +16,11 @@
 //!   position, then skeleton to skeleton;
 //! - `pose`: `Skeleton::pose()` with the root bone's parent (an armature node,
 //!   not a bone) moved and turned in the world.
+//! - `gltfPage`: `webgpu_animation_retargeting`'s calls, glTF to glTF
+//!   (`Michelle.glb` to the Soldier, both turned a quarter round, the Soldier
+//!   scaled to 0.01), with a `names` map and the page's sixteen
+//!   `localOffsets`, then both mixers at the graded frame and half a second
+//!   on.
 //!
 //! The reference is computed live, not checked in, so the comparison is
 //! always against three.js itself; the models are three's assets, read from
@@ -36,6 +41,7 @@ use three_rs::animation::{AnimationClip, AnimationMixer, SceneResolver};
 use three_rs::core::ObjectRef;
 use three_rs::helpers::SkeletonHelper;
 use three_rs::loaders::{Fbx, FbxLoader, Gltf, GltfLoader};
+use three_rs::math::math_utils::deg_to_rad;
 use three_rs::math::{Euler, Matrix4, Vector3};
 use three_rs::objects::{Scene, Skeleton};
 use three_rs::testing::three_js_dir;
@@ -357,6 +363,148 @@ fn pose_case() -> Value {
     })
 }
 
+/// `new THREE.Matrix4().makeRotationY( THREE.MathUtils.degToRad( deg ) )`.
+fn rotation_y(deg: f64) -> Matrix4 {
+    let mut m = Matrix4::identity();
+    m.make_rotation_y(deg_to_rad(deg));
+    m
+}
+
+/// `webgpu_animation_retargeting`'s module body, `getSource()` and
+/// `retargetModel()`, in the script's `gltfPage` order.
+fn gltf_page() -> Value {
+    let models = three_js_dir().join("examples/models");
+    let source = GltfLoader::load(models.join("gltf/Michelle.glb")).expect("Michelle.glb loads");
+    let target = GltfLoader::load(models.join("gltf/Soldier.glb")).expect("Soldier.glb loads");
+
+    let scene = Scene::new();
+    scene.add(&source.scene);
+    scene.add(&target.scene);
+
+    source.scene.borrow_mut().position.x -= 0.8;
+    target.scene.borrow_mut().position.x += 0.7;
+    target.scene.borrow_mut().position.z -= 0.1;
+    target.scene.borrow_mut().scale.set_scalar(0.01);
+    for (model, y) in [
+        (&source.scene, std::f64::consts::FRAC_PI_2),
+        (&target.scene, -std::f64::consts::FRAC_PI_2),
+    ] {
+        let mut model = model.borrow_mut();
+        let (x, z) = (model.rotation.x, model.rotation.z);
+        model.set_rotation(x, y, z);
+    }
+
+    // getSource( sourceModel )
+    let source_clip = &source.animations[0];
+    let helper = SkeletonHelper::new(&source.scene);
+    let skeleton = Rc::new(RefCell::new(Skeleton::new(helper.bones.clone(), None)));
+    let mut source_mixer = AnimationMixer::new(Box::new(source.scene_resolver()));
+    let action = source_mixer.clip_action(&source.animations[0], None, None);
+    source_mixer.play(action);
+
+    // retargetModel( source, targetModel )
+    let target_skin = target.scene.children()[0].children()[0].clone();
+    let (cw45, ccw180, cw180) = (rotation_y(45.0), rotation_y(-180.0), rotation_y(180.0));
+    let mut foot = Matrix4::identity();
+    foot.make_rotation_from_euler(&Euler::new(
+        deg_to_rad(45.0),
+        deg_to_rad(180.0),
+        deg_to_rad(0.0),
+    ));
+    let local_offsets = [
+        ("LeftShoulder", cw45),
+        ("RightShoulder", ccw180),
+        ("LeftArm", cw45),
+        ("RightArm", ccw180),
+        ("LeftForeArm", cw45),
+        ("RightForeArm", ccw180),
+        ("LeftHand", cw45),
+        ("RightHand", ccw180),
+        ("LeftUpLeg", cw180),
+        ("RightUpLeg", cw180),
+        ("LeftLeg", cw180),
+        ("RightLeg", cw180),
+        ("LeftFoot", foot),
+        ("RightFoot", foot),
+        ("LeftToeBase", cw180),
+        ("RightToeBase", cw180),
+    ]
+    .into_iter()
+    .map(|(name, m)| (format!("mixamorig{name}"), m))
+    .collect();
+    let names = [
+        "Hips",
+        "Spine",
+        "Spine2",
+        "Head",
+        "LeftShoulder",
+        "RightShoulder",
+        "LeftArm",
+        "RightArm",
+        "LeftForeArm",
+        "RightForeArm",
+        "LeftHand",
+        "RightHand",
+        "LeftUpLeg",
+        "RightUpLeg",
+        "LeftLeg",
+        "RightLeg",
+        "LeftFoot",
+        "RightFoot",
+        "LeftToeBase",
+        "RightToeBase",
+    ]
+    .into_iter()
+    .map(|name| (format!("mixamorig{name}"), format!("mixamorig{name}")))
+    .collect();
+
+    let mut options = RetargetOptions {
+        hip: "mixamorigHips".to_string(),
+        scale: 1.0 / target.scene.borrow().scale.y,
+        local_offsets: Some(local_offsets),
+        names,
+        ..RetargetOptions::default()
+    };
+    let retargeted = retarget_clip(
+        &target_skin,
+        &SkeletonSource::Skeleton(skeleton.clone()),
+        source_clip,
+        &mut options,
+    )
+    .expect("the page's retarget");
+    let target_skeleton = skeleton_of(&target_skin);
+    let after_retarget = json!({ "target": bones(&target_skeleton), "source": bones(&skeleton) });
+
+    let mut mixer = AnimationMixer::new(Box::new(SceneResolver::new(target_skin.clone())));
+    let action = mixer.clip_action(&retargeted, None, None);
+    mixer.play(action);
+
+    source_mixer.update(0.0);
+    mixer.update(0.0);
+    scene.update_matrix_world();
+    let graded = json!({ "target": bones(&target_skeleton), "source": bones(&skeleton) });
+
+    source_mixer.update(0.5);
+    mixer.update(0.5);
+    scene.update_matrix_world();
+    let later = json!({ "target": bones(&target_skeleton), "source": bones(&skeleton) });
+
+    let skin = target_skin.borrow();
+    json!({
+        "targetSkin": { "name": skin.name, "type": skin.object_type },
+        "sourceClip": {
+            "name": source_clip.name,
+            "duration": source_clip.duration,
+            "tracks": source_clip.tracks.len(),
+        },
+        "helperBones": helper.bones.iter().map(|bone| bone.borrow().name.clone()).collect::<Vec<_>>(),
+        "clip": clip(&retargeted),
+        "afterRetarget": after_retarget,
+        "graded": graded,
+        "later": later,
+    })
+}
+
 // --- Comparing ------------------------------------------------------------------
 
 /// The clip's arrays are `Float32Array`s; everything else is `f64`.
@@ -421,6 +569,7 @@ fn skeleton_utils_match_three() {
         ("options", options),
         ("retarget", retarget_case),
         ("pose", pose_case),
+        ("gltfPage", gltf_page),
     ];
 
     let mut names: Vec<&str> = cases.iter().map(|(name, _)| *name).collect();
