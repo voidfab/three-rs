@@ -422,9 +422,9 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "draco-core"
-version = "2.2.0"
+version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ddbf2f1e1ba6f0fecbf31398634c6f46cbe1548e7e42aec967e3d478d96bc97"
+checksum = "f8988cf631934c7cb351b4947a7d41eaca56241ec0670101b517c70aaf071e5c"
 dependencies = [
  "bytemuck",
 ]
