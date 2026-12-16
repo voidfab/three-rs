@@ -68,7 +68,7 @@ pub use after_image::{after_image, AfterImageNode};
 pub use anaglyph_pass::{
     anaglyph_matrices, anaglyph_pass, AnaglyphAlgorithm, AnaglyphColorMode, AnaglyphPassNode,
 };
-pub use bayer::bayer_dither;
+pub use bayer::{bayer16, bayer_dither};
 pub use bilateral_blur::{bilateral_blur, BilateralBlurNode};
 pub use bleach_bypass::bleach;
 pub use bloom::{bloom, luminosity_high_pass, BloomNode, HighPassInput};
