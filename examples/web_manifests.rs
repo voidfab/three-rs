@@ -471,6 +471,9 @@ mod webgpu_backdrop_water;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_compute_particles_rain.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_compute_particles_rain;
 #[path = "webgpu_compute_particles_snow.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_particles_snow;
@@ -907,6 +910,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_compute_particles_snow", || {
         drop(webgpu_compute_particles_snow::init())
+    }),
+    ("webgpu_compute_particles_rain", || {
+        drop(webgpu_compute_particles_rain::init())
     }),
 ];
 

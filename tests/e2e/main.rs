@@ -724,6 +724,10 @@ mod webgpu_volume_caustics;
 #[allow(dead_code)]
 mod webgpu_compute_particles_snow;
 
+#[path = "../../examples/webgpu_compute_particles_rain.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_particles_rain;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7668,6 +7672,22 @@ fn webgpu_volume_caustics() {
 )]
 fn webgpu_compute_particles_snow() {
     metal_rung!(webgpu_compute_particles_snow);
+}
+
+/// Fifty thousand raindrops and their ripples from two compute kernels over
+/// four storage buffers (`hash()` seeds after the Inspector's five draws;
+/// the third built as a float beside `time`, unrounded), a height map of
+/// the box and the monkey (`BufferGeometryLoader`) rendered from above with
+/// `scene.overrideMaterial` into an `rgba16float` target the update kernel
+/// reads with `textureLoad`, the drops as `billboarding()` streaks and the
+/// ripples as merged planes (`mergeGeometries`), both transparent.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS27); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_compute_particles_rain() {
+    metal_rung!(webgpu_compute_particles_rain);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
