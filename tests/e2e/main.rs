@@ -716,6 +716,10 @@ mod webgpu_tsl_wood;
 #[allow(dead_code)]
 mod webgpu_tsl_vfx_tornado;
 
+#[path = "../../examples/webgpu_volume_caustics.rs"]
+#[allow(dead_code)]
+mod webgpu_volume_caustics;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -5928,6 +5932,16 @@ fn webgpu_lights_phong() {
     steady_frame(name, &mut app, webgpu_lights_phong::animate, |app| {
         app.renderer.device()
     });
+
+    // The reference JPEG is at t=0, where even a double-speed orbit matches.
+    // webgpu_lights_phong.html sets lightTime = time * 0.5. (erkamyaman/three-rs
+    // faa2628, oneilltomhq#382; MIT, see THIRD_PARTY_NOTICES.md.)
+    three_rs::testing::pin_time(Some(2000.0));
+    webgpu_lights_phong::animate(&mut app);
+    three_rs::testing::pin_time(Some(0.0));
+    let first = app.lights[0].borrow();
+    let expected = 0.7_f64.sin() * 3.0;
+    assert!((first.position.x - expected).abs() < 1e-12);
 }
 
 /// Three `MeshStandardNodeMaterial` teapots, two of them lit by one light
@@ -7621,6 +7635,20 @@ fn webgpu_tsl_wood() {
 )]
 fn webgpu_tsl_vfx_tornado() {
     metal_rung!(webgpu_tsl_vfx_tornado);
+}
+
+/// `webgpu_caustics`' gold glass duck in fog: a `VolumeNodeMaterial` box on
+/// layer 10 ray-marches the transmitted-shadow spot light through a 3-D
+/// Perlin noise in its own half-resolution pass (no depth buffer, no MSAA,
+/// `bayer16` dithering, occluded by the scene pass' depth), bloomed (1, 1,
+/// 0) and added at 0.7; the duck's caustics term is also its emissive.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS24); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_volume_caustics() {
+    metal_rung!(webgpu_volume_caustics);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

@@ -257,6 +257,22 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_volume_caustics`, graded on Metal** (TRS24, `metal_rung!`;
+  54 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`materials::volume::VolumeNodeMaterial`** and its
+    **`VolumetricLightingModel`**: three's ray-marched volume, the scene's
+    point and spot lights (and their shadows, the transmitted colour
+    included) gathered at each step of a `Loop` over the `steps` uniform,
+    scaled by a `scatteringNode`, falling off by Beer's law and occluded by
+    a `depthNode`. The lights are built inside the loop with the ray's
+    point as `positionView` (`tsl::with_position_view`, crate-private).
+  - **`nodes::display::bayer16()`**: `Bayer.js`'s 16×16 Bayer-matrix
+    `textureLoad`, its PNG embedded and uploaded as three's
+    `ImageBitmapLoader` does (`imageOrientation: 'flipY'`, `flipY = false`).
+  - **`PassOptions::depth_buffer` and `::samples`**: a pass's
+    `{ depthBuffer: false }` (a colour-only target) and `{ samples }`
+    (its own sample count over the renderer's).
 - **`webgpu_tsl_wood`, graded on Metal** (TRS23, `metal_rung!`; 45 of
   100000, three's own frame 45; not yet run on Vulkan), a `three-rs-pages`
   page, with the rows it is the evidence for:
@@ -478,6 +494,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`webgpu_lights_phong`'s lights orbit at half speed** (TRS24), as the
+  page's `lightTime = time * 0.5` has them; the port read `time`. The graded
+  frame is at time 0, where both agree; the e2e rung now also checks a light
+  at 2 s. From erkamyaman/three-rs faa2628 (Kam, oneilltomhq/three-rs#382),
+  MIT; see THIRD_PARTY_NOTICES.md.
 - **`scene.overrideMaterial` over opaque objects** (TRS13): three sets the
   override's `transparent` from its source with an `||` chain that ends on
   `null`, not `false`, for an opaque source, so its pipeline keeps the

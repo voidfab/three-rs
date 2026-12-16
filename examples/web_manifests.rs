@@ -519,6 +519,9 @@ mod webgpu_tsl_vfx_tornado;
 #[path = "webgpu_tsl_wood.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_wood;
+#[path = "webgpu_volume_caustics.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_volume_caustics;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.
@@ -895,6 +898,9 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_tsl_wood", || drop(webgpu_tsl_wood::init())),
     ("webgpu_tsl_vfx_tornado", || {
         drop(webgpu_tsl_vfx_tornado::init())
+    }),
+    ("webgpu_volume_caustics", || {
+        drop(webgpu_volume_caustics::init())
     }),
 ];
 

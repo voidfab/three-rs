@@ -12,6 +12,7 @@ pub mod phong;
 pub mod physical;
 pub(crate) mod toon;
 pub mod transmission;
+pub mod volume;
 
 pub use node_material::{
     apply_scene_override, background_color_node, background_environment_color_node,

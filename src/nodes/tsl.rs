@@ -108,6 +108,17 @@ pub(crate) fn with_override_nodes<R>(
     f()
 }
 
+/// `builder.context.positionView = node` for the duration of `f`, over
+/// whatever overrides are already in force: what
+/// `VolumetricLightingModel.start()` sets before it builds the lights at a
+/// ray-march step, so each light's vector runs to the ray's point rather than
+/// to the fragment.
+pub(crate) fn with_position_view<R>(node: NodeRef, f: impl FnOnce() -> R) -> R {
+    let mut overrides = current_context(|cx| cx.override_nodes.clone()).unwrap_or_default();
+    overrides.position_view = Some(node);
+    with_override_nodes(Some(&overrides), f)
+}
+
 /// The override for one of the three accessors, or `None` outside an override
 /// context.
 fn override_node(pick: fn(&OverrideNodes) -> &Option<NodeRef>) -> Option<NodeRef> {

@@ -45,7 +45,9 @@ portable NaN-sign handling in the LUT and OBJ loader oracles and
 `tools/prepare-treemap.mjs` are cherry-picked from erkamyaman/three-rs
 (<https://github.com/erkamyaman/three-rs>), commits abf96e7, 658cc21 and
 afd8c61 by Kam (2026-12-13), an independent continuation of three-rs with its
-history. Its licence, verbatim from its `LICENSE` (the same text as ours):
+history; the half-speed light orbit in `examples/webgpu_lights_phong.rs` and
+its check in `tests/e2e/main.rs` are from its commit faa2628 by Kam
+(2026-12-16, oneilltomhq/three-rs#382). Its licence, verbatim from its `LICENSE` (the same text as ours):
 
 ```text
 MIT License
