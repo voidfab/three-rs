@@ -854,10 +854,10 @@ fn create_handle_geometry() -> LoftGeometry {
 
     let mut sections = Vec::new();
 
-    for i in 0..=divisions {
+    // `getPoints( divisions )` gives divisions + 1 points, one per section
+    for (i, point) in points.iter().enumerate().take(divisions + 1) {
         let t = i as f64 / divisions as f64;
 
-        let point = points[i];
         let tangent = path.get_tangent(t);
 
         let scale = (1.0 - 0.25 * t)
