@@ -380,6 +380,7 @@ ShadowmapCsm, webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs";
 LightsClustered, webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs";
 LightsDynamic, webgpu_lights_dynamic, "../../examples/webgpu_lights_dynamic.rs";
 ShadowmapArray, webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs";
+TslProceduralTerrain, webgpu_tsl_procedural_terrain, "../../examples/webgpu_tsl_procedural_terrain.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

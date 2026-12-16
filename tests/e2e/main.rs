@@ -692,6 +692,10 @@ mod webgpu_lights_dynamic;
 #[allow(dead_code)]
 mod webgpu_shadowmap_array;
 
+#[path = "../../examples/webgpu_tsl_procedural_terrain.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_procedural_terrain;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7506,6 +7510,23 @@ fn webgpu_shadowmap_array_steady_frame_builds_nothing() {
         info.build.bind_groups_created, 0,
         "a steady frame makes no bind group"
     );
+}
+
+/// A 500 x 500-segment plane lifted in its `positionNode` by a warped,
+/// three-octave `mx_noise_float` elevation (a `Loop` of `type: 'float'` to
+/// the `noiseIterations` uniform, `<=`), its normal built from two more
+/// elevations into a `varying`, coloured sand, grass, rock and snow by height
+/// and slope; a transmissive water plane (`roughness` 0.5, `ior` 1.333) under
+/// it, a shadow-casting sun whose depth pass draws the lifted terrain, and
+/// `pedestrian_overpass_1k.hdr` as environment and 0.5-blurred background,
+/// ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS21); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_procedural_terrain() {
+    metal_rung!(webgpu_tsl_procedural_terrain);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

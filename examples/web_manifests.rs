@@ -501,6 +501,9 @@ mod webgpu_skinning_points;
 #[path = "webgpu_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sprites;
+#[path = "webgpu_tsl_procedural_terrain.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_procedural_terrain;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.
@@ -860,6 +863,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_shadowmap_array", || {
         drop(webgpu_shadowmap_array::init())
+    }),
+    ("webgpu_tsl_procedural_terrain", || {
+        drop(webgpu_tsl_procedural_terrain::init())
     }),
 ];
 
