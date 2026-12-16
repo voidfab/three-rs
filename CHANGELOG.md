@@ -257,6 +257,22 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_volume_caustics`, graded on Metal** (TRS24, `metal_rung!`;
+  54 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`materials::volume::VolumeNodeMaterial`** and its
+    **`VolumetricLightingModel`**: three's ray-marched volume, the scene's
+    point and spot lights (and their shadows, the transmitted colour
+    included) gathered at each step of a `Loop` over the `steps` uniform,
+    scaled by a `scatteringNode`, falling off by Beer's law and occluded by
+    a `depthNode`. The lights are built inside the loop with the ray's
+    point as `positionView` (`tsl::with_position_view`, crate-private).
+  - **`nodes::display::bayer16()`**: `Bayer.js`'s 16×16 Bayer-matrix
+    `textureLoad`, its PNG embedded and uploaded as three's
+    `ImageBitmapLoader` does (`imageOrientation: 'flipY'`, `flipY = false`).
+  - **`PassOptions::depth_buffer` and `::samples`**: a pass's
+    `{ depthBuffer: false }` (a colour-only target) and `{ samples }`
+    (its own sample count over the renderer's).
 - **`webgpu_animation_retargeting`, graded on Metal** (TRS22,
   `metal_rung!`; 12 of 100000; not yet run on Vulkan), a `three-rs-pages`
   page. Nothing new in the library: `SkeletonUtils.retargetClip()` glTF to
