@@ -333,6 +333,33 @@ fn storage_3d_texture_is_written_and_sampled() {
     assert!(program.fragment_wgsl.contains("textureSampleLevel( "));
 }
 
+/// `texture3D( map, uvw ).r` with no level, in a fragment: three builds the
+/// texture node as a `float`, so the fetch itself is narrowed and its var is
+/// an `f32` (`nodeVar = textureSample( … ).x`), as `webgpu_postprocessing_fog`'s
+/// two noise taps are. Before TRS28 the port stored the `vec4` fetch in the
+/// `f32` var and naga refused the module.
+#[test]
+fn a_plain_volume_tap_of_red_is_a_float() {
+    use three_rs::nodes::tsl::{float, texture_3d_sampled, to_var, vec3s, vec4_join};
+    use three_rs::{Data3DTexture, MinFilter, TextureFilter};
+
+    let volume = Data3DTexture::new(vec![0; 4 * 4 * 4], 4, 4, 4, wgpu::TextureFormat::R8Unorm);
+    volume.set_min_filter(MinFilter::Linear);
+    volume.set_mag_filter(TextureFilter::Linear);
+    let red = to_var(None, texture_3d_sampled(&volume).sample_r(vec3s(0.5)));
+    let mut material = three_rs::MeshBasicNodeMaterial::new();
+    material.color_node = Some(vec4_join(vec![red.clone(), red.clone(), red, float(1.0)]));
+    let flow = setup(&material, &SetupContext::default(), None);
+    let program = NodeBuilder::new().build(&flow);
+    validate(&program.fragment_wgsl, "plain volume tap fragment");
+    let tap = program
+        .fragment_wgsl
+        .lines()
+        .find(|line| line.contains("textureSample( "))
+        .unwrap_or_else(|| panic!("no textureSample:\n{}", program.fragment_wgsl));
+    assert!(tap.trim_end().ends_with(" ).x;"), "{tap}");
+}
+
 /// `webgpu_texturegrad`'s `colorNode`: four `textureSampleGrad` taps whose
 /// gradient is a var an `If` zeroes, the white seam, and the page's two
 /// usage-promoted `let`s. The texture is a stand-in; only its being a

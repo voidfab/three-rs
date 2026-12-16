@@ -2295,14 +2295,19 @@ impl NodeBuilder {
             unreachable!()
         };
         let (texture, uv, mode) = (texture.clone(), uv.clone(), mode.clone());
-        let mode_is_color = matches!(
+        // A volume's plain fragment `texture3D( map, uvw ).r` is narrowed the
+        // same way (`webgpu_postprocessing_fog`'s noise taps: `nodeVar =
+        // textureSample( … ).x`); its `.level()` tap narrows itself below.
+        let mode_is_color = (matches!(
             mode,
             SampleMode::Sample
                 | SampleMode::Grad(..)
                 | SampleMode::Level(_)
                 | SampleMode::Bias(_)
                 | SampleMode::Load
-        ) && matches!(*texture, TextureSource::Texture2D(_));
+        ) && matches!(*texture, TextureSource::Texture2D(_)))
+            || (matches!(mode, SampleMode::Sample)
+                && matches!(*texture, TextureSource::Texture3D(_)));
         let (name, kind) = self.texture_slots(&texture);
         // `TextureNode.generate()` builds a sampled 2D map's uv as a `vec2`
         // (`uvNode.build( builder, 'vec2' )`), so a wider node is formatted to
