@@ -727,6 +727,9 @@ mod webgpu_compute_particles_snow;
 #[path = "../../examples/webgpu_compute_particles_rain.rs"]
 #[allow(dead_code)]
 mod webgpu_compute_particles_rain;
+#[path = "../../examples/webgpu_gaussian_splat.rs"]
+#[allow(dead_code)]
+mod webgpu_gaussian_splat;
 
 #[path = "../../examples/webgpu_materials_retroreflection.rs"]
 #[allow(dead_code)]
@@ -7676,6 +7679,20 @@ fn webgpu_volume_caustics() {
 )]
 fn webgpu_compute_particles_snow() {
     metal_rung!(webgpu_compute_particles_snow);
+}
+
+/// `lion.v3.spz`'s 195 099 Gaussian splats (SPZ v3, harmonics of degree 2)
+/// as instanced screen-space ellipses: a `CountingSort` kernel orders them
+/// back to front, a compute pass adds the view-dependent harmonics, and the
+/// vertex stage projects each 3-D covariance to its ellipse; drawn in an
+/// sRGB working space, so straight to the canvas with no colour transform.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS26); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_gaussian_splat() {
+    metal_rung!(webgpu_gaussian_splat);
 }
 
 /// Fifty thousand raindrops and their ripples from two compute kernels over

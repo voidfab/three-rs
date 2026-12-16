@@ -72,6 +72,15 @@ pub enum Error {
         /// The loader's message.
         reason: String,
     },
+    /// A Gaussian splat file `SPZLoader` or `SPLATLoader` rejected. `loader`
+    /// is the three.js class name and `reason` its own message, less the
+    /// `THREE.<loader>: ` prefix.
+    Splat {
+        /// The three.js loader class, `"SPZLoader"` or `"SPLATLoader"`.
+        loader: &'static str,
+        /// The loader's message.
+        reason: String,
+    },
     /// A file names a type, format or encoding this port does not implement.
     /// `what` says which field it was read from.
     UnsupportedFormat {
@@ -255,6 +264,7 @@ impl fmt::Display for Error {
             Self::Rgbe { reason } => write!(f, "THREE.HDRLoader: {reason}"),
             Self::Ktx2 { reason } => write!(f, "THREE.KTX2Loader: {reason}"),
             Self::Lut { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
+            Self::Splat { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
             Self::UnsupportedFormat { what, value } => {
                 write!(f, "unsupported {what}: {value}")
             }

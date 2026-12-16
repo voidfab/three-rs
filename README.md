@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 150 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 151 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -242,6 +242,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_backdrop_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_backdrop_water.rs) | [`webgpu_animation_retargeting`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_animation_retargeting.rs) | [`webgpu_tsl_procedural_terrain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_procedural_terrain.rs) | [`webgpu_geometry_loft`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_geometry_loft.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_tsl_wood.jpg" alt="webgpu_tsl_wood" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_tsl_wood) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_tsl_vfx_tornado.jpg" alt="webgpu_tsl_vfx_tornado" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_tsl_vfx_tornado) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_volume_caustics.jpg" alt="webgpu_volume_caustics" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_volume_caustics) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_particles_snow.jpg" alt="webgpu_compute_particles_snow" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_particles_snow) |
 | [`webgpu_tsl_wood`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_wood.rs) | [`webgpu_tsl_vfx_tornado`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_vfx_tornado.rs) | [`webgpu_volume_caustics`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_caustics.rs) | [`webgpu_compute_particles_snow`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_snow.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_gaussian_splat.jpg" alt="webgpu_gaussian_splat" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_gaussian_splat) |  |  |  |
+| [`webgpu_gaussian_splat`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_gaussian_splat.rs) |  |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -406,6 +408,7 @@ same screenshots at the same threshold (see
 | webgpu_tsl_vfx_tornado | 38 (Metal) | 3.03 | 18 | 3215 | yes |
 | webgpu_volume_caustics | 54 (Metal) | 4.34 | 19 | 16875 | yes |
 | webgpu_compute_particles_snow | 6 (Metal; Three itself scores 6 against the same JPEG) | 4.50 | 16 | 4023221 | yes |
+| webgpu_gaussian_splat | 0 (Metal) | 3.33 | 1 | 390198 | yes |
 | webgpu_compute_particles_rain | 8 (Metal; Three itself scores 8 against the same JPEG) | 1.60 | 6 | 200982 | yes |
 | webgpu_materials_retroreflection | 0 (Metal) | 5.71 | 55 | 11667 | yes |
 

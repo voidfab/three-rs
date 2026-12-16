@@ -6651,7 +6651,8 @@ graphs eagerly, when the user calls the function, and the build context
 scope. `direction_to_face_direction( vector, side )` therefore takes the side
 as a parameter. Its front, back and double-sided arms are each gated.
 The port's internal `negate_on_back_side()`, which runs inside a material's
-setup or a `material_normal` scope, still reads the side from the context.
+setup or a `material_normal` scope, still reads the side from the context;
+outside every scope it defers to the material it is built into (§68.9).
 
 ### 68.4 The `MaterialNode` scopes take the material
 
@@ -6735,6 +6736,37 @@ comment naming the section it relies on:
 - **`ToneMapping::Cineon`**: the node's `main` passes `color.rgb` of a
   `vec4` where the standalone probe passes a `vec3`. The gate checks that the
   call is present and compares the emitted `fn` with three's.
+
+### 68.9 A page's `normalNode` reads its material's side when it builds
+
+`negateOnBackSide()` is the one node three resolves against
+`builder.material` that a page reaches without asking for it: `normalView`
+and the tangent frame go through it, so a `bumpMap()` or `normalMap()` the
+page builds for its own `normalNode` does too. Until TRS26 the port read the
+side when the node was constructed, and a node built before any material was
+in scope read none, so a `DoubleSide` material's back faces kept the front's
+normal (`webgpu_geometry_loft` was 2481 of 100000 on that alone, and the page
+had to build its three bump nodes inside `tsl::with_material_side()`).
+
+The build context's side is now an `Option`. Inside a material scope (the
+material's own setup, `with_material_normal_scope`, `with_material_side`) it
+is `Some` and the branch is taken at once, as before, so every graph built
+there is byte-identical. Outside every scope it is `None`, and the call
+returns `NegateOnBackSide`, a custom node that is not cached across builds
+and picks the branch in `setup()` from the `NodeBuilder`, which copies the
+material's `side` and `flat_shading` out of the `MaterialFlow` before it
+generates: the vector for `FrontSide` or flat shading, `* -1.0` for
+`BackSide`, `* faceDirection` for `DoubleSide`. One node shared by two
+materials of different sides is built once for each, each with its own
+branch. The `normalView` cache key carries the context's `Option<Side>`, so a
+deferred `normalView` and a resolved one are never the same entry.
+
+Proof: the round's lib tests build a page `bumpMap()` outside any scope and
+inside `with_material_side()` for each side and compare the WGSL (equal for
+all three; the double-sided one reads `front_facing`); the loft page builds
+its normals with no scope at all and grades 0; and the whole fork suite,
+every WGSL byte gate included, passed unchanged (2199 passed, 0 failed), so
+no committed dump moved.
 
 ## 69. `SSGINode` (`webgpu_postprocessing_ssgi`)
 

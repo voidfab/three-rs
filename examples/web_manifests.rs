@@ -477,6 +477,9 @@ mod webgpu_compute_particles_rain;
 #[path = "webgpu_compute_particles_snow.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_particles_snow;
+#[path = "webgpu_gaussian_splat.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_gaussian_splat;
 #[path = "webgpu_generator_building.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_generator_building;
@@ -913,6 +916,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_compute_particles_snow", || {
         drop(webgpu_compute_particles_snow::init())
+    }),
+    ("webgpu_gaussian_splat", || {
+        drop(webgpu_gaussian_splat::init())
     }),
     ("webgpu_compute_particles_rain", || {
         drop(webgpu_compute_particles_rain::init())

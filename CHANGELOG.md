@@ -257,6 +257,25 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_gaussian_splat`, graded on Metal** (TRS26, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page at its
+  default source, `lion.v3.spz` ("Lion" by Renaud via superspl.at, CC BY
+  4.0, read from the three.js checkout), with the rows it is the evidence
+  for:
+  - **`loaders::SpzLoader` and `loaders::SplatLoader`**: three's SPZ
+    (versions 1 to 4, gzip and v4's zstd streams) and `.splat` loaders,
+    checked against three's own under node on every splat file the
+    checkout ships and five synthetic files (`tests/loaders_splat.rs`).
+  - **`addons::gaussian_splat_utils`**: `GaussianSplatUtils.js`, the
+    geometry both loaders build (covariance, colour bytes, packed
+    spherical-harmonics bands) and its refusals.
+  - **`addons::counting_sort::CountingSort`**: three's GPU counting sort
+    (`examples/jsm/gpgpu/`), checked on the GPU against its
+    `computeCPU()` (`tests/renderer_counting_sort.rs`).
+  - **`addons::objects::GaussianSplat`**: instanced screen-space splat
+    ellipses, depth-sorted by a `CountingSort`, with their view-dependent
+    harmonics from a compute pass; a page calls `update_sort()` /
+    `before_render()` where three hooks `onBeforeRender`.
 - **`webgpu_volume_caustics`, graded on Metal** (TRS24, `metal_rung!`;
   54 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
   rows it is the evidence for:
@@ -487,6 +506,14 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **A page's `normalNode` reads its material's side when it builds**
+  (TRS26): `negateOnBackSide()` built outside every material scope (a
+  page's `bumpMap()` or `normalMap()` for a `BackSide` or `DoubleSide`
+  material) is deferred to the build, where it reads the material's `side`
+  and `flatShading` as three's does, instead of taking the front's branch.
+  `webgpu_geometry_loft` no longer wraps its three bump nodes in
+  `tsl::with_material_side()` and still grades 0; inside a scope nothing
+  changed, and no committed WGSL dump moved (`docs/nodes.md` §68.9).
 - **Metal on every Apple target** (TRS8, after upstream #366 by
   erkamyaman): `three_rs::BACKENDS` is `METAL` on `target_vendor =
   "apple"` (iOS as well as macOS), wgpu's `metal` feature is keyed the same

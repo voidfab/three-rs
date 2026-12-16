@@ -249,6 +249,7 @@ pages! {
     webgpu_tsl_vfx_tornado, "../../examples/webgpu_tsl_vfx_tornado.rs", true;
     webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs", true;
     webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs", false;
+    webgpu_gaussian_splat, "../../examples/webgpu_gaussian_splat.rs", true;
     webgpu_compute_particles_rain, "../../examples/webgpu_compute_particles_rain.rs", true, film;
     webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs", false;
 }
@@ -259,7 +260,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 53);
+        assert_eq!(NAMES.len(), 54);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
