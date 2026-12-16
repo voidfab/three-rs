@@ -382,6 +382,7 @@ LightsDynamic, webgpu_lights_dynamic, "../../examples/webgpu_lights_dynamic.rs";
 ShadowmapArray, webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs";
 BackdropWater, webgpu_backdrop_water, "../../examples/webgpu_backdrop_water.rs";
 AnimationRetargeting, webgpu_animation_retargeting, "../../examples/webgpu_animation_retargeting.rs";
+TslWood, webgpu_tsl_wood, "../../examples/webgpu_tsl_wood.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

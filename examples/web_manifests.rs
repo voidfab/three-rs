@@ -507,6 +507,9 @@ mod webgpu_skinning_points;
 #[path = "webgpu_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sprites;
+#[path = "webgpu_tsl_wood.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_wood;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.
@@ -873,6 +876,7 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_animation_retargeting", || {
         drop(webgpu_animation_retargeting::init())
     }),
+    ("webgpu_tsl_wood", || drop(webgpu_tsl_wood::init())),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

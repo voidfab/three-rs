@@ -700,6 +700,10 @@ mod webgpu_backdrop_water;
 #[allow(dead_code)]
 mod webgpu_animation_retargeting;
 
+#[path = "../../examples/webgpu_tsl_wood.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_wood;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7544,6 +7548,21 @@ fn webgpu_backdrop_water() {
 )]
 fn webgpu_animation_retargeting() {
     metal_rung!(webgpu_animation_retargeting);
+}
+
+/// `WoodNodeMaterial`'s ten genera by its four finishes and a custom block,
+/// procedural wood grown from `positionLocal` (MaterialX Perlin noise, a
+/// `wgslFn` Voronoi, Blender's map-range and soft-light mixes) behind a
+/// per-block random `transformationMatrix`, lit by an HDR environment at
+/// intensity 2, over an `fwidth()`-antialiased grid disc, with helvetiker
+/// labels.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS23); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_wood() {
+    metal_rung!(webgpu_tsl_wood);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
