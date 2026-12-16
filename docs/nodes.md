@@ -781,14 +781,15 @@ line-specific is the *pipeline*, and it comes from the object
 Three's `VertexColorNode.generate()` asks `builder.hasGeometryAttribute(
 'color' )` and, when the geometry has none, emits a white `vec4` constant
 instead of the attribute; `setupDiffuseColor()` guards the multiply with the
-same question. The port has no geometry in hand at setup time —
-`SetupContext` is the whole of what `setup()` reads off the object, and it
-carries no attribute list — so `material.vertex_colors` alone decides, and a
-material that sets it must be drawn with a geometry that has a `color`
-attribute or the renderer panics naming it. Adding the flag to `SetupContext`
-would make it part of the program cache key for every material, to model a
-case (`vertexColors` on a geometry without colours) that is a consumer bug
-either way.
+same question. The port asks the second question only: `SetupContext` carries
+the geometry's attribute list (`geometry_attributes`, part of the program
+key), and `setupDiffuseColor()` skips the multiply when the list has no
+`color`, which is what three's white constant comes to. `webgpu_shadowmap_array`
+is the page that needs it: its batched trees set `vertexColors: true` and take
+their colours from `setColorAt()` alone (TRS19; before that round the port read
+a missing attribute as zero and drew them black). A setup that names no
+attributes at all — the WGSL gates' hand-built contexts — keeps the multiply,
+the same convention `NodeBuilder` uses for a missing attribute.
 
 Three's `vertexAlphas` branch — a four-component `color` attribute whose alpha
 reaches `DiffuseColor.a` — is not ported. `vertexColor()` is declared `vec4`

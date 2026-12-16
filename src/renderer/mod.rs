@@ -22,6 +22,7 @@ mod render_target;
 mod renderer_state;
 mod screen_reads;
 mod ssaa_pass;
+mod tile_shadow;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
@@ -1248,6 +1249,10 @@ pub struct Renderer {
     /// `CubeDepthTexture` the shader samples plus the colour attachment the
     /// pass needs and nothing samples.
     cube_shadow_targets: HashMap<usize, (CubeDepthTexture, wgpu::Texture)>,
+    /// The colour layers of each `TileShadowNode`'s layered target, by
+    /// light index, beside the id of the array depth texture they were made
+    /// with (the depth array itself is the node's own handle).
+    tile_shadow_colors: HashMap<usize, (usize, wgpu::Texture)>,
     /// `ShadowNode.vsmShadowMapVertical` / `vsmShadowMapHorizontal` and the
     /// two `NodeMaterial`s that blur into them, per VSM-shadowed map: by
     /// light index and map — `0` for a light's own map, `1 + i` for its
@@ -1642,6 +1647,7 @@ impl Renderer {
             shadow_targets: HashMap::new(),
             csm_shadow_targets: HashMap::new(),
             cube_shadow_targets: HashMap::new(),
+            tile_shadow_colors: HashMap::new(),
             float32_filterable,
             info: Info::new(),
         };
@@ -3026,6 +3032,22 @@ impl Renderer {
                 continue;
             }
 
+            // A `TileShadowNode` as the light's `shadow.shadowNode`: its
+            // `updateBefore()` re-places the tiles, and every tile renders
+            // into its own layer of the node's array depth texture.
+            let is_tile = {
+                let object = node.borrow();
+                object.cast_shadow
+                    && object
+                        .light()
+                        .and_then(|l| l.shadow.as_ref())
+                        .is_some_and(|s| s.tile.is_some())
+            };
+            if is_tile {
+                self.render_tile_shadow(index, node, scene, camera);
+                continue;
+            }
+
             // `AnalyticLightNode.setupShadow()`: a `shadow.shadowNode` is the
             // light's whole shadow factor. It is not a `ShadowNode`, so
             // nothing renders a map for it.
@@ -3575,8 +3597,32 @@ impl Renderer {
         );
         shadow_list.sort();
 
+        // `BatchedMesh.onBeforeRender()` runs for the shadow render too
+        // (`renderer.render( scene, shadowCamera )`), and the main pass runs
+        // after the shadows, so without it the first frame's casters would
+        // have no draw ranges. The port runs it with the main camera, not
+        // the shadow camera: the indirect texture is one per mesh and the
+        // shadow pass reads it when the frame is submitted, after the main
+        // pass has run the hook again, so both passes must leave it the
+        // same. Only the draw order differs from three's (a sort by the
+        // shadow camera's depth), and a depth-only draw does not depend on it.
+        let batch_camera = crate::objects::BatchCamera {
+            projection_matrix: camera.projection_matrix(),
+            matrix_world_inverse: camera.matrix_world_inverse(),
+            matrix_world: camera.matrix_world(),
+            coordinate_system: camera.coordinate_system(),
+            far: camera.far(),
+        };
+
         let mut items = Vec::with_capacity(shadow_list.len());
         for item in shadow_list.items() {
+            {
+                let mut object = item.node.borrow_mut();
+                let casts = object.cast_shadow || (vsm && object.receive_shadow);
+                if let Some(batched) = object.payload.batched_mesh_mut().filter(|_| casts) {
+                    batched.on_before_render(&item.matrix_world, &batch_camera);
+                }
+            }
             let object = item.node.borrow();
             // `getShadowRenderObjectFunction`: VSM also draws the objects
             // that only *receive* a shadow, so their own depth is in the
@@ -3602,6 +3648,10 @@ impl Renderer {
                 .instance_color()
                 .map(InstancedBufferAttribute::snapshot);
             let instance_count = object.instance_count();
+            let (batch, sub_draws) = match object.payload.batched_mesh() {
+                Some(batched) => (Some(batched.batch_entry()), batched.sub_draws()),
+                None => (None, Vec::new()),
+            };
 
             // The shadow pass is `renderer.render()` with an
             // `overrideMaterial`, and `NodeMaterial.setupPosition()` still
@@ -3662,7 +3712,10 @@ impl Renderer {
                     // nothing in the ladder both morphs and casts a shadow.
                     morph: None,
                     skin: skin.as_ref().map(|s| s.0),
-                    batch: None,
+                    // `object.isBatchedMesh`: `NodeMaterial.setupPosition()`'s
+                    // `batch( object )` places each instance in the shadow
+                    // draw as in the main one.
+                    batch: batch.clone(),
                     // A fat line does not cast a shadow: three's shadow
                     // material takes the plain MVP path, which the quad
                     // geometry is not in.
@@ -3696,7 +3749,7 @@ impl Renderer {
                 bone_matrices: skin.map(|s| s.3).unwrap_or_default(),
                 previous_bone_matrices: Vec::new(),
                 primitive,
-                sub_draws: Vec::new(),
+                sub_draws,
                 texture_overrides: Vec::new(),
                 group: item.group,
             });
@@ -6635,7 +6688,11 @@ impl Renderer {
                     .gpu
                     .clone()
                     .expect("three-rs: the depth texture has not been rendered into yet");
-                (depth.id(), gpu, None)
+                // An array shadow map is viewed whole, as the
+                // `texture_depth_2d_array` its binding declares.
+                let dimension = (kind == TextureKind::DepthCompare2DArray)
+                    .then_some(wgpu::TextureViewDimension::D2Array);
+                (depth.id(), gpu, dimension)
             }
             TextureSource::DataArray(data) => {
                 assert_eq!(kind, TextureKind::Float2DArray);
@@ -9431,6 +9488,14 @@ fn gather_light_state(
             csm_camera_near = camera.near;
         }
     }
+    // A `TileShadowNode`'s per-tile shadow matrices, as this frame's shadow
+    // pass placed them.
+    let mut tile_matrices = [Matrix4::identity(); crate::lights::TILE_SHADOW_MAX_TILES];
+    if let Some(tile) = shadow.and_then(|s| s.tile.as_ref()) {
+        for (i, light) in tile.borrow().lights.iter().enumerate() {
+            tile_matrices[i] = light.shadow.matrix;
+        }
+    }
     let shadow_map_size = shadow.map_or(Vector2::new(512.0, 512.0), |s| {
         let extents = s.frame_extents();
         Vector2::new(s.map_size.x * extents.x, s.map_size.y * extents.y)
@@ -9462,6 +9527,7 @@ fn gather_light_state(
         csm_cascades,
         csm_shadow_far,
         csm_camera_near,
+        tile_matrices,
     }
 }
 

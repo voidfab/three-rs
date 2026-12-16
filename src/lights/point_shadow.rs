@@ -218,6 +218,7 @@ pub(crate) fn point_shadow_filtered(
         map: ShadowFilterMap::Cube(depth_texture.clone()),
         shadow_coord: bd3d,
         dp: Some(dp.clone()),
+        depth_layer: 0,
     });
 
     let node = if_node(

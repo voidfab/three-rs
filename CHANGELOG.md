@@ -288,6 +288,25 @@ have their own sections after the release they ship with. The format follows [Ke
   `resize()` hands the overlay the drawing buffer's size, so a host drawing
   at another pixel ratio than the page's no longer builds it over a grid the
   first frame replaces.
+- **`webgpu_shadowmap_array`, graded on Metal** (TRS19, `metal_rung!`;
+  0 of 100000; not yet run on Vulkan), a `three-rs-pages` page, with the
+  rows it is the evidence for:
+  - **`addons::tile_shadow::TileShadowNode`** (`LightShadow::tile`):
+    three's tiled shadow map, a directional light's shadow camera split
+    into tiles, each rendered into one layer of an array depth texture
+    and read back through `.depth( layer )`, the receiver keeping the
+    darkest (`tests/renderer_tile_shadow.rs` holds 2 x 2 tiles to one
+    map twice as wide).
+  - **`DepthTexture::new_array`** and **`set_compare_function`**: array
+    layers (`texture_depth_2d_array`) and the comparison sampler's
+    function; **`tsl::shadow_map_compare_layer`** reads a layer.
+- **A `BatchedMesh` casts shadows** (TRS19): the shadow pass draws its
+  instances, after running its `onBeforeRender()` with the main camera,
+  and **`BatchedMesh::compute_bounding_sphere`** (three's
+  `computeBoundingSphere()`) is what the frustum test culls it by.
+- **`vertexColors` on a geometry without colours** (TRS19) skips the
+  colour multiply, as three's `setupDiffuseColor()` does; it read the
+  missing attribute as zero and drew black.
 - **The curvature graft** (TRS11): `three-rs-controls` 0.3.0, Tom O'Neill's
   unmerged upstream PR #348, merged into the fork with his three commits
   kept; see its section below.

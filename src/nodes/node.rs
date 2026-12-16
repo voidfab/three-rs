@@ -351,6 +351,9 @@ pub enum UniformSource {
     CsmShadowFar(usize),
     /// `reference( 'camera.near', 'float', csm )` for light `.0`.
     CsmCameraNear(usize),
+    /// `TileShadowNode`'s tile `.1` `ShadowNode`'s `lightShadowMatrix(
+    /// lwLight )` for light `.0` — the tile's `shadow.matrix`.
+    TileShadowMatrix(usize, usize),
     /// `materialLineWidth` — `MaterialNode.LINE_WIDTH`, i.e.
     /// `material.linewidth`. Only a fat-line material reads it; a hairline
     /// `Line` ignores it, as WebGL and WebGPU both do.
@@ -1197,6 +1200,16 @@ pub enum SampleMode {
     /// `textureSampleCompare( t, t_sampler, uv, depth )` — the depth-compare
     /// read `ShadowFilterNode`'s `depthCompare` lowers to.
     Compare(NodeRef),
+    /// `textureSampleCompare( t, t_sampler, uv, i32( layer ), depth )` on a
+    /// `texture_depth_2d_array` — `texture( map, uv ).depth( layer
+    /// ).compare( depth )`, a shadow filter's read of one layer of an array
+    /// shadow map (`TileShadowNode`).
+    CompareLayer {
+        /// The depth value the texel is compared against.
+        compare: NodeRef,
+        /// The array layer, built as `'int'`.
+        layer: NodeRef,
+    },
     /// `textureLoad( t, coord, u32( 0u ) )` — an unclamped texel fetch at an
     /// integer coordinate, what `Batch.js` reads its data textures with. When
     /// the node's type is a scalar the snippet is swizzled (`.x`), which is
@@ -2258,7 +2271,8 @@ impl std::hash::Hash for UniformSource {
             | UniformSource::SunCascadeData(i, cascade)
             | UniformSource::CsmShadowMatrix(i, cascade)
             | UniformSource::CsmShadowBias(i, cascade)
-            | UniformSource::CsmCascade(i, cascade) => {
+            | UniformSource::CsmCascade(i, cascade)
+            | UniformSource::TileShadowMatrix(i, cascade) => {
                 i.hash(state);
                 cascade.hash(state);
             }

@@ -154,6 +154,15 @@ pub enum ShadowMap {
         filter: ShadowFilter,
         fade: bool,
     },
+    /// A `TileShadowNode`'s tiles: one layer of an array depth map per
+    /// tile (each rendered by its own `ShadowNode`), read through the same
+    /// filter, the smallest of the tiles' factors taken. Never
+    /// `Transmitted`: the port draws the tiles' depth only.
+    Tile {
+        map: ShadowFilterMap,
+        filter: ShadowFilter,
+        tiles: usize,
+    },
 }
 
 /// By identity, as a texture contributes its `uuid` to `Node.getCacheKey()`:
@@ -190,6 +199,11 @@ impl std::hash::Hash for ShadowMap {
                 maps.hash(state);
                 filter.hash(state);
                 fade.hash(state);
+            }
+            ShadowMap::Tile { map, filter, tiles } => {
+                map.hash(state);
+                filter.hash(state);
+                tiles.hash(state);
             }
         }
     }
@@ -273,6 +287,9 @@ pub(crate) fn shadow_node(
         } => crate::lights::sun_shadow_factor(index, map, filter, *cascades, out),
         ShadowMap::Csm { maps, filter, fade } => {
             crate::lights::csm_shadow_factor(index, maps, filter, *fade, out)
+        }
+        ShadowMap::Tile { map, filter, tiles } => {
+            crate::lights::tile_shadow_factor(index, map, filter, *tiles, out)
         }
         ShadowMap::Transmitted { map, color } => match &**map {
             ShadowMap::Planar(depth) => shadow_factor_transmitted(
@@ -574,6 +591,20 @@ pub(crate) fn shadow_filter_test(
     filter: &ShadowFilter,
     coord: NodeRef,
 ) -> NodeRef {
+    shadow_filter_test_layer(index, map, filter, coord, 0)
+}
+
+/// [`shadow_filter_test`] reading layer `depth_layer` of an array shadow map
+/// — `setupShadowFilter( builder, { …, depthLayer } )` of a `ShadowNode`
+/// whose `setupRenderTarget()` hands back a layered target
+/// (`TileShadowNode`'s tiles).
+pub(crate) fn shadow_filter_test_layer(
+    index: usize,
+    map: &ShadowFilterMap,
+    filter: &ShadowFilter,
+    coord: NodeRef,
+    depth_layer: u32,
+) -> NodeRef {
     let frustum_test = coord
         .clone()
         .x()
@@ -588,6 +619,7 @@ pub(crate) fn shadow_filter_test(
         map: map.clone(),
         shadow_coord: coord,
         dp: None,
+        depth_layer,
     });
     frustum_test.select(filtered, float(1.0))
 }

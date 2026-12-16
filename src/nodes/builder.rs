@@ -1222,6 +1222,10 @@ impl NodeBuilder {
                     | SampleMode::LoadLayer(l)
                     | SampleMode::SampleLayer(l)
                     | SampleMode::Compare(l) => v.push(l.clone()),
+                    SampleMode::CompareLayer { compare, layer } => {
+                        v.push(compare.clone());
+                        v.push(layer.clone());
+                    }
                     SampleMode::Grad(x, y) => {
                         v.push(x.clone());
                         v.push(y.clone());
@@ -1629,7 +1633,16 @@ impl NodeBuilder {
                     TextureKind::Depth2D
                 },
             ),
-            TextureSource::ShadowMap(t) => (t.id(), TextureKind::DepthCompare2D),
+            // `depthTexture.isArrayTexture`: a layered shadow map
+            // (`TileShadowNode`) is read one layer at a time.
+            TextureSource::ShadowMap(t) => (
+                t.id(),
+                if t.is_array() {
+                    TextureKind::DepthCompare2DArray
+                } else {
+                    TextureKind::DepthCompare2D
+                },
+            ),
             TextureSource::Cube(t) => (t.id(), TextureKind::Cube),
             TextureSource::DataArray(t) => (t.id(), TextureKind::Float2DArray),
             TextureSource::Data(t) => (
@@ -2446,6 +2459,18 @@ impl NodeBuilder {
             SampleMode::Compare(depth) => {
                 let sdepth = self.generate(&depth);
                 format!("textureSampleCompare( {name}, {name}_sampler, {suv}, {sdepth} )")
+            }
+            SampleMode::CompareLayer { compare, layer } => {
+                // `texture( map, uv ).depth( layer ).compare( depth )`: the
+                // layer is built as `'int'`, as for `SampleLayer`.
+                let slayer = self.generate(&layer);
+                let slayer = if layer.ty() == Type::I32 {
+                    slayer
+                } else {
+                    format!("i32( {slayer} )")
+                };
+                let sdepth = self.generate(&compare);
+                format!("textureSampleCompare( {name}, {name}_sampler, {suv}, {slayer}, {sdepth} )")
             }
             // A depth texture's `textureLoad` is already the `f32`:
             // `TAAUtils.sampleCurrentDepth()`'s `depthNode.load(

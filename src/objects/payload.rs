@@ -305,6 +305,16 @@ impl Payload {
                 }
                 None => instanced.mesh.bounding_sphere_in(matrix_world),
             },
+            // `BatchedMesh.boundingSphere`: its instances, not the packed
+            // geometry at the origin.
+            Payload::BatchedMesh(batched) => match batched.bounding_sphere {
+                Some(bounding_sphere) => {
+                    let mut sphere = bounding_sphere;
+                    sphere.apply_matrix4(matrix_world);
+                    Some(sphere)
+                }
+                None => batched.mesh.bounding_sphere_in(matrix_world),
+            },
             // `Frustum.intersectsObject` prefers the object's own
             // `boundingSphere` — `SkinnedMesh.computeBoundingSphere()` puts the
             // posed skin there — and falls back to the geometry's.

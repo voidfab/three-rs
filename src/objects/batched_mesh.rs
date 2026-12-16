@@ -119,6 +119,13 @@ pub struct BatchedMesh {
     pub sort_objects: bool,
     /// `customSort`, set by [`set_custom_sort`](Self::set_custom_sort).
     pub custom_sort: Option<CustomSort>,
+    /// `boundingSphere` — every active instance's geometry sphere through its
+    /// matrix, unioned ([`compute_bounding_sphere`](Self::compute_bounding_sphere)).
+    /// `None` until the first frustum test asks for it, and then cached, as
+    /// three.js caches it: a later `setMatrixAt()` does not invalidate it
+    /// there either. The whole-object frustum test reads it in place of the
+    /// packed geometry's sphere, which sits at the origin.
+    pub bounding_sphere: Option<Sphere>,
 
     instance_info: Vec<InstanceInfo>,
     geometry_info: Vec<GeometryInfo>,
@@ -179,6 +186,7 @@ impl BatchedMesh {
             per_object_frustum_culled: true,
             sort_objects: true,
             custom_sort: None,
+            bounding_sphere: None,
             instance_info: Vec::new(),
             geometry_info: Vec::new(),
             next_index_start: 0,
@@ -571,6 +579,27 @@ impl BatchedMesh {
             self.geometry_info[geometry_id].bounding_box = Some(box3);
         }
         self.geometry_info[geometry_id].bounding_box
+    }
+
+    /// `computeBoundingSphere()` — the union of each active instance's
+    /// `getBoundingSphereAt( geometryId )` through `getMatrixAt( i )`, into
+    /// [`bounding_sphere`](Self::bounding_sphere). Empty (radius -1) with no
+    /// active instance, which no frustum intersects.
+    pub fn compute_bounding_sphere(&mut self) {
+        let mut bounding_sphere = Sphere::default();
+        bounding_sphere.make_empty();
+        for i in 0..self.instance_info.len() {
+            let info = self.instance_info[i];
+            if !info.active {
+                continue;
+            }
+            let matrix = self.matrix_at(i);
+            if let Some(mut sphere) = self.bounding_sphere_at(info.geometry_index) {
+                sphere.apply_matrix4(&matrix);
+                bounding_sphere.union(&sphere);
+            }
+        }
+        self.bounding_sphere = Some(bounding_sphere);
     }
 
     /// `getBoundingSphereAt( geometryId, target )`.

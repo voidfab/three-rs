@@ -1,8 +1,9 @@
 //! Ports of `three.js/src/lights`: `Light`, the six light types this port
 //! uses, the `LightShadow` family and `PointShadowNode`, the cascades of
 //! `three.js/examples/jsm/lights/SunLightShadow.js` / `SunShadowNode.js`
-//! and of `three.js/examples/jsm/csm/CSMShadowNode.js` / `CSMFrustum.js`,
-//! which the renderer draws.
+//! of `three.js/examples/jsm/csm/CSMShadowNode.js` / `CSMFrustum.js` and of
+//! `three.js/examples/jsm/tsl/shadows/TileShadowNode.js`, which the renderer
+//! draws.
 
 mod csm_shadow;
 mod light;
@@ -11,6 +12,7 @@ mod light_shadow;
 pub(crate) mod point_shadow;
 mod shadow_filter;
 mod sun_shadow;
+mod tile_shadow;
 
 pub(crate) use csm_shadow::csm_shadow_factor;
 pub use csm_shadow::{
@@ -36,4 +38,10 @@ pub(crate) use sun_shadow::sun_shadow_factor;
 pub use sun_shadow::{
     SunCascades, SunViewCamera, CASCADE_COUNT as SUN_CASCADE_COUNT,
     CASCADE_FADE as SUN_CASCADE_FADE, FRAME_EXTENTS as SUN_FRAME_EXTENTS,
+};
+pub(crate) use tile_shadow::tile_shadow_factor;
+pub use tile_shadow::{
+    generate_tiles as tile_shadow_generate_tiles, ShadowSize as TileShadowSize, Tile, TileLight,
+    TileShadowConfig, TileShadowNode, TileShadowNodeRef, TileShadowOptions,
+    MAX_TILES as TILE_SHADOW_MAX_TILES,
 };

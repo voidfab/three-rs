@@ -2617,8 +2617,10 @@ accessor!(
 ///
 /// **Divergence, deliberate** (`docs/nodes.md` §10): three's
 /// `VertexColorNode.generate()` falls back to a white constant when the
-/// geometry has no `color` attribute at all. The port decides on
-/// `material.vertex_colors`, and the attribute has to be there.
+/// geometry has no `color` attribute at all. The port decides in the
+/// material's setup, on `material.vertex_colors` and the geometry's
+/// attributes (`setupDiffuseColor()`'s `geometry.hasAttribute( 'color' )`),
+/// and reads the attribute only when it is there.
 pub fn vertex_color(item_size: usize) -> NodeRef {
     match item_size {
         4 => vertex_color_rgba(),
@@ -7128,6 +7130,27 @@ pub fn shadow_map_compare(map: &DepthTexture, coord: NodeRef, z: NodeRef) -> Nod
         TextureSource::ShadowMap(map.clone()),
         coord,
         SampleMode::Compare(z),
+        Type::F32,
+    )
+}
+
+/// `texture( depthTexture, uv ).depth( layer ).compare( z )` — the
+/// `depthCompare` of `ShadowFilterNode` on an array shadow map
+/// (`depthTexture.isArrayTexture`), one layer of it.
+pub fn shadow_map_compare_layer(
+    map: &DepthTexture,
+    coord: NodeRef,
+    z: NodeRef,
+    layer: NodeRef,
+) -> NodeRef {
+    assert!(
+        map.is_array(),
+        "three-rs: shadow_map_compare_layer needs a depth texture with array layers"
+    );
+    texture_node(
+        TextureSource::ShadowMap(map.clone()),
+        coord,
+        SampleMode::CompareLayer { compare: z, layer },
         Type::F32,
     )
 }

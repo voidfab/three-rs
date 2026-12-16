@@ -492,6 +492,9 @@ mod webgpu_reflection_blurred;
 #[path = "webgpu_shadow_contact.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_shadow_contact;
+#[path = "webgpu_shadowmap_array.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_shadowmap_array;
 #[path = "webgpu_shadowmap_csm.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_shadowmap_csm;
@@ -857,6 +860,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_lights_dynamic", || {
         drop(webgpu_lights_dynamic::init())
+    }),
+    ("webgpu_shadowmap_array", || {
+        drop(webgpu_shadowmap_array::init())
     }),
     ("webgpu_backdrop_water", || {
         drop(webgpu_backdrop_water::init())

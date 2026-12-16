@@ -109,6 +109,8 @@ where three's own frame passes its reference on that machine, so:
   e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS18 page `webgpu_lights_dynamic` (0 of 100000; not on three's
   e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
+- the TRS19 page `webgpu_shadowmap_array` (0 of 100000; not on three's
+  e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - the TRS20 page `webgpu_backdrop_water` (4 of 100000; not on three's
   e2e exception list) is graded on Metal and not yet run on Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and

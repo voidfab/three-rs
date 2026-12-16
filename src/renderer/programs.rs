@@ -407,14 +407,15 @@ fn layout_entry(binding: u32, desc: &BindingDesc) -> wgpu::BindGroupLayoutEntry 
                     TextureKind::Depth2D
                     | TextureKind::DepthMultisampled2D
                     | TextureKind::DepthCompare2D
+                    | TextureKind::DepthCompare2DArray
                     | TextureKind::DepthCube => wgpu::TextureSampleType::Depth,
                     _ => wgpu::TextureSampleType::Float { filterable: true },
                 },
                 view_dimension: match kind {
                     TextureKind::Cube | TextureKind::DepthCube => wgpu::TextureViewDimension::Cube,
-                    TextureKind::Float2DArray | TextureKind::Sampled2DArray => {
-                        wgpu::TextureViewDimension::D2Array
-                    }
+                    TextureKind::Float2DArray
+                    | TextureKind::Sampled2DArray
+                    | TextureKind::DepthCompare2DArray => wgpu::TextureViewDimension::D2Array,
                     TextureKind::Float3D => wgpu::TextureViewDimension::D3,
                     _ => wgpu::TextureViewDimension::D2,
                 },
@@ -429,9 +430,9 @@ fn layout_entry(binding: u32, desc: &BindingDesc) -> wgpu::BindGroupLayoutEntry 
             visibility: visibility.stages(),
             ty: wgpu::BindingType::Sampler(match kind {
                 TextureKind::Depth2D => wgpu::SamplerBindingType::NonFiltering,
-                TextureKind::DepthCompare2D | TextureKind::DepthCube => {
-                    wgpu::SamplerBindingType::Comparison
-                }
+                TextureKind::DepthCompare2D
+                | TextureKind::DepthCompare2DArray
+                | TextureKind::DepthCube => wgpu::SamplerBindingType::Comparison,
                 _ => wgpu::SamplerBindingType::Filtering,
             }),
             count: None,
@@ -507,6 +508,9 @@ pub struct LightState {
     pub csm_shadow_far: f64,
     /// A `CSMShadowNode`'s `camera.near`.
     pub csm_camera_near: f64,
+    /// A `TileShadowNode`'s per-tile `shadow.matrix`. Identity on every
+    /// other light and past the node's tiles.
+    pub tile_matrices: [Matrix4; crate::lights::TILE_SHADOW_MAX_TILES],
 }
 
 impl Default for LightState {
@@ -538,6 +542,7 @@ impl Default for LightState {
             csm_cascades: [Vector2::new(0.0, 0.0); crate::lights::CSM_MAX_CASCADES],
             csm_shadow_far: 1.0,
             csm_camera_near: 0.0,
+            tile_matrices: [Matrix4::identity(); crate::lights::TILE_SHADOW_MAX_TILES],
         }
     }
 }
@@ -1133,6 +1138,9 @@ impl UniformContext<'_> {
                 }
                 UniformSource::CsmShadowFar(i) => vec![self.lights[*i].csm_shadow_far as f32],
                 UniformSource::CsmCameraNear(i) => vec![self.lights[*i].csm_camera_near as f32],
+                UniformSource::TileShadowMatrix(i, tile) => {
+                    self.lights[*i].tile_matrices[*tile].to_f32_array().to_vec()
+                }
                 UniformSource::SunCascadeData(i, cascade) => {
                     let d = self.lights[*i].cascade_data[*cascade];
                     vec![d.x as f32, d.y as f32, d.z as f32, d.w as f32]

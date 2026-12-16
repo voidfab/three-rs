@@ -415,13 +415,18 @@ fn setup_diffuse_color(
     // `if ( this.vertexColors === true && geometry.hasAttribute( 'color' ) )
     // colorNode = colorNode.mul( vertexColor() )` — the same step for every
     // lighting model, which is what lets one `LineSegments` carry a hue per
-    // vertex. See `vertex_color()` for the `hasAttribute` half.
+    // vertex. A geometry without a `color` attribute skips the multiply, as
+    // `webgpu_shadowmap_array`'s batched trees do (`vertexColors: true` on a
+    // material whose colours come from `setColorAt()` alone; TRS19). A setup
+    // that names no geometry attributes at all (the WGSL gates' contexts)
+    // keeps it.
     // `Line2NodeMaterial` is the exception: a `LineSegmentsGeometry` has no
     // `color` attribute (it carries `instanceColorStart` / `instanceColorEnd`),
     // so three's `geometry.hasAttribute( 'color' )` is false and the base
     // multiply is skipped. Its own `setupDiffuseColor()` selects the colour per
     // end instead — see [`crate::materials::line2::setup_diffuse_color`].
-    let color = match material.vertex_colors && material.kind != MaterialKind::Line2 {
+    let has_color = ctx.geometry_attributes.is_empty() || ctx.has_geometry_attribute("color");
+    let color = match material.vertex_colors && has_color && material.kind != MaterialKind::Line2 {
         true => color.mul(vertex_color(ctx.vertex_color_size)),
         false => color,
     };
