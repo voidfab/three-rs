@@ -31,6 +31,7 @@ pub mod improved_noise;
 pub mod lighting;
 pub mod lights;
 pub mod lines;
+pub mod loft_geometry;
 pub mod objects;
 pub mod raymarching;
 pub mod simplex_noise;

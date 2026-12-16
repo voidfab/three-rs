@@ -700,6 +700,14 @@ mod webgpu_backdrop_water;
 #[allow(dead_code)]
 mod webgpu_animation_retargeting;
 
+#[path = "../../examples/webgpu_tsl_procedural_terrain.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_procedural_terrain;
+
+#[path = "../../examples/webgpu_geometry_loft.rs"]
+#[allow(dead_code)]
+mod webgpu_geometry_loft;
+
 #[path = "../../examples/webgpu_tsl_wood.rs"]
 #[allow(dead_code)]
 mod webgpu_tsl_wood;
@@ -7552,6 +7560,39 @@ fn webgpu_backdrop_water() {
 )]
 fn webgpu_animation_retargeting() {
     metal_rung!(webgpu_animation_retargeting);
+}
+
+/// A 500 x 500-segment plane lifted in its `positionNode` by a warped,
+/// three-octave `mx_noise_float` elevation (a `Loop` of `type: 'float'` to
+/// the `noiseIterations` uniform, `<=`), its normal built from two more
+/// elevations into a `varying`, coloured sand, grass, rock and snow by height
+/// and slope; a transmissive water plane (`roughness` 0.5, `ior` 1.333) under
+/// it, a shadow-casting sun whose depth pass draws the lifted terrain, and
+/// `pedestrian_overpass_1k.hdr` as environment and 0.5-blurred background,
+/// ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS21); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_procedural_terrain() {
+    metal_rung!(webgpu_tsl_procedural_terrain);
+}
+
+/// An exhibition of `LoftGeometry` surfaces (a cup, saucer and swept
+/// handle, a vase, a seashell, a twisted star, an open ribbon, a crimped
+/// tube, a pumpkin, a mushroom, a goblet, stanchions and sagging ropes) on
+/// marble pedestals inside a pleated curtain, textured in TSL from the
+/// lofts' uvs, MaterialX noise and Worley cells; the group turned once by
+/// 0.001, one PCF-shadowed sun, a `RoomEnvironment` PMREM at 0.4, a vignette
+/// `backgroundNode`, `NeutralToneMapping`.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS21); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_geometry_loft() {
+    metal_rung!(webgpu_geometry_loft);
 }
 
 /// `WoodNodeMaterial`'s ten genera by its four finishes and a custom block,

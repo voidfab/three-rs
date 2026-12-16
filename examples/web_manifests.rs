@@ -474,6 +474,9 @@ mod webgpu_compute_geometry;
 #[path = "webgpu_generator_building.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_generator_building;
+#[path = "webgpu_geometry_loft.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_geometry_loft;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
@@ -507,6 +510,9 @@ mod webgpu_skinning_points;
 #[path = "webgpu_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sprites;
+#[path = "webgpu_tsl_procedural_terrain.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_procedural_terrain;
 #[path = "webgpu_tsl_vfx_tornado.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_vfx_tornado;
@@ -879,6 +885,13 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_animation_retargeting", || {
         drop(webgpu_animation_retargeting::init())
     }),
+    ("webgpu_tsl_procedural_terrain", || {
+        drop(webgpu_tsl_procedural_terrain::init())
+    }),
+    (
+        "webgpu_geometry_loft",
+        || drop(webgpu_geometry_loft::init()),
+    ),
     ("webgpu_tsl_wood", || drop(webgpu_tsl_wood::init())),
     ("webgpu_tsl_vfx_tornado", || {
         drop(webgpu_tsl_vfx_tornado::init())
