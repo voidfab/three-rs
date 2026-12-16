@@ -221,7 +221,7 @@ fn elements(m: &three_rs::Matrix4) -> Vec<f64> {
 }
 
 pub fn init() -> App {
-    let mut camera = PerspectiveCamera::new(40.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 100.0);
+    let camera = PerspectiveCamera::new(40.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 100.0);
     camera.node.borrow_mut().position.set(10.0, 4.0, 1.0);
 
     let mut scene = Scene::new();
