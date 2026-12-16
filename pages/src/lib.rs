@@ -248,6 +248,7 @@ pages! {
     webgpu_tsl_wood, "../../examples/webgpu_tsl_wood.rs", true;
     webgpu_tsl_vfx_tornado, "../../examples/webgpu_tsl_vfx_tornado.rs", true;
     webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs", true;
+    webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs", false;
 }
 
 #[cfg(test)]

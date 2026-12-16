@@ -353,6 +353,7 @@ GeometryLoft, webgpu_geometry_loft, "../../examples/webgpu_geometry_loft.rs";
 TslWood, webgpu_tsl_wood, "../../examples/webgpu_tsl_wood.rs";
 TslVfxTornado, webgpu_tsl_vfx_tornado, "../../examples/webgpu_tsl_vfx_tornado.rs";
 VolumeCaustics, webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs";
+ComputeParticlesSnow, webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs";
 }
 
 impl Which {
