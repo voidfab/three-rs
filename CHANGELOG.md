@@ -257,6 +257,24 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_postprocessing_fog` and `webgpu_lightprobes_complex`, graded
+  on Metal** (TRS28, `metal_rung!`; 0 and 0 of 100000; not yet run on
+  Vulkan), two `three-rs-pages` pages. The fog page draws Lucy (Stanford
+  3D Scanning Repository, read from the three.js checkout) in volumetric
+  cloud fog marched at 0.4 scale from the scene's depth and upsampled
+  along its edges; the other lights two rooms through a doorway with two
+  `LightProbeGrid`s whose `falloff` blends them. With the rows they are
+  the evidence for:
+  - **`nodes::display::rtt_with_options()` and `RttOptions`**: `rtt()`'s
+    options (the target's type, `RedFormat` and `resolutionScale`).
+  - **The fog page's noise volume** is held byte for byte against three's
+    own `createNoise3DTexture()` run under node
+    (`tools/postprocessing_fog_reference.mjs`,
+    `tests/postprocessing_fog_noise.rs`).
+- **`docs/gallery-credits.md`** (TRS28): the author, licence and source of
+  every three.js model and texture a gallery image draws, as three.js
+  states them, with the images each appears in; `examples/gallery.rs`
+  checks every thumbnail's assets have a row.
 - **`webgpu_gaussian_splat`, graded on Metal** (TRS26, `metal_rung!`;
   0 of 100000; not yet run on Vulkan), a `three-rs-pages` page at its
   default source, `lion.v3.spz` ("Lion" by Renaud via superspl.at, CC BY
@@ -527,6 +545,10 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A volume's plain `texture3D( map, uvw ).r` in a fragment** (TRS28)
+  stored the `vec4` fetch in its `f32` var, which naga refuses; the fetch
+  is narrowed to `.x` now, as a 2-D map's is and the volume's `.level()`
+  tap already was (`tests/nodes_texture_wgsl.rs`).
 - **`webgpu_lights_phong`'s lights orbit at half speed** (TRS24), as the
   page's `lightTime = time * 0.5` has them; the port read `time`. The graded
   frame is at time 0, where both agree; the e2e rung now also checks a light
