@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 140 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 142 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -394,6 +394,8 @@ same screenshots at the same threshold (see
 | webgpu_lights_clustered | 76 (Metal) | 4.52 | 8 | 856836 | yes |
 | webgpu_lights_dynamic | 0 (Metal) | 4.35 | 71 | 1917411 | yes |
 | webgpu_shadowmap_array | 0 (Metal) | 2.68 | 435 | 400753 | yes |
+| webgpu_tsl_procedural_terrain | 0 (Metal) | 3.77 | 5 | 1001987 | yes |
+| webgpu_geometry_loft | 0 (Metal) | 5.76 | 106 | 449749 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
