@@ -455,6 +455,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`webgpu_lights_phong`'s lights orbit at half speed** (TRS24), as the
+  page's `lightTime = time * 0.5` has them; the port read `time`. The graded
+  frame is at time 0, where both agree; the e2e rung now also checks a light
+  at 2 s. From erkamyaman/three-rs faa2628 (Kam, oneilltomhq/three-rs#382),
+  MIT; see THIRD_PARTY_NOTICES.md.
 - **`scene.overrideMaterial` over opaque objects** (TRS13): three sets the
   override's `transparent` from its source with an `||` chain that ends on
   `null`, not `false`, for an opaque source, so its pipeline keeps the
