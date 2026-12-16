@@ -696,6 +696,10 @@ mod webgpu_shadowmap_array;
 #[allow(dead_code)]
 mod webgpu_backdrop_water;
 
+#[path = "../../examples/webgpu_animation_retargeting.rs"]
+#[allow(dead_code)]
+mod webgpu_animation_retargeting;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7526,6 +7530,20 @@ fn webgpu_shadowmap_array_steady_frame_builds_nothing() {
 )]
 fn webgpu_backdrop_water() {
     metal_rung!(webgpu_backdrop_water);
+}
+
+/// Michelle dancing on her own clip and the Soldier dancing it too through
+/// `SkeletonUtils.retargetClip()` (a bone-name map and per-bone
+/// `localOffsets`), on a `reflector()` floor at opacity 0.2, over a
+/// background that `blendDodge`s a hue-cycling vignette with a `lightSpeed`
+/// `Fn` (a layout, so its own WGSL `fn`) drawn from `normalWorldGeometry`.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS22); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_animation_retargeting() {
+    metal_rung!(webgpu_animation_retargeting);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
