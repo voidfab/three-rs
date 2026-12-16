@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 143 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 144 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -238,8 +238,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_lightprobes`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lightprobes.rs) | [`webgpu_shadow_contact`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadow_contact.rs) | [`webgpu_lights_sunlight`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_sunlight.rs) | [`webgpu_generator_building`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_generator_building.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_shadowmap_csm.jpg" alt="webgpu_shadowmap_csm" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_shadowmap_csm) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lights_clustered.jpg" alt="webgpu_lights_clustered" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lights_clustered) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lights_dynamic.jpg" alt="webgpu_lights_dynamic" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lights_dynamic) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_shadowmap_array.jpg" alt="webgpu_shadowmap_array" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_shadowmap_array) |
 | [`webgpu_shadowmap_csm`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadowmap_csm.rs) | [`webgpu_lights_clustered`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_clustered.rs) | [`webgpu_lights_dynamic`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lights_dynamic.rs) | [`webgpu_shadowmap_array`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_shadowmap_array.rs) |
-| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_backdrop_water.jpg" alt="webgpu_backdrop_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_backdrop_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_tsl_procedural_terrain.jpg" alt="webgpu_tsl_procedural_terrain" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_tsl_procedural_terrain) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_geometry_loft.jpg" alt="webgpu_geometry_loft" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_geometry_loft) |  |
-| [`webgpu_backdrop_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_backdrop_water.rs) | [`webgpu_tsl_procedural_terrain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_procedural_terrain.rs) | [`webgpu_geometry_loft`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_geometry_loft.rs) |  |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_backdrop_water.jpg" alt="webgpu_backdrop_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_backdrop_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_animation_retargeting.jpg" alt="webgpu_animation_retargeting" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_animation_retargeting) |  |  |
+| [`webgpu_backdrop_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_backdrop_water.rs) | [`webgpu_animation_retargeting`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_animation_retargeting.rs) |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -397,6 +397,7 @@ same screenshots at the same threshold (see
 | webgpu_lights_dynamic | 0 (Metal) | 4.35 | 71 | 1917411 | yes |
 | webgpu_shadowmap_array | 0 (Metal) | 2.68 | 435 | 400753 | yes |
 | webgpu_backdrop_water | 4 (Metal) | 1.75 | 43 | 69539 | yes |
+| webgpu_animation_retargeting | 12 (Metal) | 1.47 | 10 | 82945 | yes |
 | webgpu_tsl_procedural_terrain | 0 (Metal) | 3.77 | 5 | 1001987 | yes |
 | webgpu_geometry_loft | 0 (Metal) | 5.76 | 106 | 449749 | yes |
 

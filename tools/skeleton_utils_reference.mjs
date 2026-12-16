@@ -35,6 +35,9 @@
 //   bone's parent (the armature, not a bone) has the target's +0.9 in its
 //   world matrix: three's `pose()` takes such a bone's world matrix as its
 //   local matrix, and reads a parent's world matrix only for a bone parent.
+// - `gltfPage`: `webgpu_animation_retargeting`'s calls, glTF to glTF
+//   (`Michelle.glb` to `Soldier.glb`), with a `names` map and the page's
+//   `localOffsets`; recorded as `page` is.
 //
 // The loaders and SkeletonUtils import from the bare specifier 'three', which
 // node cannot resolve out of a checkout, so they and the modules they import
@@ -101,9 +104,9 @@ function loadFbx() {
 
 }
 
-function loadGltf() {
+function loadGltf( relative = 'gltf/readyplayer.me.glb' ) {
 
-	const file = path.join( models, 'gltf/readyplayer.me.glb' );
+	const file = path.join( models, relative );
 	const bytes = fs.readFileSync( file );
 	const buffer = bytes.buffer.slice( bytes.byteOffset, bytes.byteOffset + bytes.byteLength );
 	const loader = new GLTFLoader();
@@ -306,6 +309,91 @@ cases.pose = await ( async () => {
 		rootParent: targetSkin.skeleton.bones[ 0 ].parent.name,
 		rootParentIsBone: targetSkin.skeleton.bones[ 0 ].parent.isBone === true,
 		bones: bones( targetSkin.skeleton ),
+	};
+
+} )();
+
+// `webgpu_animation_retargeting`'s calls in its order: Michelle (the source,
+// moved left and turned a quarter left) and the Soldier (the target, moved
+// right and back, scaled to 0.01 and turned a quarter right), the source's
+// skeleton from a `SkeletonHelper` over Michelle's scene, then
+// `retargetClip( targetSkin, skeleton, clip, { hip, scale, localOffsets, names } )`
+// with the page's sixteen offsets and twenty names (the rest of the Soldier's
+// bones have no name in the map, so `retargetClip` leaves them as they are).
+cases.gltfPage = await ( async () => {
+
+	const sourceModel = await loadGltf( 'gltf/Michelle.glb' );
+	const targetModel = await loadGltf( 'gltf/Soldier.glb' );
+
+	const scene = new THREE.Scene();
+	scene.add( sourceModel.scene );
+	scene.add( targetModel.scene );
+
+	sourceModel.scene.position.x -= .8;
+	targetModel.scene.position.x += .7;
+	targetModel.scene.position.z -= .1;
+	targetModel.scene.scale.setScalar( .01 );
+	sourceModel.scene.rotation.y = Math.PI / 2;
+	targetModel.scene.rotation.y = - Math.PI / 2;
+
+	// getSource( sourceModel )
+	const sourceClip = sourceModel.animations[ 0 ];
+	const helper = new THREE.SkeletonHelper( sourceModel.scene );
+	const skeleton = new THREE.Skeleton( helper.bones );
+	const sourceMixer = new THREE.AnimationMixer( sourceModel.scene );
+	sourceMixer.clipAction( sourceModel.animations[ 0 ] ).play();
+
+	// retargetModel( source, targetModel )
+	const targetSkin = targetModel.scene.children[ 0 ].children[ 0 ];
+	const rotateCW45 = new THREE.Matrix4().makeRotationY( THREE.MathUtils.degToRad( 45 ) );
+	const rotateCCW180 = new THREE.Matrix4().makeRotationY( THREE.MathUtils.degToRad( - 180 ) );
+	const rotateCW180 = new THREE.Matrix4().makeRotationY( THREE.MathUtils.degToRad( 180 ) );
+	const rotateFoot = new THREE.Matrix4().makeRotationFromEuler( new THREE.Euler( THREE.MathUtils.degToRad( 45 ), THREE.MathUtils.degToRad( 180 ), THREE.MathUtils.degToRad( 0 ) ) );
+	const localOffsets = {
+		mixamorigLeftShoulder: rotateCW45, mixamorigRightShoulder: rotateCCW180,
+		mixamorigLeftArm: rotateCW45, mixamorigRightArm: rotateCCW180,
+		mixamorigLeftForeArm: rotateCW45, mixamorigRightForeArm: rotateCCW180,
+		mixamorigLeftHand: rotateCW45, mixamorigRightHand: rotateCCW180,
+		mixamorigLeftUpLeg: rotateCW180, mixamorigRightUpLeg: rotateCW180,
+		mixamorigLeftLeg: rotateCW180, mixamorigRightLeg: rotateCW180,
+		mixamorigLeftFoot: rotateFoot, mixamorigRightFoot: rotateFoot,
+		mixamorigLeftToeBase: rotateCW180, mixamorigRightToeBase: rotateCW180,
+	};
+	const names = {};
+	for ( const name of [ 'Hips', 'Spine', 'Spine2', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm',
+		'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg',
+		'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase' ] ) names[ 'mixamorig' + name ] = 'mixamorig' + name;
+
+	const retargeted = SkeletonUtils.retargetClip( targetSkin, skeleton, sourceClip, {
+		hip: 'mixamorigHips',
+		scale: 1 / targetModel.scene.scale.y,
+		localOffsets,
+		names,
+	} );
+	const afterRetarget = { target: bones( targetSkin.skeleton ), source: bones( skeleton ) };
+
+	const mixer = new THREE.AnimationMixer( targetSkin );
+	mixer.clipAction( retargeted ).play();
+
+	// animate(), the graded frame: the timer's first delta is 0.
+	sourceMixer.update( 0 );
+	mixer.update( 0 );
+	scene.updateMatrixWorld();
+	const graded = { target: bones( targetSkin.skeleton ), source: bones( skeleton ) };
+
+	sourceMixer.update( 0.5 );
+	mixer.update( 0.5 );
+	scene.updateMatrixWorld();
+	const later = { target: bones( targetSkin.skeleton ), source: bones( skeleton ) };
+
+	return {
+		targetSkin: { name: targetSkin.name, type: targetSkin.type },
+		sourceClip: { name: sourceClip.name, duration: sourceClip.duration, tracks: sourceClip.tracks.length },
+		helperBones: helper.bones.map( ( bone ) => bone.name ),
+		clip: clip( retargeted ),
+		afterRetarget,
+		graded,
+		later,
 	};
 
 } )();

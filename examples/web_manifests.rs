@@ -462,6 +462,9 @@ mod webgpu_materials_lightmap;
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_sss;
 
+#[path = "webgpu_animation_retargeting.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_animation_retargeting;
 #[path = "webgpu_backdrop_water.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_backdrop_water;
@@ -872,6 +875,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_backdrop_water", || {
         drop(webgpu_backdrop_water::init())
+    }),
+    ("webgpu_animation_retargeting", || {
+        drop(webgpu_animation_retargeting::init())
     }),
     ("webgpu_tsl_procedural_terrain", || {
         drop(webgpu_tsl_procedural_terrain::init())
