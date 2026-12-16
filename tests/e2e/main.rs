@@ -720,6 +720,10 @@ mod webgpu_tsl_vfx_tornado;
 #[allow(dead_code)]
 mod webgpu_volume_caustics;
 
+#[path = "../../examples/webgpu_gaussian_splat.rs"]
+#[allow(dead_code)]
+mod webgpu_gaussian_splat;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7649,6 +7653,20 @@ fn webgpu_tsl_vfx_tornado() {
 )]
 fn webgpu_volume_caustics() {
     metal_rung!(webgpu_volume_caustics);
+}
+
+/// `lion.v3.spz`'s 195 099 Gaussian splats (SPZ v3, harmonics of degree 2)
+/// as instanced screen-space ellipses: a `CountingSort` kernel orders them
+/// back to front, a compute pass adds the view-dependent harmonics, and the
+/// vertex stage projects each 3-D covariance to its ellipse; drawn in an
+/// sRGB working space, so straight to the canvas with no colour transform.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS26); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_gaussian_splat() {
+    metal_rung!(webgpu_gaussian_splat);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

@@ -522,6 +522,9 @@ mod webgpu_tsl_wood;
 #[path = "webgpu_volume_caustics.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_volume_caustics;
+#[path = "webgpu_gaussian_splat.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_gaussian_splat;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.
@@ -901,6 +904,9 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_volume_caustics", || {
         drop(webgpu_volume_caustics::init())
+    }),
+    ("webgpu_gaussian_splat", || {
+        drop(webgpu_gaussian_splat::init())
     }),
 ];
 
