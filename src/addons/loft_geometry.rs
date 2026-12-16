@@ -122,8 +122,9 @@ fn build(sections: &[Vec<Vector3>], options: LoftOptions) -> BufferGeometry {
     for i in 1..rows {
         let mut distance = 0.0;
 
-        for j in 0..columns {
-            distance += sections[i][j].distance_to(&sections[i - 1][j]);
+        // every section has `columns` points (checked above)
+        for (point, previous) in sections[i].iter().zip(&sections[i - 1]) {
+            distance += point.distance_to(previous);
         }
 
         row_u.push(row_u[i - 1] + distance / columns as f64);
@@ -325,14 +326,12 @@ fn generate_cap(
 
     let index_offset = (vertices.len() / 3) as u32;
 
-    for i in 0..columns {
-        let point = points[i];
-
+    for (point, projected) in points.iter().zip(&contour).take(columns) {
         vertices.push(point.x as f32);
         vertices.push(point.y as f32);
         vertices.push(point.z as f32);
-        uvs.push(((contour[i].x - min.x) / width) as f32);
-        uvs.push(((contour[i].y - min.y) / height) as f32);
+        uvs.push(((projected.x - min.x) / width) as f32);
+        uvs.push(((projected.y - min.y) / height) as f32);
     }
 
     for face in faces {
