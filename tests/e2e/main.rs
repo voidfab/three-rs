@@ -728,6 +728,10 @@ mod webgpu_compute_particles_snow;
 #[allow(dead_code)]
 mod webgpu_compute_particles_rain;
 
+#[path = "../../examples/webgpu_materials_retroreflection.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_retroreflection;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7688,6 +7692,21 @@ fn webgpu_compute_particles_snow() {
 )]
 fn webgpu_compute_particles_rain() {
     metal_rung!(webgpu_compute_particles_rain);
+}
+
+/// Five traffic cones whose bands carry `MeshPhysicalMaterial.retroreflectivity`
+/// (a specular lobe and an environment lobe turned back towards the light
+/// and the eye) under a point light on the camera and its mirror image below
+/// the ground; a floor of MaterialX noise whose emissive is a `reflector()`
+/// hash-blurred more on asphalt than in puddles, `fwidth()`-bandlimited; a
+/// night city baked with `PMREMGenerator.fromScene( …, 0.02 )`; a faint bloom.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS27); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_materials_retroreflection() {
+    metal_rung!(webgpu_materials_retroreflection);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
