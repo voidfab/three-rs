@@ -432,7 +432,8 @@ pub struct GltfTexture {
 
 /// One drawable produced by a glTF primitive. `node` is the scene-graph node it
 /// hangs off — the node itself when the mesh has one primitive, a child named
-/// `<name>_<i>` when three.js splits it.
+/// as three's `loadMesh` names each sub-mesh (`createUniqueName( meshDef.name ||
+/// 'mesh_' + meshIndex )`) when three.js splits it.
 pub struct GltfPrimitive {
     /// The scene-graph node this primitive hangs off.
     pub node: ObjectRef,
@@ -487,7 +488,15 @@ impl Gltf {
     /// `mixer.clipAction( &gltf.animations[ 0 ], None, None )` writes into the
     /// tree.
     pub fn scene_resolver(&self) -> SceneResolver {
-        let mut resolver = SceneResolver::new(self.scene.clone());
+        self.scene_resolver_for(&self.scene)
+    }
+
+    /// [`scene_resolver`](Self::scene_resolver) rooted at a subtree moved out
+    /// of `gltf.scene`, as `webgpu_morphtargets_face` moves the face out and
+    /// hands it to `new AnimationMixer( mesh )`. From erkamyaman's
+    /// oneilltomhq/three-rs#375; MIT, see THIRD_PARTY_NOTICES.md.
+    pub fn scene_resolver_for(&self, root: &ObjectRef) -> SceneResolver {
+        let mut resolver = SceneResolver::new(root.clone());
 
         for primitive in &self.primitives {
             resolver.add_morph_target_influences(
@@ -998,16 +1007,17 @@ impl GltfLoader {
             }
         }
 
+        // Every name `createUniqueName` hands out, in the order three's parser
+        // asks for them (see `reserve_names`).
+        let names = self.reserve_names(&node_defs);
+
         let mut nodes = Vec::with_capacity(node_defs.len());
         for (index, node_def) in node_defs.iter().enumerate() {
             // `_loadNodeShallow`: `nodeDef.name ? createUniqueName( nodeDef.name
             // ) : ''`. An unnamed node keeps `''` *and does not reserve a name*,
             // so a file with several of them — this one has three — does not get
-            // `''`, `'_1'`, `'_2'`.
-            let name = match node_def.get("name").and_then(Value::as_str) {
-                Some(name) if !name.is_empty() => self.create_unique_name(Some(name)),
-                _ => String::new(),
-            };
+            // `''`, `'_1'`, `'_2'`; a mesh may name it below.
+            let name = names.nodes[index].clone();
 
             let node = if joints[index] {
                 Bone::new()
@@ -1022,20 +1032,6 @@ impl GltfLoader {
             }
 
             nodes.push(node);
-        }
-
-        // parent/child wiring
-        for (index, node_def) in node_defs.iter().enumerate() {
-            for child in node_def
-                .get("children")
-                .and_then(Value::as_array)
-                .map(Vec::as_slice)
-                .unwrap_or(&[])
-            {
-                if let Some(child) = child.as_u64() {
-                    nodes[index].add(&nodes[child as usize]);
-                }
-            }
         }
 
         // skins
@@ -1086,19 +1082,59 @@ impl GltfLoader {
             ))));
         }
 
-        // meshes
+        // meshes, in node order (the names were settled above)
         let mut primitives = Vec::new();
         for (index, node_def) in node_defs.iter().enumerate() {
             let Some(mesh) = json_usize(node_def, "mesh") else {
                 continue;
             };
             let skin = json_usize(node_def, "skin");
-            primitives.extend(self.load_mesh(mesh, &nodes[index], skin)?);
+
+            // `_loadNodeShallow`: a node with a mesh *becomes* the mesh (one
+            // primitive) or its `Group` (several), and `if ( nodeDef.name )
+            // node.name = nodeName;` overrides the name `loadMesh` gave it. An
+            // unnamed node keeps the mesh's: the primitive's unique name, or a
+            // `Group`'s `''`, each with `_getNodeRef`'s `_instance_<k>` when the
+            // mesh has more than one user. (Without it a weights track named
+            // the node by its uuid where three names it `mesh_2`.)
+            let mesh_names = &names.meshes[index];
+            let node_named = node_def
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| !name.is_empty());
+            if !node_named {
+                let base = match mesh_names.primitives.as_slice() {
+                    [only] => only.clone(),
+                    _ => String::new(),
+                };
+                nodes[index].borrow_mut().name = match mesh_names.instance {
+                    Some(k) => format!("{base}_instance_{k}"),
+                    None => base,
+                };
+            }
+
+            primitives.extend(self.load_mesh(mesh, &nodes[index], skin, mesh_names)?);
+        }
+
+        // parent/child wiring, after the meshes: `loadMesh` puts a
+        // multi-primitive mesh's sub-meshes in its `Group` before `loadNode`
+        // adds the node's children, so they come first among its children.
+        for (index, node_def) in node_defs.iter().enumerate() {
+            for child in node_def
+                .get("children")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+                .unwrap_or(&[])
+            {
+                if let Some(child) = child.as_u64() {
+                    nodes[index].add(&nodes[child as usize]);
+                }
+            }
         }
 
         // `SkinnedMesh.bind`: the skeletons' bind matrices come from the node's
         // world matrix, so the tree has to be up to date first.
-        let scenes = self.load_scenes(&nodes);
+        let scenes = self.load_scenes(&nodes, &names.scenes);
         for scene in &scenes {
             scene.update_matrix_world(true);
         }
@@ -1196,27 +1232,251 @@ impl GltfLoader {
                 format!("{sanitized}_{count}")
             }
             None => {
-                self.node_names_used.insert(sanitized.clone(), 1);
+                // `this.nodeNamesUsed[ sanitizedName ] = 0;`: the first
+                // duplicate is `_1` (oneilltomhq/three-rs#375, erkamyaman; MIT,
+                // see THIRD_PARTY_NOTICES.md).
+                self.node_names_used.insert(sanitized.clone(), 0);
                 sanitized
             }
         }
     }
 
+    /// The synchronous half of `GLTFParser.parse()`'s name reservations, and
+    /// the mesh names that follow it.
+    ///
+    /// Three's parser is asynchronous, and the order it calls
+    /// `createUniqueName` in decides every `_<n>` suffix. `getDependencies(
+    /// 'scene' )` runs `loadScene` for each scene in turn, and each names its
+    /// scene, then `loadNode`s its root nodes; `loadNode` names its node in
+    /// `_loadNodeShallow`, loads its children the same way (depth first), then
+    /// its skin, whose joints are `_loadNodeShallow`ed; then
+    /// `getDependencies( 'animation' )` loads every channel's target node. All
+    /// of that runs before any mesh resolves, so the node and scene names come
+    /// first, and the meshes, which `loadMesh` names per primitive when their
+    /// geometry and materials resolve, follow in the order their nodes asked
+    /// for them. A mesh is loaded once however many nodes use it, and
+    /// `_getNodeRef` gives each use of a mesh with more than one reference a
+    /// clone named `<name>_instance_<k>`.
+    ///
+    /// Nodes no scene, skin or animation reaches are never loaded by three;
+    /// the port still builds them, naming them (and their meshes) last.
+    ///
+    /// Cameras and `KHR_lights_punctual` lights, which also take names from
+    /// `createUniqueName` in three, are not ported, so they reserve none here.
+    fn reserve_names(&mut self, node_defs: &[Value]) -> ReservedNames {
+        let json = self.json.clone();
+        let array = |key: &str| -> Vec<Value> {
+            json.get(key)
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()
+        };
+        let indices = |value: Option<&Value>| -> Vec<usize> {
+            value
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(Value::as_u64)
+                        .map(|i| i as usize)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
+        let mut walk = NameWalk {
+            nodes: vec![String::new(); node_defs.len()],
+            shallow: vec![false; node_defs.len()],
+            loaded: vec![false; node_defs.len()],
+            skins: vec![false; array("skins").len()],
+            mesh_nodes: Vec::new(),
+        };
+
+        let mut scenes = Vec::new();
+        for scene_def in array("scenes") {
+            // `if ( sceneDef.name ) scene.name = parser.createUniqueName(
+            // sceneDef.name );`, before the scene's nodes load.
+            scenes.push(match scene_def.get("name").and_then(Value::as_str) {
+                Some(name) if !name.is_empty() => self.create_unique_name(Some(name)),
+                _ => String::new(),
+            });
+            for node in indices(scene_def.get("nodes")) {
+                self.walk_load_node(&mut walk, node_defs, node);
+            }
+        }
+
+        // `loadAnimation`: `pendingNodes.push( this.getDependency( 'node',
+        // target.node ) )` for every channel.
+        for animation in array("animations") {
+            for channel in animation
+                .get("channels")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+                .unwrap_or(&[])
+            {
+                if let Some(node) = channel.pointer("/target/node").and_then(Value::as_u64) {
+                    self.walk_load_node(&mut walk, node_defs, node as usize);
+                }
+            }
+        }
+
+        // `_markDefs`: how many nodes use each mesh.
+        let mut refs: HashMap<usize, usize> = HashMap::new();
+        for node_def in node_defs {
+            if let Some(mesh) = json_usize(node_def, "mesh") {
+                *refs.entry(mesh).or_default() += 1;
+            }
+        }
+
+        let unreached: Vec<usize> = (0..node_defs.len()).filter(|&i| !walk.shallow[i]).collect();
+        let mut mesh_order = walk.mesh_nodes.clone();
+        mesh_order.extend(
+            unreached
+                .iter()
+                .copied()
+                .filter(|&i| json_usize(&node_defs[i], "mesh").is_some()),
+        );
+
+        let meshes_json = array("meshes");
+        let mut mesh_names: HashMap<usize, Vec<String>> = HashMap::new();
+        let mut uses: HashMap<usize, usize> = HashMap::new();
+        let mut meshes = vec![MeshNames::default(); node_defs.len()];
+        for node in mesh_order {
+            let Some(mesh) = json_usize(&node_defs[node], "mesh") else {
+                continue;
+            };
+            // `mesh.name = parser.createUniqueName( meshDef.name || ( 'mesh_' +
+            // meshIndex ) )`, once per primitive, the first time the mesh loads.
+            let names = match mesh_names.get(&mesh) {
+                Some(names) => names.clone(),
+                None => {
+                    let mesh_def = meshes_json.get(mesh).cloned().unwrap_or(Value::Null);
+                    let fallback = format!("mesh_{mesh}");
+                    let name = mesh_def
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .filter(|name| !name.is_empty())
+                        .unwrap_or(&fallback)
+                        .to_string();
+                    let count = mesh_def
+                        .get("primitives")
+                        .and_then(Value::as_array)
+                        .map_or(0, Vec::len);
+                    let names: Vec<String> = (0..count)
+                        .map(|_| self.create_unique_name(Some(&name)))
+                        .collect();
+                    mesh_names.insert(mesh, names.clone());
+                    names
+                }
+            };
+            // `_getNodeRef( meshCache, nodeDef.mesh, mesh )`
+            let instance = if refs.get(&mesh).copied().unwrap_or(0) > 1 {
+                let k = uses.entry(mesh).or_default();
+                *k += 1;
+                Some(*k - 1)
+            } else {
+                None
+            };
+            meshes[node] = MeshNames {
+                primitives: names,
+                instance,
+            };
+        }
+
+        for node in unreached {
+            if let Some(name) = node_defs[node].get("name").and_then(Value::as_str) {
+                if !name.is_empty() {
+                    walk.nodes[node] = self.create_unique_name(Some(name));
+                }
+            }
+        }
+
+        ReservedNames {
+            nodes: walk.nodes,
+            scenes,
+            meshes,
+        }
+    }
+
+    /// `GLTFParser.loadNode`'s synchronous part: the node, then its children,
+    /// then its skin's joints.
+    fn walk_load_node(&mut self, walk: &mut NameWalk, node_defs: &[Value], index: usize) {
+        if index >= node_defs.len() || walk.loaded[index] {
+            return;
+        }
+        walk.loaded[index] = true;
+
+        self.walk_shallow(walk, node_defs, index);
+
+        let node_def = &node_defs[index];
+        for child in node_def
+            .get("children")
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+        {
+            if let Some(child) = child.as_u64() {
+                self.walk_load_node(walk, node_defs, child as usize);
+            }
+        }
+
+        // `parser.getDependency( 'skin', nodeDef.skin )` → `loadSkin`, which
+        // `_loadNodeShallow`s every joint.
+        if let Some(skin) = json_usize(node_def, "skin") {
+            if skin < walk.skins.len() && !walk.skins[skin] {
+                walk.skins[skin] = true;
+                let joints: Vec<usize> = self
+                    .json
+                    .pointer(&format!("/skins/{skin}/joints"))
+                    .and_then(Value::as_array)
+                    .map(|joints| {
+                        joints
+                            .iter()
+                            .filter_map(Value::as_u64)
+                            .map(|j| j as usize)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                for joint in joints {
+                    self.walk_shallow(walk, node_defs, joint);
+                }
+            }
+        }
+    }
+
+    /// `GLTFParser._loadNodeShallow`'s synchronous part: the node's name
+    /// (reserved before its mesh), and its mesh's place in the load order.
+    fn walk_shallow(&mut self, walk: &mut NameWalk, node_defs: &[Value], index: usize) {
+        if index >= node_defs.len() || walk.shallow[index] {
+            return;
+        }
+        walk.shallow[index] = true;
+
+        let node_def = &node_defs[index];
+        if let Some(name) = node_def.get("name").and_then(Value::as_str) {
+            if !name.is_empty() {
+                walk.nodes[index] = self.create_unique_name(Some(name));
+            }
+        }
+        if json_usize(node_def, "mesh").is_some() {
+            walk.mesh_nodes.push(index);
+        }
+    }
+
     /// `GLTFParser.loadScene`.
-    fn load_scenes(&self, nodes: &[ObjectRef]) -> Vec<ObjectRef> {
+    fn load_scenes(&self, nodes: &[ObjectRef], names: &[String]) -> Vec<ObjectRef> {
         let mut scenes = Vec::new();
 
-        for scene_def in self
+        for (index, scene_def) in self
             .json
             .get("scenes")
             .and_then(Value::as_array)
             .map(Vec::as_slice)
             .unwrap_or(&[])
+            .iter()
+            .enumerate()
         {
             let scene = Object3D::new_node();
-            if let Some(name) = scene_def.get("name").and_then(Value::as_str) {
-                scene.borrow_mut().name = sanitize_node_name(name);
-            }
+            scene.borrow_mut().name = names.get(index).cloned().unwrap_or_default();
             scene.borrow_mut().object_type = "Group";
 
             for node in scene_def
@@ -1242,6 +1502,7 @@ impl GltfLoader {
         index: usize,
         node: &ObjectRef,
         skin: Option<usize>,
+        names: &MeshNames,
     ) -> Result<Vec<GltfPrimitive>, Error> {
         let mesh_def = self
             .json
@@ -1277,7 +1538,6 @@ impl GltfLoader {
             .unwrap_or_default();
 
         let mut out = Vec::new();
-        let mesh_name = node.borrow().name.clone();
 
         for (i, primitive) in primitive_defs.iter().enumerate() {
             let mut geometry = BufferGeometry::new();
@@ -1363,12 +1623,13 @@ impl GltfLoader {
                 }
             }
 
-            // the node itself for a single primitive, a named child otherwise
+            // the node itself for a single primitive, a child otherwise, named
+            // `createUniqueName( meshDef.name || 'mesh_' + meshIndex )`
             let primitive_node = if primitive_defs.len() == 1 {
                 node.clone()
             } else {
                 let child = Object3D::new_node();
-                child.borrow_mut().name = format!("{mesh_name}_{i}");
+                child.borrow_mut().name = names.primitives.get(i).cloned().unwrap_or_default();
                 node.add(&child);
                 child
             };
@@ -2434,6 +2695,14 @@ impl GltfLoader {
 
                 let (times, _) = self.accessor(input)?;
                 let (mut values, _) = self.accessor(output)?;
+                // `_getArrayFromAccessor`: a normalized output is scaled into
+                // a `Float32Array` before the track takes it; a float output
+                // is already `f32` in the file. (oneilltomhq/three-rs#375.)
+                if self.json["accessors"][output]["normalized"] == true {
+                    for value in &mut values {
+                        *value = f64::from(*value as f32);
+                    }
+                }
 
                 let interpolation = match sampler
                     .get("interpolation")
@@ -2512,6 +2781,43 @@ impl GltfLoader {
 
         Ok(clips)
     }
+}
+
+/// What [`GltfLoader::reserve_names`] settles: every name `createUniqueName`
+/// hands out, by node, scene and mesh use.
+struct ReservedNames {
+    /// Each node's own name (`''` for an unnamed node).
+    nodes: Vec<String>,
+    /// Each scene's name.
+    scenes: Vec<String>,
+    /// Per node, the names of its mesh's primitives and its `_instance_`
+    /// number; empty for a node without a mesh.
+    meshes: Vec<MeshNames>,
+}
+
+/// One node's use of a mesh, as `loadMesh` and `_getNodeRef` name it.
+#[derive(Clone, Debug, Default)]
+struct MeshNames {
+    /// `createUniqueName( meshDef.name || 'mesh_' + meshIndex )`, once per
+    /// primitive.
+    primitives: Vec<String>,
+    /// `_getNodeRef`'s `cache.uses[ index ]` for this use, when the mesh has
+    /// more than one user.
+    instance: Option<usize>,
+}
+
+/// [`GltfLoader::reserve_names`]'s walk state: three's `nodeCache` and
+/// `getDependency` cache, as visited flags.
+struct NameWalk {
+    nodes: Vec<String>,
+    /// `_loadNodeShallow` has run.
+    shallow: Vec<bool>,
+    /// `loadNode` has run.
+    loaded: Vec<bool>,
+    /// `loadSkin` has run.
+    skins: Vec<bool>,
+    /// The nodes with a mesh, in the order their meshes were asked for.
+    mesh_nodes: Vec<usize>,
 }
 
 /// `json.nodes[ index ]`, or `null`.
