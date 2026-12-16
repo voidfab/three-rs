@@ -685,6 +685,10 @@ mod webgpu_shadowmap_csm;
 #[allow(dead_code)]
 mod webgpu_lights_clustered;
 
+#[path = "../../examples/webgpu_shadowmap_array.rs"]
+#[allow(dead_code)]
+mod webgpu_shadowmap_array;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7437,6 +7441,53 @@ fn webgpu_shadowmap_csm_steady_frame_builds_nothing() {
 )]
 fn webgpu_lights_clustered() {
     metal_rung!(webgpu_lights_clustered);
+}
+
+/// A meadow of instanced columns, cubes, spheres and tori and a batched
+/// forest at seeded places under a sun whose shadow is a `TileShadowNode`:
+/// its 360 x 340-unit shadow camera split into 2 x 2 tiles, each a 4096²
+/// layer of one array depth texture (`LessCompare`) read through
+/// `BasicShadowMap`, the receivers taking the smallest tile's factor. ACES
+/// at exposure 1.2 under a lavender sky and fog.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS19); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_shadowmap_array() {
+    metal_rung!(webgpu_shadowmap_array);
+}
+
+/// The tiled page's steady frame builds nothing: once the tiles and their
+/// receivers are set up, a frame re-places the tiles (their matrices are
+/// uniforms) and compiles no program, builds no pipeline and makes no bind
+/// group — the four layers' depth draws reuse what frame one made.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS19); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_shadowmap_array_steady_frame_builds_nothing() {
+    three_rs::testing::pin_time(Some(0.0));
+    let mut app = webgpu_shadowmap_array::init();
+    for _ in 0..3 {
+        webgpu_shadowmap_array::animate(&mut app);
+    }
+    let info = app.renderer.info().clone();
+    three_rs::testing::pin_time(None);
+    println!("webgpu_shadowmap_array, frame 3: {info}");
+    assert_eq!(
+        info.build.programs_compiled, 0,
+        "a steady frame compiles nothing"
+    );
+    assert_eq!(
+        info.build.pipelines_built, 0,
+        "a steady frame builds no pipeline"
+    );
+    assert_eq!(
+        info.build.bind_groups_created, 0,
+        "a steady frame makes no bind group"
+    );
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

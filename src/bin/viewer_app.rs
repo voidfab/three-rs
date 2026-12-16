@@ -344,6 +344,7 @@ LightsSunlight, webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.r
 GeneratorBuilding, webgpu_generator_building, "../../examples/webgpu_generator_building.rs";
 ShadowmapCsm, webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs";
 LightsClustered, webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs";
+ShadowmapArray, webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs";
 }
 
 impl Which {

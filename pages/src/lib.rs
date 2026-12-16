@@ -239,6 +239,7 @@ pages! {
     webgpu_generator_building, "../../examples/webgpu_generator_building.rs", false;
     webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs", false;
     webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs", false;
+    webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs", false;
 }
 
 #[cfg(test)]
@@ -247,7 +248,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 41);
+        assert_eq!(NAMES.len(), 42);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
