@@ -73,6 +73,41 @@ pub fn rtt(node: NodeRef) -> RttNode {
     RttNode::new(node)
 }
 
+/// The `options` of `rtt( node, null, null, options )` the port reads: the
+/// spread `{ type: HalfFloatType, ...options }` hands the render target, and
+/// the `resolutionScale` `RTTNode`'s constructor takes out of it.
+///
+/// `webgpu_postprocessing_fog` draws its volumetric fog at 0.4 of the canvas
+/// into `{ type: UnsignedByteType, format: RedFormat }`: one 8-bit channel,
+/// so the taps that read it back are `float` nodes.
+#[derive(Clone, Copy, Debug)]
+pub struct RttOptions {
+    /// `options.type`, `HalfFloatType` unless the caller says otherwise.
+    pub texture_type: TextureType,
+    /// `options.format === RedFormat` — see
+    /// [`RenderTarget::set_red_format`].
+    pub red_format: bool,
+    /// `options.resolutionScale`, 1 by default: the target is
+    /// `Math.floor( size * resolutionScale )` of the drawing buffer.
+    pub resolution_scale: f64,
+}
+
+impl Default for RttOptions {
+    fn default() -> Self {
+        Self {
+            texture_type: TextureType::HalfFloat,
+            red_format: false,
+            resolution_scale: 1.0,
+        }
+    }
+}
+
+/// `rtt( node, null, null, options )` — a target the size of the drawing
+/// buffer, scaled, of the options' type and format.
+pub fn rtt_with_options(node: NodeRef, options: RttOptions) -> RttNode {
+    RttNode::with_options(node, options)
+}
+
 /// `convertToTexture( node )` — three.js' "make sure this is a texture" helper.
 ///
 /// Upstream it returns its argument untouched when the node is already a
@@ -135,12 +170,17 @@ pub(crate) fn owned_by(node: NodeRef, owner: RttNode) -> NodeRef {
 impl RttNode {
     /// `new RTTNode( node )`.
     pub fn new(node: NodeRef) -> Self {
+        Self::with_options(node, RttOptions::default())
+    }
+
+    /// `new RTTNode( node, null, null, options )`.
+    pub fn with_options(node: NodeRef, options: RttOptions) -> Self {
         let render_target = RenderTarget::new_with_options(
             1,
             1,
             RenderTargetOptions {
                 // `{ type: HalfFloatType, ...options }`.
-                texture_type: TextureType::HalfFloat,
+                texture_type: options.texture_type,
                 samples: 0,
                 // Not `false`: `RenderTarget`'s own default, which `rtt()`
                 // never overrides.
@@ -149,7 +189,10 @@ impl RttNode {
                 mag_filter: TextureFilter::Linear,
             },
         )
-        .expect("three-rs: an rtt() render target is a HalfFloat colour type");
+        .expect("three-rs: an rtt() render target is a HalfFloat or UnsignedByte colour type");
+        if options.red_format {
+            render_target.set_red_format();
+        }
 
         // `RTTNode.setup()`: `material.fragmentNode = this.node; material.name
         // = 'RTT'`. The port builds the quad material here rather than in a
@@ -164,7 +207,8 @@ impl RttNode {
             render_target,
             quad: QuadMesh::new(material),
             size: Cell::new(None),
-            resolution_scale: Cell::new(1.0),
+            // `const { resolutionScale = 1 } = options`.
+            resolution_scale: Cell::new(options.resolution_scale),
         }));
         crate::nodes::frame::register_texture_update(node.render_target.texture().id(), &node.0);
         node
@@ -305,6 +349,35 @@ mod tests {
         // `Math.floor( 500 * 0.3 )` is 150, not 149.99999999999997's ceiling.
         node.set_resolution_scale(0.3);
         assert_eq!(node.texture().size(), (240, 150));
+    }
+
+    /// `rtt( node, null, null, { type: UnsignedByteType, format: RedFormat,
+    /// resolutionScale: 0.4 } )`, `webgpu_postprocessing_fog`'s fog target:
+    /// one 8-bit channel at `Math.floor( size * 0.4 )` of the drawing buffer,
+    /// tapped as a `float`.
+    #[test]
+    fn the_options_set_the_type_format_and_scale() {
+        let node = rtt_with_options(
+            vec4(0.0, 0.0, 0.0, 0.0),
+            RttOptions {
+                texture_type: TextureType::UnsignedByte,
+                red_format: true,
+                resolution_scale: 0.4,
+            },
+        );
+        assert!(node.auto_resize());
+        assert_eq!(node.resolution_scale(), 0.4);
+        node.set_size(800, 500);
+        let texture = node.texture();
+        assert_eq!(texture.size(), (320, 200));
+        assert_eq!(texture.format(), wgpu::TextureFormat::R8Unorm);
+        assert_eq!(node.sample(uv()).ty(), crate::nodes::Type::F32);
+
+        // The default is three's `{ type: HalfFloatType }`, RGBA, unscaled.
+        let node = rtt(vec4(0.0, 0.0, 0.0, 0.0));
+        node.set_size(800, 500);
+        assert_eq!(node.texture().size(), (800, 500));
+        assert_eq!(node.texture().format(), wgpu::TextureFormat::Rgba16Float);
     }
 
     /// The wrapping reaches the texture the sampler is built from.
