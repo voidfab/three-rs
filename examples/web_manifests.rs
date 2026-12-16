@@ -468,6 +468,9 @@ mod webgpu_compute_geometry;
 #[path = "webgpu_generator_building.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_generator_building;
+#[path = "webgpu_geometry_loft.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_geometry_loft;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
@@ -867,6 +870,10 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_tsl_procedural_terrain", || {
         drop(webgpu_tsl_procedural_terrain::init())
     }),
+    (
+        "webgpu_geometry_loft",
+        || drop(webgpu_geometry_loft::init()),
+    ),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

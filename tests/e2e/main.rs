@@ -696,6 +696,10 @@ mod webgpu_shadowmap_array;
 #[allow(dead_code)]
 mod webgpu_tsl_procedural_terrain;
 
+#[path = "../../examples/webgpu_geometry_loft.rs"]
+#[allow(dead_code)]
+mod webgpu_geometry_loft;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7527,6 +7531,22 @@ fn webgpu_shadowmap_array_steady_frame_builds_nothing() {
 )]
 fn webgpu_tsl_procedural_terrain() {
     metal_rung!(webgpu_tsl_procedural_terrain);
+}
+
+/// An exhibition of `LoftGeometry` surfaces (a cup, saucer and swept
+/// handle, a vase, a seashell, a twisted star, an open ribbon, a crimped
+/// tube, a pumpkin, a mushroom, a goblet, stanchions and sagging ropes) on
+/// marble pedestals inside a pleated curtain, textured in TSL from the
+/// lofts' uvs, MaterialX noise and Worley cells; the group turned once by
+/// 0.001, one PCF-shadowed sun, a `RoomEnvironment` PMREM at 0.4, a vignette
+/// `backgroundNode`, `NeutralToneMapping`.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS21); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_geometry_loft() {
+    metal_rung!(webgpu_geometry_loft);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
