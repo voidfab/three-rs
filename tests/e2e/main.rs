@@ -689,6 +689,10 @@ mod webgpu_lights_clustered;
 #[allow(dead_code)]
 mod webgpu_lights_dynamic;
 
+#[path = "../../examples/webgpu_backdrop_water.rs"]
+#[allow(dead_code)]
+mod webgpu_backdrop_water;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7456,6 +7460,22 @@ fn webgpu_lights_clustered() {
 )]
 fn webgpu_lights_dynamic() {
     metal_rung!(webgpu_lights_dynamic);
+}
+
+/// Michelle on an ice pillar in shallow water among a hundred bobbing ice
+/// balls: the water's `backdropNode` refracts the frame drawn so far by two
+/// `voronoi2d` layers through `viewportSharedTexture()`, the bend held back
+/// by `viewportDepthTexture()`, and fades in by the depth under it; the
+/// pillar takes `voronoi3d` caustics. A shadow-casting sun, two hemisphere
+/// lights, fog, and a `gaussianBlur` of the scene pass steered by its own
+/// linear depth. The balls' heights read three's `Object3D` ids.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS20); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_backdrop_water() {
+    metal_rung!(webgpu_backdrop_water);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
