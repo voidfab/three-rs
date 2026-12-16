@@ -22,6 +22,7 @@ mod render_target;
 mod renderer_state;
 mod screen_reads;
 mod ssaa_pass;
+mod tile_shadow;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
@@ -1248,6 +1249,10 @@ pub struct Renderer {
     /// `CubeDepthTexture` the shader samples plus the colour attachment the
     /// pass needs and nothing samples.
     cube_shadow_targets: HashMap<usize, (CubeDepthTexture, wgpu::Texture)>,
+    /// The colour layers of each `TileShadowNode`'s layered target, by
+    /// light index, beside the id of the array depth texture they were made
+    /// with (the depth array itself is the node's own handle).
+    tile_shadow_colors: HashMap<usize, (usize, wgpu::Texture)>,
     /// `ShadowNode.vsmShadowMapVertical` / `vsmShadowMapHorizontal` and the
     /// two `NodeMaterial`s that blur into them, per VSM-shadowed map: by
     /// light index and map — `0` for a light's own map, `1 + i` for its
@@ -1642,6 +1647,7 @@ impl Renderer {
             shadow_targets: HashMap::new(),
             csm_shadow_targets: HashMap::new(),
             cube_shadow_targets: HashMap::new(),
+            tile_shadow_colors: HashMap::new(),
             float32_filterable,
             info: Info::new(),
         };
@@ -3023,6 +3029,22 @@ impl Renderer {
             };
             if is_csm {
                 self.render_csm_shadow(index, node, scene, camera);
+                continue;
+            }
+
+            // A `TileShadowNode` as the light's `shadow.shadowNode`: its
+            // `updateBefore()` re-places the tiles, and every tile renders
+            // into its own layer of the node's array depth texture.
+            let is_tile = {
+                let object = node.borrow();
+                object.cast_shadow
+                    && object
+                        .light()
+                        .and_then(|l| l.shadow.as_ref())
+                        .is_some_and(|s| s.tile.is_some())
+            };
+            if is_tile {
+                self.render_tile_shadow(index, node, scene, camera);
                 continue;
             }
 
@@ -6635,7 +6657,11 @@ impl Renderer {
                     .gpu
                     .clone()
                     .expect("three-rs: the depth texture has not been rendered into yet");
-                (depth.id(), gpu, None)
+                // An array shadow map is viewed whole, as the
+                // `texture_depth_2d_array` its binding declares.
+                let dimension = (kind == TextureKind::DepthCompare2DArray)
+                    .then_some(wgpu::TextureViewDimension::D2Array);
+                (depth.id(), gpu, dimension)
             }
             TextureSource::DataArray(data) => {
                 assert_eq!(kind, TextureKind::Float2DArray);
@@ -9431,6 +9457,14 @@ fn gather_light_state(
             csm_camera_near = camera.near;
         }
     }
+    // A `TileShadowNode`'s per-tile shadow matrices, as this frame's shadow
+    // pass placed them.
+    let mut tile_matrices = [Matrix4::identity(); crate::lights::TILE_SHADOW_MAX_TILES];
+    if let Some(tile) = shadow.and_then(|s| s.tile.as_ref()) {
+        for (i, light) in tile.borrow().lights.iter().enumerate() {
+            tile_matrices[i] = light.shadow.matrix;
+        }
+    }
     let shadow_map_size = shadow.map_or(Vector2::new(512.0, 512.0), |s| {
         let extents = s.frame_extents();
         Vector2::new(s.map_size.x * extents.x, s.map_size.y * extents.y)
@@ -9462,6 +9496,7 @@ fn gather_light_state(
         csm_cascades,
         csm_shadow_far,
         csm_camera_near,
+        tile_matrices,
     }
 }
 

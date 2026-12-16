@@ -10,6 +10,7 @@ use crate::textures::{CubeDepthTexture, TextureType};
 use super::csm_shadow::CsmShadowNodeRef;
 use super::shadow_filter::ShadowFilterFn;
 use super::sun_shadow::SunCascades;
+use super::tile_shadow::TileShadowNodeRef;
 
 /// `LightShadow.camera` — a `PerspectiveCamera` for `SpotLightShadow`, an
 /// `OrthographicCamera` for `DirectionalLightShadow`.
@@ -187,6 +188,13 @@ pub struct LightShadow {
     /// through [`camera`](Self::camera). Shared with the page, as three's
     /// node object is.
     pub csm: Option<CsmShadowNodeRef>,
+    /// `this.shadowNode` when it is a `TileShadowNode`
+    /// (`three/addons/tsl/shadows/TileShadowNode.js`): the light's shadow is
+    /// then [`tiles`](crate::lights::TileShadowNode::tiles) layers of one
+    /// array map, each rendered through a copy of this shadow over its tile
+    /// of [`camera`](Self::camera), and no map is rendered through the
+    /// camera itself. Shared with the page, as three's node object is.
+    pub tile: Option<TileShadowNodeRef>,
 }
 
 /// Field for field, except the point light's cube depth texture, which the
@@ -212,6 +220,7 @@ impl Clone for LightShadow {
             point_depth_texture: None,
             cascades: self.cascades.clone(),
             csm: self.csm.clone(),
+            tile: self.tile.clone(),
         }
     }
 }
@@ -276,6 +285,7 @@ impl LightShadow {
             point_depth_texture: None,
             cascades: None,
             csm: None,
+            tile: None,
         }
     }
 

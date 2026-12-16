@@ -37,3 +37,4 @@ pub mod skeleton_utils;
 pub mod soft_particles;
 pub mod text_geometry;
 pub mod textures;
+pub mod tile_shadow;

@@ -7123,6 +7123,27 @@ pub fn shadow_map_compare(map: &DepthTexture, coord: NodeRef, z: NodeRef) -> Nod
     )
 }
 
+/// `texture( depthTexture, uv ).depth( layer ).compare( z )` — the
+/// `depthCompare` of `ShadowFilterNode` on an array shadow map
+/// (`depthTexture.isArrayTexture`), one layer of it.
+pub fn shadow_map_compare_layer(
+    map: &DepthTexture,
+    coord: NodeRef,
+    z: NodeRef,
+    layer: NodeRef,
+) -> NodeRef {
+    assert!(
+        map.is_array(),
+        "three-rs: shadow_map_compare_layer needs a depth texture with array layers"
+    );
+    texture_node(
+        TextureSource::ShadowMap(map.clone()),
+        coord,
+        SampleMode::CompareLayer { compare: z, layer },
+        Type::F32,
+    )
+}
+
 /// `interleavedGradientNoise( position )` — `PostProcessingUtils.js`.
 pub fn interleaved_gradient_noise(position: NodeRef) -> NodeRef {
     thread_local! { static CELL: Lazy<Rc<FnDef>> = const { Lazy::new() }; }

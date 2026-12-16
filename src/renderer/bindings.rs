@@ -186,7 +186,12 @@ impl SamplerKey {
                     min_filter: filter(inner.min_filter),
                     mipmap_filter: wgpu::MipmapFilterMode::Nearest,
                     anisotropy_clamp: 1,
-                    compare: Some(wgpu::CompareFunction::LessEqual),
+                    // `TileShadowNode` sets `LessCompare` on its array.
+                    compare: Some(
+                        inner
+                            .compare_function
+                            .unwrap_or(wgpu::CompareFunction::LessEqual),
+                    ),
                 }
             }
             // `compareFunction = LessEqualCompare` makes this a comparison

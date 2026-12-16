@@ -85,6 +85,15 @@ pub struct DepthTextureInner {
     /// Whether the GPU texture is also a copy source and destination — see
     /// `DepthTexture::set_copyable`.
     pub copyable: bool,
+    /// `texture.image.depth` — the number of array layers, `1` for an
+    /// ordinary depth texture. More than one makes it an array texture
+    /// (`isArrayTexture`), bound as `texture_depth_2d_array` and read one
+    /// layer at a time (`TileShadowNode`'s `ShadowDepthArrayTexture`).
+    pub depth: u32,
+    /// `texture.compareFunction` when the texture is read as a shadow map —
+    /// `None` is `ShadowNode.setupRenderTarget()`'s `LessEqualCompare`;
+    /// `TileShadowNode` sets `LessCompare`.
+    pub compare_function: Option<wgpu::CompareFunction>,
 }
 
 /// three.js' `DepthTexture`.
@@ -126,9 +135,49 @@ impl DepthTexture {
                 gpu: None,
                 multisample: false,
                 copyable: false,
+                depth: 1,
+                compare_function: None,
             })),
             TextureId::next(),
         )
+    }
+
+    /// `new DepthTexture( width, height, …, depth )` with `depth` array
+    /// layers: what `TileShadowNode.init()` makes for its tiles, one layer
+    /// each. `depth` is at least 1.
+    pub fn new_array(width: u32, height: u32, depth: u32) -> Self {
+        let texture = Self::new();
+        {
+            let mut inner = texture.0.borrow_mut();
+            inner.width = width;
+            inner.height = height;
+            inner.depth = depth.max(1);
+        }
+        texture
+    }
+
+    /// `texture.image.depth` — the number of array layers.
+    pub fn depth(&self) -> u32 {
+        self.0.borrow().depth
+    }
+
+    /// `texture.isArrayTexture` — `image.depth > 1`.
+    pub fn is_array(&self) -> bool {
+        self.depth() > 1
+    }
+
+    /// `depthTexture.compareFunction = compare` — the comparison a shadow
+    /// read makes. `ShadowNode`'s own maps keep `LessEqualCompare`.
+    pub fn set_compare_function(&self, compare: wgpu::CompareFunction) {
+        self.0.borrow_mut().compare_function = Some(compare);
+    }
+
+    /// `texture.compareFunction`, `LessEqualCompare` when unset.
+    pub fn compare_function(&self) -> wgpu::CompareFunction {
+        self.0
+            .borrow()
+            .compare_function
+            .unwrap_or(wgpu::CompareFunction::LessEqual)
     }
 
     /// `depthTexture.minFilter = depthTexture.magFilter = LinearFilter` —

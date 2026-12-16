@@ -10,8 +10,9 @@ use std::rc::Rc;
 
 use crate::nodes::tsl::{
     block, depth_texture_sample, float, frag_coord, if_then, int, interleaved_gradient_noise,
-    loop_n, max, shadow_blur_samples, shadow_map_compare, shadow_map_size, shadow_radius, sqrt,
-    step, texture_sample, to_var, vec2, vec2_join, vogel_disk_sample,
+    loop_n, max, shadow_blur_samples, shadow_map_compare, shadow_map_compare_layer,
+    shadow_map_size, shadow_radius, sqrt, step, texture_sample, to_var, vec2, vec2_join,
+    vogel_disk_sample,
 };
 use crate::nodes::{NodeRef, Type};
 use crate::textures::{CubeDepthTexture, DepthTexture, Texture};
@@ -96,6 +97,10 @@ pub struct ShadowFilterInputs {
     /// `dp`, the biased perspective depth a point filter compares against.
     /// `None` for a planar shadow.
     pub dp: Option<NodeRef>,
+    /// `depthLayer` — the layer of an array shadow map
+    /// (`depthTexture.isArrayTexture`) this shadow reads: a
+    /// `TileShadowNode` tile's index, `0` for every other shadow.
+    pub depth_layer: u32,
 }
 
 /// `shadow.filterNode` — a user shadow filter, used in place of the one
@@ -178,6 +183,16 @@ fn depth_map(inputs: &ShadowFilterInputs, filter: &str) -> DepthTexture {
     }
 }
 
+/// `texture( depthTexture, uv )`, then `.depth( depthLayer )` when
+/// `depthTexture.isArrayTexture`, then `.compare( z )`.
+fn depth_compare(inputs: &ShadowFilterInputs, map: &DepthTexture, uv: NodeRef, z: NodeRef) -> NodeRef {
+    if map.is_array() {
+        shadow_map_compare_layer(map, uv, z, int(i64::from(inputs.depth_layer)))
+    } else {
+        shadow_map_compare(map, uv, z)
+    }
+}
+
 /// `BasicShadowFilter` — one hardware comparison at the shadow coordinate,
 /// on a `NearestFilter` comparison sampler: an unfiltered `[0, 1]` shadow.
 ///
@@ -186,7 +201,7 @@ fn depth_map(inputs: &ShadowFilterInputs, filter: &str) -> DepthTexture {
 pub fn basic_shadow_filter(inputs: &ShadowFilterInputs) -> NodeRef {
     let map = depth_map(inputs, "BasicShadowFilter");
     let coord = inputs.shadow_coord.clone();
-    shadow_map_compare(&map, coord.clone().xy(), coord.z())
+    depth_compare(inputs, &map, coord.clone().xy(), coord.z())
 }
 
 /// `PCFShadowFilter` — five Vogel-disk taps rotated by interleaved gradient
@@ -205,7 +220,7 @@ pub fn pcf_shadow_filter(inputs: &ShadowFilterInputs) -> NodeRef {
     let mut sum: Option<NodeRef> = None;
     for i in 0..5 {
         let offset = vogel_disk_sample(int(i), int(5), phi.clone()).mul(radius_scaled.clone());
-        let tap = shadow_map_compare(&map, coord.clone().xy().add(offset), coord.clone().z());
+        let tap = depth_compare(inputs, &map, coord.clone().xy().add(offset), coord.clone().z());
         sum = Some(match sum {
             Some(acc) => acc.add(tap),
             None => tap,
