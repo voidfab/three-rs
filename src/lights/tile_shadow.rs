@@ -189,7 +189,9 @@ impl TileShadowNode {
         );
 
         let ShadowCamera::Orthographic(camera) = &shadow.camera else {
-            panic!("three-rs: TileShadowNode tiles a directional light's orthographic shadow camera");
+            panic!(
+                "three-rs: TileShadowNode tiles a directional light's orthographic shadow camera"
+            );
         };
         let shadow_size = ShadowSize {
             top: camera.top,
@@ -286,7 +288,9 @@ impl TileShadowNode {
         target_position: &Vector3,
     ) {
         let ShadowCamera::Orthographic(shadow_cam) = &light_shadow.camera else {
-            panic!("three-rs: TileShadowNode tiles a directional light's orthographic shadow camera");
+            panic!(
+                "three-rs: TileShadowNode tiles a directional light's orthographic shadow camera"
+            );
         };
         let ls_min = Vector2::new(shadow_cam.left, shadow_cam.bottom);
         let ls_max = Vector2::new(shadow_cam.right, shadow_cam.top);
@@ -427,10 +431,26 @@ mod tests {
         assert_eq!(
             tiles,
             vec![
-                Tile { x: [0.0, 0.5], y: [0.5, 1.0], index: 0 },
-                Tile { x: [0.5, 1.0], y: [0.5, 1.0], index: 1 },
-                Tile { x: [0.0, 0.5], y: [0.0, 0.5], index: 2 },
-                Tile { x: [0.5, 1.0], y: [0.0, 0.5], index: 3 },
+                Tile {
+                    x: [0.0, 0.5],
+                    y: [0.5, 1.0],
+                    index: 0
+                },
+                Tile {
+                    x: [0.5, 1.0],
+                    y: [0.5, 1.0],
+                    index: 1
+                },
+                Tile {
+                    x: [0.0, 0.5],
+                    y: [0.0, 0.5],
+                    index: 2
+                },
+                Tile {
+                    x: [0.5, 1.0],
+                    y: [0.0, 0.5],
+                    index: 3
+                },
             ]
         );
         assert_eq!(generate_tiles(3, 1).len(), 3);

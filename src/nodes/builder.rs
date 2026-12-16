@@ -2470,9 +2470,7 @@ impl NodeBuilder {
                     format!("i32( {slayer} )")
                 };
                 let sdepth = self.generate(&compare);
-                format!(
-                    "textureSampleCompare( {name}, {name}_sampler, {suv}, {slayer}, {sdepth} )"
-                )
+                format!("textureSampleCompare( {name}, {name}_sampler, {suv}, {slayer}, {sdepth} )")
             }
             // A depth texture's `textureLoad` is already the `f32`:
             // `TAAUtils.sampleCurrentDepth()`'s `depthNode.load(

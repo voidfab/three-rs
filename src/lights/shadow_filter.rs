@@ -185,7 +185,12 @@ fn depth_map(inputs: &ShadowFilterInputs, filter: &str) -> DepthTexture {
 
 /// `texture( depthTexture, uv )`, then `.depth( depthLayer )` when
 /// `depthTexture.isArrayTexture`, then `.compare( z )`.
-fn depth_compare(inputs: &ShadowFilterInputs, map: &DepthTexture, uv: NodeRef, z: NodeRef) -> NodeRef {
+fn depth_compare(
+    inputs: &ShadowFilterInputs,
+    map: &DepthTexture,
+    uv: NodeRef,
+    z: NodeRef,
+) -> NodeRef {
     if map.is_array() {
         shadow_map_compare_layer(map, uv, z, int(i64::from(inputs.depth_layer)))
     } else {
@@ -220,7 +225,12 @@ pub fn pcf_shadow_filter(inputs: &ShadowFilterInputs) -> NodeRef {
     let mut sum: Option<NodeRef> = None;
     for i in 0..5 {
         let offset = vogel_disk_sample(int(i), int(5), phi.clone()).mul(radius_scaled.clone());
-        let tap = depth_compare(inputs, &map, coord.clone().xy().add(offset), coord.clone().z());
+        let tap = depth_compare(
+            inputs,
+            &map,
+            coord.clone().xy().add(offset),
+            coord.clone().z(),
+        );
         sum = Some(match sum {
             Some(acc) => acc.add(tap),
             None => tap,

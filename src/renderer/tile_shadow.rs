@@ -61,7 +61,10 @@ impl Renderer {
                 .and_then(|p| p.upgrade())
                 .map_or_else(Matrix4::identity, |p| p.borrow().matrix_world);
             (
-                shadow.tile.clone().expect("three-rs: checked by the caller"),
+                shadow
+                    .tile
+                    .clone()
+                    .expect("three-rs: checked by the caller"),
                 shadow.copied(),
                 light_position,
                 light.target_world_position(),
@@ -240,4 +243,3 @@ impl Renderer {
         );
     }
 }
-

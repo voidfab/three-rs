@@ -12,6 +12,5 @@
 
 pub use crate::lights::{
     tile_shadow_generate_tiles as generate_tiles, Tile, TileLight, TileShadowConfig,
-    TileShadowNode, TileShadowNodeRef, TileShadowOptions, TileShadowSize,
-    TILE_SHADOW_MAX_TILES,
+    TileShadowNode, TileShadowNodeRef, TileShadowOptions, TileShadowSize, TILE_SHADOW_MAX_TILES,
 };

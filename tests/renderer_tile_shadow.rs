@@ -97,7 +97,14 @@ fn frame(shadow: Shadow) -> Vec<u8> {
 
     // Casters in every tile and across the tile seams.
     let cube = Rc::new(box_geometry(2.0, 4.0, 2.0, 1, 1, 1));
-    for (x, z) in [(-6.0, -5.0), (5.0, -6.0), (-5.0, 6.0), (6.0, 5.0), (0.5, -0.5), (-0.2, 7.0)] {
+    for (x, z) in [
+        (-6.0, -5.0),
+        (5.0, -6.0),
+        (-5.0, 6.0),
+        (6.0, 5.0),
+        (0.5, -0.5),
+        (-0.2, 7.0),
+    ] {
         let mesh = Mesh::new(
             cube.clone(),
             MeshPhongNodeMaterial::phong(Color::from_hex(0x4477cc)),
@@ -135,7 +142,11 @@ fn differing(a: &[u8], b: &[u8], tolerance: u8) -> usize {
     assert_eq!(a.len(), b.len());
     a.chunks_exact(4)
         .zip(b.chunks_exact(4))
-        .filter(|(p, q)| p.iter().zip(q.iter()).any(|(x, y)| x.abs_diff(*y) > tolerance))
+        .filter(|(p, q)| {
+            p.iter()
+                .zip(q.iter())
+                .any(|(x, y)| x.abs_diff(*y) > tolerance)
+        })
         .count()
 }
 

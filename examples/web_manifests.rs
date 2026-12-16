@@ -486,12 +486,12 @@ mod webgpu_reflection_blurred;
 #[path = "webgpu_shadow_contact.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_shadow_contact;
-#[path = "webgpu_shadowmap_csm.rs"]
-#[allow(dead_code)] // only `init()` is called here
-mod webgpu_shadowmap_csm;
 #[path = "webgpu_shadowmap_array.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_shadowmap_array;
+#[path = "webgpu_shadowmap_csm.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_shadowmap_csm;
 #[path = "webgpu_skinning_points.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_skinning_points;

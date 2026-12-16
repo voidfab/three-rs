@@ -35,13 +35,13 @@ pub use shadow_filter::{
     ShadowMapType,
 };
 pub(crate) use sun_shadow::sun_shadow_factor;
-pub(crate) use tile_shadow::tile_shadow_factor;
-pub use tile_shadow::{
-    generate_tiles as tile_shadow_generate_tiles, ShadowSize as TileShadowSize, Tile,
-    TileLight, TileShadowConfig, TileShadowNode, TileShadowNodeRef, TileShadowOptions,
-    MAX_TILES as TILE_SHADOW_MAX_TILES,
-};
 pub use sun_shadow::{
     SunCascades, SunViewCamera, CASCADE_COUNT as SUN_CASCADE_COUNT,
     CASCADE_FADE as SUN_CASCADE_FADE, FRAME_EXTENTS as SUN_FRAME_EXTENTS,
+};
+pub(crate) use tile_shadow::tile_shadow_factor;
+pub use tile_shadow::{
+    generate_tiles as tile_shadow_generate_tiles, ShadowSize as TileShadowSize, Tile, TileLight,
+    TileShadowConfig, TileShadowNode, TileShadowNodeRef, TileShadowOptions,
+    MAX_TILES as TILE_SHADOW_MAX_TILES,
 };
