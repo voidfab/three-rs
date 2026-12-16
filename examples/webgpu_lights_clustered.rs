@@ -359,6 +359,12 @@ pub fn resize(app: &mut App, width: f64, height: f64) {
     }
     app.renderer.set_size(width, height);
 
+    // `window.innerWidth * window.devicePixelRatio`: the page set the
+    // renderer's pixel ratio to `devicePixelRatio`, so this is the drawing
+    // buffer the grid is fitted to in `updateBefore()`. A host that draws at
+    // another pixel ratio (a 2x still) would otherwise leave the overlay
+    // reading a grid the shading had already replaced.
+    let (buffer_width, buffer_height) = app.renderer.drawing_buffer_size();
     let (fxaa_input, fxaa) = post_processing(
         &app.renderer,
         &app.scene.borrow(),
@@ -366,8 +372,8 @@ pub fn resize(app: &mut App, width: f64, height: f64) {
         &app.scene_pass,
         &app.cluster_influence,
         &app.debug_z_slice,
-        width * DPR,
-        height * DPR,
+        f64::from(buffer_width),
+        f64::from(buffer_height),
     );
     // `renderPipeline.needsUpdate = true`: a new output node is a new quad
     // program.
