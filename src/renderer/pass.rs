@@ -105,6 +105,9 @@ pub struct PassState {
     /// `set_size` on a shared handle would drop the contents this pass exists
     /// to read.
     owns_depth_texture: bool,
+    /// `options.samples`: the target's sample count when the page names one,
+    /// the renderer's otherwise.
+    samples: Option<u32>,
     /// `PassNode._layers`.
     layers: RefCell<Option<Layers>>,
     /// `PixelationPassNode.pixelSize` — the target is the drawing buffer's
@@ -178,6 +181,16 @@ pub struct PassOptions {
     /// duration of the pass. `false` keeps the shared depth attachment's
     /// contents (`loadOp: "load"`).
     pub auto_clear_depth: bool,
+    /// `options.depthBuffer`. `false` makes a colour-only target: three's
+    /// `PassNode` constructor makes its `DepthTexture` only `if ( this.scope
+    /// === PassNode.DEPTH || options.depthBuffer !== false )`, and the
+    /// target is built with `depthBuffer: false`. `webgpu_volume_caustics`'
+    /// volumetric pass draws one depth-less box into one.
+    pub depth_buffer: bool,
+    /// `options.samples` — `PassNode.setup()`'s `renderTarget.samples =
+    /// this.options.samples === undefined ? renderer.samples :
+    /// this.options.samples`. `None` follows the renderer.
+    pub samples: Option<u32>,
 }
 
 impl Default for PassOptions {
@@ -189,6 +202,8 @@ impl Default for PassOptions {
             mag_filter: TextureFilter::Linear,
             depth_texture: None,
             auto_clear_depth: true,
+            depth_buffer: true,
+            samples: None,
         }
     }
 }
@@ -224,13 +239,15 @@ impl PassNode {
                 // `renderer.getOutputBufferType()`, which is `HalfFloatType`.
                 texture_type: TextureType::HalfFloat,
                 samples: 0,
-                depth_buffer: true,
+                depth_buffer: options.depth_buffer,
                 min_filter: options.min_filter,
                 mag_filter: options.mag_filter,
             },
         )
         .expect("three-rs: PassNode's render target is a HalfFloat colour type");
-        render_target.set_depth_texture(options.depth_texture.clone().unwrap_or_default());
+        if options.depth_buffer {
+            render_target.set_depth_texture(options.depth_texture.clone().unwrap_or_default());
+        }
 
         // `getTextureNode()`'s node — the `PassTextureNode` — and the
         // `PassNode` that wraps it. Both are `TempNode`s, which is why a pass
@@ -256,7 +273,8 @@ impl PassNode {
             camera_near,
             camera_far,
             auto_clear_depth: options.auto_clear_depth,
-            owns_depth_texture: options.depth_texture.is_none(),
+            owns_depth_texture: options.depth_buffer && options.depth_texture.is_none(),
+            samples: options.samples,
             layers: RefCell::new(None),
             size_divisor: std::cell::Cell::new(1),
             resolution_scale: Cell::new(1.0),
@@ -405,12 +423,16 @@ impl PassNode {
     /// `passNode.getTexture( 'depth' )` — the pass's own depth attachment.
     ///
     /// Three seeds `_textures[ 'depth' ]` in the constructor when the target
-    /// has a depth buffer and throws from `getTexture()` for any other pass;
-    /// here the target always has one, so this is infallible.
+    /// has a depth buffer and throws from `getTexture()` for any other pass.
+    ///
+    /// # Panics
+    ///
+    /// For a pass made with [`PassOptions::depth_buffer`] `false`, which has
+    /// no depth attachment, as three's `getTexture( 'depth' )` throws.
     pub fn depth_texture(&self) -> DepthTexture {
-        self.render_target
-            .depth_texture()
-            .expect("three-rs: a PassNode's render target always carries a DepthTexture")
+        self.render_target.depth_texture().expect(
+            "three-rs: this PassNode was made with depth_buffer: false and has no depth texture",
+        )
     }
 
     /// `passNode.getViewZNode( name )` — the depth attachment read back as a
@@ -679,8 +701,10 @@ impl PassState {
         };
         self.render_target
             .set_size_keeping_depth(width, height, !self.owns_depth_texture);
-        // `PassNode.setup()`: `renderTarget.samples = renderer.samples`.
-        self.render_target.set_samples(renderer.samples());
+        // `PassNode.setup()`: `renderTarget.samples = this.options.samples
+        // === undefined ? renderer.samples : this.options.samples`.
+        self.render_target
+            .set_samples(self.samples.unwrap_or_else(|| renderer.samples()));
 
         // `for ( const name in this._previousTextures ) this.toggleTexture(
         // name );` — before the render, not after.
@@ -757,7 +781,8 @@ impl NodeUpdate for PassState {
     /// after — this is what three's `setup()` does during graph analysis
     /// and `render_with` alone cannot reproduce.
     fn sync_before_build(&self, samples: u32) {
-        self.render_target.set_samples(samples);
+        self.render_target
+            .set_samples(self.samples.unwrap_or(samples));
     }
 }
 
@@ -792,6 +817,42 @@ mod tests {
 
         let shadow = pass.render_target().add_previous_texture(OUTPUT_ATTACHMENT);
         assert!(!attachments.contains(&shadow.id()));
+    }
+
+    /// `pass( scene, camera, { depthBuffer: false } )`: a colour-only target,
+    /// no `DepthTexture` (`webgpu_volume_caustics`' volumetric pass). The
+    /// default keeps one.
+    #[test]
+    fn a_pass_without_a_depth_buffer_has_no_depth_texture() {
+        let options = PassOptions {
+            depth_buffer: false,
+            ..PassOptions::default()
+        };
+        let pass = PassNode::new_with_options(options);
+        assert!(!pass.render_target().depth_buffer());
+        assert!(pass.render_target().depth_texture().is_none());
+
+        let pass = PassNode::new();
+        assert!(pass.render_target().depth_buffer());
+        assert!(pass.render_target().depth_texture().is_some());
+    }
+
+    /// `options.samples` wins over the renderer's count in `setup()`:
+    /// `{ samples: 0 }` keeps a pass single-sampled under an antialiased
+    /// renderer; without it the pass follows the renderer.
+    #[test]
+    fn a_pass_with_its_own_sample_count_ignores_the_renderer() {
+        let options = PassOptions {
+            samples: Some(0),
+            ..PassOptions::default()
+        };
+        let pass = PassNode::new_with_options(options);
+        pass.0.sync_before_build(4);
+        assert_eq!(pass.render_target().samples(), 0);
+
+        let pass = PassNode::new();
+        pass.0.sync_before_build(4);
+        assert_eq!(pass.render_target().samples(), 4);
     }
 
     /// Both accessors are memoised, so a page that asks twice composes one
