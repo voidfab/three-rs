@@ -26,8 +26,8 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 11 | 4 | 56 | 0 | 15% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 150 | 48 | 8 | 68 | 26 | 39% |
-| **total** | **1365** | **892** | **140** | **207** | **126** | **72%** |
+| addons/other | 150 | 49 | 7 | 68 | 26 | 40% |
+| **total** | **1365** | **893** | **139** | **207** | **126** | **72%** |
 
 TSL by family:
 
@@ -687,7 +687,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `FontLoader` | Present | FontLoader, Font (src/loaders/font_loader.rs:14) | tests/geometries_shape_oracle.rs; webgpu_materials_toon |  |
 | `GCodeLoader` | Absent | — | — |  |
 | `GLTFGaussianSplatLoaderExtension` | Absent | — | — |  |
-| `GLTFLoader` | Partial | GltfLoader (src/loaders/gltf_loader.rs:456) | tests/gltf_loader.rs, gltf_draco.rs, gltf_meshopt.rs; webgpu_loader_gltf | no cameras, KHR_lights_punctual, CUBICSPLINE (linearised), AVIF, primitive modes/dedup, instancing ext. KHR_materials_dispersion: webgpu_loader_gltf_dispersion (graded on Metal, TRS3); KHR_materials_iridescence: tests/gltf_loader.rs iridescence_lamp_materials, webgpu_loader_gltf_iridescence; KHR_materials_unlit is a basic material (build_unlit_material, src/loaders/gltf_loader.rs:2019; tests/gltf_loader.rs coffee_mug_unlit_material) |
+| `GLTFLoader` | Partial | GltfLoader (src/loaders/gltf_loader.rs:521) | tests/gltf_loader.rs, gltf_draco.rs, gltf_meshopt.rs; webgpu_loader_gltf | no cameras, KHR_lights_punctual, CUBICSPLINE (linearised), AVIF, primitive modes/dedup, instancing ext. Names (TRS25, after upstream #375): `createUniqueName()`'s counter from `_1`, reserved in three's order (scenes and their trees, animation targets, then meshes as loaded; reserve_names, :1266), an unnamed node named by its single primitive (`mesh_<i>` fallback), one unique name per primitive of a multi-primitive mesh and `_instance_<n>` per use of a shared mesh; tests/gltf_loader.rs names_match_three against three's loader under node over five documents (cameras and lights, not ported, reserve no names); `scene_resolver_for` (:498) for a mixer on a sub-tree. KHR_materials_dispersion: webgpu_loader_gltf_dispersion (graded on Metal, TRS3); KHR_materials_iridescence: tests/gltf_loader.rs iridescence_lamp_materials, webgpu_loader_gltf_iridescence; KHR_materials_unlit is a basic material (build_unlit_material, src/loaders/gltf_loader.rs:2368; tests/gltf_loader.rs coffee_mug_unlit_material) |
 | `GaussianSplatPLYLoader` | Absent | — | — |  |
 | `HDRCubeTextureLoader` | Present | HdrCubeTextureLoader (src/loaders/hdr_cube_texture_loader.rs:38) | tests/hdr_loader.rs; webgpu_pmrem_cubemap |  |
 | `HDRLoader` | Present | HdrLoader (src/loaders/hdr_loader.rs:75) | tests/hdr_loader.rs (bit-exact oracle); webgpu_pmrem_test |  |
@@ -786,7 +786,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 
 ## addons/other
 
-150 rows: 48 Present, 8 Partial, 68 Absent, 26 N.A.
+150 rows: 49 Present, 7 Partial, 68 Absent, 26 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -844,7 +844,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `SceneUtils` | Absent | — | — |  |
 | `ShadowMapViewer` | N.A. | — | — | WebGL-only |
 | `ShadowMapViewerGPU` | Absent | — | — |  |
-| `SkeletonUtils` | Partial | retarget (src/addons/skeleton_utils.rs:194), retarget_clip (:371) | tests/skeleton_utils.rs (three's module under node via tools/skeleton_utils_reference.mjs: the readyplayer page's clip, an options case, two `retarget` cases and the glTF-to-glTF page's clip with its `names` map and `localOffsets` (TRS22), compared value by value); webgpu_animation_retargeting_readyplayer; webgpu_animation_retargeting (graded on Metal, TRS22, 12 of 100000) | `retarget` and `retargetClip` with every option; `clone` not ported; the source given as an object or a skeleton (`SkeletonSource`), and a missing skeleton is an error |
+| `SkeletonUtils` | Present | retarget (src/addons/skeleton_utils.rs:198), retarget_clip (:381), clone (:560) | tests/skeleton_utils.rs (three's module under node via tools/skeleton_utils_reference.mjs: the readyplayer page's clip, an options case, two `retarget` cases, the glTF-to-glTF page's clip with its `names` map and `localOffsets` (TRS22) and a `clone` case (TRS25: the Soldier cloned, moved, turned and posed by a mixer of its own), compared value by value); webgpu_animation_retargeting_readyplayer; webgpu_animation_retargeting (graded on Metal, TRS22, 12 of 100000) | `retarget` and `retargetClip` with every option; `clone` (TRS25: each `SkinnedMesh` bound to a new `Skeleton` over the copy's bones, the source's `boneInverses` and `bindMatrix`; a bone outside the cloned tree stays the source's, where three's lookup leaves `undefined`); the source given as an object or a skeleton (`SkeletonSource`), and a missing skeleton is an error |
 | `SortUtils` | Present | radix_sort (src/utils/sort_utils.rs:153) | webgpu_mesh_batch |  |
 | `UVsDebug` | N.A. | — | — | DOM canvas |
 | `WebGLTextureUtils` | N.A. | — | — | WebGL-only |

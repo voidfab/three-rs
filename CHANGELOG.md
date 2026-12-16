@@ -433,6 +433,17 @@ have their own sections after the release they ship with. The format follows [Ke
   seventeen of TRS4 and the four above, in headless Chrome on SwiftShader on
   the M2 Max at three's threshold; the worst is 0.06%
   (`webgpu_tonemapping`), the new four 0.00%, 0.00%, 0.04% and 0.00%.
+- **`addons::skeleton_utils::clone`** (TRS25): three's `SkeletonUtils.clone()`.
+  The tree is cloned and every `SkinnedMesh` in it is bound to a new
+  `Skeleton` over the copy's own bones, with the source's `boneInverses` and
+  `bindMatrix`, so a mixer on the copy poses the copy alone. The
+  `tests/skeleton_utils.rs` `clone` case holds it against three's module
+  under node (the Soldier cloned, moved, turned and posed by its own mixer:
+  names, bones, bind matrices and bone matrices, value by value).
+  `SkeletonUtils` is Present.
+- **`GltfLoader::scene_resolver_for`** (TRS25, after upstream #375 by
+  erkamyaman): a resolver rooted at any object of the loaded tree, for a
+  mixer on a sub-tree.
 
 ### Changed
 
@@ -452,6 +463,18 @@ have their own sections after the release they ship with. The format follows [Ke
   panics at `render()` with a message, instead of inside a pass's draw.
   `render(&mut scene, &mut camera)` still compiles; clippy's
   `unnecessary_mut_passed` asks for `&scene`. `docs/api.md` decision 14.
+- **Duplicate glTF names start at `_1`** (TRS25, after upstream #375 and
+  #379 by erkamyaman): the second node named `jaw` is `jaw_1`, not `jaw_2`,
+  as three's `createUniqueName()` counts. Names are now reserved in three's
+  order — each scene and its node tree first, then the animation targets,
+  then the meshes in the order they are loaded — so a duplicate gets the
+  suffix three gives it; an unnamed node takes its single primitive's name
+  (`mesh_<index>` when the mesh has none), a multi-primitive mesh's
+  children are named one unique name each, and a mesh used by several nodes
+  names each use `<name>_instance_<n>`. `tests/gltf_loader.rs` holds the
+  names against three's loader under node over five documents
+  (`tools/gltf_names_reference.mjs`). Update lookups that depend on the old
+  suffixes.
 
 ### Fixed
 
@@ -558,6 +581,18 @@ have their own sections after the release they ship with. The format follows [Ke
   own `#[inline(never)]` frame and is dropped before the next page is built.
   `cargo test --workspace --no-fail-fast` passes without the release-mode
   second run of the e2e target that `docs/RELEASING.md` carried since #339.
+- **A user-set morph pose on a plain glTF `Mesh` survives a clip** (TRS25,
+  after upstream #375 by erkamyaman): `get_value` read the pose to restore
+  from the shared influences cell, which may still hold the loader's
+  weights, so stopping a `weights` clip threw away a pose set on the mesh;
+  it reads the mesh's own influences now. A normalized sampler output
+  is rounded to `f32`, as three's typed array holds it
+  (`tests/gltf_meshopt.rs`' `facecap_mixer_drives_the_render_mesh`, against
+  three's loader and mixer under node).
+- **`scene.overrideMaterial` takes the source's `positionNode`** (TRS25):
+  three draws an override where the object's own material puts it; the
+  port drew it at the geometry's own positions. The program is keyed by the
+  node (`tests/renderer_override_material.rs`).
 
 ## three-rs-controls 0.3.0 - 2026-10-09
 
