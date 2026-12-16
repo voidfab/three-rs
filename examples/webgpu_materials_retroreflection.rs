@@ -3,8 +3,8 @@
 //! Port of `three.js/examples/webgpu_materials_retroreflection.html`, calling
 //! the three-rs API in the same order the page's `init()` / `render()` do.
 //!
-//! Under the e2e harness the viewport is 800 x 500 at a device pixel ratio of
-//! 1. Nothing on the page draws from `Math.random()` (the Inspector's draws
+//! Under the e2e harness the viewport is 800 x 500 at a device pixel ratio
+//! of 1. Nothing on the page draws from `Math.random()` (the Inspector's draws
 //! feed nothing here) and nothing on it moves with the clock.
 //!
 //! # What this page is
@@ -31,7 +31,6 @@ use three_rs::geometries::{cylinder_geometry_full, extrude_geometry, ExtrudeGeom
 use three_rs::materials::{Side, ToneMapping};
 use three_rs::nodes::display::{bloom, hash_blur_with, BloomNode, HashBlurOptions};
 use three_rs::nodes::materialx::mx_noise_float;
-use three_rs::nodes::node::SettableValue;
 use three_rs::nodes::pmrem_node::PmremEnvironment;
 use three_rs::nodes::reflector_node::{reflector, ReflectorParameters};
 use three_rs::nodes::tsl::{
@@ -82,7 +81,7 @@ pub struct App {
 
 /// `createNightEnvironment()`.
 fn create_night_environment() -> Scene {
-    let mut environment = Scene::new();
+    let environment = Scene::new();
 
     // sky: faint city glow at the horizon fading to a dark zenith
     let mut sky_material = MeshBasicNodeMaterial::new();
@@ -429,7 +428,7 @@ fn create_base_geometry(size: f64, thickness: f64, radius: f64) -> BufferGeometr
 pub fn init() -> App {
     let params = PARAMS;
 
-    let mut camera = PerspectiveCamera::new(45.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 100.0);
+    let camera = PerspectiveCamera::new(45.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 100.0);
     camera.node.borrow_mut().position.set(2.3, 1.32, 3.25);
 
     let mut scene = Scene::new();
