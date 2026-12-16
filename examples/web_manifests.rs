@@ -471,6 +471,9 @@ mod webgpu_backdrop_water;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_gaussian_splat.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_gaussian_splat;
 #[path = "webgpu_generator_building.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_generator_building;
@@ -522,9 +525,6 @@ mod webgpu_tsl_wood;
 #[path = "webgpu_volume_caustics.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_volume_caustics;
-#[path = "webgpu_gaussian_splat.rs"]
-#[allow(dead_code)] // only `init()` is called here
-mod webgpu_gaussian_splat;
 
 /// Every graded example, in the README's order, paired with a call of its
 /// `init()`.

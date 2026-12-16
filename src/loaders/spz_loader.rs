@@ -532,7 +532,10 @@ mod tests {
         // checked by tests/loaders_splat.rs against its loader)
         let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 1.0];
         assert!(
-            c[..6].iter().zip(identity).all(|(v, e)| (v - e).abs() < 1e-6),
+            c[..6]
+                .iter()
+                .zip(identity)
+                .all(|(v, e)| (v - e).abs() < 1e-6),
             "{:?}",
             &c[..6]
         );

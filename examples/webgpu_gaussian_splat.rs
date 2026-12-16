@@ -128,7 +128,10 @@ fn fit_camera_to_splats(
     // `camera.position.copy( source.cameraPosition ).normalize()
     // .multiplyScalar( distance * 1.15 ).add( sphere.center )`.
     let mut position = source.camera_position;
-    position.normalize().multiply_scalar(distance * 1.15).add(&sphere.center);
+    position
+        .normalize()
+        .multiply_scalar(distance * 1.15)
+        .add(&sphere.center);
     camera.node.borrow_mut().position = position;
     camera.near = (distance / 1000.0).max(0.001);
     camera.far = (distance * 10.0).max(10.0);
@@ -172,7 +175,8 @@ pub fn init() -> App {
     let geometry = SpzLoader::new()
         .load(examples_dir().join(source.url))
         .expect("lion.v3.spz");
-    let splats = GaussianSplat::new(Rc::new(geometry), false).expect("the lion is a splat geometry");
+    let splats =
+        GaussianSplat::new(Rc::new(geometry), false).expect("the lion is a splat geometry");
     // `splatRoot.rotation.copy( source.rotation )`.
     {
         let [x, y, z] = source.rotation;

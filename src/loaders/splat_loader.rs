@@ -33,7 +33,7 @@ impl SplatLoader {
 
     /// `loader.parse( buffer )`.
     pub fn parse(&self, buffer: &[u8]) -> Result<BufferGeometry, Error> {
-        if buffer.len() % ROW_SIZE_BYTES != 0 {
+        if !buffer.len().is_multiple_of(ROW_SIZE_BYTES) {
             return Err(Error::Splat {
                 loader: "SPLATLoader",
                 reason: "Invalid .splat byte length.".to_owned(),

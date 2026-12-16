@@ -577,7 +577,7 @@ impl NodeCache {
 /// the builder exists (three calls it from inside `builder.build()`). It is
 /// empty between material setups; outside any push, reads see the default.
 /// See `docs/nodes.md` §38.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub(crate) struct BuildContext {
     /// `NodeBuilder.subBuildLayers`, one layer deep: `NORMAL` is the only name
     /// the ladder needs. Three keeps it on the builder beside `context`.
@@ -641,28 +641,6 @@ pub(crate) struct BuildContext {
     /// uniform built under it clears it, and takes the name unless it has
     /// one of its own.
     pub(crate) node_name: Option<&'static str>,
-}
-
-impl Default for BuildContext {
-    fn default() -> Self {
-        Self {
-            sub_build: None,
-            override_nodes: None,
-            setup_normal: None,
-            flat_shading: false,
-            material_side: None,
-            has_tangent: false,
-            orthographic_camera: false,
-            setup_position_view: None,
-            setup_clearcoat_normal: None,
-            material_metalness: None,
-            material_roughness: None,
-            alpha_to_coverage_samples: false,
-            extra: HashMap::new(),
-            uniform_flow: false,
-            node_name: None,
-        }
-    }
 }
 
 thread_local! {

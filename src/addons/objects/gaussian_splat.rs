@@ -29,7 +29,9 @@ use crate::addons::gaussian_splat_utils::{
     spherical_harmonics_degree, SplatGeometryError, SH_BAND_COMPONENTS, SH_BAND_WORDS,
 };
 use crate::cameras::RenderCamera;
-use crate::core::{ArrayKind, BufferAttribute, BufferGeometry, ObjectRef, StorageBufferAttribute, TypedArray};
+use crate::core::{
+    ArrayKind, BufferAttribute, BufferGeometry, ObjectRef, StorageBufferAttribute, TypedArray,
+};
 use crate::materials::MeshBasicNodeMaterial;
 use crate::math::{Matrix4, Vector3};
 use crate::nodes::node::SettableValue;
@@ -97,7 +99,10 @@ pub struct GaussianSplat {
 
 impl GaussianSplat {
     /// `new GaussianSplat( splatGeometry, { autoSort } )`.
-    pub fn new(splat_geometry: Rc<BufferGeometry>, auto_sort: bool) -> Result<Self, SplatGeometryError> {
+    pub fn new(
+        splat_geometry: Rc<BufferGeometry>,
+        auto_sort: bool,
+    ) -> Result<Self, SplatGeometryError> {
         let degree = spherical_harmonics_degree(&splat_geometry)?;
         let position = splat_geometry
             .get_attribute("position")
@@ -106,12 +111,14 @@ impl GaussianSplat {
 
         let buffers = create_storage_buffers(&splat_geometry, count, degree);
         let (local_camera_node, local_camera_position) = uniform_settable(Type::Vec3, vec![0.0; 3]);
-        let spherical_harmonics_compute = spherical_harmonics_compute_node(&buffers, &local_camera_node);
+        let spherical_harmonics_compute =
+            spherical_harmonics_compute_node(&buffers, &local_camera_node);
 
         let mut sort = CountingSort::new(count, BIN_COUNT, WORKGROUP_SIZE);
         let (sort_matrix_node, sort_matrix) =
             uniform_settable(Type::Mat4, Matrix4::identity().elements.to_vec());
-        let (sort_depth_range_node, sort_depth_range) = uniform_settable(Type::Vec2, vec![0.0, 1.0]);
+        let (sort_depth_range_node, sort_depth_range) =
+            uniform_settable(Type::Vec2, vec![0.0, 1.0]);
 
         let center_read = buffers.center_read.clone();
         sort.set_bin_node(|| {
@@ -146,7 +153,14 @@ impl GaussianSplat {
                 normalized.clone().mul((BIN_COUNT - 1) as f64).to(Type::U32),
             );
             block(
-                vec![center, view_center, depth, range, normalized, depth_bin.clone()],
+                vec![
+                    center,
+                    view_center,
+                    depth,
+                    range,
+                    normalized,
+                    depth_bin.clone(),
+                ],
                 uint((BIN_COUNT - 1) as u32).sub(depth_bin),
             )
         });
@@ -211,7 +225,11 @@ impl GaussianSplat {
 
     /// `onBeforeRender( renderer, scene, camera )`: the harmonics, then the
     /// sort when [`auto_sort`](Self::auto_sort) is set.
-    pub fn before_render(&mut self, renderer: &mut Renderer, camera: &impl RenderCamera) -> Result<(), Error> {
+    pub fn before_render(
+        &mut self,
+        renderer: &mut Renderer,
+        camera: &impl RenderCamera,
+    ) -> Result<(), Error> {
         self.update_spherical_harmonics(renderer, camera)?;
         if self.auto_sort {
             self.update_sort(renderer, camera)?;
@@ -243,7 +261,8 @@ impl GaussianSplat {
         let mut local = Vector3::ZERO;
         local.set_from_matrix_position(&camera_world);
         local.apply_matrix4(&world_inverse);
-        self.local_camera_position.set(vec![local.x, local.y, local.z]);
+        self.local_camera_position
+            .set(vec![local.x, local.y, local.z]);
         self.last_spherical_harmonics_camera = camera_world;
         self.last_spherical_harmonics_world = world;
         self.spherical_harmonics_initialized = true;
@@ -288,7 +307,10 @@ impl GaussianSplat {
     /// max( c00, c11, c22 ) )`, in `f64` over the `f32` attributes as three's
     /// `getX()` / `getComponent()` read them.
     fn for_each_extent(&self, mut f: impl FnMut(Vector3, f64)) {
-        let position = self.splat_geometry.get_attribute("position").expect("position");
+        let position = self
+            .splat_geometry
+            .get_attribute("position")
+            .expect("position");
         let covariance = self
             .splat_geometry
             .get_attribute("covariance")
@@ -311,7 +333,11 @@ impl GaussianSplat {
     /// `updateSort( renderer, camera )`: a new sort the first time, or when
     /// the view direction in the splats' space has turned by more than
     /// `acos( 0.9995 )`. Whether a sort was dispatched.
-    pub fn update_sort(&mut self, renderer: &mut Renderer, camera: &impl RenderCamera) -> Result<bool, Error> {
+    pub fn update_sort(
+        &mut self,
+        renderer: &mut Renderer,
+        camera: &impl RenderCamera,
+    ) -> Result<bool, Error> {
         self.mesh.update_world_matrix(true, false);
         let (direction, needs_sort) = self.needs_sort(camera);
         if !self.sort_initialized || needs_sort {
@@ -329,7 +355,10 @@ impl GaussianSplat {
     /// threshold.
     fn needs_sort(&self, camera: &impl RenderCamera) -> (Vector3, bool) {
         let mut model_view = Matrix4::identity();
-        model_view.multiply_matrices(&camera.matrix_world_inverse(), &self.mesh.borrow().matrix_world);
+        model_view.multiply_matrices(
+            &camera.matrix_world_inverse(),
+            &self.mesh.borrow().matrix_world,
+        );
         let e = &model_view.elements;
         let mut direction = Vector3::new(e[2], e[6], e[10]);
         direction.normalize();
@@ -377,7 +406,9 @@ fn create_geometry(count: usize) -> BufferGeometry {
     geometry.set_attribute(
         "position",
         BufferAttribute::new(
-            vec![-2.0, -2.0, 0.0, 2.0, -2.0, 0.0, 2.0, 2.0, 0.0, -2.0, 2.0, 0.0],
+            vec![
+                -2.0, -2.0, 0.0, 2.0, -2.0, 0.0, 2.0, 2.0, 0.0, -2.0, 2.0, 0.0,
+            ],
             3,
         ),
     );
@@ -407,17 +438,17 @@ fn create_storage_buffers(geometry: &BufferGeometry, count: usize, degree: usize
     let mut covariance_a = vec![0f32; count * 4];
     let mut covariance_b = vec![0f32; count * 4];
     let mut color_data = vec![0u32; count];
-    for i in 0..count {
+    for (i, packed) in color_data.iter_mut().enumerate() {
         let (i3, i4, i6) = (i * 3, i * 4, i * 6);
         center_data[i4..i4 + 3].copy_from_slice(&centers[i3..i3 + 3]);
         covariance_a[i4..i4 + 4].copy_from_slice(&covariances[i6..i6 + 4]);
         covariance_b[i4..i4 + 2].copy_from_slice(&covariances[i6 + 4..i6 + 6]);
         let byte = |k: usize| colors.get(i4 + k) as u32 & 0xff;
-        color_data[i] = byte(0) | byte(1) << 8 | byte(2) << 16 | byte(3) << 24;
+        *packed = byte(0) | byte(1) << 8 | byte(2) << 16 | byte(3) << 24;
     }
 
     let mut bands = Vec::new();
-    for d in 1..=degree {
+    for (d, &band_words) in SH_BAND_WORDS.iter().enumerate().take(degree + 1).skip(1) {
         let attribute = geometry
             .get_attribute(&format!("sphericalHarmonics{d}"))
             .expect("counted by spherical_harmonics_degree");
@@ -429,12 +460,13 @@ fn create_storage_buffers(geometry: &BufferGeometry, count: usize, degree: usize
             TypedArray::U32(words),
             1,
             Type::U32,
-            count * SH_BAND_WORDS[d],
+            count * band_words,
         ));
     }
 
     let (contribution_read, contribution_write) = if degree > 0 {
-        let attribute = StorageBufferAttribute::new(TypedArray::F32(vec![0.0; count * 4]), 4, ArrayKind::F32);
+        let attribute =
+            StorageBufferAttribute::new(TypedArray::F32(vec![0.0; count * 4]), 4, ArrayKind::F32);
         let write = storage(&attribute, Type::Vec4, count);
         (Some(write.to_read_only()), Some(write))
     } else {
@@ -525,7 +557,9 @@ fn apply_band(
 
 const SH1_NAMES: &[&str] = &["sh1_0", "sh1_1", "sh1_2"];
 const SH2_NAMES: &[&str] = &["sh2_0", "sh2_1", "sh2_2", "sh2_3", "sh2_4"];
-const SH3_NAMES: &[&str] = &["sh3_0", "sh3_1", "sh3_2", "sh3_3", "sh3_4", "sh3_5", "sh3_6"];
+const SH3_NAMES: &[&str] = &[
+    "sh3_0", "sh3_1", "sh3_2", "sh3_3", "sh3_4", "sh3_5", "sh3_6",
+];
 
 /// `applySphericalHarmonics( rgb, center, localCameraPosition, splatIndex,
 /// buffers )`: the bands up to the splats' degree, added to `rgb`.
@@ -539,7 +573,10 @@ fn apply_spherical_harmonics(
 ) {
     let view_direction = to_var(
         Some("sphericalHarmonicsViewDirection"),
-        center.clone().sub(local_camera_position.clone()).normalize(),
+        center
+            .clone()
+            .sub(local_camera_position.clone())
+            .normalize(),
     );
     statements.push(view_direction.clone());
     let (x, y, z) = (view_direction.x(), view_direction.y(), view_direction.z());
@@ -586,9 +623,12 @@ fn apply_spherical_harmonics(
                 vec![
                     y.mul(xx.mul(3.0).sub(yy.clone())).mul(-0.5900436),
                     xy.mul(z.clone()).mul(2.8906114),
-                    y.mul(zz.mul(4.0).sub(xx.clone()).sub(yy.clone())).mul(-0.4570458),
-                    z.mul(zz.mul(2.0).sub(xx.mul(3.0)).sub(yy.mul(3.0))).mul(0.3731763),
-                    x.mul(zz.mul(4.0).sub(xx.clone()).sub(yy.clone())).mul(-0.4570458),
+                    y.mul(zz.mul(4.0).sub(xx.clone()).sub(yy.clone()))
+                        .mul(-0.4570458),
+                    z.mul(zz.mul(2.0).sub(xx.mul(3.0)).sub(yy.mul(3.0)))
+                        .mul(0.3731763),
+                    x.mul(zz.mul(4.0).sub(xx.clone()).sub(yy.clone()))
+                        .mul(-0.4570458),
                     z.mul(xx.sub(yy.clone())).mul(1.4453057),
                     x.mul(xx.sub(yy.mul(3.0))).mul(-0.5900436),
                 ],
@@ -601,15 +641,28 @@ fn apply_spherical_harmonics(
 
 /// `createSphericalHarmonicsComputeNode( buffers, localCameraPosition )`:
 /// one invocation per splat writes its harmonics' contribution.
-fn spherical_harmonics_compute_node(buffers: &Buffers, local_camera_position: &NodeRef) -> Option<ComputeFlow> {
+fn spherical_harmonics_compute_node(
+    buffers: &Buffers,
+    local_camera_position: &NodeRef,
+) -> Option<ComputeFlow> {
     if buffers.degree == 0 {
         return None;
     }
     let splat_index = instance_index();
-    let center = to_var(Some("center"), buffers.center_read.element(splat_index.clone()).xyz());
+    let center = to_var(
+        Some("center"),
+        buffers.center_read.element(splat_index.clone()).xyz(),
+    );
     let rgb = to_var(Some("sphericalHarmonicsContribution"), vec3(0.0, 0.0, 0.0));
     let mut statements = vec![center.clone(), rgb.clone()];
-    apply_spherical_harmonics(&rgb, &center, local_camera_position, &splat_index, buffers, &mut statements);
+    apply_spherical_harmonics(
+        &rgb,
+        &center,
+        local_camera_position,
+        &splat_index,
+        buffers,
+        &mut statements,
+    );
     statements.push(
         buffers
             .contribution_write
@@ -653,10 +706,26 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
         v
     };
 
-    let splat_index = var("splatIndex", sort.order_read.element(instance_index()), &mut s);
-    let center = var("center", buffers.center_read.element(splat_index.clone()).xyz(), &mut s);
-    let cov_a = var("covA", buffers.covariance_a_read.element(splat_index.clone()), &mut s);
-    let cov_b = var("covB", buffers.covariance_b_read.element(splat_index.clone()), &mut s);
+    let splat_index = var(
+        "splatIndex",
+        sort.order_read.element(instance_index()),
+        &mut s,
+    );
+    let center = var(
+        "center",
+        buffers.center_read.element(splat_index.clone()).xyz(),
+        &mut s,
+    );
+    let cov_a = var(
+        "covA",
+        buffers.covariance_a_read.element(splat_index.clone()),
+        &mut s,
+    );
+    let cov_b = var(
+        "covB",
+        buffers.covariance_b_read.element(splat_index.clone()),
+        &mut s,
+    );
     let color = var(
         "splatColor",
         unpack_unorm_4x8(buffers.color_read.element(splat_index.clone())),
@@ -675,7 +744,11 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
         &mut s,
     );
     let view_center = var("viewCenter", view_center4.xyz(), &mut s);
-    let center_clip = var("centerClip", camera_projection_matrix().mul(view_center4), &mut s);
+    let center_clip = var(
+        "centerClip",
+        camera_projection_matrix().mul(view_center4),
+        &mut s,
+    );
 
     let m = highp_model_view_matrix();
     let row = |c: fn(&NodeRef) -> NodeRef| {
@@ -685,9 +758,21 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
     let r1 = var("r1", row(NodeRef::y), &mut s);
     let r2 = var("r2", row(NodeRef::z), &mut s);
 
-    let cov0 = var("cov0", vec3_join(vec![cov_a.x(), cov_a.y(), cov_a.z()]), &mut s);
-    let cov1 = var("cov1", vec3_join(vec![cov_a.y(), cov_a.w(), cov_b.x()]), &mut s);
-    let cov2 = var("cov2", vec3_join(vec![cov_a.z(), cov_b.x(), cov_b.y()]), &mut s);
+    let cov0 = var(
+        "cov0",
+        vec3_join(vec![cov_a.x(), cov_a.y(), cov_a.z()]),
+        &mut s,
+    );
+    let cov1 = var(
+        "cov1",
+        vec3_join(vec![cov_a.y(), cov_a.w(), cov_b.x()]),
+        &mut s,
+    );
+    let cov2 = var(
+        "cov2",
+        vec3_join(vec![cov_a.z(), cov_b.x(), cov_b.y()]),
+        &mut s,
+    );
 
     let vc = |r: &NodeRef| {
         vec3_join(vec![
@@ -722,7 +807,11 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
 
     let j00 = var("j00", focal.x().negate().mul(inv_z.clone()), &mut s);
     let j11 = var("j11", focal.y().negate().mul(inv_z), &mut s);
-    let j02 = var("j02", focal.x().mul(view_center.x()).mul(inv_z2.clone()), &mut s);
+    let j02 = var(
+        "j02",
+        focal.x().mul(view_center.x()).mul(inv_z2.clone()),
+        &mut s,
+    );
     let j12 = var("j12", focal.y().mul(view_center.y()).mul(inv_z2), &mut s);
 
     let a_base = var(
@@ -752,7 +841,11 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
     );
     let a = var("cov2dA", a_base.add(KERNEL_2D_SIZE), &mut s);
     let c = var("cov2dC", c_base.add(KERNEL_2D_SIZE), &mut s);
-    let det_base = var("detBase", a_base.mul(c_base.clone()).sub(b.mul(b.clone())), &mut s);
+    let det_base = var(
+        "detBase",
+        a_base.mul(c_base.clone()).sub(b.mul(b.clone())),
+        &mut s,
+    );
     let det = var("det", a.mul(c.clone()).sub(b.mul(b.clone())), &mut s);
     let alpha_scale = var(
         "alphaScale",
@@ -768,11 +861,23 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
     let half_trace = var("halfTrace", a.add(c.clone()).mul(0.5), &mut s);
     let radius = var(
         "radius",
-        max(a.sub(c.clone()).mul(0.5).pow2().add(b.mul(b.clone())), 0.0000001).sqrt(),
+        max(
+            a.sub(c.clone()).mul(0.5).pow2().add(b.mul(b.clone())),
+            0.0000001,
+        )
+        .sqrt(),
         &mut s,
     );
-    let lambda1 = var("lambda1", max(half_trace.add(radius.clone()), 0.0000001), &mut s);
-    let lambda2 = var("lambda2", max(half_trace.sub(radius.clone()), 0.0000001), &mut s);
+    let lambda1 = var(
+        "lambda1",
+        max(half_trace.add(radius.clone()), 0.0000001),
+        &mut s,
+    );
+    let lambda2 = var(
+        "lambda2",
+        max(half_trace.sub(radius.clone()), 0.0000001),
+        &mut s,
+    );
     let axis1 = var("axis1", vec2(1.0, 0.0), &mut s);
 
     let angle = to_var(Some("angle"), b.mul(2.0).atan2(a.sub(c)).mul(0.5));
@@ -784,9 +889,21 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
         ],
     ));
 
-    let axis2 = var("axis2", vec2_join(vec![axis1.y().negate(), axis1.x()]), &mut s);
-    let scale1 = var("scale1", lambda1.sqrt().min(MAX_SCREEN_SPACE_SPLAT_SIZE), &mut s);
-    let scale2 = var("scale2", lambda2.sqrt().min(MAX_SCREEN_SPACE_SPLAT_SIZE), &mut s);
+    let axis2 = var(
+        "axis2",
+        vec2_join(vec![axis1.y().negate(), axis1.x()]),
+        &mut s,
+    );
+    let scale1 = var(
+        "scale1",
+        lambda1.sqrt().min(MAX_SCREEN_SPACE_SPLAT_SIZE),
+        &mut s,
+    );
+    let scale2 = var(
+        "scale2",
+        lambda2.sqrt().min(MAX_SCREEN_SPACE_SPLAT_SIZE),
+        &mut s,
+    );
     let corner = position_geometry();
     let offset_pixels = var(
         "offsetPixels",
@@ -823,17 +940,19 @@ fn create_material_nodes(buffers: &Buffers, sort: &CountingSort) -> (NodeRef, No
         .or(center_clip.y().greater_than(clip_limit));
     s.push(if_then(
         outside,
-        vec![clip.assign(vec4_join(vec![float(2.0), float(2.0), float(2.0), float(1.0)]))],
+        vec![clip.assign(vec4_join(vec![
+            float(2.0),
+            float(2.0),
+            float(2.0),
+            float(1.0),
+        ]))],
     ));
 
     let vertex_node = block(s, clip);
 
     let r2 = to_var(Some("r2"), dot(splat_uv.clone(), splat_uv));
     let fragment_node = block(
-        vec![
-            r2.clone(),
-            if_then(r2.greater_than(4.0), vec![discard()]),
-        ],
+        vec![r2.clone(), if_then(r2.greater_than(4.0), vec![discard()])],
         vec4_join(vec![
             splat_color.rgb(),
             exp(r2.mul(-0.5)).mul(splat_color.w()),

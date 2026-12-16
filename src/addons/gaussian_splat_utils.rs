@@ -174,11 +174,11 @@ impl std::error::Error for SplatGeometryError {}
 /// its item size, its `Uint32Array` and its count against `position`.
 pub fn spherical_harmonics_degree(geometry: &BufferGeometry) -> Result<usize, SplatGeometryError> {
     let mut degree = 0;
-    for i in 1..=3 {
+    for (i, &words) in SH_BAND_WORDS.iter().enumerate().skip(1) {
         let Some(attribute) = geometry.get_attribute(&format!("sphericalHarmonics{i}")) else {
             break;
         };
-        if attribute.item_size != SH_BAND_WORDS[i] {
+        if attribute.item_size != words {
             return Err(SplatGeometryError::ItemSize(i));
         }
         if attribute.kind() != ArrayKind::U32 {

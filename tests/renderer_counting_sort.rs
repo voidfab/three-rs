@@ -28,11 +28,16 @@ fn the_gpu_sort_groups_every_bin_as_the_cpu_sort_does() {
         Renderer::new(RendererParameters::default()).expect("a wgpu adapter and device");
 
     let mut sort = CountingSort::new(COUNT, BIN_COUNT, 256);
-    sort.set_bin_node(|| instance_index().mul(uint(2_654_435_761)).shift_right(uint(20)));
+    sort.set_bin_node(|| {
+        instance_index()
+            .mul(uint(2_654_435_761))
+            .shift_right(uint(20))
+    });
 
     let expected = sort.compute_cpu(bin_of);
     for pass in 0..2 {
-        sort.compute(&mut renderer).expect("the four kernels dispatch");
+        sort.compute(&mut renderer)
+            .expect("the four kernels dispatch");
         let order = renderer
             .read_storage_buffer_u32(&sort.order_write)
             .expect("the order reads back");
