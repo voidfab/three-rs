@@ -704,6 +704,10 @@ mod webgpu_animation_retargeting;
 #[allow(dead_code)]
 mod webgpu_tsl_wood;
 
+#[path = "../../examples/webgpu_tsl_vfx_tornado.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_vfx_tornado;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7563,6 +7567,19 @@ fn webgpu_animation_retargeting() {
 )]
 fn webgpu_tsl_wood() {
     metal_rung!(webgpu_tsl_wood);
+}
+
+/// A tornado of two open cylinders twisted by a `positionNode` into a
+/// parabola, cut away by scrolled, skewed taps of a Perlin texture at mip 1,
+/// over a floor disc of the same noise in polar coordinates; transparent
+/// `MeshBasicNodeMaterial` `outputNode`s through `bloom` under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS23); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_vfx_tornado() {
+    metal_rung!(webgpu_tsl_vfx_tornado);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

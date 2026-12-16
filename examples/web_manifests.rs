@@ -507,6 +507,9 @@ mod webgpu_skinning_points;
 #[path = "webgpu_sprites.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_sprites;
+#[path = "webgpu_tsl_vfx_tornado.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_vfx_tornado;
 #[path = "webgpu_tsl_wood.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_wood;
@@ -877,6 +880,9 @@ const GRADED: &[(&str, fn())] = &[
         drop(webgpu_animation_retargeting::init())
     }),
     ("webgpu_tsl_wood", || drop(webgpu_tsl_wood::init())),
+    ("webgpu_tsl_vfx_tornado", || {
+        drop(webgpu_tsl_vfx_tornado::init())
+    }),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.
