@@ -251,6 +251,7 @@ pages! {
     webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs", false;
     webgpu_gaussian_splat, "../../examples/webgpu_gaussian_splat.rs", true;
     webgpu_postprocessing_fog, "../../examples/webgpu_postprocessing_fog.rs", true;
+    webgpu_lightprobes_complex, "../../examples/webgpu_lightprobes_complex.rs", false;
 }
 
 #[cfg(test)]
@@ -259,7 +260,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 53);
+        assert_eq!(NAMES.len(), 54);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

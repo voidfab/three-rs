@@ -732,6 +732,10 @@ mod webgpu_gaussian_splat;
 #[allow(dead_code)]
 mod webgpu_postprocessing_fog;
 
+#[path = "../../examples/webgpu_lightprobes_complex.rs"]
+#[allow(dead_code)]
+mod webgpu_lightprobes_complex;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7704,6 +7708,19 @@ fn webgpu_gaussian_splat() {
 )]
 fn webgpu_postprocessing_fog() {
     metal_rung!(webgpu_postprocessing_fog);
+}
+
+/// Two rooms through a doorway, a warm point light in one and a cool one in
+/// the other, each room under its own baked `LightProbeGrid` whose `falloff`
+/// of 1 fades it past the room, so the bounce light blends through the
+/// doorway without bleeding across the wall.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS28); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lightprobes_complex() {
+    metal_rung!(webgpu_lightprobes_complex);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

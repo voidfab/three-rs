@@ -390,6 +390,7 @@ VolumeCaustics, webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.r
 ComputeParticlesSnow, webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs";
 GaussianSplat, webgpu_gaussian_splat, "../../examples/webgpu_gaussian_splat.rs";
 PostprocessingFog, webgpu_postprocessing_fog, "../../examples/webgpu_postprocessing_fog.rs";
+LightprobesComplex, webgpu_lightprobes_complex, "../../examples/webgpu_lightprobes_complex.rs", await;
 }
 
 /// Where an example's assets come from: three.js at the commit this port is
