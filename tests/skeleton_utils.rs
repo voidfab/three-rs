@@ -21,6 +21,9 @@
 //!   scaled to 0.01), with a `names` map and the page's sixteen
 //!   `localOffsets`, then both mixers at the graded frame and half a second
 //!   on.
+//! - `clone`: `clone()` of the Soldier, the copy moved, turned and played half
+//!   a second into a clip on its own; the copy's tree and every skeleton of
+//!   both, `boneMatrices` included.
 //!
 //! The reference is computed live, not checked in, so the comparison is
 //! always against three.js itself; the models are three's assets, read from
@@ -30,13 +33,16 @@
 //! Tolerances: the clip's times and values are `Float32Array`s on both sides
 //! (the port rounds each value to `f32` as three's array does) and get a
 //! relative 1e-6; the bones' transforms are `f64` on both sides and get 1e-9.
+//! `boneMatrices` is a `Float32Array` on both sides and gets the clip's 1e-6.
 
 use std::cell::RefCell;
 use std::process::Command;
 use std::rc::Rc;
 
 use serde_json::{json, Value};
-use three_rs::addons::skeleton_utils::{retarget, retarget_clip, RetargetOptions, SkeletonSource};
+use three_rs::addons::skeleton_utils::{
+    clone, retarget, retarget_clip, RetargetOptions, SkeletonSource,
+};
 use three_rs::animation::{AnimationClip, AnimationMixer, SceneResolver};
 use three_rs::core::ObjectRef;
 use three_rs::helpers::SkeletonHelper;
@@ -505,11 +511,95 @@ fn gltf_page() -> Value {
     })
 }
 
+fn clone_case() -> Value {
+    let models = three_js_dir().join("examples/models");
+    let model = GltfLoader::load(models.join("gltf/Soldier.glb")).expect("Soldier.glb loads");
+
+    let scene = Scene::new();
+    scene.add(&model.scene);
+    model.scene.borrow_mut().position.x -= 0.5;
+
+    let copy = clone(&model.scene);
+    scene.add(&copy);
+    {
+        let mut object = copy.borrow_mut();
+        object.position.x += 1.0;
+        let (x, z) = (object.rotation.x, object.rotation.z);
+        object.set_rotation(x, 0.6, z);
+    }
+
+    let mut mixer = AnimationMixer::new(Box::new(SceneResolver::new(copy.clone())));
+    let action = mixer.clip_action(&model.animations[1], None, None);
+    mixer.play(action);
+    mixer.update(0.5);
+    scene.update_matrix_world();
+
+    let skins = |root: &ObjectRef| {
+        let mut found = Vec::new();
+        root.traverse(&mut |node| {
+            if node.borrow().payload.is_skinned_mesh() {
+                found.push(node.clone());
+            }
+        });
+        found
+    };
+
+    let record = |mesh: &ObjectRef, source: Option<&ObjectRef>| -> Value {
+        let skeleton = skeleton_of(mesh);
+        skeleton.borrow_mut().update();
+        let object = mesh.borrow();
+        let skin = object.payload.skinned_mesh().unwrap();
+        let (shares_skeleton, shares_geometry) = match source {
+            Some(source) => {
+                let source = source.borrow();
+                let source = source.payload.skinned_mesh().unwrap();
+                (
+                    Rc::ptr_eq(source.skeleton.as_ref().unwrap(), &skeleton),
+                    Rc::ptr_eq(source.geometry(), skin.geometry()),
+                )
+            }
+            None => (false, false),
+        };
+        let skeleton = skeleton.borrow();
+        json!({
+            "name": object.name,
+            "sharesSourceSkeleton": shares_skeleton,
+            "sharesSourceGeometry": shares_geometry,
+            "bones": skeleton.bones.iter().map(|b| b.borrow().name.clone()).collect::<Vec<_>>(),
+            "bonesUnderCopy": skeleton
+                .bones
+                .iter()
+                .map(|b| copy.get_object_by_id(b.borrow().id).is_some())
+                .collect::<Vec<_>>(),
+            "bindMatrix": floats(skin.bind_matrix.elements),
+            "bindMatrixInverse": floats(skin.bind_matrix_inverse.elements),
+            "boneInverses": floats(skeleton.bone_inverses.iter().flat_map(|m| m.elements)),
+            "boneMatrices": floats(skeleton.bone_matrices.iter().map(|&v| f64::from(v))),
+        })
+    };
+
+    let mut names = Vec::new();
+    copy.traverse(&mut |node| names.push(node.borrow().name.clone()));
+    let source_skins = skins(&model.scene);
+    let copy_skins = skins(&copy);
+
+    json!({
+        "clip": model.animations[1].name,
+        "names": names,
+        "source": source_skins.iter().map(|mesh| record(mesh, None)).collect::<Vec<_>>(),
+        "copy": copy_skins
+            .iter()
+            .enumerate()
+            .map(|(i, mesh)| record(mesh, source_skins.get(i)))
+            .collect::<Vec<_>>(),
+    })
+}
+
 // --- Comparing ------------------------------------------------------------------
 
 /// The clip's arrays are `Float32Array`s; everything else is `f64`.
 fn tolerance(path: &str) -> f64 {
-    if path.contains(".clip.") {
+    if path.contains(".clip.") || path.contains(".boneMatrices") {
         1e-6
     } else {
         1e-9
@@ -570,6 +660,7 @@ fn skeleton_utils_match_three() {
         ("retarget", retarget_case),
         ("pose", pose_case),
         ("gltfPage", gltf_page),
+        ("clone", clone_case),
     ];
 
     let mut names: Vec<&str> = cases.iter().map(|(name, _)| *name).collect();

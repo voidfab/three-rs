@@ -1,8 +1,7 @@
 //! Ported from three.js r187 (5f610f5), MIT; see LICENSE-three.js.
 //!
-//! Port of `three.js/examples/jsm/utils/SkeletonUtils.js`: [`retarget`] and
-//! [`retarget_clip`]. The module's third export, `clone()`, is not ported: the
-//! port's scene graph has no `Object3D.clone()` to build it on.
+//! Port of `three.js/examples/jsm/utils/SkeletonUtils.js`: [`retarget`],
+//! [`retarget_clip`] and [`clone`].
 //!
 //! Three's options object is [`RetargetOptions`]. Three fills in its defaults
 //! by writing them into the object the caller passed, and `retarget()` on a
@@ -20,7 +19,7 @@ use crate::animation::{
 use crate::core::ObjectRef;
 use crate::helpers::SkeletonHelper;
 use crate::math::{Matrix4, Quaternion, Vector3};
-use crate::objects::Skeleton;
+use crate::objects::{Payload, Skeleton, SkinnedMesh};
 
 /// How `getBoneName` maps a target bone to the name of its source bone.
 /// `None` is three's `undefined`.
@@ -539,4 +538,133 @@ pub fn retarget_clip(
         converted_tracks,
         AnimationBlendMode::Normal,
     ))
+}
+
+/// `SkeletonUtils.clone( source )`: `source.clone()` (the whole tree), then
+/// every `SkinnedMesh` in the copy gets a skeleton of its own over the copy's
+/// bones and is bound with the source mesh's `bindMatrix`, so the copy can be
+/// posed and animated apart from the source.
+///
+/// The tree copy is `Object3D.clone( true )` with each payload's own `Clone`
+/// (see [`clone_tree`]). Where three would stop:
+///
+/// - a source `SkinnedMesh` with no skeleton throws in three
+///   (`sourceMesh.skeleton.bones`); here its copy is left unbound, as the
+///   source is;
+/// - a bone that is not under `source` maps to `undefined` in three's
+///   `cloneLookup`; here the copy's skeleton keeps the source's bone there.
+///
+/// Three's `Skeleton.clone()` hands the copy the source's `boneInverses`
+/// array itself; here the copy gets its own copy of the matrices, which differ
+/// only if one of the two skeletons later recalculates its inverses in place.
+pub fn clone(source: &ObjectRef) -> ObjectRef {
+    let cloned = clone_tree(source);
+
+    // `parallelTraverse( source, clone, … )`: both lookups, by node.
+    let mut source_lookup: HashMap<*const RefCell<crate::core::Object3D>, ObjectRef> =
+        HashMap::new();
+    let mut clone_lookup: HashMap<*const RefCell<crate::core::Object3D>, ObjectRef> =
+        HashMap::new();
+    parallel_traverse(source, &cloned, &mut |source_node, cloned_node| {
+        source_lookup.insert(cloned_node.as_ptr(), source_node.clone());
+        clone_lookup.insert(source_node.as_ptr(), cloned_node.clone());
+    });
+
+    let mut skinned = Vec::new();
+    cloned.traverse(&mut |node| {
+        if node.borrow().payload.is_skinned_mesh() {
+            skinned.push(node.clone());
+        }
+    });
+
+    for cloned_mesh in skinned {
+        let Some(source_mesh) = source_lookup.get(&cloned_mesh.as_ptr()) else {
+            continue;
+        };
+        let (source_skeleton, bind_matrix) = {
+            let object = source_mesh.borrow();
+            let Some(skin) = object.payload.skinned_mesh() else {
+                continue;
+            };
+            (skin.skeleton.clone(), skin.bind_matrix)
+        };
+        let Some(source_skeleton) = source_skeleton else {
+            continue;
+        };
+
+        // `sourceMesh.skeleton.clone()`: `new Skeleton( this.bones,
+        // this.boneInverses )`, whose `init()` calculates the inverses only when
+        // there are none.
+        let mut skeleton = {
+            let source_skeleton = source_skeleton.borrow();
+            let inverses = if source_skeleton.bone_inverses.is_empty() {
+                None
+            } else {
+                Some(source_skeleton.bone_inverses.clone())
+            };
+            Skeleton::new(source_skeleton.bones.clone(), inverses)
+        };
+
+        // `clonedMesh.skeleton.bones = sourceBones.map( bone =>
+        // cloneLookup.get( bone ) )`
+        skeleton.bones = skeleton
+            .bones
+            .iter()
+            .map(|bone| {
+                clone_lookup
+                    .get(&bone.as_ptr())
+                    .cloned()
+                    .unwrap_or_else(|| bone.clone())
+            })
+            .collect();
+
+        // `clonedMesh.bindMatrix.copy( sourceMesh.bindMatrix );
+        // clonedMesh.bind( clonedMesh.skeleton, clonedMesh.bindMatrix );`
+        SkinnedMesh::bind(
+            &cloned_mesh,
+            Rc::new(RefCell::new(skeleton)),
+            Some(bind_matrix),
+        );
+    }
+
+    cloned
+}
+
+/// `Object3D.clone( true )`, as [`clone`] needs it: each node's
+/// `Object3D::clone` (a fresh id, the same name, transform and payload), its
+/// children cloned and added in order. `Mesh.copy` gives the copy its own
+/// `morphTargetInfluences` (`slice()`); the port's `SkinnedMesh` keeps them in
+/// a shared cell, so the copy's cell is a new one with the same weights.
+/// `SkinnedMesh.copy` shares the source's skeleton, which [`clone`] then
+/// replaces.
+fn clone_tree(source: &ObjectRef) -> ObjectRef {
+    let mut object = source.borrow().clone();
+    if let Payload::SkinnedMesh(skin) = &mut object.payload {
+        let weights = skin.morph_target_influences.borrow().clone();
+        skin.morph_target_influences = Rc::new(RefCell::new(weights));
+    }
+    let cloned = ObjectRef::new(object);
+
+    for child in source.children() {
+        cloned.add(&clone_tree(&child));
+    }
+
+    cloned
+}
+
+/// `parallelTraverse( a, b, callback )`.
+fn parallel_traverse(
+    a: &ObjectRef,
+    b: &ObjectRef,
+    callback: &mut dyn FnMut(&ObjectRef, &ObjectRef),
+) {
+    callback(a, b);
+
+    let (a_children, b_children) = (a.children(), b.children());
+    for (i, a_child) in a_children.iter().enumerate() {
+        // three reads `b.children[ i ]`, which a tree cloned from `a` has.
+        if let Some(b_child) = b_children.get(i) {
+            parallel_traverse(a_child, b_child, callback);
+        }
+    }
 }
