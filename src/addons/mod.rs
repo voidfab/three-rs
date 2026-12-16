@@ -20,6 +20,7 @@ pub mod buffer_geometry_utils;
 pub mod camera_utils;
 pub mod clustered_lighting;
 pub mod controls;
+pub mod counting_sort;
 pub mod csm;
 pub mod curve_modifier_gpu;
 pub mod dynamic_lighting;
