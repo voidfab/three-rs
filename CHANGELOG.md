@@ -273,6 +273,22 @@ have their own sections after the release they ship with. The format follows [Ke
   - **`PassOptions::depth_buffer` and `::samples`**: a pass's
     `{ depthBuffer: false }` (a colour-only target) and `{ samples }`
     (its own sample count over the renderer's).
+- **`webgpu_tsl_wood`, graded on Metal** (TRS23, `metal_rung!`; 45 of
+  100000, three's own frame 45; not yet run on Vulkan), a `three-rs-pages`
+  page, with the rows it is the evidence for:
+  - **`addons::wood_node_material::WoodNodeMaterial`**: three's procedural
+    wood (`examples/jsm/materials/WoodNodeMaterial.js`), with
+    `get_wood_preset()`, `WOOD_GENUSES` and `FINISHES`: MaterialX noise
+    warps, rings, a `wgslFn` Voronoi and a soft-light mix grown from
+    `positionLocal` under a per-material `transformationMatrix`, on a
+    clearcoated `MeshPhysicalNodeMaterial`. Each material keeps its own
+    uniform cells where three rewrites one shared graph's uniforms per
+    object.
+- **`webgpu_tsl_vfx_tornado`, graded on Metal** (TRS23, `metal_rung!`;
+  38 of 100000, three's own frame 38; not yet run on Vulkan), a
+  `three-rs-pages` page. Nothing new in the library: `positionNode` and
+  `outputNode` graphs on transparent `MeshBasicNodeMaterial`s, Perlin taps at
+  mip 1 and `bloom()` under ACES.
 - **`webgpu_animation_retargeting`, graded on Metal** (TRS22,
   `metal_rung!`; 12 of 100000; not yet run on Vulkan), a `three-rs-pages`
   page. Nothing new in the library: `SkeletonUtils.retargetClip()` glTF to

@@ -513,6 +513,12 @@ mod webgpu_sprites;
 #[path = "webgpu_tsl_procedural_terrain.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_procedural_terrain;
+#[path = "webgpu_tsl_vfx_tornado.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_vfx_tornado;
+#[path = "webgpu_tsl_wood.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_tsl_wood;
 #[path = "webgpu_volume_caustics.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_volume_caustics;
@@ -889,6 +895,10 @@ const GRADED: &[(&str, fn())] = &[
         "webgpu_geometry_loft",
         || drop(webgpu_geometry_loft::init()),
     ),
+    ("webgpu_tsl_wood", || drop(webgpu_tsl_wood::init())),
+    ("webgpu_tsl_vfx_tornado", || {
+        drop(webgpu_tsl_vfx_tornado::init())
+    }),
     ("webgpu_volume_caustics", || {
         drop(webgpu_volume_caustics::init())
     }),

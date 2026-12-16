@@ -708,6 +708,14 @@ mod webgpu_tsl_procedural_terrain;
 #[allow(dead_code)]
 mod webgpu_geometry_loft;
 
+#[path = "../../examples/webgpu_tsl_wood.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_wood;
+
+#[path = "../../examples/webgpu_tsl_vfx_tornado.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_vfx_tornado;
+
 #[path = "../../examples/webgpu_volume_caustics.rs"]
 #[allow(dead_code)]
 mod webgpu_volume_caustics;
@@ -7599,6 +7607,34 @@ fn webgpu_tsl_procedural_terrain() {
 )]
 fn webgpu_geometry_loft() {
     metal_rung!(webgpu_geometry_loft);
+}
+
+/// `WoodNodeMaterial`'s ten genera by its four finishes and a custom block,
+/// procedural wood grown from `positionLocal` (MaterialX Perlin noise, a
+/// `wgslFn` Voronoi, Blender's map-range and soft-light mixes) behind a
+/// per-block random `transformationMatrix`, lit by an HDR environment at
+/// intensity 2, over an `fwidth()`-antialiased grid disc, with helvetiker
+/// labels.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS23); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_wood() {
+    metal_rung!(webgpu_tsl_wood);
+}
+
+/// A tornado of two open cylinders twisted by a `positionNode` into a
+/// parabola, cut away by scrolled, skewed taps of a Perlin texture at mip 1,
+/// over a floor disc of the same noise in polar coordinates; transparent
+/// `MeshBasicNodeMaterial` `outputNode`s through `bloom` under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS23); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tsl_vfx_tornado() {
+    metal_rung!(webgpu_tsl_vfx_tornado);
 }
 
 /// `webgpu_caustics`' gold glass duck in fog: a `VolumeNodeMaterial` box on
