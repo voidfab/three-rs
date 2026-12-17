@@ -125,6 +125,7 @@ pub(crate) enum Field {
     DisplacementBias,
     EnvMapIntensity,
     Dispersion,
+    Retroreflectivity,
     ThicknessColorNode,
     ThicknessDistortionNode,
     ThicknessAmbientNode,
@@ -136,7 +137,7 @@ pub(crate) enum Field {
 impl Field {
     /// Every field, in declaration order: what the test walks.
     #[cfg(test)]
-    pub(crate) const ALL: [Field; 87] = {
+    pub(crate) const ALL: [Field; 88] = {
         use Field::*;
         [
             Color,
@@ -220,6 +221,7 @@ impl Field {
             DisplacementBias,
             EnvMapIntensity,
             Dispersion,
+            Retroreflectivity,
             ThicknessColorNode,
             ThicknessDistortionNode,
             ThicknessAmbientNode,
@@ -314,6 +316,7 @@ impl Field {
             DisplacementBias => "displacementBias",
             EnvMapIntensity => "envMapIntensity",
             Dispersion => "dispersion",
+            Retroreflectivity => "retroreflectivity",
             ThicknessColorNode => "thicknessColorNode",
             ThicknessDistortionNode => "thicknessDistortionNode",
             ThicknessAmbientNode => "thicknessAmbientNode",
@@ -416,7 +419,8 @@ impl Field {
             | DisplacementScale
             | DisplacementBias
             | EnvMapIntensity
-            | Dispersion => true,
+            | Dispersion
+            | Retroreflectivity => true,
         }
     }
 }
@@ -619,6 +623,7 @@ const PHYSICAL: &[Field] = &[
     AttenuationDistance,
     AttenuationColor,
     Dispersion,
+    Retroreflectivity,
 ];
 /// `SSSLightingModel.direct()`'s translucency inputs: `thicknessColorNode`
 /// turns it on, the other five shape it.
@@ -1095,6 +1100,7 @@ mod tests {
             DisplacementBias => m.displacement_bias = 0.5,
             EnvMapIntensity => m.env_map_intensity = 0.5,
             Dispersion => m.dispersion = 1.0,
+            Retroreflectivity => m.retroreflectivity = 1.0,
             ThicknessColorNode => m.thickness_color_node = t.node(field).map(|n| n.xyz()),
             ThicknessDistortionNode => m.thickness_distortion_node = t.node(field).map(|n| n.x()),
             ThicknessAmbientNode => m.thickness_ambient_node = t.node(field).map(|n| n.x()),
@@ -1159,6 +1165,7 @@ mod tests {
             DisplacementBias => Probe::Uniform(&[U::MaterialDisplacementBias]),
             EnvMapIntensity => Probe::Uniform(&[U::MaterialEnvIntensity]),
             Dispersion => Probe::Uniform(&[U::MaterialDispersion]),
+            Retroreflectivity => Probe::Uniform(&[U::MaterialRetroreflectivity]),
             AlphaHash | FlatShading | VertexColors | SizeAttenuation | WorldUnits => Probe::Changes,
             _ => Probe::Texture,
         }

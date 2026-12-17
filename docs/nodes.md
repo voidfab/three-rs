@@ -7607,8 +7607,13 @@ The features they wait on:
   `instanceDistanceEnd` attributes.
 - **`dispersion` and `materialDispersion`.** They need a dispersion field and
   the dispersion loop in `getIBLVolumeRefraction`.
-- **`retroreflectivity` and `materialRetroreflectivity`.** They need the field
-  and the retroreflective lobe in `PhysicalLightingModel.direct()`.
+- **`retroreflectivity` and `materialRetroreflectivity`** (ported in TRS27):
+  the field, its uniform, the property `setupVariants()` assigns when the
+  field is above 0, the retroreflective Fresnel and GGX lobe in
+  `PhysicalLightingModel.direct()` (about the view direction reflected in the
+  normal) and `EnvironmentNode`'s second, retroreflected radiance read, each
+  mixed in by the clamped property; `tests/materials_retroreflection.rs` and
+  `webgpu_materials_retroreflection`. `retroreflectivityNode` is not ported.
 
 ### 78.1 The BRDF and LTC functions are standalone
 
@@ -9668,7 +9673,8 @@ OrbitControls auto-rotates at −0.5. With no `deltaTime`, each `update()` turns
 screenshot: in `init()` after setting `autoRotate`, through its explicit
 `render()` in `init()`, and in the single animation frame the harness fires.
 The port makes the same three calls. Dispersion and retroreflection, the last
-two `PhysicalLightingModel` flags, are still off for every material.
+two `PhysicalLightingModel` flags, were still off for every material then
+(retroreflection came in TRS27, §78).
 ## 96. `webgpu_materials_transmission` — an alpha map, and two transmission copies
 
 The transmission sphere page (`examples/webgpu_materials_transmission.rs`,

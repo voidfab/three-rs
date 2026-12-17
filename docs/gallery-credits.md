@@ -60,7 +60,7 @@ state.
 | `models/gltf/tennyson-bust.glb` | Tennyson bust, Three D Scans | not stated in three.js | https://threedscans.com/lincoln/tennyson/ | `webgpu_postprocessing_ao.html` | `webgpu_postprocessing_ao` |
 | `models/gltf/venice_mask.glb` | Venice Mask by DailyArt | CC BY-NC 4.0 | https://sketchfab.com/D.art | `webgpu_tonemapping.html` | `webgpu_tonemapping` |
 | `models/json/lightmap/` | textures from OpenGameArt | not stated in three.js | http://opengameart.org/node/7506 ; http://opengameart.org/node/8038 | `models/json/lightmap/readme.txt` | `webgpu_materials_lightmap` |
-| `models/json/suzanne_buffergeometry.json` | not stated in three.js | not stated in three.js | three.js examples | - | `webgpu_instance_mesh` |
+| `models/json/suzanne_buffergeometry.json` | not stated in three.js | not stated in three.js | three.js examples | - | `webgpu_compute_particles_rain`, `webgpu_instance_mesh` |
 | `models/obj/ninja/` | Ninja head from AMD GPU MeshMapper | not stated in three.js | https://web.archive.org/web/2024/https://gpuopen.com/archive/gamescgi/amd-gpu-meshmapper/ | `webgpu_materials_displacementmap.html` | `webgpu_materials_displacementmap` |
 | `models/obj/tree.obj` | not stated in three.js | not stated in three.js | three.js examples | - | `webgpu_postprocessing_outline` |
 | `models/ply/binary/Lucy100k.ply` | Lucy, Stanford 3D Scanning Repository | not stated in three.js | http://graphics.stanford.edu/data/3Dscanrep/ | `webgl_materials_cubemap_refraction.html` | `webgpu_lights_spotlight`, `webgpu_particles_soft`, `webgpu_postprocessing_fog` |

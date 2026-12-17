@@ -519,6 +519,24 @@ have their own sections after the release they ship with. The format follows [Ke
   compute kernels, settling on a height map rendered each frame through
   `scene.overrideMaterial` (which now takes the source's `positionNode`,
   see *Fixed*), with a teapot `pass()` over a bare mesh blurred for a glow.
+- **`webgpu_compute_particles_rain`, graded on Metal** (TRS27,
+  `metal_rung!`; 8 of 100000, three's own frame 8; not yet run on Vulkan),
+  a `three-rs-pages` page: fifty thousand raindrops from two compute
+  kernels, streaks turned to the camera by `billboarding()`, ripples where
+  they land on a height map of the box and the monkey rendered from above
+  through `scene.overrideMaterial` each frame. Both kernels are held against
+  three's WGSL (`tests/nodes_compute_rain_wgsl.rs`).
+- **`MeshPhysicalMaterial.retroreflectivity`** (TRS27, three r187): the
+  material field, `materialRetroreflectivity` and the `Retroreflectivity`
+  property; above 0, the direct light's Fresnel and GGX lobe and the
+  environment's radiance are mixed towards their values about the view
+  direction (light returned towards its source). `tests/materials_retroreflection.rs`
+  holds the WGSL against three's; at 0 the material builds as before.
+- **`webgpu_materials_retroreflection`, graded on Metal** (TRS27,
+  `metal_rung!`; 0 of 100000, three's own frame 0; not yet run on Vulkan),
+  a `three-rs-pages` page: retroreflective cone bands under a flashlight on
+  the camera, wet MaterialX asphalt with a hash-blurred reflector, a night
+  city baked by `PMREMGenerator.fromScene`, a faint bloom.
 - **`GltfLoader::scene_resolver_for`** (TRS25, after upstream #375 by
   erkamyaman): a resolver rooted at any object of the loaded tree, for a
   mixer on a sub-tree.

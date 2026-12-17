@@ -174,6 +174,14 @@ fn reflect_vector_of_roughness(normal: NodeRef, roughness_value: NodeRef) -> Nod
     transform_direction(camera_world_matrix(), reflect_vec)
 }
 
+/// `createRetroRadianceContext( roughness, normalView )`'s `getUV` (three
+/// r187): the view direction mixed towards the normal by `pow4( roughness )`,
+/// in world space.
+fn retro_vector_of(normal: NodeRef) -> NodeRef {
+    let retro_vec = mix(position_view_direction(), normal, pow4(roughness())).normalize();
+    transform_direction(camera_world_matrix(), retro_vec)
+}
+
 /// `pow4( x )` — `x.pow(4)` is three's `MathNode.POW` with an integer exponent,
 /// which it unrolls to three multiplies.
 fn pow4(x: NodeRef) -> NodeRef {
@@ -187,7 +195,13 @@ fn pow4(x: NodeRef) -> NodeRef {
 /// declared at their first use, which is here and not in `indirectSpecular` —
 /// so this function owns them, and `PhysicalLightingModel::indirect_specular`
 /// only writes them when there is no environment.
-pub(crate) fn setup(env: &Environment, anisotropy: bool, clearcoat: bool, out: &mut Vec<NodeRef>) {
+pub(crate) fn setup(
+    env: &Environment,
+    anisotropy: bool,
+    clearcoat: bool,
+    retroreflection: bool,
+    out: &mut Vec<NodeRef>,
+) {
     let radiance_prop = crate::nodes::tsl::radiance();
     let ibl_prop = crate::nodes::tsl::ibl_irradiance();
 
@@ -199,8 +213,23 @@ pub(crate) fn setup(env: &Environment, anisotropy: bool, clearcoat: bool, out: &
         normal_view()
     };
     let radiance = env
-        .sample(reflect_vector_of(radiance_normal), roughness())
+        .sample(reflect_vector_of(radiance_normal.clone()), roughness())
         .mul(material_env_intensity());
+    // `material.useRetroreflection` (three r187): a second read of the same
+    // environment along the view direction, "the retroreflective lobe returns
+    // light toward its source", mixed in by `Retroreflectivity`.
+    let radiance = if retroreflection {
+        let retro_radiance = env
+            .sample(retro_vector_of(radiance_normal), roughness())
+            .mul(material_env_intensity());
+        mix(
+            radiance,
+            retro_radiance,
+            crate::nodes::tsl::retroreflectivity().clamp(0.0, 1.0),
+        )
+    } else {
+        radiance
+    };
     out.push(radiance_prop.assign(radiance_prop.add(radiance)));
 
     out.push(ibl_prop.assign(crate::nodes::tsl::vec3(0.0, 0.0, 0.0)));

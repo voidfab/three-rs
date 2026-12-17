@@ -471,6 +471,9 @@ mod webgpu_backdrop_water;
 #[path = "webgpu_compute_geometry.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_geometry;
+#[path = "webgpu_compute_particles_rain.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_compute_particles_rain;
 #[path = "webgpu_compute_particles_snow.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_particles_snow;
@@ -501,6 +504,9 @@ mod webgpu_lights_dynamic;
 #[path = "webgpu_lights_sunlight.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_sunlight;
+#[path = "webgpu_materials_retroreflection.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_retroreflection;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
@@ -928,6 +934,12 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_lightprobes_complex", || {
         drop(webgpu_lightprobes_complex::init())
+    }),
+    ("webgpu_compute_particles_rain", || {
+        drop(webgpu_compute_particles_rain::init())
+    }),
+    ("webgpu_materials_retroreflection", || {
+        drop(webgpu_materials_retroreflection::init())
     }),
     (
         "webgpu_compute_water",

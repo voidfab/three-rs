@@ -406,6 +406,8 @@ pub enum UniformSource {
     MaterialDisplacementBias,
     /// `MeshPhysicalMaterial.dispersion` — `materialDispersion`.
     MaterialDispersion,
+    /// `MeshPhysicalMaterial.retroreflectivity` — `materialRetroreflectivity`.
+    MaterialRetroreflectivity,
     /// `PointsMaterial.size` — `materialPointSize`.
     MaterialPointSize,
     /// `toneMappingExposure` — `renderer.toneMappingExposure`.
@@ -703,6 +705,7 @@ impl UniformSource {
             | UniformSource::MaterialDisplacementScale
             | UniformSource::MaterialDisplacementBias
             | UniformSource::MaterialDispersion
+            | UniformSource::MaterialRetroreflectivity
             | UniformSource::MaterialPointSize
             | UniformSource::EnvRotationMatrix
             | UniformSource::MorphBase
