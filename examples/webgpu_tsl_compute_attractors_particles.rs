@@ -22,8 +22,12 @@
 //! double sided) and a `TransformControls` in rotate mode at size 0.5, whose
 //! gizmo (the X, Y, Z, E and XYZE rings, drawn over everything) is in the
 //! graded frame. The page moves an attractor only when the user drags its
-//! gizmo (its `change` listener writes the uniform arrays); no host of the
-//! port's delivers gizmo drags yet, so the arrays stay as the page builds them.
+//! gizmo: each gizmo's `change` listener copies its attractor's position and
+//! axis into the uniform arrays ([`attractor_changed`]), and its
+//! `dragging-changed` listener turns the orbit controls off for the drag.
+//! [`pointer_down`], [`pointer_move`] and [`pointer_up`] are the gizmos'
+//! pointer listeners for a host with a pointer; no pointer moves on the
+//! graded frame. A host's [`film`] drags the gizmos as a user would.
 //!
 //! # `Math.random`
 //!
@@ -40,7 +44,10 @@
 use std::f64::consts::PI;
 use std::rc::Rc;
 
-use three_rs::addons::controls::{Mode, OrbitControls, TransformControls};
+use three_rs::addons::controls::{
+    Axis, Mode, OrbitControls, Pointer, PointerType, TransformControls, TransformControlsEvent,
+    TransformPointerEvent,
+};
 use three_rs::geometries::{cone_geometry_full, ring_geometry_full};
 use three_rs::materials::{Blending, Side};
 use three_rs::nodes::tsl::{
@@ -361,6 +368,20 @@ pub struct App {
     pub attractors: Vec<Attractor>,
     pub particles: Particles,
     pub mesh: ObjectRef,
+    /// The film's clock and the gizmo drag it holds, never set on the graded
+    /// frame.
+    pub film_time: f64,
+    pub film_drag: Option<FilmDrag>,
+}
+
+/// A drag the film holds on one gizmo: where the pointer went down, in client
+/// pixels, and when.
+#[derive(Clone, Copy, Debug)]
+pub struct FilmDrag {
+    pub attractor: usize,
+    pub x: f64,
+    pub y: f64,
+    pub from: f64,
 }
 
 pub fn init() -> App {
@@ -473,6 +494,8 @@ pub fn init() -> App {
         attractors,
         particles,
         mesh,
+        film_time: 0.0,
+        film_drag: None,
     }
 }
 
@@ -487,6 +510,169 @@ pub fn animate(app: &mut App) {
         attractor.controls.update(&mut app.camera);
     }
     app.renderer.render(&app.scene, &mut app.camera);
+}
+
+/// The `change` listener of attractor `index`'s gizmo:
+///
+/// ```js
+/// attractor.position.copy( attractor.reference.position );
+/// attractor.orientation.copy( new THREE.Vector3( 0, 1, 0 ).applyQuaternion( attractor.reference.quaternion ) );
+/// ```
+///
+/// `attractor.position` and `attractor.orientation` are the very `Vector3`s
+/// in `attractorsPositions.array` and `attractorsRotationAxes.array`, so the
+/// copies are writes to the arrays, which the next `compute` uploads.
+pub fn attractor_changed(app: &mut App, index: usize) {
+    let (position, quaternion) = {
+        let r = app.attractors[index].reference.borrow();
+        (r.position, r.quaternion)
+    };
+    let mut orientation = Vector3::new(0.0, 1.0, 0.0);
+    orientation.apply_quaternion(&quaternion);
+    app.particles
+        .attractors_positions
+        .set(index, &[position.x, position.y, position.z]);
+    app.particles
+        .attractors_rotation_axes
+        .set(index, &[orientation.x, orientation.y, orientation.z]);
+}
+
+/// Each gizmo's listeners for the events its handler sent, in the order three
+/// dispatches them: `dragging-changed` turns the orbit controls off for the
+/// drag, `change` copies the attractor into the arrays.
+fn dispatch(app: &mut App, index: usize, events: &[TransformControlsEvent]) {
+    for event in events {
+        match event {
+            TransformControlsEvent::PropertyChanged("dragging") => {
+                app.controls.enabled = !app.attractors[index].controls.dragging();
+            }
+            TransformControlsEvent::Change => attractor_changed(app, index),
+            _ => {}
+        }
+    }
+}
+
+fn mouse(button: i32, x: f64, y: f64) -> TransformPointerEvent {
+    TransformPointerEvent {
+        pointer_type: PointerType::Mouse,
+        button,
+        x,
+        y,
+    }
+}
+
+/// `pointerdown` on the canvas at a client position, through every gizmo's
+/// listener in the order the page made them. (The orbit controls, made
+/// first, take the host's pointer through [`controls_and_camera`], as on
+/// every page; a drag that starts on a gizmo turns them off.)
+pub fn pointer_down(app: &mut App, x: f64, y: f64) {
+    for index in 0..app.attractors.len() {
+        let events = app.attractors[index]
+            .controls
+            .on_pointer_down(&mouse(0, x, y), &mut app.camera);
+        dispatch(app, index, &events);
+    }
+}
+
+/// `pointermove` on the canvas at a client position: each gizmo hovers, and
+/// the one held drags its attractor.
+pub fn pointer_move(app: &mut App, x: f64, y: f64) {
+    for index in 0..app.attractors.len() {
+        let events = app.attractors[index]
+            .controls
+            .on_pointer_move(&mouse(-1, x, y), &mut app.camera);
+        dispatch(app, index, &events);
+    }
+}
+
+/// `pointerup` on the canvas at a client position.
+pub fn pointer_up(app: &mut App, x: f64, y: f64) {
+    for index in 0..app.attractors.len() {
+        let events = app.attractors[index]
+            .controls
+            .on_pointer_up(&mouse(0, x, y));
+        dispatch(app, index, &events);
+    }
+}
+
+/// How long the film holds each drag, and the whole cycle, s.
+const FILM_DRAG_S: f64 = 3.0;
+const FILM_CYCLE_S: f64 = 4.0;
+/// How far each drag carries the pointer, client pixels right and down.
+const FILM_DRAG_PX: (f64, f64) = (110.0, 70.0);
+
+/// A client position over attractor `index`'s X or Z ring (the rings that
+/// tilt its axis), found as a user's mouse would find it: hovering out from
+/// the attractor's centre on screen until the gizmo lights a ring.
+fn film_grab(app: &mut App, index: usize) -> Option<(f64, f64)> {
+    let (width, height) = app.renderer.size();
+    let mut centre = app.attractors[index].reference.borrow().position;
+    centre.project(&app.camera);
+    let cx = (centre.x + 1.0) / 2.0 * width;
+    let cy = (1.0 - centre.y) / 2.0 * height;
+    for step in 1..60 {
+        let radius = f64::from(step) * 2.0;
+        for turn in 0..36 {
+            let angle = f64::from(turn) * PI / 18.0;
+            let (x, y) = (cx + radius * angle.cos(), cy + radius * angle.sin());
+            let pointer = Pointer {
+                x: x / width * 2.0 - 1.0,
+                y: -(y / height) * 2.0 + 1.0,
+                button: -1,
+            };
+            let controls = &mut app.attractors[index].controls;
+            controls.pointer_hover(Some(&pointer), &app.camera);
+            if matches!(controls.axis(), Some(Axis::X | Axis::Z)) {
+                return Some((x, y));
+            }
+        }
+    }
+    None
+}
+
+/// A host's film, never the graded frame: three's page moves an attractor
+/// only under the user's drag, so every four seconds the film takes the
+/// next attractor's gizmo by its X or Z ring and drags it for three seconds,
+/// as a user's mouse would. The ring tilts the attractor, its `change`
+/// listener writes the new axis into `attractorsRotationAxes`, and the
+/// particles' swirl turns with it.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    let t = app.film_time;
+    app.film_time += delta;
+    if let Some(drag) = app.film_drag {
+        let held = t - drag.from;
+        if held >= FILM_DRAG_S {
+            pointer_up(app, drag.x + FILM_DRAG_PX.0, drag.y + FILM_DRAG_PX.1);
+            app.film_drag = None;
+        } else {
+            let k = held / FILM_DRAG_S;
+            pointer_move(
+                app,
+                drag.x + FILM_DRAG_PX.0 * k,
+                drag.y + FILM_DRAG_PX.1 * k,
+            );
+        }
+        return true;
+    }
+    // A grab is tried through the first second of each cycle: until the
+    // first `animate()` has placed the gizmos, no ring is under the pointer.
+    let cycle = (t / FILM_CYCLE_S).floor();
+    if t - cycle * FILM_CYCLE_S < 1.0 {
+        let index = (cycle as usize) % app.attractors.len();
+        if let Some((x, y)) = film_grab(app, index) {
+            pointer_move(app, x, y);
+            pointer_down(app, x, y);
+            if app.attractors[index].controls.dragging() {
+                app.film_drag = Some(FilmDrag {
+                    attractor: index,
+                    x,
+                    y,
+                    from: t,
+                });
+            }
+        }
+    }
+    true
 }
 
 /// The page's `onWindowResize()`.

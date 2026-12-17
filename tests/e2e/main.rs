@@ -6699,6 +6699,63 @@ fn webgpu_tsl_compute_attractors_particles() {
     local_rung!(webgpu_tsl_compute_attractors_particles);
 }
 
+/// The attractors' film drags their gizmos as a user's mouse would (TRS38):
+/// it finds the first attractor's X or Z ring by hovering out from its
+/// centre, presses, and drags for three seconds. The gizmo turns the
+/// attractor, its `dragging-changed` listener holds the orbit controls off
+/// for the drag, and its `change` listener writes the attractor's new axis,
+/// `( 0, 1, 0 )` through its quaternion, into `attractorsRotationAxes`; the
+/// position is the page's, since a rotate gizmo turns and never moves.
+#[test]
+fn webgpu_tsl_compute_attractors_particles_film_drags_an_attractor() {
+    use webgpu_tsl_compute_attractors_particles as page;
+    let _gpu = gpu();
+    let step = 1.0 / 30.0;
+    let mut app = page::init();
+    page::animate(&mut app);
+    let axis_before = app.particles.attractors_rotation_axes.get(0);
+    let position_before = app.particles.attractors_positions.get(0);
+
+    let mut held = 0;
+    for _ in 0..105 {
+        page::film(&mut app, step);
+        if app.film_drag.is_some() {
+            held += 1;
+            assert!(
+                !app.controls.enabled,
+                "the orbit controls are off for the drag"
+            );
+        }
+        page::animate(&mut app);
+    }
+    assert!(
+        held >= 85,
+        "the film held the gizmo for {held} frames of 105"
+    );
+    assert!(
+        app.film_drag.is_none() && app.controls.enabled,
+        "released by 3.5 s"
+    );
+
+    let quaternion = app.attractors[0].reference.borrow().quaternion;
+    let mut up = three_rs::Vector3::new(0.0, 1.0, 0.0);
+    up.apply_quaternion(&quaternion);
+    let axis = app.particles.attractors_rotation_axes.get(0);
+    for (got, want) in axis.iter().zip([up.x, up.y, up.z]) {
+        assert!((f64::from(*got) - want).abs() < 1e-6, "{axis:?} vs {up:?}");
+    }
+    let turned: f32 = axis
+        .iter()
+        .zip(axis_before)
+        .map(|(a, b)| (a - b).abs())
+        .sum();
+    assert!(
+        turned > 0.2,
+        "the drag tilted the axis by {turned}: {axis_before:?} to {axis:?}"
+    );
+    assert_eq!(app.particles.attractors_positions.get(0), position_before);
+}
+
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
 /// Metal, where three's own frame passes its reference
 /// (`rung0/METAL.md`). They are not yet run on the Vulkan grading machine,
