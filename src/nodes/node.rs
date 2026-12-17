@@ -835,11 +835,20 @@ pub enum BufferSource {
     /// `WebGPUAttributeUtils.createAttribute()` pads it).
     ///
     /// `read_only` is `.toReadOnly()`: `var<storage, read>` in a kernel too.
+    ///
+    /// `layout` is `Some` for `instancedArray( array, struct( … ) )`
+    /// (`StorageBufferNode.structTypeNode`): an array of structs, declared
+    /// `value : array< StructName >` because the array holds more than one
+    /// struct (`WGSLNodeBuilder.isCustomStruct()` is false for it), and
+    /// read member by member through `.element( i ).get( name )`.
     StorageData {
         /// The array's bits, already laid out at the storage stride.
         init: Rc<Vec<u32>>,
         /// `.toReadOnly()` — `var<storage, read>` rather than `read_write`.
         read_only: bool,
+        /// The element struct of an array of structs; `None` for an array of
+        /// plain values.
+        layout: Option<Rc<StructLayout>>,
     },
     /// `buffer( skeleton.boneMatrices, 'mat4', bones )` — `computeSkinning()`'s
     /// bone matrices: a plain uniform `BufferNode` over the skeleton's own
@@ -953,6 +962,37 @@ impl StructLayout {
             .iter()
             .position(|m| m.name == name)
             .unwrap_or_else(|| panic!("three-rs: struct {} has no member {name}", self.name))
+    }
+
+    /// `StructTypeNode.getLength()` (`src/nodes/core/StructTypeNode.js`): the
+    /// struct's size in 4-byte words with each member at its WGSL alignment
+    /// (`getAlignmentFromType()`: a `vec3` aligns to 4 words, a `vec2` to 2)
+    /// and the whole rounded up to the largest alignment, so
+    /// `{ position: vec3, velocity: vec2 }` is 8 words. It is the `itemSize`
+    /// `instancedArray( array, struct )` gives its attribute.
+    pub fn length(&self) -> usize {
+        let mut max_alignment = 1;
+        let mut offset: usize = 0;
+        for member in &self.members {
+            let (item_size, alignment) = match member.ty {
+                Type::Bool | Type::F32 | Type::I32 | Type::U32 => (1, 1),
+                Type::Vec2 | Type::UVec2 | Type::IVec2 | Type::BVec2 => (2, 2),
+                Type::Vec3 | Type::UVec3 | Type::IVec3 | Type::BVec3 => (3, 4),
+                Type::Vec4 | Type::UVec4 | Type::IVec4 | Type::BVec4 => (4, 4),
+                Type::Mat2 => (4, 2),
+                Type::Mat3 => (12, 4),
+                Type::Mat4 => (16, 4),
+                other => panic!("three-rs: TSL: Unsupported type: {other:?}"),
+            };
+            max_alignment = max_alignment.max(alignment);
+            let chunk_offset = offset % max_alignment;
+            let overhang = chunk_offset % alignment;
+            if overhang != 0 {
+                offset += alignment - overhang;
+            }
+            offset += item_size;
+        }
+        offset.div_ceil(max_alignment) * max_alignment
     }
 }
 
@@ -2319,7 +2359,20 @@ impl std::hash::Hash for BufferSource {
                 }
             }
             // The array is a value; `.toReadOnly()` is spelt into the WGSL.
-            BufferSource::StorageData { read_only, .. } => read_only.hash(state),
+            // The struct layout is spelled into the WGSL too.
+            BufferSource::StorageData {
+                read_only, layout, ..
+            } => {
+                read_only.hash(state);
+                if let Some(layout) = layout {
+                    layout.name.hash(state);
+                    for member in &layout.members {
+                        member.name.hash(state);
+                        member.ty.hash(state);
+                        member.atomic.hash(state);
+                    }
+                }
+            }
             BufferSource::SkeletonBoneMatrices(skeleton) => {
                 (Rc::as_ptr(&skeleton.0) as *const u8 as usize).hash(state)
             }
@@ -2407,10 +2460,15 @@ impl std::fmt::Debug for BufferSource {
                 .debug_tuple("UniformArray")
                 .field(&format_args!("{} floats", data.len()))
                 .finish(),
-            BufferSource::StorageData { init, read_only } => f
+            BufferSource::StorageData {
+                init,
+                read_only,
+                layout,
+            } => f
                 .debug_struct("StorageData")
                 .field("init", &format_args!("{} words", init.len()))
                 .field("read_only", read_only)
+                .field("layout", &layout.as_ref().map(|l| l.name))
                 .finish(),
             BufferSource::SkeletonBoneMatrices(skeleton) => f
                 .debug_tuple("SkeletonBoneMatrices")

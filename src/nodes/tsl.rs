@@ -5313,6 +5313,26 @@ impl StorageArray {
         })
     }
 
+    /// `.element( index ).get( name )` on an [`instanced_struct_array`] —
+    /// `MemberNode` over a `StorageArrayElementNode`:
+    /// `NodeBuffer_N.value[ index ].name`, a value to read or a target to
+    /// `assign()`.
+    ///
+    /// # Panics
+    ///
+    /// When the array is not an array of structs, or the struct has no such
+    /// member.
+    pub fn element_member(&self, index: impl Into<NodeRef>, name: &str) -> NodeRef {
+        let BufferSource::StorageData {
+            layout: Some(layout),
+            ..
+        } = &self.buffer.source
+        else {
+            panic!("three-rs: .get( '{name}' ) on an element wants an array of structs")
+        };
+        struct_get(&self.element(index), layout, name)
+    }
+
     /// The buffer's identity, which is how the renderer finds its GPU buffer.
     pub fn id(&self) -> crate::nodes::node::BufferId {
         self.buffer.id
@@ -5321,6 +5341,20 @@ impl StorageArray {
     /// The element count `instancedArray` was given.
     pub fn count(&self) -> usize {
         self.buffer.count
+    }
+
+    /// For an [`instanced_struct_array`], the buffer's length in 4-byte
+    /// words (count × the struct's padded length); `None` for an array of
+    /// plain values.
+    pub fn struct_words(&self) -> Option<usize> {
+        match &self.buffer.source {
+            BufferSource::StorageData {
+                layout: Some(_),
+                init,
+                ..
+            } => Some(init.len()),
+            _ => None,
+        }
     }
 
     /// The element type `instancedArray` was given.
@@ -5387,6 +5421,7 @@ pub fn storage_data(words: &[u32], element_ty: Type) -> StorageArray {
             source: BufferSource::StorageData {
                 init: Rc::new(init),
                 read_only: false,
+                layout: None,
             },
             element_ty,
             count,
@@ -5399,6 +5434,53 @@ pub fn storage_data(words: &[u32], element_ty: Type) -> StorageArray {
 pub fn storage_f32(array: &[f32], element_ty: Type) -> StorageArray {
     let words: Vec<u32> = array.iter().map(|v| v.to_bits()).collect();
     storage_data(&words, element_ty)
+}
+
+/// `instancedArray( array, struct( … ) )` (`src/nodes/accessors/Arrays.js`):
+/// an array of structs over a `Float32Array` the page fills itself, laid out
+/// as WGSL lays the struct out — [`StructLayout::length`] words per element,
+/// a `vec3` member padded to 16 bytes — which is the stride three's
+/// `StorageInstancedBufferAttribute( array, type.getLength() )` gives it.
+/// `webgpu_compute_water`'s ducks are `{ position: vec3, velocity: vec2 }`,
+/// eight floats each.
+///
+/// Read and written member by member with
+/// [`element_member`](StorageArray::element_member). The array is uploaded
+/// once, when the GPU buffer is made, then left to the kernels; a draw reads
+/// it in the vertex stage as any storage array (`var<storage, read>`).
+///
+/// # Panics
+///
+/// When the array is not a whole number of structs, or a member is atomic
+/// (an atomic member of an array of structs is not ported).
+pub fn instanced_struct_array(array: &[f32], layout: Rc<StructLayout>) -> StorageArray {
+    assert!(
+        layout.members.iter().all(|m| !m.atomic),
+        "three-rs: an atomic member of an array of structs is not ported"
+    );
+    let stride = layout.length();
+    assert!(
+        !array.is_empty() && array.len() % stride == 0,
+        "three-rs: instancedArray( array, {} ) wants a multiple of {stride} floats, got {}",
+        layout.name,
+        array.len()
+    );
+    StorageArray {
+        buffer: Rc::new(BufferNode {
+            id: crate::nodes::node::BufferId::next(),
+            source: BufferSource::StorageData {
+                init: Rc::new(array.iter().map(|v| v.to_bits()).collect()),
+                read_only: false,
+                layout: Some(layout),
+            },
+            // The element is the struct, which `Type` cannot name; nothing
+            // reads an element of an array of structs whole (only
+            // `element_member` reads it), so this is the word type.
+            element_ty: Type::F32,
+            count: array.len() / stride,
+        }),
+        per_vertex: false,
+    }
 }
 
 /// `storage( attribute, type, count )` over a
@@ -5437,6 +5519,7 @@ pub fn storage(
             source: BufferSource::StorageData {
                 init: Rc::new(attribute.init_words(false)),
                 read_only: false,
+                layout: None,
             },
             element_ty,
             count,
@@ -5450,9 +5533,10 @@ impl StorageArray {
     /// buffer, so the same GPU buffer; only the declaration changes.
     pub fn to_read_only(&self) -> StorageArray {
         let source = match &self.buffer.source {
-            BufferSource::StorageData { init, .. } => BufferSource::StorageData {
+            BufferSource::StorageData { init, layout, .. } => BufferSource::StorageData {
                 init: init.clone(),
                 read_only: true,
+                layout: layout.clone(),
             },
             _ => panic!("three-rs: to_read_only() is ported for storage over a CPU array"),
         };
