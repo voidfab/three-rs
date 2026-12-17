@@ -4557,7 +4557,16 @@ impl NodeBuilder {
                 } else {
                     "read"
                 };
-                let element = wgsl::type_name(*element_ty);
+                // An array of structs is `array< StructName >`: the buffer's
+                // node type is the struct's (`StorageBufferNode.getNodeType()`
+                // returns `structTypeNode.getNodeType()`).
+                let element = match source {
+                    BufferSource::StorageData {
+                        layout: Some(layout),
+                        ..
+                    } => layout.name.to_string(),
+                    _ => wgsl::type_name(*element_ty).to_string(),
+                };
                 match source {
                     // `isCustomStruct()`: the struct itself, on one line.
                     BufferSource::Struct { layout, .. } => out.push_str(&format!(
@@ -4620,6 +4629,43 @@ impl NodeBuilder {
         }
     }
 
+    /// `getStructs( shaderStage )` for a draw's stage: `\n` + the element
+    /// structs of the arrays of structs the stage declares, joined by a blank
+    /// line, + `\n` — or nothing, which leaves the template's
+    /// `// structs\n\n\n` as it was. `StructTypeNode.setup()` registers the
+    /// struct in the stage that builds the buffer, which is the stage that
+    /// declares it.
+    fn element_structs(&self, stage: Stage) -> String {
+        let mut structs: Vec<String> = Vec::new();
+        for group in UniformGroup::ORDER {
+            let Some(g) = self.groups.get(&group) else {
+                continue;
+            };
+            for desc in &g.bindings {
+                if let BindingDesc::Buffer {
+                    source:
+                        BufferSource::StorageData {
+                            layout: Some(layout),
+                            ..
+                        },
+                    visibility,
+                    ..
+                } = desc
+                {
+                    let text = layout.wgsl();
+                    if Self::visible(*visibility, stage) && !structs.contains(&text) {
+                        structs.push(text);
+                    }
+                }
+            }
+        }
+        if structs.is_empty() {
+            String::new()
+        } else {
+            format!("\n{}\n", structs.join("\n\n"))
+        }
+    }
+
     fn texture_name(&self, source: &TextureSource) -> String {
         let key = (source.id(), source.is_storage_binding());
         self.texture_names[&key].0.clone()
@@ -4658,7 +4704,12 @@ impl NodeBuilder {
             };
             for desc in &g.bindings {
                 if let BindingDesc::Buffer {
-                    source: BufferSource::Struct { layout, .. },
+                    source:
+                        BufferSource::Struct { layout, .. }
+                        | BufferSource::StorageData {
+                            layout: Some(layout),
+                            ..
+                        },
                     ..
                 } = desc
                 {
@@ -4779,9 +4830,12 @@ impl NodeBuilder {
             if s.subgroups {
                 out.push_str(&format!("// directives\n{}\n\n", directives(s)));
             }
+            // `getStructs( 'fragment' )` comes before the output struct; it is
+            // empty unless the stage reads an array of structs.
+            let element_structs = self.element_structs(Stage::Fragment);
             match mrt_members {
                 Some(types) => {
-                    out.push_str("// structs\n\nstruct OutputType {\n");
+                    out.push_str(&format!("// structs\n{element_structs}\nstruct OutputType {{\n"));
                     for (index, ty) in types.iter().enumerate() {
                         let ty = wgsl::type_name(*ty);
                         out.push_str(&format!("\t@location( {index} ) m{index} : {ty},\n"));
@@ -4791,15 +4845,18 @@ impl NodeBuilder {
                 // `NodeBuilder.getOutputStructName()`'s depth member:
                 // `@builtin( frag_depth )`, with the comma and the spacing
                 // three's template puts around it.
-                None if depth => out.push_str(&format!("// structs\n\nstruct OutputStruct {{\n\t@location( 0 ) color: {},\n\t@builtin( frag_depth ) depth : f32\n}};\nvar<private> output : OutputStruct;\n\n", wgsl::type_name(self.output_type))),
-                None => out.push_str(&format!("// structs\n\nstruct OutputStruct {{\n\t@location( 0 ) color: {}\n}};\nvar<private> output : OutputStruct;\n\n", wgsl::type_name(self.output_type))),
+                None if depth => out.push_str(&format!("// structs\n{element_structs}\nstruct OutputStruct {{\n\t@location( 0 ) color: {},\n\t@builtin( frag_depth ) depth : f32\n}};\nvar<private> output : OutputStruct;\n\n", wgsl::type_name(self.output_type))),
+                None => out.push_str(&format!("// structs\n{element_structs}\nstruct OutputStruct {{\n\t@location( 0 ) color: {}\n}};\nvar<private> output : OutputStruct;\n\n", wgsl::type_name(self.output_type))),
             }
         } else {
             let directives = match stage {
                 Stage::Vertex => vertex_directives(s, self.clip_distances),
                 _ => directives(s).to_string(),
             };
-            out.push_str(&format!("// directives\n{directives}\n\n// structs\n\n\n"));
+            out.push_str(&format!(
+                "// directives\n{directives}\n\n// structs\n{}\n\n",
+                self.element_structs(stage)
+            ));
         }
 
         out.push_str("// uniforms\n");

@@ -5,6 +5,7 @@ mod capsule;
 mod circle;
 mod cone;
 mod cylinder;
+mod edges;
 mod extrude;
 mod lathe;
 mod plane;
@@ -25,6 +26,7 @@ pub use capsule::capsule_geometry;
 pub use circle::{circle_geometry, circle_geometry_full};
 pub use cone::{cone_geometry, cone_geometry_full};
 pub use cylinder::{cylinder_geometry, cylinder_geometry_full};
+pub use edges::edges_geometry;
 pub use extrude::{
     extrude_geometry, extrude_geometry_default_shape, ExtrudeGeometryOptions, UvGenerator,
 };

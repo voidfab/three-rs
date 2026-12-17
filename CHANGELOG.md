@@ -23,7 +23,7 @@ have their own sections after the release they ship with. The format follows [Ke
   asset checks (a scene names the first missing file before the GPU starts,
   `[` / `]` skip scenes whose files are missing, `--screenshot` saves the
   requested frame before the strip) with its scene table in
-  `src/bin/viewer_scenes.rs` and an asset manifest per scene, the 153 graded
+  `src/bin/viewer_scenes.rs` and an asset manifest per scene, the 154 graded
   pages' from `web/manifests`, the other eight's in `src/bin/viewer_manifests`
   (#373); `testing::try_write_png` and `Strip::try_write_png`; a quaternion
   track's Bézier mode (#372); the checks of `webgpu_sandbox`'s points and
@@ -284,6 +284,25 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_compute_water`, graded on Metal** (TRS29, `metal_rung!`; 0 of
+  100000; not yet run on Vulkan), a `three-rs-pages` page: a 128² height
+  field rippled by two ping-ponged compute kernels, the cell under the
+  mouse pushed down, and a hundred instanced glTF ducks floated on it by a
+  third. With the rows it is the evidence for:
+  - **`nodes::tsl::instanced_struct_array()`**: `instancedArray( array,
+    struct )`, a storage array whose element is a struct
+    (`StorageArray::element_member()` reads one member;
+    `StructLayout::length()` is `getLength()`); its struct is declared in
+    every stage that binds the array.
+  - **`Renderer::compute_with_dispatch_size()`**: `renderer.compute( node,
+    dispatchSize )`, the workgroup counts given outright.
+  - `tests/renderer_compute_water.rs` reads one step of both kernels back
+    against the same step on the CPU.
+- **`geometries::edges_geometry()`** (TRS29): three's `EdgesGeometry`, the
+  edges whose faces meet at more than the threshold angle, held against
+  three's own under node segment for segment
+  (`tools/edges_geometry_reference.mjs`,
+  `tests/geometries_edges_oracle.rs`).
 - **`webgpu_postprocessing_fog` and `webgpu_lightprobes_complex`, graded
   on Metal** (TRS28, `metal_rung!`; 0 and 0 of 100000; not yet run on
   Vulkan), two `three-rs-pages` pages. The fog page draws Lucy (Stanford
