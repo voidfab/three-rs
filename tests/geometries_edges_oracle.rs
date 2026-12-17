@@ -1,10 +1,12 @@
 //! `EdgesGeometry` against three.js' own, segment for segment and bit for bit.
 //!
 //! `tools/edges_geometry_reference.mjs` runs three's `EdgesGeometry` under
-//! node over nine source geometries (indexed and not, segmented boxes, a
-//! sphere at two thresholds, a cylinder, a torus knot, a flat plane, and a
-//! strip with a degenerate triangle, a shallow fold under the threshold and
-//! a steep one over it); `tests/fixtures/edges_geometry.json` is what it
+//! node over ten source geometries (indexed and not, segmented boxes, a
+//! sphere at two thresholds, a cylinder, a torus knot, a flat plane, a strip
+//! with a degenerate triangle, a shallow fold under the threshold and a
+//! steep one over it, and a fin of three triangles on one edge, whose third
+//! does not add the edge again after the second matched it);
+//! `tests/fixtures/edges_geometry.json` is what it
 //! wrote, inputs included. Each case here builds the source from those same
 //! `f32`s and must give the same segments in the same order: the matched
 //! pairs as the walk meets them, then the unmatched edges in the order they
@@ -33,7 +35,7 @@ fn floats(value: &serde_json::Value) -> Vec<f32> {
 fn every_scenario_matches_three_s_edges() {
     let want = fixture();
     let scenarios = want.as_object().unwrap();
-    assert_eq!(scenarios.len(), 9, "the fixture's scenarios");
+    assert_eq!(scenarios.len(), 10, "the fixture's scenarios");
 
     for (name, case) in scenarios {
         let mut source = BufferGeometry::new();

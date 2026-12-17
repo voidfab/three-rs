@@ -44,6 +44,21 @@ function strip() {
 
 }
 
+// Three triangles on one edge, a fin: the second matches the first's edge
+// and sets it to null, which keeps its key in the map, so the third's same
+// edge is not added again.
+function fin() {
+
+	const g = new THREE.BufferGeometry();
+	g.setAttribute( 'position', new THREE.Float32BufferAttribute( [
+		0, 0, 0, 1, 0, 0, 0.5, 1, 0,
+		1, 0, 0, 0, 0, 0, 0.5, - 1, 0.2,
+		0, 0, 0, 1, 0, 0, 0.5, 0.3, 1,
+	], 3 ) );
+	return g;
+
+}
+
 const scenarios = [
 	[ 'box', new THREE.BoxGeometry( 1, 1, 1 ), 1 ],
 	[ 'box_segments', new THREE.BoxGeometry( 2, 1, 1, 2, 1, 3 ), 1 ],
@@ -54,6 +69,7 @@ const scenarios = [
 	[ 'icosahedron', new THREE.IcosahedronGeometry( 1, 1 ), 1 ],
 	[ 'plane', new THREE.PlaneGeometry( 2, 1, 3, 2 ), 1 ],
 	[ 'strip', strip(), 1 ],
+	[ 'fin', fin(), 1 ],
 ];
 
 const out = {};
