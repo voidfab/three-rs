@@ -7980,6 +7980,43 @@ fn webgpu_loader_texture_ktx2_layout_is_chromes() {
     assert_eq!(whole, 3, "the graded canvas holds the first line alone");
 }
 
+/// The film scrolls the page, and a scrolled frame must be the frame a fresh
+/// page draws at that scroll: no card may leave a trail where it was drawn
+/// before. The browser hands the page a fresh, transparent canvas texture
+/// every frame, over the page's white `<body>`, so three's frames never
+/// keep one; the port's canvas lasts from frame to frame. A second of film
+/// (320 px) scrolls the first line wholly out of view and the second in.
+#[test]
+fn webgpu_loader_texture_ktx2_scrolled_frame_keeps_no_trail() {
+    let _gpu = gpu();
+    let step = 1.0 / 30.0;
+
+    let mut scrolled = webgpu_loader_texture_ktx2::init();
+    webgpu_loader_texture_ktx2::animate(&mut scrolled);
+    for _ in 0..30 {
+        webgpu_loader_texture_ktx2::film(&mut scrolled, step);
+        webgpu_loader_texture_ktx2::animate(&mut scrolled);
+    }
+    let (width, height, after) = scrolled.renderer.read_canvas_pixels().unwrap();
+
+    let mut fresh = webgpu_loader_texture_ktx2::init();
+    fresh.scroll_y = scrolled.scroll_y;
+    webgpu_loader_texture_ktx2::animate(&mut fresh);
+    let (_, _, expected) = fresh.renderer.read_canvas_pixels().unwrap();
+
+    let differing = after
+        .chunks_exact(4)
+        .zip(expected.chunks_exact(4))
+        .filter(|(a, b)| a != b)
+        .count();
+    println!(
+        "webgpu_loader_texture_ktx2 at scrollY {}: {differing} of {} pixels differ from a fresh page's",
+        scrolled.scroll_y,
+        width * height
+    );
+    assert_eq!(differing, 0, "a scrolled frame keeps a trail of the cards");
+}
+
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
 /// `RedFormat` `DataArrayTexture` and read with `textureLoad` (the array is
 /// `NearestFilter`, so unfilterable) at layer `i32( 54.5 )`: the pinned clock

@@ -335,6 +335,14 @@ pub fn animate(app: &mut App) {
 
     app.renderer.set_clear_color(Color::from_hex(0xffffff), 1.0);
     app.renderer.set_scissor_test(false);
+    // The browser hands the page a fresh, transparent canvas texture every
+    // frame, over the page's white `<body>`, and three's clear lands its
+    // output blit in the viewport the last card set. The port's canvas lasts
+    // from frame to frame, so its clear covers all of it, or a scrolled frame
+    // would keep a trail of the cards' last places. The first frame, the
+    // graded one, already has the whole canvas as its viewport.
+    app.renderer
+        .set_viewport(0.0, 0.0, app.inner_width, app.inner_height);
     app.renderer.clear(true, true);
 
     app.renderer.set_clear_color(Color::from_hex(0xe0e0e0), 1.0);
