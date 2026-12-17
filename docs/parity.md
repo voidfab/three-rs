@@ -14,20 +14,20 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | cameras | 6 | 6 | 0 | 0 | 0 | 100% |
 | scenes | 3 | 3 | 0 | 0 | 0 | 100% |
 | objects | 14 | 12 | 0 | 1 | 1 | 92% |
-| lights | 11 | 9 | 0 | 2 | 0 | 82% |
+| lights | 11 | 11 | 0 | 0 | 0 | 100% |
 | helpers | 13 | 10 | 3 | 0 | 0 | 77% |
 | audio | 5 | 0 | 0 | 0 | 5 | — |
 | materials | 36 | 8 | 21 | 5 | 2 | 24% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 12 | 6 | 3 | 18 | 57% |
-| nodes | 141 | 102 | 28 | 6 | 5 | 75% |
+| nodes | 141 | 104 | 28 | 4 | 5 | 76% |
 | tsl | 683 | 575 | 47 | 36 | 25 | 87% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 13 | 5 | 53 | 0 | 18% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 151 | 52 | 8 | 65 | 26 | 42% |
-| **total** | **1366** | **903** | **142** | **195** | **126** | **73%** |
+| addons/other | 151 | 53 | 8 | 64 | 26 | 42% |
+| **total** | **1366** | **908** | **142** | **190** | **126** | **73%** |
 
 TSL by family:
 
@@ -131,6 +131,8 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `webgpu_shadertoy` | 5833 of 100000 (blots across the water, where its hashed value noise, `fract( sin( x ) * 10000 )`, comes out otherwise than on the reference GPU) | 0 of 100000 (pass) |
 | `webgpu_materials_matcap` | 126 of 100000 (the port's frame misses the reference by the same 126) | 0 of 100000 (pass) |
 | `webgpu_compute_particles` | 464 of 100000 (the port's frame misses the reference by the same 464) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_lights_rectarealight` | 129 of 100000 (the port's frame misses the reference by the same 129) | 0 of 100000 (pass; one pixel off by any RGB step) |
+| `webgpu_lights_projector` | 106 of 100000 (the port's frame misses the reference by the same 106) | 0 of 100000 (pass) |
 | `webgpu_tsl_compute_attractors_particles` | 2093 of 100000 (the port's frame misses the reference by the same 2093) | 0 of 100000 (pass; 3 at any RGB difference) |
 
 ## math
@@ -328,13 +330,13 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## lights
 
-11 rows: 9 Present, 0 Partial, 2 Absent, 0 N.A.
+11 rows: 11 Present, 0 Partial, 0 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
-| `SpotLight` | Present | SpotLight, LightObject::map (src/lights/light_object.rs:250,71) | webgpu_shadowmap; webgpu_lights_spotlight (graded on Metal, 1 of 100000; `map` projected through `lightProjectionUV`); tests/lights_spot_map.rs |  |
+| `SpotLight` | Present | SpotLight, LightObject::map, LightObject::projected_color (src/lights/light_object.rs) | webgpu_shadowmap; webgpu_lights_spotlight (graded on Metal, 1 of 100000; `map` projected through `lightProjectionUV`); tests/lights_spot_map.rs; webgpu_lights_projector (locally graded on Metal, TRS35: `colorNode` called with the projected coordinate); tests/lights_projector.rs | a spot light's `colorNode`, a function of the projected coordinate, is `projected_color` (`ProjectedColor`, TRS35); `colorNode` on the other lights stays `color_node` |
 | `PointLight` | Present | PointLight (src/lights/light_object.rs:182) | webgpu_lights_phong, webgpu_shadowmap_pointlight |  |
-| `RectAreaLight` | Absent | — | — | not ported; comment only: src/materials/lighting_model.rs:117 |
+| `RectAreaLight` | Present | RectAreaLight, LightKind::RectArea (src/lights/light_object.rs:426) | webgpu_lights_rectarealight (locally graded on Metal, TRS35, 0 of 100000 against three's frame) | `width` and `height` on the light object; no shadow, as three's; lit only once `set_ltc()` has installed the tables (TRS35) |
 | `HemisphereLight` | Present | HemisphereLight (src/lights/light_object.rs:204) | webgpu_lights_physical |  |
 | `DirectionalLight` | Present | DirectionalLight (src/lights/light_object.rs:240) | webgpu_shadowmap, webgpu_fog_height |  |
 | `AmbientLight` | Present | AmbientLight (src/lights/light_object.rs:166) | webgpu_shadowmap_pointlight, webgpu_camera_array |  |
@@ -342,7 +344,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `LightShadow` | Present | LightShadow (src/lights/light_shadow.rs:132) | webgpu_shadowmap, webgpu_shadowmap_vsm, webgpu_shadowmap_pointlight, webgpu_caustics (mapType HalfFloat, graded on Metal, TRS4) | no autoUpdate/needsUpdate/biasNode; mapType sets the planar shadow's colour target, not a point light's cube |
 | `LightProbe` | Present | LightProbe (src/lights/light_object.rs:288) | webgpu_lightprobe, webgpu_lightprobe_cubecamera (graded) |  |
 | `IESSpotLight` | Present | IesSpotLight (src/lights/light_object.rs:281), LightObject::ies_map (src/lights/light_object.rs:76) | webgpu_lights_ies_spotlight (graded on Metal, TRS8) | a `SpotLight` whose `object_type` is `IESSpotLight`; `iesMap` on the light object (TRS8) |
-| `ProjectorLight` | Absent | — | — | not ported |
+| `ProjectorLight` | Present | ProjectorLight, LightObject::projector, LightObject::aspect (src/lights/light_object.rs:405) | webgpu_lights_projector (locally graded on Metal, TRS35, 0 of 100000 against three's frame); tests/lights_projector.rs; unit tests in src/lights/light_object.rs (the penumbra's cosine held under .99999, the shadow's aspect) | a `SpotLight` whose `object_type` is `ProjectorLight` and whose `projector` flag swaps the cone for `ProjectorLightNode`'s box (TRS35) |
 
 ## helpers
 
@@ -417,7 +419,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `PointsNodeMaterial` | Partial | PointsNodeMaterial alias (src/materials/mod.rs:963) | tests/nodes_compute_indirect_wgsl.rs; webgpu_instance_points, webgpu_compute_points | no materialPointSize scalar; attenuated sprite-size branch not ported |
 | `SpriteNodeMaterial` | Present | SpriteNodeMaterial alias (src/materials/mod.rs:961), ::sprite (src/materials/mod.rs:794) | tests/renderer_sprites.rs; webgpu_sprites, webgpu_instance_sprites |  |
 | `ShadowNodeMaterial` | Present | type ShadowNodeMaterial, MeshBasicNodeMaterial::shadow (src/materials/mod.rs), lighting_model::ShadowMaskModel (src/materials/lighting_model.rs) | webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) | a lit, transparent Basic-kind material whose `lighting_model` is `ShadowMaskModel`: every light's `shadowNode` (now on `DirectLightData`) multiplied into a `shadowMask` var, `diffuseColor.a *= 1 - shadowMask`, `outgoingLight = diffuseColor.rgb`, as three's; TRS16 |
-| `VolumeNodeMaterial` | Present | VolumeNodeMaterial, VolumetricLightingModel (src/materials/volume.rs) | webgpu_volume_caustics (graded on Metal, TRS24, 54 of 100000); unit tests in src/materials/volume.rs (the ray march's loop, a spot light gathered inside it, a directional light skipped, the depth node's occlusion) | `material()` makes the port's material: a lit, transparent, back-sided Basic-kind material with depth test and write off whose `lighting_model` is the `VolumetricLightingModel`, which builds the lights inside its `Loop` with the ray's point as `positionView` and the shadow's position (TRS24); `builder.context.positionWorld` is not overridden, so a spot light's `map` or an IES profile would read the fragment, not the ray (no ported page puts either in a volume) |
+| `VolumeNodeMaterial` | Present | VolumeNodeMaterial, VolumetricLightingModel (src/materials/volume.rs) | webgpu_volume_caustics (graded on Metal, TRS24, 54 of 100000); unit tests in src/materials/volume.rs (the ray march's loop, a spot light gathered inside it, a directional light skipped, the depth node's occlusion, a spot map projected from the ray); webgpu_volume_lighting (ported, not graded, TRS35) | `material()` makes the port's material: a lit, transparent, back-sided Basic-kind material with depth test and write off whose `lighting_model` is the `VolumetricLightingModel`, which builds the lights inside its `Loop` with the ray's point as `positionView`, `positionWorld` (TRS35) and the shadow's position (TRS24) |
 
 ## textures
 
@@ -519,7 +521,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## nodes
 
-141 rows: 102 Present, 28 Partial, 6 Absent, 5 N.A.
+141 rows: 104 Present, 28 Partial, 4 Absent, 5 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -537,7 +539,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `InputNode` | Present | Node::Const/Uniform (src/nodes/node.rs:1313,1337) | all *_wgsl gates | role only (no base class) |
 | `InspectorNode` | N.A. | — | — | DOM inspector |
 | `IsolateNode` | Present | Node::Isolate (src/nodes/node.rs:1679), isolate (src/nodes/tsl.rs:158) | tests/nodes_custom.rs |  |
-| `LightingModel` | Partial | trait LightingModel (src/materials/lighting_model.rs:119) | webgpu_lights_custom (locally graded on Metal, TRS33); webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) through ShadowMaskModel; webgpu_volume_caustics (graded on Metal, TRS24, 54 of 100000) through VolumetricLightingModel | no directRectArea/ambientOcclusion; `direct()` now sees the light's `shadowNode` (`DirectLightData::shadow_node`, TRS16) |
+| `LightingModel` | Partial | trait LightingModel (src/materials/lighting_model.rs:119) | webgpu_lights_custom (locally graded on Metal, TRS33); webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) through ShadowMaskModel; webgpu_volume_caustics (graded on Metal, TRS24, 54 of 100000) through VolumetricLightingModel | no directRectArea/ambientOcclusion on the trait (a rect area light is the physical model's own `direct_rect_area`, TRS35); `direct()` now sees the light's `shadowNode` (`DirectLightData::shadow_node`, TRS16) |
 | `MRTNode` | Present | MrtNode (src/nodes/mrt.rs:71) | tests/renderer_mrt.rs, webgpu_mrt, webgpu_oit | setBlendMode takes a full BlendMode; setClearColor/getClearColor per attachment (src/nodes/mrt.rs:171) |
 | `Node` | Present | NodeRef / enum Node (src/nodes/node.rs:1687,1311) | all *_wgsl gates | name clashes with core::Node #250 |
 | `NodeAttribute` | Present | AttributeSlot (src/nodes/builder.rs:180) | all *_wgsl gates |  |
@@ -628,11 +630,11 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `LightsNode` | Present | lights_node (src/materials/lighting_model.rs:140) | webgpu_lights_physical |  |
 | `PointLightNode` | Present | setup_light Point arm (src/materials/phong.rs:255) | webgpu_lights_physical |  |
 | `PointShadowNode` | Present | point_shadow (src/lights/point_shadow.rs:157) | webgpu_shadowmap_pointlight |  |
-| `ProjectorLightNode` | Absent | — | — | no ProjectorLight |
-| `RectAreaLightNode` | Absent | — | — | no RectAreaLight |
+| `ProjectorLightNode` | Present | projector_spot_attenuation, sd_box (src/materials/phong.rs:500); LightObject::penumbra_cos, sync_projector_aspect (src/lights/light_object.rs) | webgpu_lights_projector (locally graded on Metal, TRS35); tests/lights_projector.rs | `getSpotAttenuation()`'s `If( w > 0 )` assignment is a `select`, the same value (TRS35) |
+| `RectAreaLightNode` | Present | set_ltc / ltc (src/lights/rect_area.rs:46); light_half_width / light_half_height (src/nodes/tsl.rs); Physical::direct_rect_area (src/materials/physical.rs:769) | webgpu_lights_rectarealight (locally graded on Metal, TRS35) | the half extents are computed on the CPU in the renderer's light gather, as `RectAreaLightNode.update()` does; the LTC tables are held as the float pair (TRS35) |
 | `ShadowBaseNode` | Present | shadow_node (src/materials/phong.rs:171) | webgpu_shadowmap | role merged into ShadowNode |
 | `ShadowNode` | Present | shadow_node (src/materials/phong.rs:171), shadow_filter.rs | webgpu_shadowmap, tests/nodes_shadow_filters.rs |  |
-| `SpotLightNode` | Present | setup_light Spot arm (src/materials/phong.rs:264) | webgpu_shadowmap, webgpu_shadowmap_vsm |  |
+| `SpotLightNode` | Present | setup_light Spot arm (src/materials/phong.rs) | webgpu_shadowmap, webgpu_shadowmap_vsm; webgpu_lights_projector (`light.colorNode( lightCoord )`, TRS35) | the `colorNode` branch of `setupDirect()` is ported (TRS35) |
 | `BitcastNode` | Present | bitcast / float_bits_to_int (src/nodes/tsl/wrappers.rs:454,475) | tests/nodes_tsl_batch.rs |  |
 | `BitcountNode` | Present | count_one_bits (src/nodes/tsl/wrappers.rs:1114) | tests/nodes_tsl_batch.rs |  |
 | `ConditionalNode` | Present | Node::Select/IfVar (src/nodes/node.rs:1624,1590), select (src/nodes/tsl.rs:1835) | webgpu_compute_points |  |
@@ -662,7 +664,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `SplitNode` | Present | Node::Swizzle (src/nodes/node.rs:1430) | all *_wgsl gates | a whole-vector swizzle collapses into its node at construction, except `saturation()`'s shared `.rgb`, whose suffix the builder drops as `SplitNode.generate()` does (docs/nodes.md §89.2) |
 | `StorageArrayElementNode` | Present | StorageArray.element (src/nodes/tsl.rs:3644), StorageArray::element_member | webgpu_compute_points; webgpu_compute_water (`ducks.element( i ).get( 'position' )` in a kernel and a vertex stage; tests/renderer_compute_water.rs reads the kernel's ducks back against the CPU) |  |
 | `PhongLightingModel` | Present | brdf_blinn_phong (src/materials/phong.rs:90) | webgpu_lights_phong |  |
-| `PhysicalLightingModel` | Partial | direct_light (src/materials/physical.rs:915) | webgpu_lights_physical, webgpu_loader_gltf, tests/nodes_display_wgsl.rs (ssr_denoise_page_floor); tests/materials_retroreflection.rs and webgpu_materials_retroreflection (the retroreflective lobe, src/materials/physical.rs:844, graded on Metal, TRS27) | dispersion's three-IOR refraction on webgpu_loader_gltf_dispersion (graded on Metal, TRS3); no direct anisotropic GGX; iridescence on webgpu_loader_gltf_iridescence (graded, docs/nodes.md §95); `webgpu_postprocessing_ssr_denoise`'s `indirectSpecular` patch is `MeshBasicNodeMaterial::environment_specular`, set per material (docs/nodes.md §89.2) |
+| `PhysicalLightingModel` | Partial | direct_light (src/materials/physical.rs:915) | webgpu_lights_physical, webgpu_loader_gltf, tests/nodes_display_wgsl.rs (ssr_denoise_page_floor); webgpu_lights_rectarealight (`directRectArea`, src/materials/physical.rs:769, locally graded on Metal, TRS35); tests/materials_retroreflection.rs and webgpu_materials_retroreflection (the retroreflective lobe, src/materials/physical.rs:844, graded on Metal, TRS27) | dispersion's three-IOR refraction on webgpu_loader_gltf_dispersion (graded on Metal, TRS3); no direct anisotropic GGX; iridescence on webgpu_loader_gltf_iridescence (graded, docs/nodes.md §95); `webgpu_postprocessing_ssr_denoise`'s `indirectSpecular` patch is `MeshBasicNodeMaterial::environment_specular`, set per material (docs/nodes.md §89.2) |
 | `NodeUtils` | Present | align_of/size_of (src/nodes/wgsl.rs:453,463), CacheKey (src/nodes/builder.rs:409) | all *_wgsl gates | role only |
 
 ## addons/controls
@@ -800,7 +802,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## addons/other
 
-151 rows: 52 Present, 8 Partial, 65 Absent, 26 N.A.
+151 rows: 53 Present, 8 Partial, 64 Absent, 26 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -926,7 +928,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `OctreeHelper` | Absent | — | — |  |
 | `PositionalAudioHelper` | N.A. | — | — | audio DOM |
 | `RapierHelper` | Absent | — | — |  |
-| `RectAreaLightHelper` | Absent | — | — |  |
+| `RectAreaLightHelper` | Present | RectAreaLightHelper (src/addons/rect_area_light_helper.rs:25) | webgpu_lights_rectarealight (locally graded on Metal, TRS35) | `onBeforeRender` is not a hook in the port: the page calls `update()` each frame (TRS35) |
 | `TextureHelper` | N.A. | — | — | WebGL-only |
 | `TextureHelperGPU` | Absent | — | — |  |
 | `VertexNormalsHelper` | Absent | — | — |  |
@@ -1394,9 +1396,9 @@ Partial: `attenuationDistance`, `lights`, `pointShadow`, `BRDF_GGX`, `D_GGX`, `D
 | `Schlick_to_F0` | Present | schlick_to_f0 (src/nodes/tsl/lighting.rs:188) | tests/nodes_tsl_batch.rs (schlick_to_f0_matches) | PhysicalLightingModel.start()'s iridescence block calls it; webgpu_loader_gltf_iridescence (graded) |
 | `V_GGX_SmithCorrelated` | Partial | v_ggx_smith_correlated (src/materials/physical.rs:63) | — | internal only (not public) |
 | `V_GGX_SmithCorrelated_Anisotropic` | Present | v_ggx_smith_correlated_anisotropic (src/nodes/tsl/lighting.rs:123) | tests/nodes_tsl_batch.rs (anisotropic_ggx_matches) | standalone: BRDF_GGX's anisotropic branch is not wired (docs/nodes.md §26.5) |
-| `LTC_Evaluate` | Present | ltc_evaluate (src/nodes/tsl/lighting.rs:379) | tests/nodes_tsl_batch.rs (ltc_matches) | standalone: no RectAreaLight (docs/nodes.md:3747) |
-| `LTC_Evaluate_Volume` | Present | ltc_evaluate_volume (src/nodes/tsl/lighting.rs:442) | tests/nodes_tsl_batch.rs (ltc_matches) | standalone: no RectAreaLight (docs/nodes.md:3747) |
-| `LTC_Uv` | Present | ltc_uv (src/nodes/tsl/lighting.rs:221) | tests/nodes_tsl_batch.rs (ltc_matches) | standalone: no RectAreaLight (docs/nodes.md:3747) |
+| `LTC_Evaluate` | Present | ltc_evaluate (src/nodes/tsl/lighting.rs:379) | tests/nodes_tsl_batch.rs (ltc_matches) | read by RectAreaLight's `directRectArea` (webgpu_lights_rectarealight, TRS35) |
+| `LTC_Evaluate_Volume` | Present | ltc_evaluate_volume (src/nodes/tsl/lighting.rs:442) | tests/nodes_tsl_batch.rs (ltc_matches) | read by RectAreaLight's `directRectArea` (webgpu_lights_rectarealight, TRS35) |
+| `LTC_Uv` | Present | ltc_uv (src/nodes/tsl/lighting.rs:221) | tests/nodes_tsl_batch.rs (ltc_matches) | read by RectAreaLight's `directRectArea` (webgpu_lights_rectarealight, TRS35) |
 | `getGeometryRoughness` | Present | geometry_roughness (src/materials/physical.rs:35) | indirect: used by src/materials/physical.rs |  |
 | `getParallaxCorrectNormal` | Present | get_parallax_correct_normal (src/nodes/tsl.rs:1008) | tests/nodes_tsl_batch.rs (parallax_correct_normal_matches) |  |
 | `getRoughness` | Present | get_roughness (src/materials/physical.rs:51) | indirect: used by src/materials/node_material.rs |  |
@@ -1816,7 +1818,7 @@ The first refresh of this matrix closed the previous top five. Velocity and TRAA
 4. The display files are all ported now; what remains in that list is Partial only (`CRT.js`, `GodraysNode.js`, `RetroPassNode.js`, `SSSNode.js`), each a documented gap rather than a missing port.
 
 **Runners-up, and why they rank lower:**
-- RectAreaLight and LTC (3 pages).
+- RectAreaLight and LTC (3 pages). Done in TRS35: `RectAreaLight`, `RectAreaLightNode`, `RectAreaLightHelper` and `RectAreaLightTexturesLib` (`webgpu_lights_rectarealight`, locally graded).
 - The TSL long tail: 47 absent `three/tsl` names, most of them unused by any r187 page. They port cheaply in batches against WGSL dump gates.
 - One Partial matters more than its page count suggests: `GLTFLoader` has no `KHR_lights_punctual` and no cameras. No r187 page needs them, but arbitrary glTF assets from users will.
 
@@ -1886,8 +1888,10 @@ TRS33 also ported `webgpu_shadertoy` (three's page 7879 bytes), locally graded. 
 
 Round thirty-four (TRS34) ported `webgpu_materials_matcap` (three's page 5713 bytes; it imports `EXRLoader.js` 87651 with `fflate.module.js` 89384, `GLTFLoader.js` 118923 and `OrbitControls.js` 40851, ported already, `MeshMatcapNodeMaterial.js` 1617 over `MeshMatcapMaterial.js` 7519 and `MatcapUV.js` 826, and `Inspector.js` 11307, the GUI) into the locally graded column: three's own frame misses its reference by 126 of 100000 on the M2 Max, and the port's frame misses it by the same 126 and three's frame by 0. The page reads its matcap from `textures/matcaps/040full.exr`, a ZIP-compressed scanline OpenEXR file, so the round ported the part of `EXRLoader` that file needs: the header, the line-offset table, ZIP blocks (zlib, then three's predictor and byte interleave), HALF and FLOAT channels, and both output types, `HalfFloatType` (three's float-to-half, which truncates) and `FloatType`. `tests/exr_loader.rs` runs three's own `EXRLoader` under node (`tools/exr_reference.mjs`) on every `.exr` in three's examples, as half and as float, and holds the port to it byte for byte; a file whose compression the port does not decode (PIZ, in `memorial.exr` and `piz_compressed.exr`) must be refused by name. `MeshMatcapNodeMaterial` is three's `setupVariants` on the unlit flow, `diffuseColor.rgb *= matcap(matcapUV)` with the map's UV transform, or `mix(0.2, 0.8, matcapUV.y)` without a map; the field registry gained `matcap`, read by the Matcap kind alone. The round's second page, `webgpu_compute_particles` (three's page 7479 bytes; it imports `OrbitControls.js` 40851, ported already, and `Inspector.js` 11307, the GUI), needed nothing new: two hundred thousand `shapeCircle()` sprites under `alphaToCoverage`, laid out and moved by two kernels over three `instancedArray`s. Three's own frame misses its reference by 464 of 100000 on the M2 Max, the port's by the same 464, and the port's frame is three's to the bit (0 at any RGB difference), so it joins the locally graded column too.
 
+Round thirty-five (TRS35) took the three lighting pages at the top of the useful-first list, in order. `webgpu_lights_rectarealight` (three's page 4295 bytes; it imports `RectAreaLightHelper.js` 2971, `RectAreaLightTexturesLib.js` 314764, `OrbitControls.js` 40851, ported already, and `Inspector.js` 11307, the GUI; `RectAreaLight.js` 2612 and `RectAreaLightNode.js` 2974 come in through `three/webgpu`) needed all of the rect area light: `RectAreaLight` (`LightKind::RectArea`, width and height, no shadow), the LTC tables (`RectAreaLightTexturesLib`, both 64×64 float tables extracted from three's file into `ltc_mat_1.f32` / `ltc_mat_2.f32`, 65536 bytes each; selfshadow/ltc_code's BSD-style licence is in THIRD_PARTY_NOTICES.md; `the_tables_are_threes` checks their first values and length) installed by `set_ltc()`, the half extents the light node computes on the CPU, `PhysicalLightingModel.directRectArea()` (`Physical::direct_rect_area`, the specular and diffuse LTC integrals and the clearcoat's) and `RectAreaLightHelper`, whose `update()` the page calls each frame as three's `onBeforeRender` does. Three misses its reference on the M2 Max by 129 of 100000; the port misses it by the same 129 and three's frame by 0 (one pixel off by any RGB step). `webgpu_lights_projector` (7879 bytes; `PLYLoader.js` 22632, `OrbitControls.js` and `Inspector.js`; `ProjectorLight.js` 1312, `ProjectorLightNode.js` 2212 and `SpotLightHelper.js` 3596 through `three/webgpu`) needed `ProjectorLight` (a `SpotLight` with `projector` set: `ProjectorLightNode.getSpotAttenuation()`'s box distance through the shadow matrix, the penumbra's cosine held under .99999, the shadow's aspect from the light's `aspect` or its map) and the `colorNode` branch of `SpotLightNode.setupDirect()`, a function of the projected coordinate (`ProjectedColor`; the page's caustics are squared `mx_worley_noise_float` of it). RED for both (`tests/lights_projector.rs`, the box and the call taken out: two of three fail). Three misses its reference by 106; the port misses it by the same 106 and three's frame by 0. Both pages are locally graded. `webgpu_volume_lighting` (9727 bytes; `Bayer.js` 5342, `GaussianBlurNode.js` 11001, `ImprovedNoise.js` 3034, `TeapotGeometry.js` 18843 and `OrbitControls.js`, all ported) is ported and in the native viewer but not graded: three misses its reference by 460 and the port misses three's frame by 1422. Three's dump of that frame shows why: the Bayer texture's `ImageBitmapLoader` has not delivered, so three marches from offset 0 (the port with the offset forced to 0, an experiment not kept, is 552 off three's frame and 94 off the reference), and the spot light's shadow is first built inside the `inSpotLightMap` branch, so outside the map's frustum three reads the shadow variable as an earlier step left it and the cone's apex is dark. The page did fix one documented divergence of `VolumeNodeMaterial`: the ray's point now overrides `positionWorld` too, so a spot light's `map` or an IES profile inside the volume is projected from the ray (RED: `a_spot_light_map_is_projected_from_the_ray` with the override taken out). The ten locally graded pages that were not yet in the native viewer are in it now.
 
 Round thirty-six (TRS36) ported `webgpu_tsl_compute_attractors_particles` (three's page 12338 bytes; it imports `TransformControls.js` 51706 and `OrbitControls.js` 40851, ported already, `Inspector.js` 11307, the GUI, and from three's core `RingGeometry.js` 4123, `ConeGeometry.js` 2296 over `CylinderGeometry.js` 7603, `TorusGeometry.js` 4173 for the gizmo's rings, `PlaneGeometry.js` 3142, `InstancedMesh.js` 10699, `SpriteNodeMaterial.js` 4444, `MeshBasicMaterial.js` 7031, `LoopNode.js` 9115, `UniformArrayNode.js` 8158, `StorageBufferNode.js` 8694, `BufferAttributeNode.js` 11732 and `Hash.js` 665) into the locally graded column: three's own frame misses its reference by 2093 of 100000 on the M2 Max, and the port's frame misses it by the same 2093 and three's frame by 0 (3 pixels off by any RGB step). Three attractors in two `uniformArray`s pull and spin 2^18 additive sprites on an `InstancedMesh`; each carries a double-sided ring-and-arrow helper and a `TransformControls` in rotate mode at size 0.5, the first page to draw the gizmo (its X, Y, Z, E and XYZE rings, `depthTest` off, drawn last). The page's six `uint( Math.random() * 0xffffff )` seeds are the sixth to the eleventh `DeterministicRandom` draws (`new Inspector()` draws five first), rounded as three writes a `uint` constant. One library fix: a kernel that reads a `uniformArray` bound it as a storage buffer, and wgpu refused the bind group (`tests/renderer_compute_uniform_array.rs`); it now takes the render path's uniform buffer. The gizmo's drag path (its `change` listener writing the arrays) is not wired: no host delivers gizmo drags yet, and the arrays are fixed once built. No matrix row moves.
+
 The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13, `webgpu_lights_sunlight` in TRS14, `webgpu_shadowmap_csm` in TRS15, `webgpu_generator_building` in TRS16, `webgpu_lights_clustered` in TRS17, `webgpu_lights_dynamic` in TRS18, `webgpu_shadowmap_array` in TRS19, `webgpu_backdrop_water` in TRS20, `webgpu_tsl_procedural_terrain` and `webgpu_geometry_loft` in TRS21, `webgpu_animation_retargeting` in TRS22, `webgpu_tsl_wood` and `webgpu_tsl_vfx_tornado` in TRS23, `webgpu_volume_caustics` in TRS24, `webgpu_compute_particles_snow` in TRS25, `webgpu_gaussian_splat` in TRS26, `webgpu_compute_particles_rain` and `webgpu_materials_retroreflection` in TRS27, `webgpu_postprocessing_fog` and `webgpu_lightprobes_complex` in TRS28, `webgpu_compute_water` in TRS29, and `webgpu_reflection` in TRS30): `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
 
 Six more unported pages cannot be graded on Metal, because three's own frame fails its reference there: `webgpu_camera_logarithmicdepthbuffer`, `webgpu_centroid_sampling`, `webgpu_lights_pointlights`, `webgpu_reversed_depth_buffer`, `webgpu_postprocessing_ssgi_ballpool` and `webgpu_materialx_noise`. A seventh, `webgpu_loader_texture_ktx2`, is ported and `#[ignore]`d since TRS32 (the round's paragraph above).

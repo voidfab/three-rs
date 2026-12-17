@@ -83,6 +83,11 @@ pub struct OverrideNodes {
     pub position_view_direction: Option<NodeRef>,
     /// Replaces `normalView` for the material's whole setup.
     pub normal_view: Option<NodeRef>,
+    /// `builder.context.positionWorld`: what a light's setup projects from
+    /// (a spot light's `map`, an `IESSpotLight`'s profile), read through
+    /// [`context_position_world`]. The `positionWorld` accessor itself is not
+    /// replaced, as three's context value replaces no node either.
+    pub position_world: Option<NodeRef>,
 }
 
 impl std::hash::Hash for OverrideNodes {
@@ -91,6 +96,7 @@ impl std::hash::Hash for OverrideNodes {
             &self.position_view,
             &self.position_view_direction,
             &self.normal_view,
+            &self.position_world,
         ] {
             node.as_ref().map(|n| n.key()).hash(state);
         }
@@ -108,15 +114,24 @@ pub(crate) fn with_override_nodes<R>(
     f()
 }
 
-/// `builder.context.positionView = node` for the duration of `f`, over
-/// whatever overrides are already in force: what
-/// `VolumetricLightingModel.start()` sets before it builds the lights at a
-/// ray-march step, so each light's vector runs to the ray's point rather than
-/// to the fragment.
-pub(crate) fn with_position_view<R>(node: NodeRef, f: impl FnOnce() -> R) -> R {
+/// `builder.context.positionView = view` and `builder.context.positionWorld =
+/// world` for the duration of `f`, over whatever overrides are already in
+/// force: what `VolumetricLightingModel.start()` sets before it builds the
+/// lights at a ray-march step, so each light's vector runs to the ray's point
+/// and a spot light's `map` is projected from it, rather than from the
+/// fragment.
+pub(crate) fn with_ray_position<R>(view: NodeRef, world: NodeRef, f: impl FnOnce() -> R) -> R {
     let mut overrides = current_context(|cx| cx.override_nodes.clone()).unwrap_or_default();
-    overrides.position_view = Some(node);
+    overrides.position_view = Some(view);
+    overrides.position_world = Some(world);
     with_override_nodes(Some(&overrides), f)
+}
+
+/// `builder.context.positionWorld`, which a light's setup reads where three's
+/// `SpotLightNode.getLightCoord()` and `IESSpotLightNode` do: the ray's point
+/// inside a [`with_ray_position`], else `positionWorld`.
+pub(crate) fn context_position_world() -> NodeRef {
+    override_node(|o| &o.position_world).unwrap_or_else(position_world)
 }
 
 /// The override for one of the three accessors, or `None` outside an override
@@ -1615,6 +1630,26 @@ pub(crate) fn light_cone_cos(index: usize) -> NodeRef {
     uniform(
         UniformSource::LightConeCos(index),
         Type::F32,
+        UniformGroup::Render,
+        None,
+    )
+}
+
+/// `RectAreaLightNode.halfWidth`, a render-group `vec3`.
+pub(crate) fn light_half_width(index: usize) -> NodeRef {
+    uniform(
+        UniformSource::LightHalfWidth(index),
+        Type::Vec3,
+        UniformGroup::Render,
+        None,
+    )
+}
+
+/// `RectAreaLightNode.halfHeight`, a render-group `vec3`.
+pub(crate) fn light_half_height(index: usize) -> NodeRef {
+    uniform(
+        UniformSource::LightHalfHeight(index),
+        Type::Vec3,
         UniformGroup::Render,
         None,
     )

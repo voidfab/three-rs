@@ -93,13 +93,17 @@ dashed-line materials, dispersion, and the light, displacement and specular
 maps. A field the port does not read is reported, not silently dropped
 (`docs/api.md` §7).
 
-**Lights and shadows.** Ambient, hemisphere, point, spot (no projected
+**Lights and shadows.** Ambient, hemisphere, point, spot (with a projected
 `map`), directional and `LightProbe` (nine spherical-harmonic
 coefficients, irradiance only), and a user `LightingModel`. Planar and cube
 shadow maps with three's filters: basic, PCF on the Vogel disk (PCFSoft
 resolves to it, as in three's WebGPU renderer) and VSM, plus shadow
 opacity, skinned casters and custom `shadowNode` / `filterNode`.
-`RectAreaLight`, `IESSpotLight` and `ProjectorLight` are absent.
+`IESSpotLight` (an IES profile in place of the cone), `RectAreaLight`
+(through the LTC tables of `RectAreaLightTexturesLib`, drawn by
+`RectAreaLightHelper`), `ProjectorLight` (a spot light whose light falls in
+the box of its shadow frustum) and a spot light's `colorNode`, a function of
+the projected coordinate (TRS35).
 
 **Renderer.** One `Renderer` on wgpu: Vulkan natively (Metal on Apple
 targets), the browser's WebGPU in the web shell. Render lists, instancing,
@@ -470,12 +474,8 @@ three's `compare()` at its own threshold and limit
 (`node tools/metal-parity.mjs --local <page>`; the rule is in
 [`docs/grader.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/grader.md#locally-graded-on-metal)).
 They are a second column and are not counted above: not in the headline, not
-in the graded table, not in the gallery. All but ten are also in the native
-viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
-`webgpu_materials_alphahash`, `webgpu_materials_arrays`,
-`webgpu_multisampled_renderbuffers`, `webgpu_postprocessing`,
-`webgpu_postprocessing_afterimage`, `webgpu_refraction` and
-`webgpu_textures_anisotropy` are not yet.
+in the graded table, not in the gallery. All of them are also in the native
+viewer (the last ten since TRS35).
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
@@ -501,6 +501,8 @@ viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
 | `webgpu_shadertoy` | 5833 of 100000 (blots across the water, where its hashed value noise, `fract( sin( x ) * 10000 )`, comes out otherwise than on the reference GPU) | 0 of 100000 (pass) |
 | `webgpu_materials_matcap` | 126 of 100000 (the port's frame misses the reference by the same 126) | 0 of 100000 (pass) |
 | `webgpu_compute_particles` | 464 of 100000 (the port's frame misses the reference by the same 464) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_lights_rectarealight` | 129 of 100000 (the port's frame misses the reference by the same 129) | 0 of 100000 (pass; one pixel off by any RGB step) |
+| `webgpu_lights_projector` | 106 of 100000 (the port's frame misses the reference by the same 106) | 0 of 100000 (pass) |
 | `webgpu_tsl_compute_attractors_particles` | 2093 of 100000 (the port's frame misses the reference by the same 2093) | 0 of 100000 (pass; 3 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB

@@ -17,13 +17,11 @@
 //! `shadowPositionWorld` and `positionWorld` set to the ray's point, so every
 //! light node it builds there reads the ray, not the fragment. The port's
 //! lights are built eagerly, so the loop body is built inside an override of
-//! `positionView` ([`OverrideNodes`](crate::nodes::tsl::OverrideNodes)) and
-//! hands the ray's point to the shadow as its received position.
-//!
-//! **Divergence:** `builder.context.positionWorld` is not overridden: in the
-//! port only a spot light's `map` and an `IESSpotLight` read the world
-//! position inside a light's setup, and both would project the fragment
-//! rather than the ray's point. No ported page puts either in a volume.
+//! `positionView` and of the context's `positionWorld`
+//! ([`OverrideNodes`](crate::nodes::tsl::OverrideNodes)), and hands the ray's
+//! point to the shadow as its received position. The context's
+//! `positionWorld` is what a spot light's `map` is projected from
+//! (`webgpu_volume_lighting`'s `colors.png`, TRS35).
 
 use std::rc::Rc;
 
@@ -280,8 +278,9 @@ impl LightingModel for VolumetricLightingModel {
                 .map(|f| f(&position_ray));
 
             // `super.start( builder )` — the lights, built with the ray's
-            // point as `positionView` and as the shadow's position.
-            with_position_view(position_view_ray, || {
+            // point as `positionView`, as the context's `positionWorld` and
+            // as the shadow's position.
+            with_ray_position(position_view_ray, position_ray.clone(), || {
                 for light in &lights {
                     let Some((_, light_color, shadow_node)) =
                         crate::materials::phong::setup_light_with_shadow(
@@ -373,6 +372,8 @@ mod tests {
             map: None,
             ies_map: None,
             color_node: None,
+            projected_color: None,
+            projector: false,
         }
     }
 
@@ -433,6 +434,29 @@ mod tests {
         let body = loop_body(&wgsl);
         assert!(!body.contains("smoothstep("), "{wgsl}");
         assert!(!body.contains("dot( normalize("), "{wgsl}");
+    }
+
+    /// A spot light's `map` is projected from the ray's point, not from the
+    /// fragment: three's `start()` sets `builder.context.positionWorld =
+    /// positionRay` before it builds the lights, and
+    /// `SpotLightNode.getLightCoord()` reads that. Built from the fragment's
+    /// `v_positionWorld`, every step of a ray would read the one texel where
+    /// the box's back face is, and `webgpu_volume_lighting`'s shafts would
+    /// lose the projected image.
+    #[test]
+    fn a_spot_light_map_is_projected_from_the_ray() {
+        let mut spot = light(LightKind::Spot);
+        spot.map = Some(crate::textures::Texture::new(1, 1, Some(vec![255; 4])));
+        let ctx = SetupContext {
+            lights: vec![spot],
+            ..SetupContext::default()
+        };
+        let wgsl = NodeBuilder::new()
+            .build(&setup(&VolumeNodeMaterial::new().material(), &ctx, None))
+            .fragment_wgsl;
+        let body = loop_body(&wgsl);
+        assert!(body.contains("textureSample"), "{wgsl}");
+        assert!(!body.contains("v_positionWorld"), "{wgsl}");
     }
 
     /// A depth node makes each step compare the scene's linear depth with

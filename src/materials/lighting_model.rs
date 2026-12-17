@@ -128,9 +128,11 @@ impl LightingBuilder<'_> {
 /// defaults to three's base implementation: `start()` sets up the lights and
 /// then calls `indirect()`, and the rest do nothing.
 ///
-/// `directRectArea()` and `ambientOcclusion()` are not here: the port has no
-/// `RectAreaLight`, and nothing calls `ambientOcclusion()` on a model the
-/// port does not ship.
+/// `directRectArea()` and `ambientOcclusion()` are not here: a
+/// `RectAreaLight` is lit by the physical model's own
+/// `Physical::direct_rect_area` (TRS35), which no ported page overrides with
+/// a custom model, and nothing calls `ambientOcclusion()` on a model the port
+/// does not ship.
 pub trait LightingModel: Debug {
     /// `start( builder )`.
     fn start(&self, builder: &mut LightingBuilder) {

@@ -754,6 +754,12 @@ mod webgpu_reflection;
 #[allow(dead_code)]
 mod webgpu_hdr;
 
+#[path = "../../examples/webgpu_lights_projector.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_projector;
+#[path = "../../examples/webgpu_lights_rectarealight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_rectarealight;
 #[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
 #[allow(dead_code)]
 mod webgpu_loader_texture_ktx2;
@@ -6631,6 +6637,30 @@ fn webgpu_hdr_keeps_values_past_white() {
 #[ignore = "locally graded on Metal (TRS33): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_shadertoy`"]
 fn webgpu_shadertoy() {
     local_rung!(webgpu_shadertoy);
+}
+
+/// `webgpu_lights_rectarealight`: three 4 x 10 `RectAreaLight`s (red, green,
+/// blue) behind a smooth white torus knot over a floor whose roughness is a
+/// `checker( uv() * 400 )`, each light's rectangle drawn by a
+/// `RectAreaLightHelper`; the LTC tables come from
+/// `RectAreaLightTexturesLib`. Three's own frame misses its reference on the
+/// Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_rectarealight`"]
+fn webgpu_lights_rectarealight() {
+    local_rung!(webgpu_lights_rectarealight);
+}
+
+/// `webgpu_lights_projector`: `webgpu_lights_spotlight`'s Lucy under a
+/// shadow-casting `ProjectorLight`, a square of light whose `colorNode` is
+/// squared Worley noise of the projected coordinate (water caustics), plus a
+/// visible `SpotLightHelper`; `ACESFilmicToneMapping`. Three's own frame
+/// misses its reference on the Mac, so the page is graded against three's own
+/// frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_projector`"]
+fn webgpu_lights_projector() {
+    local_rung!(webgpu_lights_projector);
 }
 
 /// `webgpu_materials_matcap`: Lee Perry-Smith's head in

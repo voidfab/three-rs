@@ -980,6 +980,8 @@ mod tests {
                 map: None,
                 ies_map: None,
                 color_node: None,
+                projected_color: None,
+                projector: false,
             }],
             sprite: matches!(kind, MaterialKind::Sprite | MaterialKind::Points),
             vertex_color_size: 3,
