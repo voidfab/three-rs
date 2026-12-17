@@ -96,11 +96,23 @@ fn a_mapped_spot_lights_shadow_is_held_from_inside_the_frustum() {
     let assigned = wgsl
         .find("spotLightShadow0 = ")
         .unwrap_or_else(|| panic!("the held shadow is assigned:\n{wgsl}"));
-    let test = wgsl[..assigned]
-        .rfind("if ( all(")
-        .unwrap_or_else(|| panic!("assigned inside the frustum test:\n{wgsl}"));
-    assert!(
-        !wgsl[test..assigned].contains("} else {"),
+    // The frustum test is hoisted into a var (`nodeVarN = all( … )`) that the
+    // `if` reads; the assignment sits directly in that `if`'s arm, one brace
+    // deep, past the shadow's own inner `if`/`else`.
+    let test_var = wgsl[..assigned]
+        .rfind(" = all(")
+        .map(|end| {
+            let start = wgsl[..end].rfind(char::is_whitespace).map_or(0, |i| i + 1);
+            &wgsl[start..end]
+        })
+        .unwrap_or_else(|| panic!("the frustum test is a var:\n{wgsl}"));
+    let arm = wgsl[..assigned]
+        .rfind(&format!("if ( {test_var} ) {{"))
+        .unwrap_or_else(|| panic!("assigned inside `if ( {test_var} )`:\n{wgsl}"));
+    let between = &wgsl[arm..assigned];
+    assert_eq!(
+        between.matches('{').count() - between.matches('}').count(),
+        1,
         "assigned in the frustum test's own arm:\n{wgsl}"
     );
     assert_eq!(
