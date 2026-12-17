@@ -7258,9 +7258,23 @@ fn webgpu_parallax_uv_sliders_change_the_frame() {
 fn webgpu_tonemapping_selector_changes_the_frame() {
     let _gpu = gpu();
     let mut app = webgpu_tonemapping::init();
-    webgpu_tonemapping::animate(&mut app);
-    app.renderer.render(&app.scene, &mut app.camera);
-    let fixed = app.renderer.read_canvas_pixels().unwrap().2;
+    // The graded frame and then the steady frames, as the rung's
+    // `steady_frame` draws them: the round trip below is held against a
+    // frame past the first ones, which still settle. From here the view
+    // stays fixed (no more `animate()`, so no OrbitControls update).
+    for _ in 0..=STEADY_FRAMES {
+        webgpu_tonemapping::animate(&mut app);
+    }
+    // The first render after `animate()` still differs from the next render
+    // of the same view (about 2600 pixels over the helmet), and the renders
+    // after it match each other; so both sides of the round trip are taken
+    // from a second render.
+    let settled = |app: &mut webgpu_tonemapping::App| {
+        app.renderer.render(&app.scene, &mut app.camera);
+        app.renderer.render(&app.scene, &mut app.camera);
+        app.renderer.read_canvas_pixels().unwrap().2
+    };
+    let fixed = settled(&mut app);
     app.renderer.tone_mapping_exposure = 0.7;
     let mut frames: Vec<Vec<u8>> = Vec::new();
     for (label, operator) in webgpu_tonemapping::TONE_MAPPING_OPTIONS {
@@ -7283,8 +7297,7 @@ fn webgpu_tonemapping_selector_changes_the_frame() {
         frames.push(frame);
     }
     app.renderer.tone_mapping_exposure = 1.0;
-    app.renderer.render(&app.scene, &mut app.camera);
-    let restored = app.renderer.read_canvas_pixels().unwrap().2;
+    let restored = settled(&mut app);
     assert!(
         restored == fixed,
         "Neutral did not round-trip, {} changed channels",
