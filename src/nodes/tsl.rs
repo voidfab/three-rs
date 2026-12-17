@@ -6132,7 +6132,7 @@ pub fn uniform_array_vec3(values: &[[f64; 3]]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
@@ -6148,7 +6148,7 @@ pub fn uniform_array_vec2(values: &[[f64; 2]]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
@@ -6163,13 +6163,53 @@ pub fn uniform_array_f32(values: &[f64]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
 }
 
 impl UniformArray {
+    /// `array.length`: the number of elements.
+    pub fn len(&self) -> usize {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.len(),
+            _ => self.0.count,
+        }
+    }
+
+    /// Whether the array has no elements.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// `array[ index ]`, padded to a `vec4` (an array this crate fills from
+    /// the frame, a light probe's or a live one, reads as zeros).
+    pub fn get(&self, index: usize) -> [f32; 4] {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.get(index),
+            _ => [0.0; 4],
+        }
+    }
+
+    /// `array[ index ].copy( value )` (or `array[ index ] = value` for a
+    /// float array): write the element's first `value.len()` components,
+    /// at most four. The next render or compute that binds the array reads
+    /// the new value, as three's `UniformArrayNode.update()` copies the array
+    /// into its buffer on every frame.
+    ///
+    /// # Panics
+    ///
+    /// If `index` is past the end, `value` has more than four components, or
+    /// the array is not one the application supplied (a light probe's, or a
+    /// live one, which the frame fills).
+    pub fn set(&self, index: usize, value: &[f64]) {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.set(index, value),
+            _ => panic!("three-rs: this uniformArray is filled by the renderer, not set"),
+        }
+    }
+
     /// `.element( i )` — `NodeBuffer_N.value[ i ].xyz`.
     pub fn element(&self, index: usize) -> NodeRef {
         NodeRef::new(Node::BufferElement {

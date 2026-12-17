@@ -744,6 +744,88 @@ pub struct UniformNode {
     pub name: std::cell::Cell<Option<&'static str>>,
 }
 
+/// The elements behind a `uniformArray()`, each padded to a `vec4` the way
+/// `UniformArrayNode.updateBuffer()` pads it: three's `UniformArrayNode.array`.
+///
+/// A page writes an element between frames (`attractorsPositions.array[ i ]
+/// .copy( … )`) and three's `RENDER` update copies the whole array into the
+/// buffer on the next render or compute. Each write moves the version; the
+/// renderer writes the buffer again when the version it last uploaded is
+/// behind, which reads the same values three's every-frame copy does.
+///
+/// Compares by contents, as the `Rc<Vec<f32>>` it replaces did; hashes by
+/// identity.
+#[derive(Clone)]
+pub struct UniformArrayValues(Rc<UniformArrayCell>);
+
+struct UniformArrayCell {
+    data: RefCell<Vec<f32>>,
+    version: Cell<u64>,
+}
+
+impl UniformArrayValues {
+    /// Values already padded, four floats per element.
+    pub(crate) fn new(padded: Vec<f32>) -> Self {
+        debug_assert_eq!(
+            padded.len() % 4,
+            0,
+            "three-rs: a uniformArray is padded to vec4"
+        );
+        Self(Rc::new(UniformArrayCell {
+            data: RefCell::new(padded),
+            version: Cell::new(0),
+        }))
+    }
+
+    /// The number of elements.
+    pub(crate) fn len(&self) -> usize {
+        self.0.data.borrow().len() / 4
+    }
+
+    /// Element `index`, padding included.
+    pub(crate) fn get(&self, index: usize) -> [f32; 4] {
+        let data = self.0.data.borrow();
+        let at = index * 4;
+        [data[at], data[at + 1], data[at + 2], data[at + 3]]
+    }
+
+    /// Write the first `value.len()` components of element `index` (at most
+    /// four), leaving the rest of the element as it was, and move the
+    /// version.
+    pub(crate) fn set(&self, index: usize, value: &[f64]) {
+        assert!(
+            value.len() <= 4,
+            "three-rs: a uniformArray element is at most a vec4"
+        );
+        let mut data = self.0.data.borrow_mut();
+        assert!(
+            index * 4 < data.len(),
+            "three-rs: uniformArray element {index} of {}",
+            data.len() / 4
+        );
+        for (c, v) in value.iter().enumerate() {
+            data[index * 4 + c] = *v as f32;
+        }
+        self.0.version.set(self.0.version.get() + 1);
+    }
+
+    /// How many writes the values have taken since they were made.
+    pub(crate) fn version(&self) -> u64 {
+        self.0.version.get()
+    }
+
+    /// The padded floats as bytes, for an upload.
+    pub(crate) fn bytes(&self) -> Vec<u8> {
+        bytemuck::cast_slice(self.0.data.borrow().as_slice()).to_vec()
+    }
+}
+
+impl PartialEq for UniformArrayValues {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0) || *self.0.data.borrow() == *other.0.data.borrow()
+    }
+}
+
 /// Where an array-typed uniform buffer's contents come from — `BufferNode`.
 #[derive(Clone, PartialEq)]
 #[non_exhaustive]
@@ -776,9 +858,11 @@ pub enum BufferSource {
     /// is the ladder's first; `GodraysNode`, `SSAONode`, `GTAONode` and
     /// `SSRNode` want the same node.
     ///
-    /// The values travel in an `Rc` so the buffer can be cached on the node's
-    /// identity and uploaded once, like [`BufferSource::Attribute`].
-    UniformArray(Rc<Vec<f32>>),
+    /// The values are shared with the [`UniformArray`](crate::nodes::tsl::UniformArray)
+    /// that made them, which writes elements between frames as a page writes
+    /// `uniformArray.array[ i ]`; the buffer is cached on the node's identity
+    /// and written again when the values' version moves.
+    UniformArray(UniformArrayValues),
     /// `Camera.js`' `uniformArray( matrices ).setGroup( renderGroup )
     /// .setName( 'cameraViewMatrices' )` — every `ArrayCamera` sub-camera's
     /// `matrixWorldInverse`, rewritten per render. A render-group buffer, the
@@ -2376,8 +2460,9 @@ impl std::hash::Hash for BufferSource {
             }
             // Identity, never contents — the array behind an instanced
             // attribute is megabytes and is resolved per draw anyway.
-            BufferSource::Attribute(data) | BufferSource::UniformArray(data) => {
-                (Rc::as_ptr(data) as *const u8 as usize).hash(state)
+            BufferSource::Attribute(data) => (Rc::as_ptr(data) as *const u8 as usize).hash(state),
+            BufferSource::UniformArray(values) => {
+                (Rc::as_ptr(&values.0) as *const u8 as usize).hash(state)
             }
             // The layout is spelled into the WGSL, which the key already
             // hashes; the initial contents are a value and stay out.
@@ -2487,9 +2572,9 @@ impl std::fmt::Debug for BufferSource {
                 .debug_tuple("Attribute")
                 .field(&format_args!("{} floats", data.len()))
                 .finish(),
-            BufferSource::UniformArray(data) => f
+            BufferSource::UniformArray(values) => f
                 .debug_tuple("UniformArray")
-                .field(&format_args!("{} floats", data.len()))
+                .field(&format_args!("{} floats", values.0.data.borrow().len()))
                 .finish(),
             BufferSource::StorageData {
                 init,
