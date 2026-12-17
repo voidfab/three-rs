@@ -8,6 +8,20 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **The locally graded column's canvas-only variant** (TRS39, dk
+  2026-12-17): `local_rung!( page, canvas_only )` holds the port's frame to
+  three's WebGPU canvas alone, for a page whose full frame differs from
+  three's only by the page's DOM text. `tools/dump-webgpu.mjs --canvas-only`
+  hides every element but the page's WebGPU canvases by `visibility`;
+  `tools/metal-parity.mjs --local` captures both of three's frames and
+  checks the rung's `CANVAS-GRADE` line; the rule is
+  `testing::CanvasComparison::canvas_graded`. Same comparator, threshold 0.1
+  and limit, never counted, and the rung passes only where three misses its
+  reference and the port misses three's full frame. Its rows are labelled
+  **canvas only** in both tables. `webgpu_loader_texture_ktx2` is its first
+  page: three 651 against its reference, the port 4040 against three's full
+  frame (all DOM) and 0 against three's canvas; no page is `#[ignore]`d now.
+
 - **`webgpu_volume_lighting`, `webgpu_volume_lighting_rectarea` and
   `webgpu_volume_lighting_traa`, locally graded** (TRS37): three 1328, 910
   and 1184 of 100000 against their references on the M2 Max, the port 0

@@ -9,6 +9,15 @@
 // LOCAL-GRADE line must agree with the numbers computed here. A local row
 // passes when jsVsReference fails and rustVsJs passes; the official grade is
 // still reported and never replaced.
+//
+// A `local_rung!( page, canvas_only )` (docs/grader.md, "Locally graded on
+// Metal, canvas only") also has three's canvas captured alone, the page's
+// other elements hidden by visibility (tools/dump-webgpu.mjs --canvas-only),
+// into <page>/canvas/; its CANVAS-GRADE line must agree with rustVsCanvas
+// here. Such a row passes when jsVsReference fails, rustVsJs fails (the full
+// frame's difference is the page's DOM; a page whose full frame passes is an
+// ordinary local row) and rustVsCanvas passes, at the same threshold and
+// limit.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +29,13 @@ const three = path.resolve(process.env.THREE_JS_DIR || path.join(os.homedir(), '
 const env = { ...process.env, THREE_JS_DIR: three };
 const defaults = ['webgpu_layers', 'webgpu_lines_fat_raycasting', 'webgpu_materials_texture_manualmipmap'];
 
-function renderRust(name, out, local = null) {
+// Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, canvas_only )`.
+function canvasOnlyRung(name) {
+	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
+	return new RegExp('^\\s*local_rung!\\(\\s*' + name + '\\s*,\\s*canvas_only\\s*\\)', 'm').test(e2e);
+}
+
+function renderRust(name, out, local = null, canvasOnly = false) {
 	const testName = (name === 'webgpu_clipping' || name === 'webgpu_clipping_stencil')
 		? 'clipping::' + name : name.replaceAll('-', '_');
 	const file = path.join(root, 'target/e2e', name, 'actual.png');
@@ -52,7 +67,15 @@ function renderRust(name, out, local = null) {
 			rustVsReference: Number(line[1]), jsVsReference: Number(line[2]),
 			rustVsJs: Number(line[3]), anyRgbDelta: Number(line[4]), pass: line[5] === 'pass',
 		};
-		const localMiss = run.status === 101 && /local frame wrong in |three's own frame passes its reference/.test(run.stderr);
+		if (canvasOnly) {
+			const canvas = run.stdout.match(/CANVAS-GRADE \S+ rustVsCanvas (\d+) anyRgbDelta (\d+) (pass|fail)/);
+			if (!canvas) fail('no CANVAS-GRADE line: is the page a local_rung!( page, canvas_only )?');
+			grade.rustVsCanvas = Number(canvas[1]);
+			grade.canvasAnyRgbDelta = Number(canvas[2]);
+			grade.pass = canvas[3] === 'pass';
+		}
+		const localMiss = run.status === 101
+			&& /local frame wrong in |three's own frame passes its reference|canvas wrong in |the port's full frame passes three's/.test(run.stderr);
 		if (grade.pass ? run.status !== 0 : !localMiss) fail('unexpected cargo test result');
 	} else {
 		const referenceMiss = run.status === 101 && run.stderr.includes('diff wrong in ');
@@ -65,12 +88,15 @@ function renderRust(name, out, local = null) {
 	return { png, adapter: adapter[1], pixels: Number(result[1]), pass, grade };
 }
 
-function renderThree(name, out, local = false) {
-	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out, ...(local ? ['--hdr-display'] : [])],
-		{ cwd: root, env, stdio: 'inherit' });
+function renderThree(name, out, local = false, canvasOnly = false) {
+	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out, ...(local ? ['--hdr-display'] : []),
+		...(canvasOnly ? ['--canvas-only'] : [])], { cwd: root, env, stdio: 'inherit' });
 	const dump = JSON.parse(fs.readFileSync(path.join(out, 'dump.json'), 'utf8'));
 	if (dump.errors.length || !dump.passes.some(p => p.kind === 'render' && p.cmds.length)) {
 		throw new Error(name + ' failed to render cleanly (see ' + out + '/dump.json)');
+	}
+	if (canvasOnly && !(dump.canvasOnly?.requested && dump.canvasOnly.webgpuCanvases?.length)) {
+		throw new Error(name + ' was not captured canvas-only (see ' + out + '/dump.json)');
 	}
 	const isMetal = a => a?.vendor === 'apple' && /^metal-/.test(a.architecture) && a.isFallbackAdapter === false;
 	if (!dump.adapters.length || !dump.adapters.every(isMetal)) {
@@ -84,8 +110,10 @@ function renderThree(name, out, local = false) {
 
 async function measure(name, out, Image, local) {
 	// Locally, three's frame first: the Rust test grades against it.
+	const canvasOnly = local && canvasOnlyRung(name);
 	const js = local ? renderThree(name, out, true) : null;
-	const rust = renderRust(name, out, local ? path.dirname(out) : null);
+	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true) : null;
+	const rust = renderRust(name, out, local ? path.dirname(out) : null, canvasOnly);
 	const browserFrame = js ?? renderThree(name, out);
 	const read = async (file, w, h) => {
 		const frame = await Image.read(file);
@@ -112,19 +140,34 @@ async function measure(name, out, Image, local) {
 		throw new Error(name + ' the local rung\'s LOCAL-GRADE line disagrees with this script: '
 			+ JSON.stringify(rust.grade));
 	}
-	return {
-		name, local, rustAdapter: rust.adapter, jsAdapter: browserFrame.adapter, browser: browserFrame.browser,
+	const row = {
+		name, local, canvasOnly, rustAdapter: rust.adapter, jsAdapter: browserFrame.adapter, browser: browserFrame.browser,
 		hdrDisplay: browserFrame.hdrDisplay,
 		rustVsReference, jsVsReference, rustVsJs, anyRgbDelta,
 		rustPass: rust.pass, jsPass: passes(jsVsReference), localPass: passes(rustVsJs),
 	};
+	if (canvasOnly) {
+		const canvas = await read(jsCanvas.png, 800, 500).then(frame => frame.scale(0.5));
+		row.rustVsCanvas = compare(canvas, native);
+		row.canvasAnyRgbDelta = compare(canvas, native, 0);
+		row.canvasPass = passes(row.rustVsCanvas);
+		if (rust.grade.rustVsCanvas !== row.rustVsCanvas || rust.grade.canvasAnyRgbDelta !== row.canvasAnyRgbDelta) {
+			throw new Error(name + ' the canvas rung\'s CANVAS-GRADE line disagrees with this script: '
+				+ JSON.stringify(rust.grade));
+		}
+	}
+	return row;
 }
 
 // A row's verdict: the official one (both frames pass the reference and each
-// other), or, locally, three missing its reference while the port matches it.
-const passed = row => row.local
-	? !row.jsPass && row.localPass
-	: row.rustPass && row.jsPass && row.localPass;
+// other), or, locally, three missing its reference while the port matches it;
+// canvas only, three missing its reference, the full frames apart and the
+// port matching three's canvas.
+const passed = row => row.canvasOnly
+	? !row.jsPass && !row.localPass && row.canvasPass
+	: row.local
+		? !row.jsPass && row.localPass
+		: row.rustPass && row.jsPass && row.localPass;
 
 async function main() {
 	const args = process.argv.slice(2);
@@ -155,7 +198,8 @@ async function main() {
 		rows.push(await measure(name, out, Image, local));
 	}
 	fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ revision, local, rows }, null, 2) + '\n');
-	console.table(rows, ['name', 'rustVsReference', 'jsVsReference', 'rustVsJs', 'anyRgbDelta', 'rustPass', 'jsPass', 'localPass']);
+	console.table(rows, ['name', 'rustVsReference', 'jsVsReference', 'rustVsJs', 'anyRgbDelta', 'rustPass', 'jsPass', 'localPass',
+		...(rows.some(row => row.canvasOnly) ? ['rustVsCanvas', 'canvasAnyRgbDelta', 'canvasPass'] : [])]);
 	if (!rows.every(passed)) process.exitCode = 1;
 }
 
