@@ -757,6 +757,9 @@ mod webgpu_hdr;
 #[path = "../../examples/webgpu_shadertoy.rs"]
 #[allow(dead_code)]
 mod webgpu_shadertoy;
+#[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
+#[allow(dead_code)]
+mod webgpu_loader_texture_ktx2;
 
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
@@ -7525,6 +7528,96 @@ fn webgpu_compute_water() {
 )]
 fn webgpu_reflection() {
     metal_rung!(webgpu_reflection);
+}
+
+/// Sixteen KTX2 textures, one to a scene, each a `MeshBasicMaterial` map on
+/// a plane with flipped UVs drawn through the scissor into its `<div>` of
+/// the page's DOM; only the first line of three is wholly in the canvas.
+/// Not graded: three's own frame misses its reference on Metal (651 of
+/// 100000), and three's frame carries the page's DOM text, which the port's
+/// canvas does not draw (`docs/parity.md`). Run by name for the frame and for
+/// `tools/metal-parity.mjs`.
+#[test]
+#[ignore = "three.js itself fails its own reference for this page on Metal (651), and its frame is mostly DOM"]
+fn webgpu_loader_texture_ktx2() {
+    exception_list_rung!(webgpu_loader_texture_ktx2);
+}
+
+/// The scene `<div>`s' rectangles, which the page reads from the DOM with
+/// `getBoundingClientRect()`, computed from its CSS: against the sixteen
+/// rectangles three's own page measured in Chrome 153 on the M2 Max (TRS32's
+/// p32a, the page's `scenes` mapped to their elements after `init()`, its DOM
+/// hidden by `visibility` alone so the layout is unchanged).
+#[test]
+fn webgpu_loader_texture_ktx2_layout_is_chromes() {
+    const CHROME: [(f64, f64); 16] = [
+        (39.0, 219.34375),
+        (291.0, 219.34375),
+        (543.0, 219.34375),
+        (39.0, 525.84375),
+        (291.0, 525.84375),
+        (543.0, 525.84375),
+        (39.0, 999.6875),
+        (291.0, 999.6875),
+        (543.0, 999.6875),
+        (39.0, 1306.1875),
+        (291.0, 1306.1875),
+        (543.0, 1306.1875),
+        (39.0, 1612.6875),
+        (291.0, 1612.6875),
+        (39.0, 2086.53125),
+        (291.0, 2086.53125),
+    ];
+    let width = webgpu_loader_texture_ktx2::INNER_WIDTH;
+    let rects = webgpu_loader_texture_ktx2::layout(width);
+    assert_eq!(rects.len(), CHROME.len());
+    for (rect, (left, top)) in rects.iter().zip(CHROME) {
+        assert_eq!((rect.left, rect.top), (left, top), "{rect:?}");
+        assert_eq!((rect.width, rect.height), (200.0, 200.0), "{rect:?}");
+    }
+    let height = webgpu_loader_texture_ktx2::INNER_HEIGHT;
+    let whole = rects
+        .iter()
+        .filter(|r| r.top >= 0.0 && r.top + r.height <= height)
+        .count();
+    assert_eq!(whole, 3, "the graded canvas holds the first line alone");
+}
+
+/// The film scrolls the page, and a scrolled frame must be the frame a fresh
+/// page draws at that scroll: no card may leave a trail where it was drawn
+/// before. The browser hands the page a fresh, transparent canvas texture
+/// every frame, over the page's white `<body>`, so three's frames never
+/// keep one; the port's canvas lasts from frame to frame. A second of film
+/// (320 px) scrolls the first line wholly out of view and the second in.
+#[test]
+fn webgpu_loader_texture_ktx2_scrolled_frame_keeps_no_trail() {
+    let _gpu = gpu();
+    let step = 1.0 / 30.0;
+
+    let mut scrolled = webgpu_loader_texture_ktx2::init();
+    webgpu_loader_texture_ktx2::animate(&mut scrolled);
+    for _ in 0..30 {
+        webgpu_loader_texture_ktx2::film(&mut scrolled, step);
+        webgpu_loader_texture_ktx2::animate(&mut scrolled);
+    }
+    let (width, height, after) = scrolled.renderer.read_canvas_pixels().unwrap();
+
+    let mut fresh = webgpu_loader_texture_ktx2::init();
+    fresh.scroll_y = scrolled.scroll_y;
+    webgpu_loader_texture_ktx2::animate(&mut fresh);
+    let (_, _, expected) = fresh.renderer.read_canvas_pixels().unwrap();
+
+    let differing = after
+        .chunks_exact(4)
+        .zip(expected.chunks_exact(4))
+        .filter(|(a, b)| a != b)
+        .count();
+    println!(
+        "webgpu_loader_texture_ktx2 at scrollY {}: {differing} of {} pixels differ from a fresh page's",
+        scrolled.scroll_y,
+        width * height
+    );
+    assert_eq!(differing, 0, "a scrolled frame keeps a trail of the cards");
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a

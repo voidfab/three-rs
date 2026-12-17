@@ -41,6 +41,17 @@ have their own sections after the release they ship with. The format follows [Ke
   to 8 bits or whole with `Renderer::read_canvas_pixels_rgba16f`. The viewer
   presents it on an `Rgba16Float` extended-sRGB surface where the adapter has
   one (an EDR `CAMetalLayer` on Metal).
+- **`webgpu_loader_texture_ktx2`** (TRS32), ported and `#[ignore]`d: sixteen
+  `textures/ktx2/` samples, one `MeshBasicMaterial` map to a scene, drawn
+  through the scissor into the page's `<div>`s, whose rectangles the port
+  computes from the page's CSS (an e2e test holds them to Chrome's). Three's
+  frame misses its reference on Metal (651) and is mostly DOM text; the port's
+  canvas is three's canvas to the bit (0 of 100000, 0 at any RGB difference).
+  In the pages crate (film: a scroll down the page and back) and the viewer.
+- The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
+  `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
+  ASTC at once, as Apple silicon does on Metal, where three's worker ranks
+  the families (ETC1 for ETC1S, ASTC 4x4 for UASTC, BC6H for UASTC HDR).
 - **Upstream merged** (UPM1): oneilltomhq/three-rs `main` at d908d34 is
   merged into this fork (one merge commit; the upstream authors' commits stay
   in history), so later upstream changes merge incrementally. Taken from it:
