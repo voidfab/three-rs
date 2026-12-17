@@ -8,6 +8,18 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`webgpu_volume_lighting`, `webgpu_volume_lighting_rectarea` and
+  `webgpu_volume_lighting_traa`, locally graded** (TRS37): three 1328, 910
+  and 1184 of 100000 against their references on the M2 Max, the port 0
+  against three's frame on all three. The volume's
+  `VolumetricLightingModel` gathers rect area lights (`directRectArea()`,
+  `LTC_Evaluate_Volume` raised to 1.5).
+- **Three's local frame waits for its textures** (TRS37):
+  `tools/dump-webgpu.mjs` draws one more frame on the frozen clock when a load
+  begins during the first (`bayer16()`'s `ImageBitmapLoader`), and grabs
+  that; `--first-frame` keeps three's own timing. The 24 pages already in the
+  column begin no load while they draw and grade as before.
+
 - **`RectAreaLight`** (TRS35): `RectAreaLight::new( color, intensity,
   width, height )`, lit by `PhysicalLightingModel.directRectArea()`
   (`Physical::direct_rect_area`) through the LTC tables
@@ -25,7 +37,8 @@ have their own sections after the release they ship with. The format follows [Ke
   three's frame.
 - **`webgpu_volume_lighting`** (TRS35), ported and in the native viewer, not
   graded (three's frame binds its Bayer texture before the image arrives and
-  reads a spot shadow outside its branch; the example's docs say how).
+  reads a spot shadow outside its branch; the example's docs say how);
+  locally graded since TRS37 (above).
 - **The native viewer** (TRS35) carries the ten locally graded pages it
   lacked.
 
@@ -697,6 +710,13 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **A mapped spot light's shadow outside its map** (TRS37): three builds the
+  shadow inside `setupDirect()`'s `inSpotLightMap` arm and keeps its var for
+  the other arm, so outside the map's frustum the shadow is what the var last
+  held; the port held a fresh shadow there. It now holds it in a
+  private var assigned inside the frustum (`webgpu_volume_lighting`'s
+  apex, 474 pixels).
 
 - **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
   `positionWorld` as well as `positionView`, so a spot light's `map` or an

@@ -475,7 +475,8 @@ three's `compare()` at its own threshold and limit
 [`docs/grader.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/grader.md#locally-graded-on-metal)).
 They are a second column and are not counted above: not in the headline, not
 in the graded table, not in the gallery. All of them are also in the native
-viewer (the last ten since TRS35).
+viewer (the last ten since TRS35;
+`webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37).
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
@@ -503,6 +504,9 @@ viewer (the last ten since TRS35).
 | `webgpu_compute_particles` | 464 of 100000 (the port's frame misses the reference by the same 464) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_lights_rectarealight` | 129 of 100000 (the port's frame misses the reference by the same 129) | 0 of 100000 (pass; one pixel off by any RGB step) |
 | `webgpu_lights_projector` | 106 of 100000 (the port's frame misses the reference by the same 106) | 0 of 100000 (pass) |
+| `webgpu_volume_lighting` | 1328 of 100000 with three's frame waiting for its Bayer texture (TRS37; 460 at three's own first-frame timing, which marches from offset 0) | 0 of 100000 (pass) |
+| `webgpu_volume_lighting_rectarea` | 910 of 100000 (three's frame waits for its Bayer texture, TRS37; the port's frame misses the reference by the same 910) | 0 of 100000 (pass) |
+| `webgpu_volume_lighting_traa` | 1184 of 100000 (three's frame waits for `colors.png`, TRS37; the port's frame misses the reference by 1188) | 0 of 100000 (pass) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,
