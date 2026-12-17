@@ -400,6 +400,7 @@ pub(crate) fn setup_light_with_shadow(
     // — before the light's own attenuation.
     let mut color = color_node(light);
     let mut light_shadow = None;
+    let mut context_shadow = None;
     if let Some(map) = &light.shadow_map {
         let (map, context) = match map {
             ShadowMap::Context { map, shadow } => (&**map, Some(shadow)),
@@ -412,6 +413,7 @@ pub(crate) fn setup_light_with_shadow(
         // `builtinShadowContext`'s `shadowColorNode.mul( shadowNode )`.
         if let Some(shadow) = context {
             color = color.mul(shadow.clone());
+            context_shadow = Some(shadow.clone());
         }
     }
 
@@ -446,7 +448,7 @@ pub(crate) fn setup_light_with_shadow(
                 light_cutoff_distance(index),
                 light_decay(index),
             );
-            let mut light_color = color.mul(spot_attenuation).mul(attenuation);
+            let mut light_color = color.mul(spot_attenuation.clone()).mul(attenuation.clone());
             // `light.colorNode( lightCoord )`, else `texture( light.map,
             // lightCoord.xy )`, along `lightProjectionUV( light,
             // builder.context.positionWorld )` (the ray's point inside a
@@ -471,6 +473,30 @@ pub(crate) fn setup_light_with_shadow(
                     projected
                 };
                 let in_spot_light_map = all(light_coord.mul(2.0).sub(1.0).abs().less_than(1.0));
+                // Three builds the shadow inside the select's first arm, the
+                // first to read it, and its builder keeps the shadow's var
+                // for the second: outside the map's frustum the shadow is
+                // whatever the var last held, the previous step inside the
+                // frustum in a volume's ray march (`webgpu_volume_lighting`,
+                // where the fog at the light's apex, nearer than the shadow
+                // camera's near plane, is dark in three) and else the var's
+                // zero. The port holds the shadow in a private var (zero at
+                // the start of each invocation, as three's function var is)
+                // assigned only inside the frustum, read by both arms and by
+                // the volume's own multiply (TRS37).
+                if let Some(shadow) = light_shadow.take() {
+                    let held = property(held_shadow_name(index), Type::F32);
+                    out.push(if_then(
+                        in_spot_light_map.clone(),
+                        vec![held.assign(shadow)],
+                    ));
+                    let mut held_color = color_node(light).mul(held.clone());
+                    if let Some(context) = &context_shadow {
+                        held_color = held_color.mul(context.clone());
+                    }
+                    light_color = held_color.mul(spot_attenuation).mul(attenuation);
+                    light_shadow = Some(held);
+                }
                 light_color = in_spot_light_map.select(light_color.mul(projected), light_color);
             }
             (light_direction, light_color)
@@ -478,6 +504,22 @@ pub(crate) fn setup_light_with_shadow(
         LightKind::Directional => (light_target_direction(index), color),
     };
     Some((light_direction, light_color, light_shadow))
+}
+
+/// The private var a projecting spot light holds its shadow in
+/// ([`setup_light_with_shadow`]), one per light index, named once.
+fn held_shadow_name(index: usize) -> &'static str {
+    thread_local! {
+        static NAMES: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    NAMES.with(|names| {
+        let mut names = names.borrow_mut();
+        while names.len() <= index {
+            let name = format!("spotLightShadow{}", names.len());
+            names.push(Box::leak(name.into_boxed_str()));
+        }
+        names[index]
+    })
 }
 
 /// `AnalyticLightNode`'s `this.colorNode = ( light && light.colorNode ) ||
