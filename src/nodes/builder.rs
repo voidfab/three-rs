@@ -18,9 +18,9 @@ use crate::core::{AttributeDesc, AttributeLayout};
 
 use super::frame::{NodeUpdate, NodeUpdateType, UpdateNode};
 use super::node::{
-    BufferNode, BufferSource, Builtin, ContextValue, CustomNode, FnDef, InstanceBuffer, Node,
-    NodeRef, SampleMode, TextureSource, Type, UniformGroup, UniformNode, UniformSource, UpdateType,
-    VaryingDef,
+    BufferNode, BufferSource, Builtin, ContextValue, CustomNode, FnDef, InstanceBuffer,
+    Interpolation, Node, NodeRef, SampleMode, TextureSource, Type, UniformGroup, UniformNode,
+    UniformSource, UpdateType, VaryingDef,
 };
 use super::wgsl::{self, TextureKind};
 
@@ -325,19 +325,25 @@ impl NodeUpdate for ComputeFlow {
     }
 }
 
-/// `WebGPUBackend.compute()`'s `dispatchSize` for `dispatch_count` workgroups:
-/// `[ count, 1, 1 ]`, or past the per-dimension limit `[ limit,
-/// ceil( count / limit ), 1 ]`.
-fn dispatch_size(dispatch_count: usize, max_per_dimension: usize) -> [u32; 3] {
-    if dispatch_count > max_per_dimension {
-        [
-            max_per_dimension as u32,
-            dispatch_count.div_ceil(max_per_dimension) as u32,
-            1,
-        ]
-    } else {
-        [dispatch_count as u32, 1, 1]
-    }
+/// Convert a scalar invocation count to the workgroup grid used by
+/// WebGPUBackend.compute(). A large grid spills into Y. WGSL flattens
+/// the rows through numWorkgroups.x and guards the padded tail by count.
+///
+/// This gives the same grid as Three. The renderer also checks that Y
+/// fits on the device and that the padded grid has at most 2^32 lanes.
+/// Workgroup dimensions and the device limit must be nonzero. As in Three,
+/// barrier kernels must guard their own accesses in the final row.
+pub fn compute_dispatch(count: u32, workgroup_size: [u32; 3], max_per_dimension: u32) -> [u32; 3] {
+    let invocations = workgroup_size
+        .into_iter()
+        .try_fold(1u32, u32::checked_mul)
+        .expect("workgroup size exceeds u32");
+    let groups = count.div_ceil(invocations);
+    [
+        groups.min(max_per_dimension),
+        groups.div_ceil(max_per_dimension).max(1),
+        1,
+    ]
 }
 
 /// The built compute shader and everything its pipeline and dispatch need.
@@ -350,6 +356,7 @@ pub struct ComputeProgram {
     pub workgroup_size: [u32; 3],
     /// The `dispatchWorkgroups` arguments.
     pub dispatch: [u32; 3],
+    pub(crate) direct_dispatch_valid: bool,
     /// The kernel reads a subgroup builtin or calls a subgroup function, so
     /// its WGSL has `enable subgroups;` and it needs a device with
     /// `wgpu::Features::SUBGROUP` (`WGSLNodeBuilder.enableSubGroups()`).
@@ -819,7 +826,7 @@ pub struct NodeBuilder {
     /// two bindings of one texture, with two names.
     texture_names: HashMap<(usize, bool), (String, TextureKind, Vec<usize>)>,
     /// Varyings the fragment stage asked for, in allocation order.
-    varyings: Vec<(String, Type, bool)>,
+    varyings: Vec<(String, Type, &'static str)>,
     varying_slots: HashMap<usize, String>,
     /// Varyings the vertex stage has assigned to (`positionLocal.assign( …
     /// )`) before the fragment stage asked for them; see `Node::Varying`.
@@ -1207,7 +1214,7 @@ impl NodeBuilder {
             Node::Var(v) => vec![v.value.clone()],
             Node::VarIntent(v) => vec![v.value.clone()],
             Node::Let(v) => vec![v.value.clone()],
-            Node::Varying(v) => vec![v.value.clone()],
+            Node::Varying(v) | Node::InterpolatedVarying(v, _) => vec![v.value.clone()],
             Node::Assign { target, value } => vec![value.clone(), target.clone()],
             Node::Op { a, b, .. } => vec![a.clone(), b.clone()],
             Node::Math { args, .. } => args.clone(),
@@ -2573,10 +2580,11 @@ impl NodeBuilder {
 
     #[inline(never)]
     fn generate_varying(&mut self, node: &NodeRef) -> String {
-        let Node::Varying(v) = node.node() else {
-            unreachable!()
+        let (v, mode) = match node.node() {
+            Node::Varying(v) => (v, Interpolation::Default),
+            Node::InterpolatedVarying(v, mode) => (v, *mode),
+            _ => unreachable!(),
         };
-        let v = v.clone();
         if let Some(name) = self.varying_slots.get(&node.key()).cloned() {
             // A varying is read through the `varyings` struct in the
             // vertex stage and as a `main` parameter in the fragment
@@ -2609,7 +2617,8 @@ impl NodeBuilder {
                         n
                     }
                 };
-                self.varyings.push((name.clone(), v.ty, v.flat));
+                self.varyings
+                    .push((name.clone(), v.ty, interpolation_attribute(mode, v.flat)));
                 self.varying_slots.insert(node.key(), name.clone());
                 // The vertex-side chain is flowed into the vertex stage
                 // at the point the fragment stage asks for it.
@@ -3055,7 +3064,12 @@ impl NodeBuilder {
         // first assigns to it, and the temps the value needs are
         // numbered after it.
         let lhs = self.generate(&target);
-        if self.stage == Stage::Vertex && matches!(target.node(), Node::Varying(_)) {
+        if self.stage == Stage::Vertex
+            && matches!(
+                target.node(),
+                Node::Varying(_) | Node::InterpolatedVarying(..)
+            )
+        {
             self.reassigned_varyings.insert(target.key());
         }
         let snippet = self.format(&value, want);
@@ -3370,7 +3384,7 @@ impl NodeBuilder {
                 name
             }
 
-            Node::Varying(_) => self.generate_varying(node),
+            Node::Varying(_) | Node::InterpolatedVarying(..) => self.generate_varying(node),
 
             Node::Assign { .. } => self.generate_assign(node),
 
@@ -3459,7 +3473,11 @@ impl NodeBuilder {
             Node::VaryingProperty { name, ty, flat } => {
                 let (name, ty, flat) = (*name, *ty, *flat);
                 if !self.varyings.iter().any(|(n, _, _)| n == name) {
-                    self.varyings.push((name.to_string(), ty, flat));
+                    self.varyings.push((
+                        name.to_string(),
+                        ty,
+                        interpolation_attribute(Interpolation::Default, flat),
+                    ));
                 }
                 // `NodeBuilder.getPropertyName()`: `varyings.x` while building
                 // the vertex stage, the bare `main` parameter in the fragment
@@ -4005,10 +4023,21 @@ impl MaterialFlow {
 }
 
 impl NodeBuilder {
-    /// `NodeBuilder.build()`: analyse both stages, generate fragment then
-    /// vertex, and assemble the two shader strings.
-    /// `ComputeNode` — one `Fn( ... )().compute( count, workgroupSize )`.
-    pub fn build_compute(mut self, flow: &ComputeFlow) -> ComputeProgram {
+    /// Build a compute program for the default WebGPU device limits.
+    pub fn build_compute(self, flow: &ComputeFlow) -> ComputeProgram {
+        self.build_compute_for_limit(
+            flow,
+            wgpu::Limits::default().max_compute_workgroups_per_dimension,
+        )
+    }
+
+    pub(crate) fn build_compute_for_limit(
+        mut self,
+        flow: &ComputeFlow,
+        limit: u32,
+    ) -> ComputeProgram {
+        let count =
+            u32::try_from(flow.count).expect("ComputeNode count must fit the WGSL u32 index");
         self.stage = Stage::Compute;
         for stmt in &flow.statements {
             self.analyze(stmt);
@@ -4029,7 +4058,7 @@ impl NodeBuilder {
         let guard = if self.stages[Stage::Compute.index()].barrier {
             None
         } else {
-            let count = super::tsl::uniform_value(Type::U32, vec![flow.count as f64]);
+            let count = super::tsl::uniform_value(Type::U32, vec![f64::from(count)]);
             let cond = super::tsl::instance_index().greater_than_equal(count);
             let snippet = self.generate(&cond);
             Some(format!("\tif {snippet} {{ return; }}"))
@@ -4077,16 +4106,22 @@ impl NodeBuilder {
         // rounded up — the tail invocations are what the bounds check is for —
         // and, once that passes `maxComputeWorkgroupsPerDimension`, `x` held at
         // the limit and the rest across `y` (the kernel's `instanceIndex` folds
-        // `globalId.y` back in). The limit is the device's: the port asks for
-        // `wgpu::Limits::default()`, 65 535, as a browser's default device has.
-        let per_group =
-            (flow.workgroup_size[0] * flow.workgroup_size[1] * flow.workgroup_size[2]) as usize;
-        let dispatch = dispatch_size(
-            flow.count.div_ceil(per_group),
-            wgpu::Limits::default().max_compute_workgroups_per_dimension as usize,
-        );
+        // `globalId.y` back in). `build_compute` asks for
+        // `wgpu::Limits::default()`, 65 535, as a browser's default device has;
+        // the renderer passes its device's own limit. From upstream #376
+        // (erkamyaman): the grid as a public `compute_dispatch`, and a grid
+        // the device cannot take refused rather than wrapped.
+        let dispatch = compute_dispatch(count, flow.workgroup_size, limit);
+
+        // Padding at the end of the last row can overflow the flattened
+        // u32 index even when count itself fits. A wrapped index would
+        // repeat an earlier write instead of failing the bounds check.
+        let total_groups = u64::from(dispatch[0]) * u64::from(dispatch[1]);
+        let lanes: u64 = flow.workgroup_size.into_iter().map(u64::from).product();
+        let direct_dispatch_valid = dispatch[1] <= limit && total_groups <= (1u64 << 32) / lanes;
 
         ComputeProgram {
+            direct_dispatch_valid,
             wgsl,
             groups,
             workgroup_size: flow.workgroup_size,
@@ -4773,12 +4808,7 @@ impl NodeBuilder {
 
         if stage == Stage::Vertex {
             out.push_str("// varyings\n\nstruct VaryingsStruct {\n");
-            for (name, ty, flat) in &self.varyings {
-                let interp = if *flat {
-                    "@interpolate(flat, either) "
-                } else {
-                    ""
-                };
+            for (name, ty, interp) in &self.varyings {
                 let loc = self
                     .varyings
                     .iter()
@@ -4844,12 +4874,7 @@ impl NodeBuilder {
                 ));
             }
         } else {
-            for (i, (name, ty, flat)) in self.varyings.iter().enumerate() {
-                let interp = if *flat {
-                    "@interpolate(flat, either) "
-                } else {
-                    ""
-                };
+            for (i, (name, ty, interp)) in self.varyings.iter().enumerate() {
                 params.push(format!(
                     "@location( {i} ) {interp}{name} : {}",
                     wgsl::type_name(*ty)
@@ -4946,9 +4971,88 @@ fn range_fill_of(node: &NodeRef) -> Option<RangeFill> {
     }
 }
 
+// WGSLNodeBuilder formats explicit sampling separately from its implicit
+// integer fallback. Both shader interfaces must carry the same attribute.
+fn interpolation_attribute(mode: Interpolation, flat: bool) -> &'static str {
+    match mode {
+        Interpolation::Default if flat => "@interpolate(flat, either) ",
+        Interpolation::Default => "",
+        Interpolation::PerspectiveCentroid => "@interpolate( perspective, centroid ) ",
+        Interpolation::PerspectiveSample => "@interpolate( perspective, sample ) ",
+        Interpolation::FlatFirst => "@interpolate( flat, first ) ",
+        Interpolation::FlatEither => "@interpolate( flat, either ) ",
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{current_context, push_context};
+    use super::{current_context, push_context, NodeBuilder, NodeProgram, NodeRef};
+    use crate::materials::{setup, MeshBasicNodeMaterial, SetupContext};
+    use crate::nodes::tsl::{
+        float, to_varying, to_varying_with_interpolation, uint, uv, vec4_join, Interpolation,
+    };
+
+    fn varying_program(fragment: NodeRef) -> NodeProgram {
+        let mut material = MeshBasicNodeMaterial::new();
+        material.fragment_node = Some(fragment);
+        NodeBuilder::new().build(&setup(&material, &SetupContext::default(), None))
+    }
+
+    #[test]
+    fn interpolation_matches_on_both_stages_and_participates_in_the_cache_key() {
+        let render = |value| varying_program(vec4_join(vec![value, float(0.), float(1.)]));
+        let legacy = render(to_varying(Some("testUV"), uv()));
+        let mut keys = std::collections::HashSet::new();
+        for (mode, attribute) in [
+            (Interpolation::Default, ""),
+            (
+                Interpolation::PerspectiveCentroid,
+                "@interpolate( perspective, centroid ) ",
+            ),
+            (
+                Interpolation::PerspectiveSample,
+                "@interpolate( perspective, sample ) ",
+            ),
+            (Interpolation::FlatFirst, "@interpolate( flat, first ) "),
+            (Interpolation::FlatEither, "@interpolate( flat, either ) "),
+        ] {
+            let program = render(to_varying_with_interpolation(Some("testUV"), uv(), mode));
+            let declaration = format!("@location( 0 ) {attribute}testUV : vec2<f32>");
+            for shader in [&program.vertex_wgsl, &program.fragment_wgsl] {
+                assert_eq!(shader.matches(&declaration).count(), 1, "{shader}");
+            }
+            assert!(program.vertex_wgsl.contains("varyings.testUV ="));
+            assert!(keys.insert(program.cache_key));
+            if mode == Interpolation::Default {
+                assert_eq!(program.vertex_wgsl, legacy.vertex_wgsl);
+                assert_eq!(program.fragment_wgsl, legacy.fragment_wgsl);
+            }
+        }
+    }
+
+    #[test]
+    fn interpolation_is_local_to_the_varying() {
+        let source = uv();
+        let first = to_varying_with_interpolation(
+            Some("firstUV"),
+            source.clone(),
+            Interpolation::FlatFirst,
+        );
+        let ordinary = to_varying(Some("otherUV"), source);
+        let index = to_varying(Some("id"), uint(5));
+        let program = varying_program(vec4_join(vec![first, ordinary.x(), index.to_float()]));
+        for shader in [&program.vertex_wgsl, &program.fragment_wgsl] {
+            assert!(shader.contains("@interpolate( flat, first ) firstUV : vec2<f32>"));
+            assert!(shader.contains("@location( 1 ) otherUV : vec2<f32>"));
+            assert!(shader.contains("@interpolate(flat, either) id : u32"));
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "perspective interpolation requires float")]
+    fn integer_varying_rejects_perspective_interpolation() {
+        let _ = to_varying_with_interpolation(None, uint(5), Interpolation::PerspectiveCentroid);
+    }
 
     #[test]
     fn build_context_nests_and_restores() {

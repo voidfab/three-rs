@@ -496,6 +496,7 @@ impl<M: GroupMember> AnimationObjectGroup<M> {
     }
 
     /// `remove( ...objects )`.
+    #[allow(clippy::needless_range_loop)]
     pub fn remove(&mut self, members: &[MemberRef<M>]) {
         let n_bindings = self.bindings.len();
         let mut n_cached_objects = self.n_cached_objects.get();
@@ -543,6 +544,7 @@ impl<M: GroupMember> AnimationObjectGroup<M> {
     }
 
     /// `uncache( ...objects )`.
+    #[allow(clippy::needless_range_loop)]
     pub fn uncache(&mut self, members: &[MemberRef<M>]) {
         let n_bindings = self.bindings.len();
         let mut n_cached_objects = self.n_cached_objects.get();

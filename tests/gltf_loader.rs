@@ -725,10 +725,9 @@ fn anisotropy_and_clearcoat_maps_are_texture_refs() {
 /// `KHR_texture_basisu`: a texture whose extension names a KTX 2.0 image is
 /// loaded through `KTX2Loader`, and the plain `source` (a PNG fallback, here
 /// one that does not exist) is never read — `GLTFTextureBasisUExtension`
-/// runs before the default `loadTexture`. None of three's own basisu assets
-/// loads in the port yet (`CarbonFrameBike.glb` also needs Draco,
-/// `facecap.glb` and `coffeemat.glb` meshopt), so the document is built here
-/// around one of the `textures/ktx2/` samples. The transcode itself is
+/// runs before the default `loadTexture`. This fixture isolates the fallback
+/// choice from the Draco and meshopt compression in three's sample assets.
+/// The transcode itself is
 /// checked byte for byte against three in `tests/ktx2_loader.rs`.
 #[test]
 fn khr_texture_basisu_goes_through_ktx2_loader() {

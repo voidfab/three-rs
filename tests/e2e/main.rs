@@ -7195,6 +7195,109 @@ fn webgpu_sandbox() {
     metal_rung!(webgpu_sandbox);
 }
 
+/// The sandbox's sparse draws, which an image threshold can let through:
+/// the 1000 points and the line square's four segments, and the box turned
+/// by `0.01` / `0.02` per `animate()`. From upstream #377 (erkamyaman).
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "with its page, graded on Metal; not yet run on the Vulkan grading machine"
+)]
+fn webgpu_sandbox_draws_its_points_and_lines() {
+    let _gpu = gpu();
+    let mut app = webgpu_sandbox::init();
+    webgpu_sandbox::animate(&mut app);
+    let render = app.renderer.info().render;
+    assert_eq!((render.points, render.lines), (1000, 4));
+    for _ in 0..STEADY_FRAMES {
+        webgpu_sandbox::animate(&mut app);
+    }
+    let rotation = app.box_mesh.borrow().rotation;
+    let frames = f64::from(STEADY_FRAMES + 1);
+    assert!((rotation.x - frames * 0.01).abs() < 1e-12);
+    assert!((rotation.y - frames * 0.02).abs() < 1e-12);
+}
+
+/// The page's two sliders, `parallaxScale` and `scaleUV`, each change the
+/// frame, with the auto-rotation held so the orbit cannot pass for a texture
+/// change. From upstream #377 (erkamyaman).
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "with its page, graded on Metal; not yet run on the Vulkan grading machine"
+)]
+fn webgpu_parallax_uv_sliders_change_the_frame() {
+    let _gpu = gpu();
+    let mut app = webgpu_parallax_uv::init();
+    webgpu_parallax_uv::animate(&mut app);
+    app.controls.auto_rotate = false;
+    let frame = |app: &mut webgpu_parallax_uv::App| {
+        app.renderer.render(&app.scene, &mut app.camera);
+        app.renderer.read_canvas_pixels().unwrap().2
+    };
+    let base = frame(&mut app);
+    app.parallax_scale.set(vec![0.2]);
+    let shifted = frame(&mut app);
+    assert!(base != shifted, "parallax scale had no effect");
+    app.scale_uv.set(vec![1.0]);
+    assert!(shifted != frame(&mut app), "UV scale had no effect");
+}
+
+/// The page's tone-mapping selector: at exposure 0.7 each of the seven
+/// operators draws its own frame, Neutral at exposure 1 round-trips to the
+/// graded state, and the background's blurriness and intensity each change
+/// the frame. From upstream #377 (erkamyaman).
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "with its page, graded on Metal; not yet run on the Vulkan grading machine"
+)]
+fn webgpu_tonemapping_selector_changes_the_frame() {
+    let _gpu = gpu();
+    let mut app = webgpu_tonemapping::init();
+    webgpu_tonemapping::animate(&mut app);
+    app.renderer.render(&app.scene, &mut app.camera);
+    let fixed = app.renderer.read_canvas_pixels().unwrap().2;
+    app.renderer.tone_mapping_exposure = 0.7;
+    let mut frames: Vec<Vec<u8>> = Vec::new();
+    for (label, operator) in webgpu_tonemapping::TONE_MAPPING_OPTIONS {
+        app.renderer.tone_mapping = operator;
+        app.renderer.render(&app.scene, &mut app.camera);
+        let frame = app.renderer.read_canvas_pixels().unwrap().2;
+        for previous in &frames {
+            let changed = frame
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(previous.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count();
+            assert!(
+                changed > 1000,
+                "duplicate tone mapping: {label} ({changed} pixels changed)"
+            );
+        }
+        frames.push(frame);
+    }
+    app.renderer.tone_mapping_exposure = 1.0;
+    app.renderer.render(&app.scene, &mut app.camera);
+    let restored = app.renderer.read_canvas_pixels().unwrap().2;
+    assert!(
+        restored == fixed,
+        "Neutral did not round-trip, {} changed channels",
+        restored.iter().zip(&fixed).filter(|(x, y)| x != y).count()
+    );
+
+    app.scene.background_blurriness = 0.8;
+    app.renderer.render(&app.scene, &mut app.camera);
+    let blurred = app.renderer.read_canvas_pixels().unwrap().2;
+    assert!(blurred != fixed, "background blur had no effect");
+    app.scene.background_intensity = 0.0;
+    app.renderer.render(&app.scene, &mut app.camera);
+    let dark = app.renderer.read_canvas_pixels().unwrap().2;
+    assert!(dark != blurred, "background intensity had no effect");
+}
+
 /// DamagedHelmet between a mirror and a rough metal sphere, lit and backed
 /// by one environment graph over two equirectangular HDR PMREMs: each read
 /// along `reflectVector * mat4` (an identity rotation uniform), mixed by
@@ -7913,6 +8016,9 @@ fn steady_frame_builds_nothing() {
         };
     }
 
+    rung!(webgpu_sandbox);
+    rung!(webgpu_parallax_uv);
+    rung!(webgpu_tonemapping);
     rung!(webgpu_depth_texture);
     rung!(webgpu_instance_mesh);
     rung!(webgpu_instance_path);

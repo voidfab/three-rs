@@ -549,7 +549,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `UniformGroupNode` | Present | UniformGroup (src/nodes/node.rs:130) | all *_wgsl gates |  |
 | `UniformNode` | Present | UniformNode (src/nodes/node.rs:673), uniform (src/nodes/tsl.rs:456) | all *_wgsl gates, tests/nodes_tsl_batch.rs | `setName()`/`label()` rename in place through `NodeRef::set_name`/`label` |
 | `VarNode` | Present | Node::Var/Let (src/nodes/node.rs:1380,1384), to_var (src/nodes/tsl.rs:454) | all *_wgsl gates |  |
-| `VaryingNode` | Present | Node::Varying (src/nodes/node.rs:1386), to_varying (src/nodes/tsl.rs:489) | tests/nodes_wgsl_varying.rs |  |
+| `VaryingNode` | Present | Node::Varying (src/nodes/node.rs:1386), to_varying (src/nodes/tsl.rs:489); `setInterpolation( type, sampling )` as to_varying_with_interpolation and Node::InterpolatedVarying (upstream #374, UPM1) | tests/nodes_wgsl_varying.rs; src/nodes/builder.rs's interpolation tests (both stages carry the attribute, the cache key differs) |  |
 | `BufferAttributeNode` | Partial | instanced_buffer_attribute (src/nodes/tsl.rs:4395), to_attribute (3758) | tests/nodes_instanced_attributes.rs | no plain/dynamic bufferAttribute() |
 | `BufferNode` | Present | BufferNode (src/nodes/node.rs:869) | webgpu_skinning |  |
 | `BuiltinNode` | Partial | enum Builtin (src/nodes/node.rs:1156) | tests/nodes_compute_wgsl.rs | closed enum; no generic builtin(name) |
@@ -595,7 +595,7 @@ Ported, `#[ignore]`d. Each row gives three's own score against its reference JPE
 | `AtomicFunctionNode` | Present | Node::Atomic (src/nodes/node.rs:1646), atomic_add (src/nodes/tsl.rs:3942) | webgpu_struct_drawindirect, tests/nodes_compute_wgsl.rs |  |
 | `BarrierNode` | Present | Node::Barrier (src/nodes/node.rs:1878), workgroup_barrier, texture_barrier (src/nodes/tsl.rs:5318,5329) | tests/nodes_compute_indirect_wgsl.rs, tests/nodes_tsl_batch.rs | `setup()`'s `allowEarlyReturns`/`allowGlobalVariables = false` ported: no bounds check, vars local to `main` (docs/nodes.md §84.6) |
 | `ComputeBuiltinNode` | Present | Builtin::WorkgroupId/LocalId/GlobalId/NumWorkgroups/SubgroupSize (src/nodes/node.rs:1156) | tests/nodes_compute_wgsl.rs, tests/nodes_tsl_batch.rs |  |
-| `ComputeNode` | Present | compute_node (src/nodes/tsl.rs:3778) | webgpu_compute_points; tests/nodes_tsl_batch.rs (the dispatch split past `maxComputeWorkgroupsPerDimension`, TRS5), webgpu_compute_texture_3d (125 000 workgroups, graded on Metal) |  |
+| `ComputeNode` | Present | compute_node (src/nodes/tsl.rs:3778) | webgpu_compute_points; tests/nodes_tsl_batch.rs (the dispatch split past `maxComputeWorkgroupsPerDimension`, TRS5), webgpu_compute_texture_3d (125 000 workgroups, graded on Metal); tests/nodes_compute_wgsl.rs and tests/renderer_compute_subgroups.rs (`nodes::compute_dispatch` at the device's own limit, a grid past it or past `u32` refused as `Error::ComputeDispatch`; upstream #376, UPM1) |  |
 | `SubgroupFunctionNode` | Partial | Node::Subgroup (src/nodes/node.rs:1886), src/nodes/tsl/gpgpu.rs | tests/nodes_tsl_batch.rs, tests/renderer_compute_subgroups.rs | every method ported and its WGSL gated; naga 30 cannot run `subgroupElect` or a non-`u32` broadcast/shuffle id (docs/nodes.md §84.4) |
 | `WorkgroupInfoNode` | Present | Node::Workgroup (src/nodes/node.rs:1656), workgroup_array (src/nodes/tsl.rs:3967) | tests/nodes_compute_indirect_wgsl.rs |  |
 | `AmbientLightNode` | Present | ambient_lights (src/materials/phong.rs:386,223) | webgpu_materials_toon; tests/lights_color_node.rs (colorNode) |  |

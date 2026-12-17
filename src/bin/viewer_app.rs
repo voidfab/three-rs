@@ -49,6 +49,10 @@
 //! [`FrameTimer::WARMUP`] frames have gone by, so the first frame's program
 //! builds and uploads never count.
 
+#[path = "viewer_cli.rs"]
+mod cli;
+
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -71,28 +75,14 @@ use winit::window::{Window, WindowId};
 
 // ---------------------------------------------------------------- the scenes
 
-/// An example's three.js name: its module's, unless the table gives one.
-/// Three's `webgpu_textures_2d-array_compressed` has a hyphen, which a Rust
-/// module name cannot.
-macro_rules! example_name {
-    ($module:ident) => {
-        stringify!($module)
+// Cargo excludes nested crates. graded_manifests links to web/manifests
+// in the checkout and Cargo follows the link when packaging the viewer.
+macro_rules! manifest {
+    (web, $name:expr) => {
+        include_str!(concat!("graded_manifests/", $name, ".json"))
     };
-    ($module:ident $name:literal) => {
-        $name
-    };
-}
-
-/// The example's `init()`, driven to completion when it is `async` — a row
-/// that ends in `await`, for a page whose `init()` awaits something. Native
-/// code can block, and the futures a port's `init()` awaits (a readback) are
-/// already finished natively, so blocking on them is free.
-macro_rules! example_init {
-    ($module:ident) => {
-        $module::init()
-    };
-    ($module:ident await) => {
-        pollster::block_on($module::init())
+    (viewer, $name:expr) => {
+        include_str!(concat!("viewer_manifests/", $name, ".json"))
     };
 }
 
@@ -106,7 +96,7 @@ macro_rules! example_init {
 /// each example's `animate()` and carried a table of their camera targets and
 /// renderer options, and each of those was a place to get an example wrong.
 macro_rules! examples {
-    ( $( $variant:ident , $module:ident , $path:literal $( , $name:literal )? $( , $aw:ident )? ; )* ) => {
+    ( $( $kind:ident $variant:ident , $module:ident , $path:literal $( , $name:literal )? $( , $aw:ident )? ; )* ) => {
         $(
             #[path = $path]
             #[allow(dead_code)] // each module's `main()` is unused here
@@ -132,6 +122,12 @@ macro_rules! examples {
             const ALL: [Which; [$( stringify!($variant) ),*].len()] = [
                 $( Self::$variant, )*
             ];
+
+            fn manifest(self) -> &'static str {
+                match self {
+                    $( Self::$variant => manifest!($kind, example_name!($module $( $name )?)), )*
+                }
+            }
 
             fn name(self) -> &'static str {
                 match self {
@@ -197,168 +193,12 @@ macro_rules! examples {
     };
 }
 
-examples! {
-DepthTexture, webgpu_depth_texture, "../../examples/webgpu_depth_texture.rs";
-InstanceMesh, webgpu_instance_mesh, "../../examples/webgpu_instance_mesh.rs";
-MaterialsBasic, webgpu_materials_basic, "../../examples/webgpu_materials_basic.rs";
-Rtt, webgpu_rtt, "../../examples/webgpu_rtt.rs";
-LightsPhong, webgpu_lights_phong, "../../examples/webgpu_lights_phong.rs";
-Morphtargets, webgpu_morphtargets, "../../examples/webgpu_morphtargets.rs";
-Shadowmap, webgpu_shadowmap, "../../examples/webgpu_shadowmap.rs";
-LightsPhysical, webgpu_lights_physical, "../../examples/webgpu_lights_physical.rs";
-PostprocessingMasking, webgpu_postprocessing_masking, "../../examples/webgpu_postprocessing_masking.rs";
-TslGalaxy, webgpu_tsl_galaxy, "../../examples/webgpu_tsl_galaxy.rs";
-Skinning, webgpu_skinning, "../../examples/webgpu_skinning.rs";
-MeshBatch, webgpu_mesh_batch, "../../examples/webgpu_mesh_batch.rs";
-PostprocessingRadialBlur, webgpu_postprocessing_radial_blur, "../../examples/webgpu_postprocessing_radial_blur.rs";
-Materials, webgpu_materials, "../../examples/webgpu_materials.rs";
-PostprocessingSsaa, webgpu_postprocessing_ssaa, "../../examples/webgpu_postprocessing_ssaa.rs";
-PmremCubemap, webgpu_pmrem_cubemap, "../../examples/webgpu_pmrem_cubemap.rs";
-PostprocessingBloomSelective, webgpu_postprocessing_bloom_selective, "../../examples/webgpu_postprocessing_bloom_selective.rs";
-ComputePoints, webgpu_compute_points, "../../examples/webgpu_compute_points.rs";
-LinesFat, webgpu_lines_fat, "../../examples/webgpu_lines_fat.rs";
-LinesFatRaycasting, webgpu_lines_fat_raycasting, "../../examples/webgpu_lines_fat_raycasting.rs";
-PmremTest, webgpu_pmrem_test, "../../examples/webgpu_pmrem_test.rs";
-PostprocessingDifference, webgpu_postprocessing_difference, "../../examples/webgpu_postprocessing_difference.rs";
-PostprocessingDirect, webgpu_postprocessing_direct, "../../examples/webgpu_postprocessing_direct.rs";
-FurnaceTest, webgpu_furnace_test, "../../examples/webgpu_furnace_test.rs";
-PostprocessingAnamorphic, webgpu_postprocessing_anamorphic, "../../examples/webgpu_postprocessing_anamorphic.rs";
-PmremScene, webgpu_pmrem_scene, "../../examples/webgpu_pmrem_scene.rs";
-PostprocessingBloom, webgpu_postprocessing_bloom, "../../examples/webgpu_postprocessing_bloom.rs";
-MaterialsEnvmaps, webgpu_materials_envmaps, "../../examples/webgpu_materials_envmaps.rs";
-MaterialsCubemapMipmaps, webgpu_materials_cubemap_mipmaps, "../../examples/webgpu_materials_cubemap_mipmaps.rs";
-PostprocessingBloomEmissive, webgpu_postprocessing_bloom_emissive, "../../examples/webgpu_postprocessing_bloom_emissive.rs";
-InstanceUniform, webgpu_instance_uniform, "../../examples/webgpu_instance_uniform.rs";
-TslInteroperability, webgpu_tsl_interoperability, "../../examples/webgpu_tsl_interoperability.rs";
-PmremEquirectangular, webgpu_pmrem_equirectangular, "../../examples/webgpu_pmrem_equirectangular.rs";
-PostprocessingCa, webgpu_postprocessing_ca, "../../examples/webgpu_postprocessing_ca.rs";
-LoaderGltf, webgpu_loader_gltf, "../../examples/webgpu_loader_gltf.rs";
-Mrt, webgpu_mrt, "../../examples/webgpu_mrt.rs";
-CustomFogBackground, webgpu_custom_fog_background, "../../examples/webgpu_custom_fog_background.rs";
-LoaderGltfSheen, webgpu_loader_gltf_sheen, "../../examples/webgpu_loader_gltf_sheen.rs";
-Deferred, webgpu_deferred, "../../examples/webgpu_deferred.rs";
-LoaderGltfAnisotropy, webgpu_loader_gltf_anisotropy, "../../examples/webgpu_loader_gltf_anisotropy.rs";
-LoaderGltfTransmission, webgpu_loader_gltf_transmission, "../../examples/webgpu_loader_gltf_transmission.rs";
-MaterialsTextureManualmipmap, webgpu_materials_texture_manualmipmap, "../../examples/webgpu_materials_texture_manualmipmap.rs";
-TslVfxFlames, webgpu_tsl_vfx_flames, "../../examples/webgpu_tsl_vfx_flames.rs";
-ProceduralTexture, webgpu_procedural_texture, "../../examples/webgpu_procedural_texture.rs";
-PostprocessingSobel, webgpu_postprocessing_sobel, "../../examples/webgpu_postprocessing_sobel.rs";
-PostprocessingFxaa, webgpu_postprocessing_fxaa, "../../examples/webgpu_postprocessing_fxaa.rs";
-PostprocessingTransition, webgpu_postprocessing_transition, "../../examples/webgpu_postprocessing_transition.rs";
-TslRagingSea, webgpu_tsl_raging_sea, "../../examples/webgpu_tsl_raging_sea.rs";
-TslAngularSlicing, webgpu_tsl_angular_slicing, "../../examples/webgpu_tsl_angular_slicing.rs";
-Textures2dArrayCompressed, webgpu_textures_2d_array_compressed, "../../examples/webgpu_textures_2d-array_compressed.rs", "webgpu_textures_2d-array_compressed";
-ComputeTexture, webgpu_compute_texture, "../../examples/webgpu_compute_texture.rs";
-VolumePerlin, webgpu_volume_perlin, "../../examples/webgpu_volume_perlin.rs";
-ShadowmapVsm, webgpu_shadowmap_vsm, "../../examples/webgpu_shadowmap_vsm.rs";
-ShadowmapPointlight, webgpu_shadowmap_pointlight, "../../examples/webgpu_shadowmap_pointlight.rs";
-StructDrawindirect, webgpu_struct_drawindirect, "../../examples/webgpu_struct_drawindirect.rs";
-Particles, webgpu_particles, "../../examples/webgpu_particles.rs";
-Clearcoat, webgpu_clearcoat, "../../examples/webgpu_clearcoat.rs";
-ModifierCurve, webgpu_modifier_curve, "../../examples/webgpu_modifier_curve.rs";
-CameraArray, webgpu_camera_array, "../../examples/webgpu_camera_array.rs";
-Sprites, webgpu_sprites, "../../examples/webgpu_sprites.rs";
-InstanceSprites, webgpu_instance_sprites, "../../examples/webgpu_instance_sprites.rs";
-MaterialsToon, webgpu_materials_toon, "../../examples/webgpu_materials_toon.rs";
-Occlusion, webgpu_occlusion, "../../examples/webgpu_occlusion.rs";
-FogHeight, webgpu_fog_height, "../../examples/webgpu_fog_height.rs";
-ShadowmapOpacity, webgpu_shadowmap_opacity, "../../examples/webgpu_shadowmap_opacity.rs";
-MultipleRendertargets, webgpu_multiple_rendertargets, "../../examples/webgpu_multiple_rendertargets.rs";
-MultipleRendertargetsReadback, webgpu_multiple_rendertargets_readback, "../../examples/webgpu_multiple_rendertargets_readback.rs";
-Texturegrad, webgpu_texturegrad, "../../examples/webgpu_texturegrad.rs";
-Texturegather, webgpu_texturegather, "../../examples/webgpu_texturegather.rs";
-LightsSelective, webgpu_lights_selective, "../../examples/webgpu_lights_selective.rs";
-LoaderGltfCompressed, webgpu_loader_gltf_compressed, "../../examples/webgpu_loader_gltf_compressed.rs";
-Equirectangular, webgpu_equirectangular, "../../examples/webgpu_equirectangular.rs";
-SkinningPoints, webgpu_skinning_points, "../../examples/webgpu_skinning_points.rs";
-InstancePoints, webgpu_instance_points, "../../examples/webgpu_instance_points.rs";
-TexturesPartialupdate, webgpu_textures_partialupdate, "../../examples/webgpu_textures_partialupdate.rs";
-Layers, webgpu_layers, "../../examples/webgpu_layers.rs";
-LoaderGltfDiffuseRoughness, webgpu_loader_gltf_diffuse_roughness, "../../examples/webgpu_loader_gltf_diffuse_roughness.rs";
-CubemapMix, webgpu_cubemap_mix, "../../examples/webgpu_cubemap_mix.rs";
-Mirror, webgpu_mirror, "../../examples/webgpu_mirror.rs";
-TslHalftone, webgpu_tsl_halftone, "../../examples/webgpu_tsl_halftone.rs";
-TslEarth, webgpu_tsl_earth, "../../examples/webgpu_tsl_earth.rs";
-Lightprobe, webgpu_lightprobe, "../../examples/webgpu_lightprobe.rs";
-LightprobeCubecamera, webgpu_lightprobe_cubecamera, "../../examples/webgpu_lightprobe_cubecamera.rs", await;
-Sky, webgpu_sky, "../../examples/webgpu_sky.rs";
-Backdrop, webgpu_backdrop, "../../examples/webgpu_backdrop.rs";
-PostprocessingMotionBlur, webgpu_postprocessing_motion_blur, "../../examples/webgpu_postprocessing_motion_blur.rs";
-Portal, webgpu_portal, "../../examples/webgpu_portal.rs";
-PostprocessingTraa, webgpu_postprocessing_traa, "../../examples/webgpu_postprocessing_traa.rs";
-DisplayStereo, webgpu_display_stereo, "../../examples/webgpu_display_stereo.rs";
-Ocean, webgpu_ocean, "../../examples/webgpu_ocean.rs";
-Water, webgpu_water, "../../examples/webgpu_water.rs";
-PostprocessingAo, webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs";
-PostprocessingGodrays, webgpu_postprocessing_godrays, "../../examples/webgpu_postprocessing_godrays.rs";
-PostprocessingLensflare, webgpu_postprocessing_lensflare, "../../examples/webgpu_postprocessing_lensflare.rs";
-PostprocessingDofBasic, webgpu_postprocessing_dof_basic, "../../examples/webgpu_postprocessing_dof_basic.rs";
-PostprocessingDof, webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs";
-PostprocessingSsr, webgpu_postprocessing_ssr, "../../examples/webgpu_postprocessing_ssr.rs";
-PostprocessingSmaa, webgpu_postprocessing_smaa, "../../examples/webgpu_postprocessing_smaa.rs";
-PostprocessingPixel, webgpu_postprocessing_pixel, "../../examples/webgpu_postprocessing_pixel.rs";
-PostprocessingSsgi, webgpu_postprocessing_ssgi, "../../examples/webgpu_postprocessing_ssgi.rs";
-PostprocessingSss, webgpu_postprocessing_sss, "../../examples/webgpu_postprocessing_sss.rs";
-Postprocessing3dlut, webgpu_postprocessing_3dlut, "../../examples/webgpu_postprocessing_3dlut.rs";
-PostprocessingOutline, webgpu_postprocessing_outline, "../../examples/webgpu_postprocessing_outline.rs";
-Oit, webgpu_oit, "../../examples/webgpu_oit.rs";
-PostprocessingRetro, webgpu_postprocessing_retro, "../../examples/webgpu_postprocessing_retro.rs";
-PostprocessingSsrDenoise, webgpu_postprocessing_ssr_denoise, "../../examples/webgpu_postprocessing_ssr_denoise.rs";
-UpscalingFsr1, webgpu_upscaling_fsr1, "../../examples/webgpu_upscaling_fsr1.rs";
-Clipping, webgpu_clipping, "../../examples/webgpu_clipping.rs";
-ClippingStencil, webgpu_clipping_stencil, "../../examples/webgpu_clipping_stencil.rs";
-LoaderGltfIridescence, webgpu_loader_gltf_iridescence, "../../examples/webgpu_loader_gltf_iridescence.rs";
-MaterialsTransmission, webgpu_materials_transmission, "../../examples/webgpu_materials_transmission.rs";
-UpscalingTaau, webgpu_upscaling_taau, "../../examples/webgpu_upscaling_taau.rs";
-Tonemapping, webgpu_tonemapping, "../../examples/webgpu_tonemapping.rs";
-MorphtargetsFace, webgpu_morphtargets_face, "../../examples/webgpu_morphtargets_face.rs";
-ParallaxUv, webgpu_parallax_uv, "../../examples/webgpu_parallax_uv.rs";
-BackdropArea, webgpu_backdrop_area, "../../examples/webgpu_backdrop_area.rs";
-VolumeCloud, webgpu_volume_cloud, "../../examples/webgpu_volume_cloud.rs";
-MrtMask, webgpu_mrt_mask, "../../examples/webgpu_mrt_mask.rs";
-MaterialsDisplacementmap, webgpu_materials_displacementmap, "../../examples/webgpu_materials_displacementmap.rs";
-ReflectionRoughness, webgpu_reflection_roughness, "../../examples/webgpu_reflection_roughness.rs";
-LoaderGltfDispersion, webgpu_loader_gltf_dispersion, "../../examples/webgpu_loader_gltf_dispersion.rs";
-CubemapDynamic, webgpu_cubemap_dynamic, "../../examples/webgpu_cubemap_dynamic.rs";
-Textures2dArray, webgpu_textures_2d_array, "../../examples/webgpu_textures_2d-array.rs", "webgpu_textures_2d-array";
-Caustics, webgpu_caustics, "../../examples/webgpu_caustics.rs";
-SkinningInstancing, webgpu_skinning_instancing, "../../examples/webgpu_skinning_instancing.rs";
-CustomFogScattering, webgpu_custom_fog_scattering, "../../examples/webgpu_custom_fog_scattering.rs";
-Sandbox, webgpu_sandbox, "../../examples/webgpu_sandbox.rs";
-CubemapAdjustments, webgpu_cubemap_adjustments, "../../examples/webgpu_cubemap_adjustments.rs";
-ComputeTexture3d, webgpu_compute_texture_3d, "../../examples/webgpu_compute_texture_3d.rs";
-MaterialsEnvmapsGroundprojected, webgpu_materials_envmaps_groundprojected, "../../examples/webgpu_materials_envmaps_groundprojected.rs";
-LightsSpotlight, webgpu_lights_spotlight, "../../examples/webgpu_lights_spotlight.rs";
-ParticlesSoft, webgpu_particles_soft, "../../examples/webgpu_particles_soft.rs";
-Lensflares, webgpu_lensflares, "../../examples/webgpu_lensflares.rs";
-MaterialsLightmap, webgpu_materials_lightmap, "../../examples/webgpu_materials_lightmap.rs";
-LightsIesSpotlight, webgpu_lights_ies_spotlight, "../../examples/webgpu_lights_ies_spotlight.rs";
-LinesFatWireframe, webgpu_lines_fat_wireframe, "../../examples/webgpu_lines_fat_wireframe.rs";
-MaterialsSss, webgpu_materials_sss, "../../examples/webgpu_materials_sss.rs";
-AnimationRetargetingReadyplayer, webgpu_animation_retargeting_readyplayer, "../../examples/webgpu_animation_retargeting_readyplayer.rs";
-ComputeGeometry, webgpu_compute_geometry, "../../examples/webgpu_compute_geometry.rs";
-ReflectionBlurred, webgpu_reflection_blurred, "../../examples/webgpu_reflection_blurred.rs";
-Lightprobes, webgpu_lightprobes, "../../examples/webgpu_lightprobes.rs";
-ShadowContact, webgpu_shadow_contact, "../../examples/webgpu_shadow_contact.rs";
-LightsSunlight, webgpu_lights_sunlight, "../../examples/webgpu_lights_sunlight.rs";
-GeneratorBuilding, webgpu_generator_building, "../../examples/webgpu_generator_building.rs";
-ShadowmapCsm, webgpu_shadowmap_csm, "../../examples/webgpu_shadowmap_csm.rs";
-LightsClustered, webgpu_lights_clustered, "../../examples/webgpu_lights_clustered.rs";
-LightsDynamic, webgpu_lights_dynamic, "../../examples/webgpu_lights_dynamic.rs";
-ShadowmapArray, webgpu_shadowmap_array, "../../examples/webgpu_shadowmap_array.rs";
-BackdropWater, webgpu_backdrop_water, "../../examples/webgpu_backdrop_water.rs";
-AnimationRetargeting, webgpu_animation_retargeting, "../../examples/webgpu_animation_retargeting.rs";
-TslProceduralTerrain, webgpu_tsl_procedural_terrain, "../../examples/webgpu_tsl_procedural_terrain.rs";
-GeometryLoft, webgpu_geometry_loft, "../../examples/webgpu_geometry_loft.rs";
-TslWood, webgpu_tsl_wood, "../../examples/webgpu_tsl_wood.rs";
-TslVfxTornado, webgpu_tsl_vfx_tornado, "../../examples/webgpu_tsl_vfx_tornado.rs";
-VolumeCaustics, webgpu_volume_caustics, "../../examples/webgpu_volume_caustics.rs";
-ComputeParticlesSnow, webgpu_compute_particles_snow, "../../examples/webgpu_compute_particles_snow.rs";
-GaussianSplat, webgpu_gaussian_splat, "../../examples/webgpu_gaussian_splat.rs";
-PostprocessingFog, webgpu_postprocessing_fog, "../../examples/webgpu_postprocessing_fog.rs";
-LightprobesComplex, webgpu_lightprobes_complex, "../../examples/webgpu_lightprobes_complex.rs";
-ComputeParticlesRain, webgpu_compute_particles_rain, "../../examples/webgpu_compute_particles_rain.rs";
-MaterialsRetroreflection, webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs";
+include!("viewer_scenes.rs");
+
+#[derive(Clone, Copy)]
+enum Direction {
+    Previous,
+    Next,
 }
 
 impl Which {
@@ -378,16 +218,41 @@ impl Which {
         self.name().trim_start_matches("webgpu_")
     }
 
-    /// The example after this one, for `]` and `VIEWER_AUTOSWITCH`.
-    fn next(self) -> Self {
-        let i = Self::ALL.iter().position(|w| *w == self).unwrap();
-        Self::ALL[(i + 1) % Self::ALL.len()]
+    /// Keep asset checks available after installation, when the source
+    /// checkout and the browser manifests may no longer exist.
+    fn check_assets(self, three: Option<&std::path::Path>) -> Result<(), String> {
+        let files: Vec<String> = serde_json::from_str(self.manifest())
+            .map_err(|e| format!("invalid asset list for {}: {e}", self.name()))?;
+        for file in files {
+            let Some(root) = three else {
+                return Err(format!(
+                    "{} needs {file}. Set THREE_JS_DIR to the three.js checkout or try shadowmap.",
+                    self.name()
+                ));
+            };
+            let path = root.join(file);
+            if !path.is_file() {
+                return Err(format!(
+                    "{} needs {}. Set THREE_JS_DIR to the three.js checkout or try shadowmap.",
+                    self.name(),
+                    path.display()
+                ));
+            }
+        }
+        Ok(())
     }
 
-    /// The example before this one, for `[`.
-    fn previous(self) -> Self {
-        let i = Self::ALL.iter().position(|w| *w == self).unwrap();
-        Self::ALL[(i + Self::ALL.len() - 1) % Self::ALL.len()]
+    /// Skip scenes with missing assets when cycling. An explicitly requested
+    /// scene still reports the first missing file on startup.
+    fn neighbor(self, direction: Direction, available: impl Fn(Self) -> bool) -> Option<Self> {
+        let start = Self::ALL.iter().position(|&w| w == self).unwrap();
+        let len = Self::ALL.len();
+        (1..len)
+            .map(|offset| match direction {
+                Direction::Next => Self::ALL[(start + offset) % len],
+                Direction::Previous => Self::ALL[(start + len - offset) % len],
+            })
+            .find(|&which| available(which))
     }
 
     fn list() -> String {
@@ -538,6 +403,7 @@ struct Gpu {
 }
 
 struct Viewer {
+    three: Option<std::path::PathBuf>,
     which: Which,
     instance: Option<wgpu::Instance>,
     scene: Option<Example>,
@@ -577,10 +443,14 @@ impl Viewer {
         gpu.surface.configure(scene.renderer().device(), &config);
     }
 
-    fn switch(&mut self, which: Which) {
-        if which == self.which {
+    fn switch(&mut self, direction: Direction) {
+        let Some(which) = self
+            .which
+            .neighbor(direction, |w| w.check_assets(self.three.as_deref()).is_ok())
+        else {
+            eprintln!("viewer: no other scene has all its assets. Set THREE_JS_DIR to the three.js checkout.");
             return;
-        }
+        };
         println!("switching to {}", which.name());
         self.which = which;
         // Drop the old scene (and its device) before the new one is built.
@@ -707,7 +577,7 @@ impl ApplicationHandler for Viewer {
                 .expect("three-rs viewer: cannot create a window"),
         );
 
-        // A Vulkan surface needs the instance to carry the display handle, so
+        // The window surface needs the instance to carry the display handle, so
         // the instance is created here and handed to the renderer.
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: three_rs::BACKENDS,
@@ -773,8 +643,8 @@ impl ApplicationHandler for Viewer {
                 // key the controls bind is the example's.
                 match event.logical_key.as_ref() {
                     Key::Named(NamedKey::Escape) => event_loop.exit(),
-                    Key::Character("[") => self.switch(self.which.previous()),
-                    Key::Character("]") => self.switch(self.which.next()),
+                    Key::Character("[") => self.switch(Direction::Previous),
+                    Key::Character("]") => self.switch(Direction::Next),
                     key => {
                         let arrow = match key {
                             Key::Named(NamedKey::ArrowLeft) => Some(OrbitKey::ArrowLeft),
@@ -868,7 +738,7 @@ impl ApplicationHandler for Viewer {
                 if let Some(period) = self.autoswitch {
                     if self.last_switch.elapsed().as_secs_f64() >= period {
                         self.last_switch = Instant::now();
-                        self.switch(self.which.next());
+                        self.switch(Direction::Next);
                     }
                 }
                 self.redraw();
@@ -884,6 +754,11 @@ impl ApplicationHandler for Viewer {
 
 // ------------------------------------------------------------ headless mode
 
+fn presentation_path(shot: &str) -> String {
+    let stem = shot.strip_suffix(".png").unwrap_or(shot);
+    format!("{stem}.present.png")
+}
+
 /// The count half of the performance ladder: three more frames of the example,
 /// tiled into `target/e2e/<example>/strip.png` with each frame's draw calls and
 /// build counts in the gutter under it (issue #68).
@@ -892,7 +767,10 @@ impl ApplicationHandler for Viewer {
 /// reason: the time says a frame is cheap, the counts say why — a frame that
 /// re-uploads a live geometry or rebuilds a program shows an orange line here
 /// while staying well inside the time ceiling.
-fn write_strip(which: Which, scene: &mut Example) {
+fn write_strip(which: Which, scene: &mut Example) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = std::path::Path::new("target/e2e").join(which.name());
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let path = dir.join("strip.png");
     let strip = three_rs::testing::strip(
         scene,
         |scene| scene.renderer(),
@@ -901,8 +779,7 @@ fn write_strip(which: Which, scene: &mut Example) {
             ("", &mut |_: &mut Example| {}),
             ("", &mut |_: &mut Example| {}),
         ],
-    )
-    .expect("three-rs viewer: the strip could not be read back");
+    )?;
 
     for (index, frame) in strip.frames.iter().enumerate() {
         println!(
@@ -913,31 +790,43 @@ fn write_strip(which: Which, scene: &mut Example) {
         );
     }
 
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target/e2e")
-        .join(which.name());
-    std::fs::create_dir_all(&dir).expect("three-rs viewer: cannot create the strip directory");
-    let path = dir.join("strip.png");
-    strip.write_png(path.to_str().expect("three-rs viewer: the path is UTF-8"));
+    strip
+        .try_write_png(path.to_str().expect("the example name is UTF-8"))
+        .map_err(|e| format!("cannot write strip {}: {e}", path.display()))?;
     println!("{}: wrote {}", which.name(), path.display());
+    Ok(())
 }
 
 /// Drives `--orbit` / `--zoom` / `--pan` through the example's own controls,
 /// as synthetic events, so that what a flag renders is exactly what the same
 /// drag on the window would.
-fn drive(scene: &mut Example, size: (u32, u32), orbit: (f64, f64), zoom: f64, pan: (f64, f64)) {
+fn drive(
+    scene: &mut Example,
+    size: (u32, u32),
+    orbit: (f64, f64),
+    zoom: f64,
+    pan: (f64, f64),
+) -> Result<(), &'static str> {
     if orbit == (0.0, 0.0) && zoom == 0.0 && pan == (0.0, 0.0) {
-        return;
+        return Ok(());
     }
 
     let centre = (size.0 as f64 / 2.0, size.1 as f64 / 2.0);
-    let Some((controls, mut camera)) = scene.controls_and_camera() else {
-        eprintln!(
-            "--orbit/--zoom/--pan ignored: this example's page creates no OrbitControls, \
-             so neither does it"
-        );
-        return;
-    };
+    let (controls, mut camera) = scene
+        .controls_and_camera()
+        .ok_or("this example has no OrbitControls for --orbit, --zoom or --pan")?;
+    if !controls.enabled {
+        return Err("this example disables OrbitControls");
+    }
+    if orbit != (0.0, 0.0) && !controls.enable_rotate {
+        return Err("this example disables --orbit");
+    }
+    if zoom != 0.0 && !controls.enable_zoom {
+        return Err("this example disables --zoom");
+    }
+    if pan != (0.0, 0.0) && !controls.enable_pan {
+        return Err("this example disables --pan");
+    }
 
     let at = |button: OrbitButton, x: f64, y: f64| PointerEvent {
         pointer_id: 1,
@@ -986,25 +875,34 @@ fn drive(scene: &mut Example, size: (u32, u32), orbit: (f64, f64), zoom: f64, pa
         );
         controls.pointer_up(&at(OrbitButton::Right, centre.0 + pan.0, centre.1 + pan.1));
     }
+    Ok(())
+}
+
+// Report filesystem and PNG errors to the caller,
+// including errors on the final flush, before claiming that the file exists.
+fn save_png(path: &str, width: u32, height: u32, pixels: &[u8]) -> Result<(), String> {
+    three_rs::testing::try_write_png(path, width, height, pixels)
+        .map_err(|e| format!("cannot write screenshot {path:?}: {e}"))
 }
 
 /// Renders `frames` frames headless, reporting the steady-state frame time
 /// (`--headless`), and with `path` also writes the canvas as a PNG plus the
 /// result of `Renderer::present()` into an off-screen `bgra8unorm` texture, so
 /// the blit the window uses is covered too (`--screenshot`).
-#[allow(clippy::too_many_arguments)] // internal to the viewer binary
-fn screenshot(
-    which: Which,
-    size: (u32, u32),
-    frames: u32,
-    path: Option<&str>,
-    orbit: (f64, f64),
-    zoom: f64,
-    pan: (f64, f64),
-    pinned: &[(String, f64)],
-    // `series` is `--times`: one file per time, named `<stem>_<t>.png`.
-    series: bool,
-) {
+fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
+    let cli::Options {
+        which,
+        size,
+        frames,
+        shot,
+        orbit,
+        zoom,
+        pan,
+        pinned,
+        series,
+        ..
+    } = options;
+    let path = shot.as_deref();
     if !pinned.is_empty() {
         for (index, (label, time)) in pinned.iter().enumerate() {
             // `--time` / `--times`: the page's clock stands still at T, which
@@ -1027,20 +925,30 @@ fn screenshot(
                 );
             }
             scene.set_size(size.0, size.1);
-            drive(&mut scene, size, orbit, zoom, pan);
+            drive(&mut scene, size, orbit, zoom, pan)?;
 
-            for _ in 0..frames.max(1) {
+            for _ in 0..frames {
                 scene.animate();
             }
 
-            let Some(path) = path else { continue };
-            let (width, height, pixels) = scene.renderer().read_canvas_pixels().unwrap();
+            let Some(path) = path else {
+                scene
+                    .renderer()
+                    .device()
+                    .poll(wgpu::PollType::wait_indefinitely())?;
+                println!(
+                    "{}: rendered {frames} frame(s) at pinned t={time}s",
+                    which.name()
+                );
+                continue;
+            };
+            let (width, height, pixels) = scene.renderer().read_canvas_pixels()?;
             let out = if !series {
                 path.to_string()
             } else {
-                format!("{}_{label}.png", path.trim_end_matches(".png"))
+                format!("{}_{label}.png", path.strip_suffix(".png").unwrap_or(path))
             };
-            three_rs::testing::write_png(&out, width, height, &pixels);
+            save_png(&out, width, height, &pixels)?;
             println!(
                 "wrote {out} ({width}x{height}) at pinned t={time}s \
                  (Date.now() = performance.now() = {}ms)",
@@ -1049,7 +957,7 @@ fn screenshot(
         }
 
         three_rs::testing::pin_time(None);
-        return;
+        return Ok(());
     }
 
     let mut scene = Example::build(which, None);
@@ -1058,21 +966,20 @@ fn screenshot(
         scene.renderer().adapter_info().name.clone()
     );
     scene.set_size(size.0, size.1);
-    drive(&mut scene, size, orbit, zoom, pan);
+    drive(&mut scene, size, orbit, zoom, pan)?;
 
     // Each frame is timed from the example's `animate()` to the GPU finishing
     // it — there is no vsync here, so this is the whole cost of a frame, the
     // number the e2e harness's steady-frame ceiling is compared against. The
     // clock runs, so the example animates exactly as it does in the window.
     let mut timer = FrameTimer::new();
-    for frame in 0..frames.max(1) {
+    for frame in 0..frames {
         let t0 = Instant::now();
         scene.animate();
         scene
             .renderer()
             .device()
-            .poll(wgpu::PollType::wait_indefinitely())
-            .unwrap();
+            .poll(wgpu::PollType::wait_indefinitely())?;
         let elapsed = t0.elapsed();
         timer.record(elapsed);
         if std::env::var("VIEWER_TRACE").is_ok() {
@@ -1087,12 +994,22 @@ fn screenshot(
         timer.report()
     );
 
-    write_strip(which, &mut scene);
+    // The diagnostic strip animates three more frames. Save the requested
+    // frame and its presentation first, while they still show frame N.
+    if let Some(path) = path {
+        save_frame(&mut scene, path, frames)?;
+    }
+    write_strip(which, &mut scene)
+}
 
-    let Some(path) = path else { return };
-
-    let (width, height, pixels) = scene.renderer().read_canvas_pixels().unwrap();
-    three_rs::testing::write_png(path, width, height, &pixels);
+fn save_frame(
+    scene: &mut Example,
+    path: &str,
+    frames: u32,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (width, height, pixels) = scene.renderer().read_canvas_pixels()?;
+    let present_path = presentation_path(path);
+    save_png(path, width, height, &pixels)?;
     println!("wrote {path} ({width}x{height}) after {frames} frame(s)");
 
     // And the present path, into the format a Wayland surface hands out.
@@ -1113,7 +1030,9 @@ fn screenshot(
         view_formats: &[],
     });
     let view = target.create_view(&Default::default());
-    assert!(scene.renderer().present(&view, format));
+    if !scene.renderer().present(&view, format) {
+        return Err("nothing to present for screenshot".into());
+    }
 
     let bytes_per_row = (width * 4).div_ceil(256) * 256;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -1148,8 +1067,8 @@ fn screenshot(
 
     let slice = buffer.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
-    device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
-    let padded = slice.get_mapped_range().unwrap().to_vec();
+    device.poll(wgpu::PollType::wait_indefinitely())?;
+    let padded = slice.get_mapped_range()?.to_vec();
     buffer.unmap();
 
     let mut rgba = Vec::with_capacity((width * height * 4) as usize);
@@ -1161,126 +1080,52 @@ fn screenshot(
         }
     }
 
-    let present_path = path.replace(".png", "") + ".present.png";
-    three_rs::testing::write_png(&present_path, width, height, &rgba);
+    save_png(&present_path, width, height, &rgba)?;
     println!("wrote {present_path} (the blit Renderer::present() does)");
+    Ok(())
 }
 
 /// The viewer's entry point; `src/bin/viewer.rs` calls it on every target but
 /// wasm32.
-pub fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-
-    let mut which = Which::ALL[0];
-    let mut size = (800u32, 500u32);
-    let mut frames = 1u32;
-    let mut shot: Option<String> = None;
-    let mut headless = false;
-    let mut orbit = (0.0f64, 0.0f64);
-    let mut zoom = 0.0f64;
-    let mut pan = (0.0f64, 0.0f64);
-    // `--time` / `--times`: the label is kept as typed, for the file name.
-    let mut pinned: Vec<(String, f64)> = Vec::new();
-    let mut series = false;
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--list" => {
-                println!("{}", Which::list());
-                return;
-            }
-            "--headless" => headless = true,
-            "--screenshot" => {
-                i += 1;
-                shot = Some(args[i].clone());
-            }
-            "--orbit" => {
-                i += 1;
-                orbit.0 = args[i].parse().expect("--orbit takes two numbers");
-                i += 1;
-                orbit.1 = args[i].parse().expect("--orbit takes two numbers");
-            }
-            "--time" => {
-                i += 1;
-                let label = args[i].clone();
-                let time = label.parse().expect("--time takes a number of seconds");
-                pinned = vec![(label, time)];
-                series = false;
-            }
-            "--times" => {
-                i += 1;
-                series = true;
-                pinned = args[i]
-                    .split(',')
-                    .map(|part| {
-                        let label = part.trim().to_string();
-                        let time = label
-                            .parse()
-                            .expect("--times takes a comma-separated list of seconds");
-                        (label, time)
-                    })
-                    .collect();
-            }
-            "--pan" => {
-                i += 1;
-                pan.0 = args[i].parse().expect("--pan takes two numbers");
-                i += 1;
-                pan.1 = args[i].parse().expect("--pan takes two numbers");
-            }
-            "--zoom" => {
-                i += 1;
-                zoom = args[i].parse().expect("--zoom takes a number");
-            }
-            "--frames" => {
-                i += 1;
-                frames = args[i].parse().expect("--frames takes a number");
-            }
-            "--width" => {
-                i += 1;
-                size.0 = args[i].parse().expect("--width takes a number");
-            }
-            "--height" => {
-                i += 1;
-                size.1 = args[i].parse().expect("--height takes a number");
-            }
-            other => match Which::parse(other) {
-                Some(w) => which = w,
-                None => {
-                    eprintln!(
-                        "usage: viewer <example | index> [--headless] [--screenshot out.png] \
-                         [--frames N] [--width W] [--height H] [--orbit DX DY] \
-                         [--zoom NOTCHES] [--pan DX DY] [--time T | --times T1,T2,...]\n\
-                         \x20      viewer --list\n\nexamples:\n{}",
-                        Which::list()
-                    );
-                    std::process::exit(2);
-                }
-            },
+pub fn main() -> ExitCode {
+    let options = match cli::parse() {
+        Ok(Some(options)) => options,
+        Ok(None) => return ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("viewer: {err}\nTry viewer --help");
+            return ExitCode::from(2);
         }
-        i += 1;
+    };
+    let three = three_rs::testing::try_three_js_dir();
+    if let Err(err) = options.which.check_assets(three.as_deref()) {
+        eprintln!("viewer: {err}");
+        return ExitCode::FAILURE;
     }
-
-    if headless || shot.is_some() {
-        screenshot(
-            which,
-            size,
-            frames,
-            shot.as_deref(),
-            orbit,
-            zoom,
-            pan,
-            &pinned,
-            series,
-        );
-        return;
+    let result = if options.headless {
+        screenshot(options)
+    } else {
+        window(options.which, options.size, three)
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("viewer: {err}");
+            ExitCode::FAILURE
+        }
     }
+}
 
-    let event_loop = EventLoop::new().expect("three-rs viewer: no event loop");
+fn window(
+    which: Which,
+    size: (u32, u32),
+    three: Option<std::path::PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
 
     let now = Instant::now();
     let mut viewer = Viewer {
+        three,
         which,
         instance: None,
         scene: None,
@@ -1298,7 +1143,24 @@ pub fn main() {
         last_switch: now,
     };
 
-    event_loop
-        .run_app(&mut viewer)
-        .expect("three-rs viewer: event loop failed");
+    event_loop.run_app(&mut viewer)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod asset_tests {
+    use super::{Direction, Which};
+
+    #[test]
+    fn cycling_skips_missing_assets_in_both_directions_and_wraps() {
+        let local = |scene: Which| scene.check_assets(None).is_ok();
+        let first = Which::DepthTexture;
+        let next = Which::Morphtargets;
+        assert!(local(first));
+        assert_eq!(first.neighbor(Direction::Next, local), Some(next));
+        assert_eq!(next.neighbor(Direction::Previous, local), Some(first));
+        let last = first.neighbor(Direction::Previous, local).unwrap();
+        assert_eq!(last.neighbor(Direction::Next, local), Some(first));
+        assert_eq!(first.neighbor(Direction::Next, |s| s == first), None);
+    }
 }

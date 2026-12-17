@@ -91,16 +91,26 @@ pub fn pin_time(ms: Option<f64>) {
 /// wasm32-unknown-unknown and fails at run time, which is the right shape here
 /// — nothing in a page ever reaches an example's `main()`.
 pub fn write_png(path: &str, width: u32, height: u32, pixels: &[u8]) {
-    if let Some(parent) = std::path::Path::new(path).parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
+    try_write_png(path, width, height, pixels).expect("three-rs: cannot write PNG");
+}
 
-    let file = std::fs::File::create(path).expect("three-rs: cannot create PNG");
+/// Write RGBA8 pixels and return file, encoding and flush errors to the caller.
+pub fn try_write_png(
+    path: &str,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<(), png::EncodingError> {
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let file = std::fs::File::create(path)?;
     let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().expect("three-rs: PNG header");
-    writer.write_image_data(pixels).expect("three-rs: PNG data");
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(pixels)?;
+    writer.finish()
 }
 
 /// What `page.screenshot()` sees where the canvas is not opaque: Chrome
@@ -136,12 +146,25 @@ pub fn composite_over_page(pixels: &mut [u8], page_background: u32) {
 /// and the tests (Three's e2e reference screenshots) do.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn vendor_dir(env_var: &str, name: &str) -> std::path::PathBuf {
+    try_vendor_dir(env_var, name).expect("HOME")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn try_vendor_dir(env_var: &str, name: &str) -> Option<std::path::PathBuf> {
     match std::env::var(env_var) {
-        Ok(dir) => std::path::PathBuf::from(dir),
-        Err(_) => std::path::PathBuf::from(std::env::var("HOME").expect("HOME"))
-            .join("src/vendor")
-            .join(name),
+        Ok(dir) => Some(dir.into()),
+        Err(_) => Some(
+            std::path::PathBuf::from(std::env::var("HOME").ok()?)
+                .join("src/vendor")
+                .join(name),
+        ),
     }
+}
+
+/// Resolve the native checkout root without requiring HOME for asset-free scenes.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn try_three_js_dir() -> Option<std::path::PathBuf> {
+    try_vendor_dir("THREE_JS_DIR", "three.js")
 }
 
 /// A fixed virtual root in a browser, where there is no checkout, no `$HOME`

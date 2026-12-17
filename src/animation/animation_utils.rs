@@ -222,6 +222,7 @@ pub fn subclip(
 /// is not ported; until it is, both offsets are necessarily `0`, exactly as they
 /// are for every non-glTF clip in Three. Nothing else of the function is
 /// missing — it never touches `PropertyBinding` or the object tree.
+#[allow(clippy::needless_range_loop)]
 pub fn make_clip_additive(
     target_clip: &mut AnimationClip,
     reference_frame: f64,

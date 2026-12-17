@@ -31,6 +31,20 @@ pub const INNER_HEIGHT: f64 = 500.0;
 /// `renderer.setPixelRatio( window.devicePixelRatio )`.
 pub const DPR: f64 = 1.0;
 
+/// The page's inspector choices for `renderer.toneMapping`, in its order
+/// (from upstream #377, erkamyaman). A host sets `renderer.tone_mapping`,
+/// `renderer.tone_mapping_exposure`, `scene.background_blurriness` and
+/// `scene.background_intensity` between draws, as the GUI does.
+pub const TONE_MAPPING_OPTIONS: [(&str, ToneMapping); 7] = [
+    ("None", ToneMapping::None),
+    ("Linear", ToneMapping::Linear),
+    ("Reinhard", ToneMapping::Reinhard),
+    ("Cineon", ToneMapping::Cineon),
+    ("ACESFilmic", ToneMapping::AcesFilmic),
+    ("AgX", ToneMapping::AgX),
+    ("Neutral", ToneMapping::Neutral),
+];
+
 fn examples_dir() -> std::path::PathBuf {
     three_rs::testing::three_js_dir().join("examples")
 }

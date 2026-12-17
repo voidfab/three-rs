@@ -101,9 +101,9 @@ resolves to it, as in three's WebGPU renderer) and VSM, plus shadow
 opacity, skinned casters and custom `shadowNode` / `filterNode`.
 `RectAreaLight`, `IESSpotLight` and `ProjectorLight` are absent.
 
-**Renderer.** One `Renderer` on wgpu: Vulkan natively, the browser's
-WebGPU in the web shell. Render lists, instancing, morph targets, skinning
-and batching, render targets (MSAA, MRT, mip levels, red formats),
+**Renderer.** One `Renderer` on wgpu: Vulkan natively (Metal on Apple
+targets), the browser's WebGPU in the web shell. Render lists, instancing,
+morph targets, skinning and batching, render targets (MSAA, MRT, mip levels, red formats),
 `RenderPipeline`, `DirectRenderPipeline`, `PassNode` post-processing and
 `QuadMesh`, `PmremGenerator`, `CubeCamera` / `CubeRenderTarget`, mipmaps,
 line topology, viewport / scissor / `clearDepth` / `autoClear`, occlusion
@@ -487,8 +487,9 @@ the resident totals).
 (For how to contribute, what is in scope, and the gates a change has to pass,
 see `CONTRIBUTING.md`.)
 
-Requires a Rust toolchain (1.90 or newer) and a Vulkan driver. `wgpu` comes
-from crates.io, pinned to `30.0.1` in `Cargo.toml`; nothing else is unusual.
+Requires a Rust toolchain (1.90 or newer) and a Vulkan driver, or Metal on
+macOS. `wgpu` comes from crates.io, pinned to `30.0.1` in `Cargo.toml`;
+nothing else is unusual.
 
 ### wgpu versions
 

@@ -8,6 +8,33 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **Upstream merged** (UPM1): oneilltomhq/three-rs `main` at d908d34 is
+  merged into this fork (one merge commit; the upstream authors' commits stay
+  in history), so later upstream changes merge incrementally. Taken from it:
+  `tools/metal-parity.mjs` and `docs/metal.md` (7125a74: the port's frame and
+  three's own frame from Chrome on the same Mac, each against the reference
+  and against each other) and the dumper's macOS path (Chrome on its default
+  Metal adapter, the adapter it used recorded in `dump.json`); the compute
+  grid split at the device's own `maxComputeWorkgroupsPerDimension`, as the
+  public `nodes::compute_dispatch`, with a grid the device cannot take or a
+  flattened index past `u32` refused as `Error::ComputeDispatch` (#376); a
+  varying's sampling mode on both WGSL stages,
+  `to_varying_with_interpolation` and `Interpolation` (#374); the viewer's
+  asset checks (a scene names the first missing file before the GPU starts,
+  `[` / `]` skip scenes whose files are missing, `--screenshot` saves the
+  requested frame before the strip) with its scene table in
+  `src/bin/viewer_scenes.rs` and an asset manifest per scene, the 153 graded
+  pages' from `web/manifests`, the other eight's in `src/bin/viewer_manifests`
+  (#373); `testing::try_write_png` and `Strip::try_write_png`; a quaternion
+  track's Bézier mode (#372); the checks of `webgpu_sandbox`'s points and
+  lines, `webgpu_parallax_uv`'s two sliders (its `scaleUV` and
+  `parallaxScale` now settable uniforms) and `webgpu_tonemapping`'s operator
+  selector (`TONE_MAPPING_OPTIONS`), as e2e tests beside the graded rungs
+  (#377); draco-core 2.5.1 and the CI action bumps. Where both sides had the
+  same change (Metal #369, signed zero #370, the NaN oracles #371, Bézier
+  tracks #372, glTF names #375, the curvature controls, the three pages of
+  #377) this fork's version stays.
+
 - **Metal** (TRS1): on macOS `three_rs::BACKENDS` is `METAL` and wgpu is
   built with its `metal` feature. The grader was calibrated there
   (`rung0/METAL.md`, `docs/grader.md`): three's own frames fail their

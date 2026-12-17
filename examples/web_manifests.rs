@@ -1,4 +1,4 @@
-//! Generates the browser shell's per-example asset manifests (issue #128).
+//! Generates browser and native viewer asset manifests (issue #128).
 //!
 //! ```sh
 //! cargo run --release --example web_manifests            # write them
@@ -9,7 +9,7 @@
 //! before it can call that example's `init()`, and the list of files is a
 //! property of the code, not of anybody's memory of it. So it is never written
 //! by hand: this tool switches the I/O seam's recorder on
-//! ([`three_rs::io::start_recording`]), runs each graded example's `init()`
+//! ([`three_rs::io::start_recording`]), runs each example's `init()`
 //! natively, and writes down exactly what the loaders asked for. An example
 //! that gains a texture gains it in its manifest on the next run, and
 //! `--check` fails the build until someone does that run.
@@ -940,6 +940,50 @@ const GRADED: &[(&str, fn())] = &[
     }),
 ];
 
+// Read the viewer table without compiling its include_str! calls. This
+// lets us generate the first manifest for a newly added scene.
+type Scene = (&'static str, fn());
+
+macro_rules! viewer_only {
+    (web, $($rest:tt)*) => {};
+    (viewer, $($rest:tt)*) => { $($rest)* };
+}
+
+macro_rules! examples {
+    ( $( $kind:ident $variant:ident, $module:ident, $path:literal $(, $name:literal)? $(, $aw:ident)?; )* ) => {
+        $(viewer_only!($kind,
+            #[path = $path]
+            #[allow(dead_code)]
+            mod $module;
+        );)*
+
+        // Only the `viewer` rows push, so which rows lead decides whether
+        // clippy sees a push straight after `Vec::new()`.
+        #[allow(clippy::vec_init_then_push)]
+        pub(super) fn scenes() -> Vec<super::Scene> {
+            let mut scenes: Vec<super::Scene> = Vec::new();
+            $(viewer_only!($kind,
+                scenes.push((example_name!($module $( $name )?), || drop(example_init!($module $( $aw )?))));
+            );)*
+            scenes
+        }
+    };
+}
+
+#[path = "../src/bin/viewer_scenes.rs"]
+mod viewer;
+
+fn viewer_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bin/viewer_manifests")
+}
+
+fn groups() -> [(PathBuf, Vec<Scene>); 2] {
+    [
+        (manifests_dir(), GRADED.to_vec()),
+        (viewer_dir(), viewer::scenes()),
+    ]
+}
+
 /// Where the committed manifests live, one `<example>.json` each.
 fn manifests_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("web/manifests")
@@ -992,35 +1036,39 @@ fn render(assets: &[String]) -> String {
 
 fn main() {
     let check = std::env::args().any(|arg| arg == "--check");
-    let dir = manifests_dir();
-    std::fs::create_dir_all(&dir).expect("web_manifests: cannot create web/manifests");
 
     let mut stale = Vec::new();
 
-    for (name, init) in GRADED {
-        let assets = record(name, *init);
-        let rendered = render(&assets);
-        let path = dir.join(format!("{name}.json"));
+    for (dir, scenes) in groups() {
+        if !check {
+            std::fs::create_dir_all(&dir)
+                .unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+        }
+        for (name, init) in scenes {
+            let assets = record(name, init);
+            let rendered = render(&assets);
+            let path = dir.join(format!("{name}.json"));
 
-        let committed = std::fs::read_to_string(&path).ok();
-        let fresh = committed.as_deref() == Some(rendered.as_str());
+            let committed = std::fs::read_to_string(&path).ok();
+            let fresh = committed.as_deref() == Some(rendered.as_str());
 
-        if check {
-            if !fresh {
-                stale.push(name.to_string());
+            if check {
+                if !fresh {
+                    stale.push(name.to_string());
+                }
+                println!(
+                    "{name}: {} asset(s) — {}",
+                    assets.len(),
+                    if fresh { "up to date" } else { "STALE" }
+                );
+            } else {
+                std::fs::write(&path, &rendered).unwrap_or_else(|e| {
+                    panic!("web_manifests: cannot write {}: {e}", path.display())
+                });
+                println!("{name}: {} asset(s) -> {}", assets.len(), path.display());
             }
-            println!(
-                "{name}: {} asset(s) — {}",
-                assets.len(),
-                if fresh { "up to date" } else { "STALE" }
-            );
-        } else {
-            std::fs::write(&path, &rendered)
-                .unwrap_or_else(|e| panic!("web_manifests: cannot write {}: {e}", path.display()));
-            println!("{name}: {} asset(s) -> {}", assets.len(), path.display());
         }
     }
-
     if !stale.is_empty() {
         eprintln!(
             "\nweb_manifests: {} manifest(s) are stale: {}\n\
@@ -1076,24 +1124,32 @@ mod tests {
         assert_eq!(listed, readme_graded());
     }
 
-    /// Every graded example has a committed manifest, and nothing else does.
+    /// Each directory must contain exactly its own set of manifests.
     /// Needs no GPU and no three.js checkout, so CI runs it; what it cannot
     /// check is a manifest's *contents*, which is `--check`'s job on a machine
     /// with both.
     #[test]
     fn every_graded_example_has_a_committed_manifest() {
-        let dir = manifests_dir();
-        let mut committed: Vec<String> = std::fs::read_dir(&dir)
-            .unwrap_or_else(|e| panic!("cannot read {}: {e}", dir.display()))
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .filter_map(|name| name.strip_suffix(".json").map(str::to_string))
-            .collect();
-        committed.sort();
+        for (name, _) in viewer::scenes() {
+            assert!(
+                !GRADED.iter().any(|(graded, _)| *graded == name),
+                "{name} has two manifests"
+            );
+        }
+        for (dir, scenes) in groups() {
+            let mut committed: Vec<String> = std::fs::read_dir(&dir)
+                .unwrap_or_else(|e| panic!("cannot read {}: {e}", dir.display()))
+                .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+                .filter_map(|name| name.strip_suffix(".json").map(str::to_string))
+                .collect();
+            committed.sort();
 
-        let mut expected: Vec<String> = GRADED.iter().map(|(name, _)| name.to_string()).collect();
-        expected.sort();
+            let mut expected: Vec<String> =
+                scenes.iter().map(|(name, _)| name.to_string()).collect();
+            expected.sort();
 
-        assert_eq!(committed, expected);
+            assert_eq!(committed, expected);
+        }
     }
 
     /// A manifest is a sorted, deduplicated JSON array of relative paths, and
@@ -1101,35 +1157,37 @@ mod tests {
     /// entry into a URL under a pinned r186 tag.
     #[test]
     fn manifests_are_sorted_relative_paths() {
-        for (name, _) in GRADED {
-            let path = manifests_dir().join(format!("{name}.json"));
-            let text = std::fs::read_to_string(&path)
-                .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-            let assets: Vec<String> =
-                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: bad JSON: {e}"));
+        for (dir, scenes) in groups() {
+            for (name, _) in scenes {
+                let path = dir.join(format!("{name}.json"));
+                let text = std::fs::read_to_string(&path)
+                    .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+                let assets: Vec<String> =
+                    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: bad JSON: {e}"));
 
-            let mut sorted = assets.clone();
-            sorted.sort();
-            sorted.dedup();
-            assert_eq!(
-                assets, sorted,
-                "{name}: manifest is not sorted and deduplicated"
-            );
+                let mut sorted = assets.clone();
+                sorted.sort();
+                sorted.dedup();
+                assert_eq!(
+                    assets, sorted,
+                    "{name}: manifest is not sorted and deduplicated"
+                );
 
-            for asset in &assets {
-                assert!(
-                    !asset.starts_with('/') && !asset.contains("..") && !asset.contains('\\'),
-                    "{name}: {asset} is not a relative forward-slash path"
+                for asset in &assets {
+                    assert!(
+                        !asset.starts_with('/') && !asset.contains("..") && !asset.contains('\\'),
+                        "{name}: {asset} is not a relative forward-slash path"
+                    );
+                }
+
+                // And it round-trips through the renderer, so `--check` compares
+                // like with like.
+                assert_eq!(
+                    render(&assets),
+                    text,
+                    "{name}: manifest is not in the generator's format"
                 );
             }
-
-            // And it round-trips through the renderer, so `--check` compares
-            // like with like.
-            assert_eq!(
-                render(&assets),
-                text,
-                "{name}: manifest is not in the generator's format"
-            );
         }
     }
 }

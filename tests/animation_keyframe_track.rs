@@ -252,6 +252,26 @@ fn quaternion_keyframe_track() {
     assert!((actual[3] - eighth.cos()).abs() < 1e-12);
 }
 
+#[test]
+fn quaternion_bezier_without_handles_interpolates_components() {
+    // three.js 5f610f5: the same keys in mode 2301 take the SLERP path.
+    let mut track = KeyframeTrack::quaternion(
+        ".quaternion",
+        vec![0.0, 1.0],
+        vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0],
+        Some(InterpolationMode::Bezier),
+    )
+    .unwrap();
+    assert_eq!(track.get_interpolation(), InterpolationMode::Bezier);
+    let mut sampler = track.create_interpolant(None).unwrap();
+    assert_eq!(sampler.evaluate(0.5), &[0.0, 0.0, 0.5, 0.5]);
+
+    track.set_interpolation(InterpolationMode::Smooth).unwrap();
+    assert_eq!(track.get_interpolation(), InterpolationMode::Linear);
+    let mut sampler = track.create_interpolant(None).unwrap();
+    assert!((sampler.evaluate(0.5)[2] - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12);
+}
+
 // StringKeyframeTrack — name: '.name', times: [ 0 ], values: [ 'foo' ]
 #[test]
 fn string_keyframe_track() {

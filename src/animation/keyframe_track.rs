@@ -115,8 +115,12 @@ impl TrackValueType {
     pub fn supports(self, interpolation: InterpolationMode) -> bool {
         match interpolation {
             InterpolationMode::Discrete => true,
-            InterpolationMode::Linear => !matches!(self, Self::Bool | Self::String),
-            InterpolationMode::Smooth | InterpolationMode::Bezier => {
+            // QuaternionKeyframeTrack overrides linear interpolation with
+            // SLERP but inherits the component-wise Bézier factory.
+            InterpolationMode::Linear | InterpolationMode::Bezier => {
+                !matches!(self, Self::Bool | Self::String)
+            }
+            InterpolationMode::Smooth => {
                 !matches!(self, Self::Bool | Self::String | Self::Quaternion)
             }
         }
@@ -461,6 +465,7 @@ impl KeyframeTrack {
 
     /// `validate()`. Three logs to `console.error`; the Rust port returns the
     /// same boolean and writes nothing.
+    #[allow(clippy::needless_range_loop)]
     pub fn validate(&self) -> bool {
         let mut valid = self.bezier_handles.is_empty()
             || (self.bezier_handles.len() == self.values.len()

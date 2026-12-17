@@ -21,8 +21,8 @@
 //! Differences from the page: the loads are synchronous (the page awaits
 //! each before building the scene, so its first frame is whole too), and the
 //! inspector GUI is not ported (background blurriness, parallax scale and UV
-//! scale; the last two are the uniforms [`App::parallax_scale`] and
-//! [`App::scale_uv`] stand for).
+//! scale; the last two are the settable uniforms [`App::parallax_scale`] and
+//! [`App::scale_uv`] hold, written between frames as the sliders would).
 
 use std::f64::consts::PI;
 use std::rc::Rc;
@@ -31,9 +31,12 @@ use three_rs::addons::controls::OrbitControls;
 use three_rs::geometries::circle_geometry;
 use three_rs::loaders::HdrLoader;
 use three_rs::materials::ToneMapping;
+use three_rs::nodes::node::SettableValue;
 use three_rs::nodes::pmrem_node::PmremEnvironment;
-use three_rs::nodes::tsl::{blend_overlay, normal_map, parallax_uv, texture_uv, uniform_value, uv};
-use three_rs::nodes::{NodeRef, Type};
+use three_rs::nodes::tsl::{
+    blend_overlay, normal_map, parallax_uv, texture_uv, uniform_settable, uv,
+};
+use three_rs::nodes::Type;
 use three_rs::objects::Background;
 use three_rs::textures::{Texture, Wrapping};
 use three_rs::{
@@ -57,10 +60,11 @@ pub struct App {
     pub environment: PmremEnvironment,
     /// The page's `controls`.
     pub controls: OrbitControls,
-    /// `uniform( 3 )`, the page's `scaleUV`.
-    pub scale_uv: NodeRef,
+    /// `uniform( 3 )`, the page's `scaleUV`: `scale_uv.set( vec![ v ] )` is
+    /// the slider's `scaleUV.value = v`.
+    pub scale_uv: SettableValue,
     /// `uniform( 0.5 )`, the page's `parallaxScale`.
-    pub parallax_scale: NodeRef,
+    pub parallax_scale: SettableValue,
 }
 
 /// `loader.loadAsync( path )` with `RepeatWrapping` on both axes and the
@@ -126,11 +130,11 @@ pub fn init() -> App {
 
     // parallax effect
 
-    let scale_uv = uniform_value(Type::F32, vec![3.0]);
-    let scaled_uv = uv().mul(scale_uv.clone());
+    let (scale_uv_node, scale_uv) = uniform_settable(Type::F32, vec![3.0]);
+    let scaled_uv = uv().mul(scale_uv_node);
 
-    let parallax_scale = uniform_value(Type::F32, vec![0.5]);
-    let offset_uv = texture_uv(&displace_texture, scaled_uv.clone()).mul(parallax_scale.clone());
+    let (parallax_scale_node, parallax_scale) = uniform_settable(Type::F32, vec![0.5]);
+    let offset_uv = texture_uv(&displace_texture, scaled_uv.clone()).mul(parallax_scale_node);
 
     let parallax_uv_offset = parallax_uv(scaled_uv.clone(), offset_uv);
     let parallax_result = texture_uv(&bottom_texture, parallax_uv_offset);
