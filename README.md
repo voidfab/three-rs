@@ -418,7 +418,7 @@ same screenshots at the same threshold (see
 | webgpu_geometry_loft | 0 (Metal) | 5.76 | 106 | 449749 | yes |
 | webgpu_tsl_wood | 45 (Metal) | 3.85 | 58 | 273377 | yes |
 | webgpu_tsl_vfx_tornado | 38 (Metal) | 3.03 | 18 | 3215 | yes |
-| webgpu_volume_caustics | 54 (Metal) | 4.34 | 19 | 16875 | yes |
+| webgpu_volume_caustics | 64 (Metal; 54 until TRS26's d8c1069) | 4.34 | 19 | 16875 | yes |
 | webgpu_compute_particles_snow | 6 (Metal; Three itself scores 6 against the same JPEG) | 4.50 | 16 | 4023221 | yes |
 | webgpu_gaussian_splat | 0 (Metal) | 3.33 | 1 | 390198 | yes |
 | webgpu_postprocessing_fog | 0 (Metal) | 2.00 | 5 | 200004 | yes |

@@ -716,6 +716,10 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`webgpu_volume_caustics`'s documented grade** (TRS37): 64 of 100000 on
+  the M2 Max since TRS26's d8c1069 (a page's `normalNode` reads its
+  material's side), found by grading trunk's commits from TRS25 to TRS35;
+  the docs had kept TRS24's 54.
 - **A mapped spot light's shadow outside its map** (TRS37): three builds the
   shadow inside `setupDirect()`'s `inSpotLightMap` arm and keeps its var for
   the other arm, so outside the map's frustum the shadow is what the var last
