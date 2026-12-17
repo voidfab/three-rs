@@ -8,6 +8,27 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`RectAreaLight`** (TRS35): `RectAreaLight::new( color, intensity,
+  width, height )`, lit by `PhysicalLightingModel.directRectArea()`
+  (`Physical::direct_rect_area`) through the LTC tables
+  `RectAreaLightTexturesLib::init()` builds and `lights::set_ltc()`
+  installs (selfshadow/ltc_code's tables, BSD-style, in
+  THIRD_PARTY_NOTICES.md), and `RectAreaLightHelper`. `webgpu_lights_rectarealight`
+  is locally graded: three 129 of 100000 against its reference, the port 0
+  against three's frame.
+- **`ProjectorLight`** and a spot light's **`colorNode`** (TRS35):
+  `ProjectorLight::new( color, intensity )` attenuates by the box of its
+  shadow frustum (`ProjectorLightNode`), and `LightObject::projected_color`
+  (`ProjectedColor`) is called with the light's projected coordinate, as
+  `SpotLightNode.setupDirect()` calls `light.colorNode`.
+  `webgpu_lights_projector` is locally graded: three 106, the port 0 against
+  three's frame.
+- **`webgpu_volume_lighting`** (TRS35), ported and in the native viewer, not
+  graded (three's frame binds its Bayer texture before the image arrives and
+  reads a spot shadow outside its branch; the example's docs say how).
+- **The native viewer** (TRS35) carries the ten locally graded pages it
+  lacked.
+
 - **The 18 ungradable pages, locally graded** (TRS33): the ported pages three
   fails on the grading machine (twelve on the Iris Xe, retro, taau, fsr1, and
   ssgi, ssr_denoise and traa on three's e2e exception list) are `local_rung!`s,
@@ -676,6 +697,11 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
+  `positionWorld` as well as `positionView`, so a spot light's `map` or an
+  IES profile inside the volume is projected from the ray, not from the
+  box's surface.
 
 - **A volume's plain `texture3D( map, uvw ).r` in a fragment** (TRS28)
   stored the `vec4` fetch in its `f32` var, which naga refuses; the fetch
