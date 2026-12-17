@@ -4,6 +4,7 @@
 //! geometry where its two faces meet at more than a threshold angle, plus
 //! every edge only one face has, as `LineSegments` pairs.
 
+use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 
 use crate::core::{BufferAttribute, BufferGeometry};
@@ -117,9 +118,10 @@ pub fn edges_geometry(geometry: &BufferGeometry, threshold_angle: f64) -> Buffer
                     push(corners[j_next], &mut vertices);
                 }
                 order[slot] = None;
-            } else if !slots.contains_key(&key) {
+            } else if let Entry::Vacant(slot) = slots.entry(key) {
                 // if we've already got an edge here then skip adding a new one
-                slots.insert(key, order.len());
+                // (one matched earlier too: three sets it to null and keeps its key)
+                slot.insert(order.len());
                 order.push(Some(EdgeData {
                     index0: index_arr[j],
                     index1: index_arr[j_next],

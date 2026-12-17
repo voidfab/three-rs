@@ -5475,7 +5475,7 @@ pub fn instanced_struct_array(array: &[f32], layout: Rc<StructLayout>) -> Storag
     );
     let stride = layout.length();
     assert!(
-        !array.is_empty() && array.len() % stride == 0,
+        !array.is_empty() && array.len().is_multiple_of(stride),
         "three-rs: instancedArray( array, {} ) wants a multiple of {stride} floats, got {}",
         layout.name,
         array.len()
