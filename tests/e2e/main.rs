@@ -760,6 +760,15 @@ mod webgpu_loader_texture_ktx2;
 #[path = "../../examples/webgpu_shadertoy.rs"]
 #[allow(dead_code)]
 mod webgpu_shadertoy;
+#[path = "../../examples/webgpu_volume_lighting.rs"]
+#[allow(dead_code)]
+mod webgpu_volume_lighting;
+#[path = "../../examples/webgpu_lights_rectarealight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_rectarealight;
+#[path = "../../examples/webgpu_lights_projector.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_projector;
 
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
@@ -6619,6 +6628,43 @@ fn webgpu_hdr_keeps_values_past_white() {
 #[ignore = "locally graded on Metal (TRS33): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_shadertoy`"]
 fn webgpu_shadertoy() {
     local_rung!(webgpu_shadertoy);
+}
+
+/// `webgpu_volume_lighting`: a teapot in a 20 x 10 x 20 box of fog, ray-marched
+/// in 12 Bayer-dithered steps by a `VolumeNodeMaterial` on layer 10 in its own
+/// quarter-resolution pass (no depth buffer), lit by a shadow-casting point
+/// light and a spot light that projects `colors.png`, occluded by the scene
+/// pass's depth, blurred by `gaussianBlur( pass, 0.6 )` and added to the
+/// scene; `NeutralToneMapping` at exposure 2. Three's own frame misses its
+/// reference on the Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_volume_lighting`"]
+fn webgpu_volume_lighting() {
+    local_rung!(webgpu_volume_lighting);
+}
+
+/// `webgpu_lights_rectarealight`: three 4 x 10 `RectAreaLight`s (red, green,
+/// blue) behind a smooth white torus knot over a floor whose roughness is a
+/// `checker( uv() * 400 )`, each light's rectangle drawn by a
+/// `RectAreaLightHelper`; the LTC tables come from
+/// `RectAreaLightTexturesLib`. Three's own frame misses its reference on the
+/// Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_rectarealight`"]
+fn webgpu_lights_rectarealight() {
+    local_rung!(webgpu_lights_rectarealight);
+}
+
+/// `webgpu_lights_projector`: `webgpu_lights_spotlight`'s Lucy under a
+/// shadow-casting `ProjectorLight`, a square of light whose `colorNode` is
+/// squared Worley noise of the projected coordinate (water caustics), plus a
+/// visible `SpotLightHelper`; `ACESFilmicToneMapping`. Three's own frame
+/// misses its reference on the Mac, so the page is graded against three's own
+/// frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_projector`"]
+fn webgpu_lights_projector() {
+    local_rung!(webgpu_lights_projector);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

@@ -190,5 +190,8 @@ examples! {
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
     viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
     viewer Shadertoy, webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs";
+    viewer VolumeLighting, webgpu_volume_lighting, "../../examples/webgpu_volume_lighting.rs";
+    viewer LightsRectarealight, webgpu_lights_rectarealight, "../../examples/webgpu_lights_rectarealight.rs";
+    viewer LightsProjector, webgpu_lights_projector, "../../examples/webgpu_lights_projector.rs";
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
 }
