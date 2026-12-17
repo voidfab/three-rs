@@ -1,6 +1,7 @@
 //! Port of `three.js/src/textures/DataTexture.js` — the flat 2-D data texture
 //! `BatchedMesh` keeps its per-instance matrices, colours and the indirect
-//! (draw-ordinal → instance-id) table in.
+//! (draw-ordinal → instance-id) table in, and `InstancedMesh.morphTexture`
+//! its per-instance morph influences.
 //!
 //! Three's `DataTexture` is `NearestFilter` with no mipmaps and is only ever
 //! read with `textureLoad`, so — like `DataArrayTexture` — it has no sampler
@@ -10,14 +11,18 @@ use super::TextureId;
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-/// `texture.type` / `texture.format`, the only two combinations the ladder
-/// needs: `FloatType` + `RGBAFormat` (`rgba32float`) and `UnsignedIntType` +
-/// `RedIntegerFormat` (`r32uint`).
+/// `texture.type` / `texture.format`, the three combinations the ladder
+/// needs: `FloatType` + `RGBAFormat` (`rgba32float`), `FloatType` +
+/// `RedFormat` (`r32float`) and `UnsignedIntType` + `RedIntegerFormat`
+/// (`r32uint`).
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum DataTextureData {
     /// `Float32Array`, four channels per texel — `rgba32float`.
     F32(Vec<f32>),
+    /// `Float32Array`, one channel per texel — `r32float`
+    /// (`InstancedMesh.morphTexture`).
+    RedF32(Vec<f32>),
     /// `Uint32Array`, one channel per texel — `r32uint`.
     U32(Vec<u32>),
 }
@@ -58,6 +63,11 @@ impl DataTexture {
     /// `new DataTexture( new Float32Array( w * h * 4 ), w, h, RGBAFormat, FloatType )`.
     pub fn new_f32(data: Vec<f32>, width: u32, height: u32) -> Self {
         Self::new(DataTextureData::F32(data), width, height)
+    }
+
+    /// `new DataTexture( new Float32Array( w * h ), w, h, RedFormat, FloatType )`.
+    pub fn new_red_f32(data: Vec<f32>, width: u32, height: u32) -> Self {
+        Self::new(DataTextureData::RedF32(data), width, height)
     }
 
     /// `new DataTexture( new Uint32Array( w * h ), w, h, RedIntegerFormat, UnsignedIntType )`.
@@ -108,6 +118,12 @@ impl DataTexture {
         matches!(self.0.borrow().data, DataTextureData::U32(_))
     }
 
+    /// One channel per texel (`RedFormat` or `RedIntegerFormat`): four bytes
+    /// a texel rather than sixteen.
+    pub fn is_single_channel(&self) -> bool {
+        !matches!(self.0.borrow().data, DataTextureData::F32(_))
+    }
+
     /// `texture.needsUpdate = true`.
     pub fn set_needs_update(&self) {
         self.0.borrow_mut().version += 1;
@@ -118,7 +134,7 @@ impl DataTexture {
         let mut inner = self.0.borrow_mut();
         inner.version += 1;
         match &mut inner.data {
-            DataTextureData::F32(v) => f(v),
+            DataTextureData::F32(v) | DataTextureData::RedF32(v) => f(v),
             DataTextureData::U32(_) => panic!("three-rs: data texture is not a float texture"),
         }
     }
@@ -129,7 +145,9 @@ impl DataTexture {
         inner.version += 1;
         match &mut inner.data {
             DataTextureData::U32(v) => f(v),
-            DataTextureData::F32(_) => panic!("three-rs: data texture is not a uint texture"),
+            DataTextureData::F32(_) | DataTextureData::RedF32(_) => {
+                panic!("three-rs: data texture is not a uint texture")
+            }
         }
     }
 
@@ -137,7 +155,7 @@ impl DataTexture {
     pub fn with_f32<R>(&self, f: impl FnOnce(&[f32]) -> R) -> R {
         let inner = self.0.borrow();
         match &inner.data {
-            DataTextureData::F32(v) => f(v),
+            DataTextureData::F32(v) | DataTextureData::RedF32(v) => f(v),
             DataTextureData::U32(_) => panic!("three-rs: data texture is not a float texture"),
         }
     }
@@ -147,7 +165,9 @@ impl DataTexture {
         let inner = self.0.borrow();
         match &inner.data {
             DataTextureData::U32(v) => f(v),
-            DataTextureData::F32(_) => panic!("three-rs: data texture is not a uint texture"),
+            DataTextureData::F32(_) | DataTextureData::RedF32(_) => {
+                panic!("three-rs: data texture is not a uint texture")
+            }
         }
     }
 
@@ -184,7 +204,7 @@ impl DataTexture {
 impl std::fmt::Debug for DataTextureInner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let len = match &self.data {
-            DataTextureData::F32(v) => v.len(),
+            DataTextureData::F32(v) | DataTextureData::RedF32(v) => v.len(),
             DataTextureData::U32(v) => v.len(),
         };
         f.debug_struct("DataTextureInner")

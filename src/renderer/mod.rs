@@ -2479,7 +2479,7 @@ impl Renderer {
 
             // `MorphNode.update()`: with `morphTargetsRelative === false` the
             // base keeps the unmorphed position's share of the blend.
-            let morph = crate::nodes::morph::get_entry(&geometry);
+            let morph = morph_entry(&object, &geometry);
             let morph_influences = object.payload.morph_target_influences().to_vec();
             let morph_base = if morph.is_some() && !geometry.morph_targets_relative {
                 1.0 - morph_influences.iter().sum::<f64>()
@@ -3704,6 +3704,14 @@ impl Renderer {
                 Some(batched) => (Some(batched.batch_entry()), batched.sub_draws()),
                 None => (None, Vec::new()),
             };
+            // `morphReference( object )`, as in the main pass.
+            let morph = morph_entry(&object, &geometry);
+            let morph_influences = object.payload.morph_target_influences().to_vec();
+            let morph_base = if morph.is_some() && !geometry.morph_targets_relative {
+                1.0 - morph_influences.iter().sum::<f64>()
+            } else {
+                1.0
+            };
 
             // The shadow pass is `renderer.render()` with an
             // `overrideMaterial`, and `NodeMaterial.setupPosition()` still
@@ -3760,9 +3768,11 @@ impl Renderer {
                     lights: Vec::new(),
                     // A depth-only draw is never lit.
                     custom_lights: None,
-                    // The shadow pass does not carry morph targets yet:
-                    // nothing in the ladder both morphs and casts a shadow.
-                    morph: None,
+                    // `NodeMaterial.setupPosition()` runs `morphReference()`
+                    // for the shadow material too: a morphing caster's
+                    // shadow is the morphed mesh (`webgpu_instancing_morph`'s
+                    // horses, each from its own row of the morph texture).
+                    morph: morph.clone(),
                     skin: skin.as_ref().map(|s| s.0),
                     // `object.isBatchedMesh`: `NodeMaterial.setupPosition()`'s
                     // `batch( object )` places each instance in the shadow
@@ -3793,8 +3803,8 @@ impl Renderer {
                 instance_matrix,
                 instance_color,
                 instance_count,
-                morph_influences: Vec::new(),
-                morph_base: 1.0,
+                morph_influences,
+                morph_base,
                 bind_matrix: skin.as_ref().map_or(Matrix4::identity(), |s| s.1),
                 bind_matrix_inverse: skin.as_ref().map_or(Matrix4::identity(), |s| s.2),
                 object_center: Vector2::new(0.5, 0.5),
@@ -6599,6 +6609,28 @@ impl Renderer {
         }
     }
 
+    /// `attribute.needsUpdate = true` for a `StorageBufferAttribute`: its
+    /// array as it is now, written into the GPU buffer a `storage( attribute,
+    /// … )` node binds (made here when nothing has bound it yet), so the next
+    /// compute or draw reads it. A `storage()` node's own copy of the array is
+    /// only what the buffer starts from; a page that writes the array between
+    /// frames, as `webgpu_skinning_instancing_individual` writes its bone and
+    /// instance matrices, calls this where three sets `needsUpdate`.
+    pub fn update_storage_attribute(&mut self, attribute: &crate::core::StorageBufferAttribute) {
+        let words = attribute.init_words(false);
+        let id = attribute.id().get();
+        match self.storage_buffers.get(&id) {
+            Some(buffer) => {
+                let buffer = buffer.gpu.clone();
+                self.queue
+                    .write_buffer(&buffer, 0, bytemuck::cast_slice(&words));
+            }
+            None => {
+                self.storage_buffer(id, (words.len() * 4) as u64, Some(&words));
+            }
+        }
+    }
+
     /// The GPU buffer behind an `IndirectStorageBufferAttribute` — the same
     /// buffer a `storage( attribute, … )` node binds, keyed on the attribute's
     /// id, so a kernel that writes it and a draw that reads it meet.
@@ -7112,7 +7144,6 @@ impl Renderer {
     /// `BatchedMesh` rewrites its indirect table every frame.
     fn ensure_data_texture(&mut self, texture: &DataTexture) -> wgpu::Texture {
         let (width, height) = texture.size();
-        let uint = texture.is_uint();
         if !texture.has_gpu() {
             let gpu = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("three-rs data texture"),
@@ -7124,10 +7155,10 @@ impl Renderer {
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format: if uint {
-                    wgpu::TextureFormat::R32Uint
-                } else {
-                    wgpu::TextureFormat::Rgba32Float
+                format: match &texture.borrow().data {
+                    DataTextureData::U32(_) => wgpu::TextureFormat::R32Uint,
+                    DataTextureData::RedF32(_) => wgpu::TextureFormat::R32Float,
+                    DataTextureData::F32(_) => wgpu::TextureFormat::Rgba32Float,
                 },
                 usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
@@ -7136,11 +7167,13 @@ impl Renderer {
         }
 
         if texture.needs_upload() {
-            let bytes_per_row = width * if uint { 4 } else { 16 };
+            let bytes_per_row = width * if texture.is_single_channel() { 4 } else { 16 };
             let gpu = texture.with_gpu(|gpu| gpu.clone());
             let inner = texture.borrow();
             let bytes: &[u8] = match &inner.data {
-                DataTextureData::F32(v) => bytemuck::cast_slice(&v[..]),
+                DataTextureData::F32(v) | DataTextureData::RedF32(v) => {
+                    bytemuck::cast_slice(&v[..])
+                }
                 DataTextureData::U32(v) => bytemuck::cast_slice(&v[..]),
             };
             self.queue.write_texture(
@@ -9748,6 +9781,21 @@ fn gather_light_state(
         csm_camera_near,
         tile_matrices,
     }
+}
+
+/// `getEntry( geometry )` for `object`'s draw, or `None` without morph
+/// attributes. `morphReference()` branches on `mesh.count > 1 &&
+/// mesh.morphTexture`: an `InstancedMesh` whose `setMorphAt()` has made a
+/// morph texture reads each instance's influences from it.
+fn morph_entry(
+    object: &crate::core::Object3D,
+    geometry: &Rc<BufferGeometry>,
+) -> Option<crate::nodes::morph::MorphEntry> {
+    let mut entry = crate::nodes::morph::get_entry(geometry)?;
+    if object.instance_count() > 1 {
+        entry.instances = object.morph_texture().cloned();
+    }
+    Some(entry)
 }
 
 /// `SkinningNode.update( frame )`: `if ( _frameId.get( skeleton ) ===

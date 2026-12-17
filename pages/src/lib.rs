@@ -267,6 +267,8 @@ pages! {
     webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs", true, film;
     webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false, film;
     webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false;
+    webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs", true;
+    webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
 }
 
 #[cfg(test)]

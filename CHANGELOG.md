@@ -22,6 +22,22 @@ have their own sections after the release they ship with. The format follows [Ke
   page: three 651 against its reference, the port 4040 against three's full
   frame (all DOM) and 0 against three's canvas; no page is `#[ignore]`d now.
 
+- **`webgpu_instancing_morph`, locally graded** (TRS39): 1024 horses on one
+  `InstancedMesh`, each galloping at its own offset. Three 2350 of 100000
+  against its reference on the M2 Max, the port 0 against three's frame.
+  `InstancedMesh::set_morph_at()` and `morph_texture` (three's `setMorphAt()`
+  / `morphTexture`): an r32float `DataTexture` (`DataTexture::new_red_f32`,
+  `RedFormat` + `FloatType`) of influences + 1 texels by `count`, read per
+  instance by `morphReference()` in the colour and the shadow pass.
+
+- **`webgpu_skinning_instancing_individual`, locally graded** (TRS39):
+  thirty individually posed Michelles skinned by one compute kernel into a
+  `Mesh` with `count = 30`. Three 177 of 100000 against its reference, the
+  port 0 against three's frame. `StorageBufferAttribute::data_mut()` and
+  `Renderer::update_storage_attribute()`: three's `needsUpdate` on a storage
+  attribute whose array the page rewrites, written into the buffer its
+  `storage()` node binds.
+
 - **`webgpu_volume_lighting`, `webgpu_volume_lighting_rectarea` and
   `webgpu_volume_lighting_traa`, locally graded** (TRS37): three 1328, 910
   and 1184 of 100000 against their references on the M2 Max, the port 0

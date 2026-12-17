@@ -1028,6 +1028,13 @@ impl StorageBufferAttribute {
         self.array.borrow()
     }
 
+    /// `attribute.array`, to write. Three's page writes the array and sets
+    /// `attribute.needsUpdate = true`; here the write is followed by
+    /// `Renderer::update_storage_attribute( &attribute )`, which uploads it.
+    pub fn data_mut(&self) -> RefMut<'_, TypedArray> {
+        self.array.borrow_mut()
+    }
+
     /// `isStorageInstancedBufferAttribute`.
     pub fn is_instanced(&self) -> bool {
         self.instanced

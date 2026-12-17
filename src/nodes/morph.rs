@@ -11,7 +11,7 @@ use crate::core::BufferGeometry;
 use crate::nodes::node::Type;
 use crate::nodes::tsl::*;
 use crate::nodes::NodeRef;
-use crate::textures::DataArrayTexture;
+use crate::textures::{DataArrayTexture, DataTexture};
 
 /// `@TODO: Use 'capabilities.maxTextureSize'`.
 const MAX_TEXTURE_SIZE: usize = 4096;
@@ -32,6 +32,11 @@ pub struct MorphEntry {
     pub height: usize,
     /// The number of morph targets.
     pub count: usize,
+    /// `mesh.morphTexture` when `mesh.count > 1`: an `InstancedMesh`'s
+    /// per-instance influences (`setMorphAt()`), which the blend loop reads in
+    /// place of `morphTargetInfluences`. Not part of the geometry's cached
+    /// entry; the renderer sets it per object.
+    pub instances: Option<DataTexture>,
 }
 
 impl std::hash::Hash for MorphEntry {
@@ -41,6 +46,7 @@ impl std::hash::Hash for MorphEntry {
         self.width.hash(state);
         self.height.hash(state);
         self.count.hash(state);
+        self.instances.as_ref().map(DataTexture::id).hash(state);
     }
 }
 
@@ -125,6 +131,7 @@ pub fn get_entry(geometry: &Rc<BufferGeometry>) -> Option<MorphEntry> {
         width,
         height,
         count: morph_targets_count,
+        instances: None,
     };
 
     MORPH_TEXTURES.with(|cache| {
@@ -165,8 +172,19 @@ pub fn morph_reference(entry: &MorphEntry) -> Vec<NodeRef> {
     let i = loop_index();
     let influence = to_var(None, float(0.0));
 
+    // `if ( mesh.count > 1 && mesh.morphTexture )`: the instance's row of the
+    // morph texture, `textureLoad( morphTexture, ivec2( int( i ).add( 1 ),
+    // int( instanceIndex ) ) ).r`; else the object's own influences.
+    let value = match &entry.instances {
+        Some(texture) => texture_load_texel(
+            texture,
+            ivec2(i.clone().add(int(1)), instance_index().to(Type::I32)),
+            Type::F32,
+        ),
+        None => to_var(None, morph_influences(entry.count, i.clone()).x()),
+    };
     let body = vec![
-        influence.assign(to_var(None, morph_influences(entry.count, i.clone()).x())),
+        influence.assign(value),
         if_statement(
             influence.not_equal(float(0.0)),
             vec![position_local().add_assign(get_morph(entry, influence.clone(), i.clone()))],

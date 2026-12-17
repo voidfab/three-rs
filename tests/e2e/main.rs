@@ -788,6 +788,14 @@ mod webgpu_compute_particles;
 #[allow(dead_code)]
 mod webgpu_tsl_compute_attractors_particles;
 
+#[path = "../../examples/webgpu_instancing_morph.rs"]
+#[allow(dead_code)]
+mod webgpu_instancing_morph;
+
+#[path = "../../examples/webgpu_skinning_instancing_individual.rs"]
+#[allow(dead_code)]
+mod webgpu_skinning_instancing_individual;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6870,6 +6878,31 @@ fn webgpu_compute_particles() {
 #[ignore = "locally graded on Metal (TRS36): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_tsl_compute_attractors_particles`"]
 fn webgpu_tsl_compute_attractors_particles() {
     local_rung!(webgpu_tsl_compute_attractors_particles);
+}
+
+/// `webgpu_instancing_morph`: 1024 flat-shaded horses, one `InstancedMesh` of
+/// `Horse.glb`, each galloping at its own offset into the clip through
+/// `setMorphAt()`'s morph texture (read per instance by `morphReference()`,
+/// in the shadow pass as in the colour pass), under a `SunLight` with
+/// cascaded shadows, a `HemisphereLight` and fog. Three's own frame misses
+/// its reference on the Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_instancing_morph`"]
+fn webgpu_instancing_morph() {
+    local_rung!(webgpu_instancing_morph);
+}
+
+/// `webgpu_skinning_instancing_individual`: thirty Michelles in two rings,
+/// each posed on the CPU at her own time and with her own proportions, the
+/// bone and instance matrices written into storage buffers and skinned by one
+/// compute kernel into the `positionNode` / `normalNode` of a `Mesh` with
+/// `count = 30`; a `ShadowMaterial` floor, `RoomEnvironment` and
+/// `NeutralToneMapping`. Three's own frame misses its reference on the Mac,
+/// so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_skinning_instancing_individual`"]
+fn webgpu_skinning_instancing_individual() {
+    local_rung!(webgpu_skinning_instancing_individual);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
