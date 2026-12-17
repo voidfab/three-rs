@@ -189,4 +189,5 @@ examples! {
     web ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
     viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
+    viewer Shadertoy, webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs";
 }

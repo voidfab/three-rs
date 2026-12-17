@@ -18,6 +18,13 @@ have their own sections after the release they ship with. The format follows [Ke
   over the page's `body` colour first (`webgpu_textures_anisotropy`), and
   `tests/local_frame_column.rs` requires it of a local page that declares
   `PAGE_BACKGROUND`. Not counted: the headline stays 155.
+- **`webgpu_shadertoy`** (TRS33), locally graded: two Shadertoy GLSL shaders
+  as the TSL three's transpiler emits for them (the transpiler itself is not
+  ported), mixed by `oscSine( time * 0.3 )` on a full-screen quad. Three 5833
+  of 100000 against its reference; the port 0 against three's frame, every
+  byte equal. `tests/nodes_display_wgsl.rs`' `shadertoy_shaders_match_three`
+  holds both shaders' WGSL to three's dump, since the graded frame weights the
+  second out.
 - **Locally graded on Metal** (TRS31): a second column for pages whose
   reference three's own frame misses on the Mac. `local_rung!` grades the
   port's frame against three's own frame from the same run, by three's

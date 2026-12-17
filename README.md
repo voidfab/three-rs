@@ -497,6 +497,7 @@ viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
 | `webgpu_textures_anisotropy` | 9243 of 100000 | 0 of 100000 (pass) |
 | `webgpu_upscaling_fsr1` | 722 of 100000 | 0 of 100000 (pass) |
 | `webgpu_upscaling_taau` | 563 of 100000 | 0 of 100000 (pass) |
+| `webgpu_shadertoy` | 5833 of 100000 (blots across the water, where its hashed value noise, `fract( sin( x ) * 10000 )`, comes out otherwise than on the reference GPU) | 0 of 100000 (pass) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

@@ -754,6 +754,10 @@ mod webgpu_reflection;
 #[allow(dead_code)]
 mod webgpu_hdr;
 
+#[path = "../../examples/webgpu_shadertoy.rs"]
+#[allow(dead_code)]
+mod webgpu_shadertoy;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6600,6 +6604,18 @@ fn webgpu_hdr_keeps_values_past_white() {
             "white is 1 far from the brush: {far:?}"
         );
     }
+}
+
+/// `webgpu_shadertoy`: two Shadertoy shaders, transpiled by three to TSL
+/// and mixed by `oscSine( time * 0.3 )` on a full-screen quad; at the
+/// harness's frozen time 0 the mix is 0 and the frame is the first shader's
+/// water. Three's own frame misses its reference on the Mac (its value
+/// noise hashes `fract( sin( x ) * 10000 )` over large `x`), so the page is
+/// graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS33): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_shadertoy`"]
+fn webgpu_shadertoy() {
+    local_rung!(webgpu_shadertoy);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
