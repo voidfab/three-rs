@@ -166,6 +166,80 @@ fn concat(arrays: Vec<TypedArray>) -> Option<TypedArray> {
     })
 }
 
+/// `mergeVertices( geometry, tolerance = 1e-4 )`: welds vertices whose every
+/// attribute agrees to `tolerance`, and indexes the result.
+///
+/// Three's walk: each vertex (through the index, if there is one) is keyed by
+/// `Math.trunc( value * 10 ** log10( 1 / tolerance ) + tolerance / 2 * … )`
+/// of every component of every attribute, in attribute order; the first
+/// vertex with a key keeps its own values and later ones point at it. The
+/// result is a copy of `geometry` with the welded attributes, same `itemSize`
+/// and `normalized`, as `f32`, and the new index. `None` where the port does
+/// not weld: morph attributes (three welds those too; nothing here has any).
+pub fn merge_vertices(geometry: &BufferGeometry, tolerance: f64) -> Option<BufferGeometry> {
+    if geometry.morph_attributes().next().is_some() {
+        return None;
+    }
+    let tolerance = tolerance.max(f64::EPSILON);
+    let indices = geometry.index.as_ref();
+    let positions = geometry.get_attribute("position")?;
+    let vertex_count = indices.map_or(positions.count(), Index::count);
+
+    let names: Vec<(String, usize, bool)> = geometry
+        .attributes()
+        .map(|(name, a)| (name.to_string(), a.item_size, a.normalized))
+        .collect();
+    let mut arrays: Vec<Vec<f32>> = vec![Vec::new(); names.len()];
+
+    let half_tolerance = tolerance * 0.5;
+    let exponent = (1.0 / tolerance).log10();
+    let hash_multiplier = 10f64.powf(exponent);
+    let hash_additive = half_tolerance * hash_multiplier;
+
+    let get = |a: &BufferAttribute, k: usize, i: usize| match k {
+        0 => a.get_x(i),
+        1 => a.get_y(i),
+        2 => a.get_z(i),
+        _ => a.get_w(i),
+    };
+
+    let mut hash_to_index = std::collections::HashMap::<Vec<i64>, u32>::new();
+    let mut new_indices = Vec::with_capacity(vertex_count);
+    let mut next_index = 0u32;
+    for i in 0..vertex_count {
+        let index = indices.map_or(i, |x| x.get_x(i));
+        let mut hash = Vec::new();
+        for (name, item_size, _) in &names {
+            let attribute = geometry.get_attribute(name)?;
+            for k in 0..*item_size {
+                hash.push((get(attribute, k, index) * hash_multiplier + hash_additive).trunc() as i64);
+            }
+        }
+        if let Some(&existing) = hash_to_index.get(&hash) {
+            new_indices.push(existing);
+        } else {
+            for (j, (name, item_size, _)) in names.iter().enumerate() {
+                let attribute = geometry.get_attribute(name)?;
+                for k in 0..*item_size {
+                    arrays[j].push(get(attribute, k, index) as f32);
+                }
+            }
+            hash_to_index.insert(hash, next_index);
+            new_indices.push(next_index);
+            next_index += 1;
+        }
+    }
+
+    let mut result = geometry.clone();
+    for ((name, item_size, normalized), array) in names.iter().zip(arrays) {
+        let mut attribute = BufferAttribute::new(array, *item_size);
+        attribute.normalized = *normalized;
+        result.set_attribute(name, attribute);
+    }
+    result.set_index(&new_indices);
+    Some(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

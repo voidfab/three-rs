@@ -93,6 +93,14 @@ have their own sections after the release they ship with. The format follows [Ke
   `pointer_move`, `pointer_up` for a host with a pointer); its film drags
   the attractors. `BufferSource::UniformArray` holds `UniformArrayValues`
   in place of an `Rc<Vec<f32>>`.
+- **`TerrainGenerator` and `ForestGenerator`** (TRS38): three's terrain
+  addon (seeded value noise, erosion, valley bias, the slope and height
+  colour ramp) and the forest scatter that plants instanced trees on it,
+  ported with three's float rounding; `tests/addons_terrain_generator.rs`
+  checks positions, colours, slopes and the forest's matrices against
+  `tools/terrain_reference.mjs` (a committed fixture, and three live when
+  `THREE_JS_DIR` is set). `BufferGeometryUtils.mergeVertices` came with
+  them (`merge_vertices`).
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
