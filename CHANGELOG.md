@@ -105,6 +105,10 @@ have their own sections after the release they ship with. The format follows [Ke
   material from its own `EnvironmentNode` in place of the scene's
   environment, as three's `material.envNode` does (a box-projected cube
   camera reflection, say); `tests/renderer_material_env_node.rs`.
+- **`MaterialXHextile`** (TRS38): `mx_hextile_coord()` and
+  `mx_hextile_compute_blend_weights()`, three's MaterialX hex tiling as a
+  node graph (three tiles around each coordinate, each rotated, scaled and
+  offset by a hash, blended by luminance), node for node.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks

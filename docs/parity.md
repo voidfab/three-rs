@@ -24,10 +24,10 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | nodes | 141 | 104 | 28 | 4 | 5 | 76% |
 | tsl | 683 | 575 | 47 | 36 | 25 | 87% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
-| addons/loaders | 71 | 13 | 5 | 53 | 0 | 18% |
+| addons/loaders | 71 | 14 | 5 | 52 | 0 | 20% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 151 | 53 | 8 | 64 | 26 | 42% |
-| **total** | **1366** | **908** | **142** | **190** | **126** | **73%** |
+| addons/other | 151 | 55 | 8 | 62 | 26 | 44% |
+| **total** | **1366** | **911** | **142** | **187** | **126** | **73%** |
 
 TSL by family:
 
@@ -209,7 +209,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## geometries
 
-21 rows: 20 Present, 0 Partial, 1 Absent, 0 N.A.
+21 rows: 21 Present, 0 Partial, 0 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -348,7 +348,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## helpers
 
-13 rows: 9 Present, 4 Partial, 0 Absent, 0 N.A.
+13 rows: 10 Present, 3 Partial, 0 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -687,7 +687,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## addons/loaders
 
-71 rows: 13 Present, 5 Partial, 53 Absent, 0 N.A.
+71 rows: 14 Present, 5 Partial, 52 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -750,7 +750,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `LWO3Parser` | Absent | — | — |  |
 | `MaterialXArchive` | Absent | — | — |  |
 | `MaterialXDocument` | Absent | — | — |  |
-| `MaterialXHextile` | Absent | — | — |  |
+| `MaterialXHextile` | Present | addons::materialx_hextile::{mx_hextile_coord, mx_hextile_compute_blend_weights} (src/addons/materialx_hextile.rs) | webgpu_materialx_noise (the hex-tiled checkerboard, TRS38) | node for node; the derivatives (`ddx` / `ddy`) are built but no ported page reads them |
 | `MaterialXInterfaceValidation` | Absent | — | — |  |
 | `MaterialXLog` | Absent | — | — |  |
 | `MaterialXNodeInterfaceRegistry` | Absent | — | — |  |
@@ -802,7 +802,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## addons/other
 
-151 rows: 53 Present, 8 Partial, 64 Absent, 26 N.A.
+151 rows: 55 Present, 8 Partial, 62 Absent, 26 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|

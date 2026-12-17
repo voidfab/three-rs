@@ -34,6 +34,7 @@ pub mod lighting;
 pub mod lights;
 pub mod lines;
 pub mod loft_geometry;
+pub mod materialx_hextile;
 pub mod objects;
 pub mod raymarching;
 pub mod rect_area_light_helper;
