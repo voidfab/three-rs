@@ -196,4 +196,14 @@ examples! {
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
     viewer MaterialsMatcap, webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs";
     viewer ComputeParticles, webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs";
+    viewer Camera, webgpu_camera, "../../examples/webgpu_camera.rs";
+    viewer InstancePath, webgpu_instance_path, "../../examples/webgpu_instance_path.rs";
+    viewer LightsCustom, webgpu_lights_custom, "../../examples/webgpu_lights_custom.rs";
+    viewer MaterialsAlphahash, webgpu_materials_alphahash, "../../examples/webgpu_materials_alphahash.rs";
+    viewer MaterialsArrays, webgpu_materials_arrays, "../../examples/webgpu_materials_arrays.rs";
+    viewer MultisampledRenderbuffers, webgpu_multisampled_renderbuffers, "../../examples/webgpu_multisampled_renderbuffers.rs";
+    viewer Postprocessing, webgpu_postprocessing, "../../examples/webgpu_postprocessing.rs";
+    viewer PostprocessingAfterimage, webgpu_postprocessing_afterimage, "../../examples/webgpu_postprocessing_afterimage.rs";
+    viewer Refraction, webgpu_refraction, "../../examples/webgpu_refraction.rs";
+    viewer TexturesAnisotropy, webgpu_textures_anisotropy, "../../examples/webgpu_textures_anisotropy.rs";
 }
