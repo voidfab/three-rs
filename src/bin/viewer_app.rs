@@ -357,6 +357,7 @@ ComputeParticlesSnow, webgpu_compute_particles_snow, "../../examples/webgpu_comp
 GaussianSplat, webgpu_gaussian_splat, "../../examples/webgpu_gaussian_splat.rs";
 PostprocessingFog, webgpu_postprocessing_fog, "../../examples/webgpu_postprocessing_fog.rs";
 LightprobesComplex, webgpu_lightprobes_complex, "../../examples/webgpu_lightprobes_complex.rs";
+ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
 }
 
 impl Which {

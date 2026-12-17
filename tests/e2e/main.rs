@@ -736,6 +736,10 @@ mod webgpu_postprocessing_fog;
 #[allow(dead_code)]
 mod webgpu_lightprobes_complex;
 
+#[path = "../../examples/webgpu_compute_water.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_water;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7721,6 +7725,20 @@ fn webgpu_postprocessing_fog() {
 )]
 fn webgpu_lightprobes_complex() {
     metal_rung!(webgpu_lightprobes_complex);
+}
+
+/// A 128 x 128 compute-simulated pool of water at its first frame, before
+/// any kernel runs: fifteen octaves of CPU simplex noise in a storage buffer
+/// that the plane's `positionNode` and `normalNode` read at `vertexIndex`,
+/// a hundred ducks placed from an array of structs, a 0.3-blurred
+/// `blouberg_sunrise_2_1k.hdr` and `ACESFilmicToneMapping` at 0.5.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS29); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_compute_water() {
+    metal_rung!(webgpu_compute_water);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
