@@ -489,6 +489,9 @@ mod webgpu_geometry_loft;
 #[path = "webgpu_lightprobes.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lightprobes;
+#[path = "webgpu_lightprobes_complex.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_lightprobes_complex;
 #[path = "webgpu_lights_clustered.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_clustered;
@@ -504,6 +507,9 @@ mod webgpu_materials_retroreflection;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
+#[path = "webgpu_postprocessing_fog.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_postprocessing_fog;
 #[path = "webgpu_reflection_blurred.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_blurred;
@@ -919,6 +925,12 @@ const GRADED: &[(&str, fn())] = &[
     }),
     ("webgpu_gaussian_splat", || {
         drop(webgpu_gaussian_splat::init())
+    }),
+    ("webgpu_postprocessing_fog", || {
+        drop(webgpu_postprocessing_fog::init())
+    }),
+    ("webgpu_lightprobes_complex", || {
+        drop(webgpu_lightprobes_complex::init())
     }),
     ("webgpu_compute_particles_rain", || {
         drop(webgpu_compute_particles_rain::init())

@@ -152,3 +152,12 @@ and it is already in the README.
 
 There is no second comparator here: the gallery reads numbers, it does not
 measure any.
+
+## Credits for third-party assets
+
+Many graded examples render three.js's example assets (models, textures, fonts, IES profiles, LUTs), which three.js
+ships under their own licences. They are read at run time and never committed, but a thumbnail is our render of
+them, so [`gallery-credits.md`](gallery-credits.md) names, for every asset a committed thumbnail renders, its author,
+licence and source as three.js's tree states them, and the thumbnails that show it.
+`the_gallery_credits_cover_every_asset` fails when a new rung's thumbnail reads an asset no row covers, or when a
+row's thumbnail list drifts from the manifests; add the row in the same commit as the thumbnail.

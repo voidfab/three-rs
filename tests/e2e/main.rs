@@ -731,6 +731,14 @@ mod webgpu_compute_particles_rain;
 #[allow(dead_code)]
 mod webgpu_gaussian_splat;
 
+#[path = "../../examples/webgpu_postprocessing_fog.rs"]
+#[allow(dead_code)]
+mod webgpu_postprocessing_fog;
+
+#[path = "../../examples/webgpu_lightprobes_complex.rs"]
+#[allow(dead_code)]
+mod webgpu_lightprobes_complex;
+
 #[path = "../../examples/webgpu_materials_retroreflection.rs"]
 #[allow(dead_code)]
 mod webgpu_materials_retroreflection;
@@ -7693,6 +7701,33 @@ fn webgpu_compute_particles_snow() {
 )]
 fn webgpu_gaussian_splat() {
     metal_rung!(webgpu_gaussian_splat);
+}
+
+/// Lucy in volumetric cloud fog drawn from the scene's depth: a 0.4-scale
+/// `RedFormat` `rtt()` marches sixteen dithered steps of each pixel's ray
+/// through two octaves of a 96³ tri-noise `Data3DTexture` in the slab above
+/// the ground, joint bilateral upsampling brings it back to full size along
+/// the depth edges, and the scene colour mixes towards white under ACES.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS28); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_postprocessing_fog() {
+    metal_rung!(webgpu_postprocessing_fog);
+}
+
+/// Two rooms through a doorway, a warm point light in one and a cool one in
+/// the other, each room under its own baked `LightProbeGrid` whose `falloff`
+/// of 1 fades it past the room, so the bounce light blends through the
+/// doorway without bleeding across the wall.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS28); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_lightprobes_complex() {
+    metal_rung!(webgpu_lightprobes_complex);
 }
 
 /// Fifty thousand raindrops and their ripples from two compute kernels over
