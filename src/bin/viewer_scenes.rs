@@ -190,4 +190,5 @@ examples! {
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
     viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
+    viewer MaterialsMatcap, webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs";
 }

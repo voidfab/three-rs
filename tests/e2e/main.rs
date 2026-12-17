@@ -758,6 +758,10 @@ mod webgpu_hdr;
 #[allow(dead_code)]
 mod webgpu_loader_texture_ktx2;
 
+#[path = "../../examples/webgpu_materials_matcap.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_matcap;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7156,6 +7160,18 @@ fn webgpu_hdr_keeps_values_past_white() {
             "white is 1 far from the brush: {far:?}"
         );
     }
+}
+
+/// `webgpu_materials_matcap`: Lee Perry-Smith's head in
+/// `MeshMatcapNodeMaterial`, its tangent-space normal map bending the normal
+/// the matcap (`040full.exr`, read by `EXRLoader` as half floats) is read
+/// at, through `ACESFilmicToneMapping`. Three's own frame misses its
+/// reference on Metal (126 of 100000), so the page is graded against three's
+/// frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materials_matcap`"]
+fn webgpu_materials_matcap() {
+    local_rung!(webgpu_materials_matcap);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
