@@ -38,6 +38,10 @@ have their own sections after the release they ship with. The format follows [Ke
   scanline files read to `HalfFloatType` or `FloatType`, held byte for byte to
   three's own loader under node by `tests/exr_loader.rs`; other compressions
   are refused with `Error::UnsupportedFormat`.
+- **`webgpu_compute_particles`** (TRS34), locally graded: two hundred
+  thousand compute-driven sprites, three's frame to the bit on Metal (three
+  464 of 100000 against its reference, the port the same 464). In the pages
+  crate (film: the orbit, as the particles settle) and the viewer.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
