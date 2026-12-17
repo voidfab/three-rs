@@ -244,10 +244,9 @@ impl ForestGenerator {
             cull[c + 2] = z as f32;
             cull[c + 3] = cull_random.next() as f32;
 
-            region[placed] = 1f64
-                .min(0f64.max(
-                    perlin.noise(x * 0.02 + r_off_x, z * 0.02 + r_off_z, r_slice) * 0.6 + 0.5,
-                )) as f32;
+            region[placed] = 1f64.min(
+                0f64.max(perlin.noise(x * 0.02 + r_off_x, z * 0.02 + r_off_z, r_slice) * 0.6 + 0.5),
+            ) as f32;
 
             placed += 1;
         }
@@ -268,20 +267,14 @@ impl ForestGenerator {
         let planting = self.place(terrain);
 
         geometry.set_attribute("cull", BufferAttribute::new_instanced(planting.cull, 4));
-        geometry.set_attribute(
-            "region",
-            BufferAttribute::new_instanced(planting.region, 1),
-        );
+        geometry.set_attribute("region", BufferAttribute::new_instanced(planting.region, 1));
 
         let mesh = InstancedMesh::new(Rc::new(geometry), self.material.clone(), p.count);
         {
             let mut node = mesh.borrow_mut();
             node.cast_shadow = p.cast_shadow;
             node.receive_shadow = p.cast_shadow;
-            let instanced = node
-                .payload
-                .instanced_mesh_mut()
-                .expect("an InstancedMesh");
+            let instanced = node.payload.instanced_mesh_mut().expect("an InstancedMesh");
             for i in 0..planting.placed {
                 let mut m = crate::math::Matrix4::identity();
                 for (e, v) in m
@@ -342,9 +335,7 @@ pub fn blob_geometry(p: &ForestParameters) -> BufferGeometry {
     let mut normals = vec![0f32; count * 3];
     let mut ao = vec![0f32; count];
 
-    let position = geometry
-        .get_attribute_mut("position")
-        .expect("a position");
+    let position = geometry.get_attribute_mut("position").expect("a position");
     for i in 0..count {
         let ux = position.get_x(i);
         let uy = position.get_y(i);

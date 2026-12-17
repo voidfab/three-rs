@@ -55,7 +55,10 @@ fn frame(own: bool, scene_intensity: f64) -> [u8; 3] {
 #[test]
 fn without_an_env_node_the_scene_environment_lights_the_material() {
     let [r, g, b] = frame(false, 1.0);
-    assert!(r > 200 && g < 10 && b < 10, "the scene's red, got {r} {g} {b}");
+    assert!(
+        r > 200 && g < 10 && b < 10,
+        "the scene's red, got {r} {g} {b}"
+    );
 }
 
 /// The material's own graph wins over the scene's environment, scaled by the
@@ -64,7 +67,10 @@ fn without_an_env_node_the_scene_environment_lights_the_material() {
 #[test]
 fn the_materials_env_node_wins_over_the_scene_environment() {
     let [r, g, b] = frame(true, 1.0);
-    assert!(r < 10 && g > 200 && b < 10, "the material's green, got {r} {g} {b}");
+    assert!(
+        r < 10 && g > 200 && b < 10,
+        "the material's green, got {r} {g} {b}"
+    );
 
     let [r, dim, b] = frame(true, 0.25);
     assert!(

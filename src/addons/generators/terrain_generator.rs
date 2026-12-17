@@ -20,8 +20,8 @@ use crate::math::Color;
 use crate::nodes::materialx::mx_noise_float;
 use crate::nodes::node::SettableValue;
 use crate::nodes::tsl::{
-    block, camera_position, color, cross, distance, dot, dpdx, dpdy, float, if_then, mix, normal_view,
-    normal_world, position_view, position_world, saturation, sign, smoothstep, to_var,
+    block, camera_position, color, cross, distance, dot, dpdx, dpdy, float, if_then, mix,
+    normal_view, normal_world, position_view, position_world, saturation, sign, smoothstep, to_var,
     uniform_settable,
 };
 use crate::nodes::{NodeRef, Type};

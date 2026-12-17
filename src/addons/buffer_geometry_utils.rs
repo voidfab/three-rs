@@ -212,7 +212,9 @@ pub fn merge_vertices(geometry: &BufferGeometry, tolerance: f64) -> Option<Buffe
         for (name, item_size, _) in &names {
             let attribute = geometry.get_attribute(name)?;
             for k in 0..*item_size {
-                hash.push((get(attribute, k, index) * hash_multiplier + hash_additive).trunc() as i64);
+                hash.push(
+                    (get(attribute, k, index) * hash_multiplier + hash_additive).trunc() as i64,
+                );
             }
         }
         if let Some(&existing) = hash_to_index.get(&hash) {

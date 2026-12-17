@@ -189,7 +189,13 @@ fn index(geometry: &BufferGeometry) -> (&'static str, Vec<f64>) {
     }
 }
 
-fn assert_geometry(origin: &str, what: &str, want: &Value, geometry: &BufferGeometry, extra: &[&str]) {
+fn assert_geometry(
+    origin: &str,
+    what: &str,
+    want: &Value,
+    geometry: &BufferGeometry,
+    extra: &[&str],
+) {
     for name in ["position", "normal"].iter().chain(extra) {
         assert_array(
             origin,
@@ -205,16 +211,29 @@ fn assert_geometry(origin: &str, what: &str, want: &Value, geometry: &BufferGeom
         want["indexType"].as_str(),
         "{what}: index type against {origin}"
     );
-    assert_array(origin, &format!("{what}.index"), &want["index"], &values, 0.0);
+    assert_array(
+        origin,
+        &format!("{what}.index"),
+        &want["index"],
+        &values,
+        0.0,
+    );
 }
 
 fn assert_terrain(origin: &str, name: &str, want: &Value, scene: &Scene) {
     let terrain = &scene.terrain;
     let group = scene.terrain_group.borrow();
-    assert_eq!(Some(group.name.as_str()), want["name"].as_str(), "{name}: group name");
+    assert_eq!(
+        Some(group.name.as_str()),
+        want["name"].as_str(),
+        "{name}: group name"
+    );
     let mesh_node = group.children[0].borrow();
     assert_eq!(Some(mesh_node.cast_shadow), want["castShadow"].as_bool());
-    assert_eq!(Some(mesh_node.receive_shadow), want["receiveShadow"].as_bool());
+    assert_eq!(
+        Some(mesh_node.receive_shadow),
+        want["receiveShadow"].as_bool()
+    );
     let geometry = &mesh_node.mesh().expect("the terrain is a Mesh").geometry;
 
     assert_eq!(
@@ -268,7 +287,11 @@ fn assert_terrain(origin: &str, name: &str, want: &Value, scene: &Scene) {
 
 fn assert_forest(origin: &str, name: &str, want: &Value, group: &ObjectRef) {
     let group = group.borrow();
-    assert_eq!(Some(group.name.as_str()), want["name"].as_str(), "{name}: group name");
+    assert_eq!(
+        Some(group.name.as_str()),
+        want["name"].as_str(),
+        "{name}: group name"
+    );
     let node = group.children[0].borrow();
     assert_eq!(Some(node.cast_shadow), want["castShadow"].as_bool());
     assert_eq!(Some(node.receive_shadow), want["receiveShadow"].as_bool());
@@ -324,7 +347,11 @@ fn assert_matches(origin: &str, reference: &Map<String, Value>) {
             .get(key)
             .unwrap_or_else(|| panic!("{origin} has no `{key}`"))
     };
-    for (name, scene) in [("small", small()), ("defaults", defaults()), ("page", page())] {
+    for (name, scene) in [
+        ("small", small()),
+        ("defaults", defaults()),
+        ("page", page()),
+    ] {
         assert_terrain(origin, name, get(name), &scene);
         if let Some(forest) = &scene.forest {
             let key = format!("{name}Forest");
