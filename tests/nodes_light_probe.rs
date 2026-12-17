@@ -20,6 +20,8 @@ fn fragment(material: &MeshBasicNodeMaterial, kinds: &[LightKind]) -> String {
                 map: None,
                 ies_map: None,
                 color_node: None,
+                projected_color: None,
+                projector: false,
                 index,
                 kind,
                 shadow_map: None,

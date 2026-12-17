@@ -10,6 +10,7 @@ mod light;
 mod light_object;
 mod light_shadow;
 pub(crate) mod point_shadow;
+mod rect_area;
 mod shadow_filter;
 mod sun_shadow;
 mod tile_shadow;
@@ -24,11 +25,12 @@ pub(crate) use light_object::probe_grid_node;
 pub(crate) use light_object::sun_light_node;
 pub use light_object::{
     AmbientLight, DirectionalLight, HemisphereLight, IesSpotLight, LightKind, LightObject,
-    LightProbe, PointLight, SpotLight,
+    LightProbe, PointLight, ProjectedColor, ProjectorLight, RectAreaLight, SpotLight,
 };
 pub use light_shadow::{LightShadow, ShadowCamera};
 pub use point_shadow::{basic_point_shadow_filter, point_shadow_filter};
 pub(crate) use point_shadow::{point_shadow, point_shadow_filtered, CUBE_DIRECTIONS, CUBE_UPS};
+pub use rect_area::{ltc, set_ltc, RectAreaLtc};
 pub use shadow_filter::{
     basic_shadow_filter, pcf_shadow_filter, vsm_pass_horizontal, vsm_pass_vertical,
     vsm_shadow_filter, ShadowFilter, ShadowFilterFn, ShadowFilterInputs, ShadowFilterMap,

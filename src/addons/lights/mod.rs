@@ -1,7 +1,11 @@
 //! Ports of `three.js/examples/jsm/lights/LightProbeGenerator.js` and of
 //! `SunLight.js` / `SunLightNode.js` (whose shadow, `SunLightShadow.js` and
 //! `SunShadowNode.js`, lives in [`crate::lights`], where the renderer draws
-//! it).
+//! it), and of `RectAreaLightTexturesLib.js`.
+
+mod rect_area_light_textures_lib;
+
+pub use rect_area_light_textures_lib::RectAreaLightTexturesLib;
 
 use crate::core::ObjectRef;
 use crate::error::Error;

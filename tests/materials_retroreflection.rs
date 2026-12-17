@@ -34,6 +34,8 @@ fn fragment(retroreflectivity: f64) -> String {
             map: None,
             ies_map: None,
             color_node: None,
+            projected_color: None,
+            projector: false,
         }],
         environment: Some(Environment::Pmrem(environment.handle())),
         ..SetupContext::default()

@@ -36,6 +36,7 @@ pub mod lines;
 pub mod loft_geometry;
 pub mod objects;
 pub mod raymarching;
+pub mod rect_area_light_helper;
 pub mod simplex_noise;
 pub mod skeleton_utils;
 pub mod soft_particles;

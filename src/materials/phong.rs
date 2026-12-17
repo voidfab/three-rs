@@ -235,6 +235,17 @@ pub struct LightDesc {
     ///
     /// [`LightObject::color_node`]: crate::lights::LightObject::color_node
     pub color_node: Option<NodeRef>,
+    /// A spot light's [`LightObject::projected_color`], which
+    /// `SpotLightNode.setupDirect()` calls with the light's projected
+    /// coordinate. `None` on every other kind.
+    ///
+    /// [`LightObject::projected_color`]: crate::lights::LightObject::projected_color
+    pub projected_color: Option<crate::lights::ProjectedColor>,
+    /// A `ProjectorLight` ([`LightObject::projector`]): `ProjectorLightNode`'s
+    /// box attenuation in place of the cone's.
+    ///
+    /// [`LightObject::projector`]: crate::lights::LightObject::projector
+    pub projector: bool,
 }
 
 /// By identity for the map, as a texture contributes its `uuid` to
@@ -253,6 +264,11 @@ impl std::hash::Hash for LightDesc {
             .map(crate::textures::Texture::id)
             .hash(state);
         self.color_node.as_ref().map(NodeRef::key).hash(state);
+        self.projected_color
+            .as_ref()
+            .map(crate::lights::ProjectedColor::key)
+            .hash(state);
+        self.projector.hash(state);
     }
 }
 
@@ -372,6 +388,11 @@ pub(crate) fn setup_light_with_shadow(
             }
             return None;
         }
+        // `RectAreaLightNode` has no `setupDirect()`: its data goes to the
+        // model's `directRectArea()`, which only the physical model
+        // implements (`physical::direct_light`); every other model's is the
+        // base class's empty one.
+        LightKind::RectArea => return None,
         _ => {}
     }
 
@@ -395,8 +416,12 @@ pub(crate) fn setup_light_with_shadow(
     }
 
     let (light_direction, light_color) = match light.kind {
-        LightKind::Ambient | LightKind::Hemisphere | LightKind::Probe | LightKind::ProbeGrid => {
-            unreachable!("three-rs: the irradiance-only lights are summed above")
+        LightKind::Ambient
+        | LightKind::Hemisphere
+        | LightKind::Probe
+        | LightKind::ProbeGrid
+        | LightKind::RectArea => {
+            unreachable!("three-rs: the irradiance-only and rect area lights return above")
         }
         LightKind::Point => {
             let l_vector = light_view_position(index).sub(position_view());
@@ -412,6 +437,7 @@ pub(crate) fn setup_light_with_shadow(
             let light_direction = l_vector.clone().normalize();
             let angle_cos = light_direction.clone().dot(light_target_direction(index));
             let spot_attenuation = match &light.ies_map {
+                _ if light.projector => projector_spot_attenuation(index),
                 Some(ies_map) => ies_spot_attenuation(index, ies_map, angle_cos),
                 None => smoothstep(light_cone_cos(index), light_penumbra_cos(index), angle_cos),
             };
@@ -421,19 +447,31 @@ pub(crate) fn setup_light_with_shadow(
                 light_decay(index),
             );
             let mut light_color = color.mul(spot_attenuation).mul(attenuation);
-            // `light.map`: `texture( light.map, lightCoord.xy )` along
-            // `lightProjectionUV( light, builder.context.positionWorld )`,
-            // multiplying the colour where the coordinate is inside the
-            // light's frustum. (`light.colorNode`, the other branch, has no
-            // port.) Three multiplies the `vec3` colour by the `vec4` texel,
-            // which widens it; the port takes the texel's `.rgb`, the same
-            // three channels.
-            if let Some(map) = &light.map {
-                let light_coord = light_projection_uv(index, position_world());
-                let projected = texture_uv(map, light_coord.xy());
+            // `light.colorNode( lightCoord )`, else `texture( light.map,
+            // lightCoord.xy )`, along `lightProjectionUV( light,
+            // builder.context.positionWorld )` (the ray's point inside a
+            // volume's march), multiplying the colour where the coordinate is
+            // inside the light's frustum. Three multiplies the `vec3` colour
+            // by a `vec4` texel, which widens it; the port takes the texel's
+            // `.rgb`, the same three channels.
+            let projected = if let Some(projected_color) = &light.projected_color {
+                let light_coord = light_projection_uv(index, context_position_world());
+                Some((light_coord.clone(), projected_color.call(light_coord)))
+            } else {
+                light.map.as_ref().map(|map| {
+                    let light_coord = light_projection_uv(index, context_position_world());
+                    let texel = texture_uv(map, light_coord.xy());
+                    (light_coord, texel)
+                })
+            };
+            if let Some((light_coord, projected)) = projected {
+                let projected = if projected.ty() == Type::Vec4 {
+                    projected.rgb()
+                } else {
+                    projected
+                };
                 let in_spot_light_map = all(light_coord.mul(2.0).sub(1.0).abs().less_than(1.0));
-                light_color =
-                    in_spot_light_map.select(light_color.mul(projected.rgb()), light_color);
+                light_color = in_spot_light_map.select(light_color.mul(projected), light_color);
             }
             (light_direction, light_color)
         }
@@ -445,11 +483,42 @@ pub(crate) fn setup_light_with_shadow(
 /// `AnalyticLightNode`'s `this.colorNode = ( light && light.colorNode ) ||
 /// uniform( this.color )`: the light's own node, or the render-group colour
 /// uniform (`color * intensity`).
-fn color_node(light: &LightDesc) -> NodeRef {
+pub(crate) fn color_node(light: &LightDesc) -> NodeRef {
     light
         .color_node
         .clone()
         .unwrap_or_else(|| light_color_intensity(light.index))
+}
+
+/// `ProjectorLightNode.getSpotAttenuation( builder )`: the fragment through
+/// the light's shadow matrix (`builder.context.positionWorld ||
+/// positionWorld`), and, in front of the light only (`w > 0`), one minus the
+/// signed distance to the frustum's `[ 0, 1 ]` box (`sdBox`), sharpened by
+/// the penumbra: `saturate( boxDist * -2 * -1 / ( 1 - acos( penumbraCos ) -
+/// 1 ) )`. Three assigns it to a variable inside an `If`; the port selects,
+/// which is the same value.
+fn projector_spot_attenuation(index: usize) -> NodeRef {
+    let spot_light_coord =
+        shadow_matrix(index).mul(vec4_join(vec![context_position_world(), float(1.0)]));
+    let projection_uv = spot_light_coord.xyz().div(spot_light_coord.w());
+    let box_dist = sd_box(projection_uv.xy().sub(vec2(0.5, 0.5)), vec2(0.5, 0.5));
+    let angle_factor = float(-1.0).div(
+        float(1.0)
+            .sub(light_penumbra_cos(index).acos())
+            .sub(1.0),
+    );
+    let attenuation = box_dist.mul(-2.0).mul(angle_factor).saturate();
+    spot_light_coord
+        .w()
+        .greater_than(0.0)
+        .select(attenuation, float(0.0))
+}
+
+/// `sdBox( p, b )` — `ProjectorLightNode.js`: the signed distance from `p` to
+/// the box of half-extents `b` round the origin.
+fn sd_box(p: NodeRef, b: NodeRef) -> NodeRef {
+    let d = p.abs().sub(b);
+    length(d.max(0.0)).add(d.x().max(d.y()).min(0.0))
 }
 
 /// `IESSpotLightNode.getSpotAttenuation( builder, angleCosine )` with an
@@ -464,7 +533,7 @@ fn ies_spot_attenuation(
 ) -> NodeRef {
     // the light space coordinate used for projected maps, centered on the
     // forward axis twist calculation
-    let light_coord = light_projection_uv(index, position_world()).sub(0.5);
+    let light_coord = light_projection_uv(index, context_position_world()).sub(0.5);
 
     // get the width of half a texel in uv
     let size = texture_size(TextureSource::Texture2D(ies_map.clone()), int(0));

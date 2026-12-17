@@ -31,6 +31,8 @@ fn fogged_standard(fog: &FogNode) -> Program {
             map: None,
             ies_map: None,
             color_node: None,
+            projected_color: None,
+            projector: false,
             index: 0,
             kind: LightKind::Directional,
             shadow_map: None,
