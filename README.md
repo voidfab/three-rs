@@ -440,17 +440,18 @@ a moment later (`tests/renderer_compute_indirect.rs`); the notes say what each
 asserts. The triangle counts are the CPU-side counts `renderer.info()` records
 for an indirect draw, as three's does, not what the GPU was told to draw.
 
-Some pages are ported but cannot be graded. Either three's own e2e harness
-skips them, or three.js itself misses its own reference screenshot on this
-machine, so a matching port would miss it too. Twelve pages that three
-misses here are only `#[ignore]`d rungs in `tests/e2e/main.rs`
-(`docs/parity.md` counts them, with retro, taau, fsr1 and the three below that
-three's harness skips and three fails on Metal too, as eighteen, and gives each
-the port's frame against three's own frame on the same GPU, a column that is
-reported and never graded). The pages below are in the native viewer, not in
-the gallery or the browser shell:
+Some pages are ported but cannot be graded against three's reference.
+Either three's own e2e harness skips them, or three.js itself misses its own
+reference screenshot on this machine, so a matching port would miss it too.
+There are eighteen (`docs/parity.md` lists them): twelve that three misses
+here, retro, taau and fsr1, and the three below that three's harness skips
+and three fails on Metal too. Since TRS33 each is graded the other way, its
+frame against three's own frame on the same Mac (the "Locally graded on
+Metal" table below), and none is counted above. The pages below have notes
+on the gates they carry besides; they are in the native viewer, not in the
+gallery or the browser shell:
 
-| example | why it has no grade |
+| example | why three's reference cannot grade it |
 |---|---|
 | [`webgpu_postprocessing_traa`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_traa.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_traa-progress.md) | in three's e2e exception list (`test/e2e/puppeteer.js`, "Black screen"). It is gated instead on its resolve shader against three's dump and on `tests/traa_frames.rs` |
 | [`webgpu_postprocessing_ssgi`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_ssgi.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_ssgi-progress.md) | in three's e2e exception list (`test/e2e/puppeteer.js`, "Black screen"). It is gated instead on its SSGI, composite and TRAA shaders against three's dump and on `tests/ssgi_frames.rs` |
@@ -468,11 +469,34 @@ three's `compare()` at its own threshold and limit
 (`node tools/metal-parity.mjs --local <page>`; the rule is in
 [`docs/grader.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/grader.md#locally-graded-on-metal)).
 They are a second column and are not counted above: not in the headline, not
-in the graded table, not in the gallery. Each is also in the native viewer.
+in the graded table, not in the gallery. All but ten are also in the native
+viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
+`webgpu_materials_alphahash`, `webgpu_materials_arrays`,
+`webgpu_multisampled_renderbuffers`, `webgpu_postprocessing`,
+`webgpu_postprocessing_afterimage`, `webgpu_refraction` and
+`webgpu_textures_anisotropy` are not yet.
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
 | `webgpu_hdr` | 1089 of 100000 (all of it the text of the page's DOM warning box for a display without HDR); 11200 with the page's HDR query answered, the box gone | 0 of 100000 (pass) |
+| `webgpu_camera` | 1412 of 100000 | 0 of 100000 (pass) |
+| `webgpu_instance_path` | 308 of 100000 | 0 of 100000 (pass) |
+| `webgpu_lights_custom` | 416 of 100000 | 0 of 100000 (pass) |
+| `webgpu_materials_alphahash` | 3613 of 100000 | 0 of 100000 (pass) |
+| `webgpu_materials_arrays` | 245 of 100000 | 0 of 100000 (pass) |
+| `webgpu_multisampled_renderbuffers` | 5340 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing` | 1031 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing_afterimage` | 523 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing_pixel` | 222 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing_retro` | 1481 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing_smaa` | 258 of 100000 | 0 of 100000 (pass) |
+| `webgpu_postprocessing_ssgi` | 21314 of 100000; on three's e2e exception list | 0 of 100000 (pass) |
+| `webgpu_postprocessing_ssr_denoise` | 2622 of 100000; on three's e2e exception list | 0 of 100000 (pass) |
+| `webgpu_postprocessing_traa` | 4222 of 100000; on three's e2e exception list | 0 of 100000 (pass) |
+| `webgpu_refraction` | 253 of 100000 | 12 of 100000 (pass) |
+| `webgpu_textures_anisotropy` | 9243 of 100000 | 0 of 100000 (pass) |
+| `webgpu_upscaling_fsr1` | 722 of 100000 | 0 of 100000 (pass) |
+| `webgpu_upscaling_taau` | 563 of 100000 | 0 of 100000 (pass) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

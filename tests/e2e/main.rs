@@ -837,6 +837,104 @@ fn local_frame(name: &str, actual: &Path, out: &Path) {
         .expect("three-rs: the local-frame report is written");
 }
 
+/// The local-frame grade (`docs/grader.md`, "Locally graded on Metal"), for a
+/// page whose reference three's own frame misses on this Mac: the port's
+/// frame against three's own frame captured on the same Mac in the same run,
+/// by three's `compare()` at threshold 0.1 and limit 0.1% (100 of 100000
+/// fails). It passes only when three's frame fails its reference
+/// (`jsVsReference`) and the port's frame passes against three's
+/// (`rustVsJs`): a page three passes here belongs in the ordinary grade.
+///
+/// Three's frame is the dumper's `actual_full.png` under
+/// `$THREE_RS_THREE_FRAMES/<page>/`, which `tools/metal-parity.mjs --local`
+/// captures first and names. Without it the rung fails, so every local rung
+/// is `#[ignore]`d and run by that script. The reference count is printed
+/// (`compare:`) and never decides the rung; none of these pages counts as
+/// graded.
+///
+/// `local_rung!( page, over_page_background )` composites the frame over the
+/// page's own `body` colour (`page::PAGE_BACKGROUND`) first, for a page whose
+/// canvas is transparent somewhere, as its ordinary rung does and three's
+/// screenshot holds it (`webgpu_textures_anisotropy`).
+macro_rules! local_rung {
+    ($module:ident) => {
+        local_grade!($module, None)
+    };
+    ($module:ident, over_page_background) => {
+        local_grade!($module, Some($module::PAGE_BACKGROUND))
+    };
+}
+
+/// [`local_rung!`]'s body: the page's frame, composited over `$background`
+/// when it is `Some`, graded against three's own frame.
+macro_rules! local_grade {
+    ($module:ident, $background:expr) => {{
+        let name = stringify!($module);
+        let out = out_dir(name);
+        let three_frame = std::env::var_os("THREE_RS_THREE_FRAMES")
+            .map(|dir| Path::new(&dir).join(name).join("actual_full.png"))
+            .unwrap_or_else(|| {
+                panic!(
+                    "{name} is locally graded: set THREE_RS_THREE_FRAMES to three's frames \
+                     from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
+                )
+            });
+        let _gpu = gpu();
+
+        let mut app = $module::init();
+        println!("adapter: {:?}", app.renderer.adapter_info());
+
+        $module::animate(&mut app);
+
+        let (width, height, mut pixels) = app.renderer.read_canvas_pixels().unwrap();
+        assert_eq!((width, height), (800, 500));
+        let background: Option<u32> = $background;
+        if let Some(background) = background {
+            three_rs::testing::composite_over_page(&mut pixels, background);
+        }
+
+        let actual = out.join("actual.png");
+        three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
+
+        let result = compare(name, &actual, &out);
+        let expected = three_js_dir()
+            .join("examples/screenshots")
+            .join(format!("{name}.jpg"));
+        let local =
+            three_rs::testing::compare_local(&actual, &three_frame, &expected, &out.join("local"));
+        println!("local: {local:?}");
+        assert_eq!(
+            local.rust_vs_reference, result.num_different_pixels,
+            "the local comparator and the grader disagree on the port's frame"
+        );
+        let verdict = if local.locally_graded() { "pass" } else { "fail" };
+        println!(
+            "LOCAL-GRADE {name} rustVsReference {} jsVsReference {} rustVsJs {} anyRgbDelta {} {verdict}",
+            local.rust_vs_reference, local.js_vs_reference, local.rust_vs_js, local.any_rgb_delta
+        );
+        println!("images: {}", out.display());
+        let info = app.renderer.info();
+        println!("{name}: info {info:?}");
+
+        assert!(
+            !local.passes(local.js_vs_reference),
+            "{name}: three's own frame passes its reference here ({} pixels): grade it against the \
+             reference with metal_rung!, not locally",
+            local.js_vs_reference
+        );
+        assert!(
+            local.passes(local.rust_vs_js),
+            "local frame wrong in {} of {} pixels against three's own frame; see {}",
+            local.rust_vs_js,
+            local.width * local.height,
+            out.join("local").display()
+        );
+        steady_frame(name, &mut app, $module::animate, |app| {
+            app.renderer.device()
+        });
+    }};
+}
+
 #[test]
 fn webgpu_depth_texture() {
     let name = "webgpu_depth_texture";
@@ -927,47 +1025,9 @@ fn webgpu_instance_mesh() {
 /// `actual_full.png`, max channel difference 0). See
 /// `docs/webgpu_modifier_curve-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_instance_path`"]
 fn webgpu_instance_path() {
-    let name = "webgpu_instance_path";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_instance_path::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_instance_path::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-
-    steady_frame(name, &mut app, webgpu_instance_path::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_instance_path);
 }
 
 #[test]
@@ -1777,49 +1837,9 @@ fn webgpu_postprocessing_outline() {
 /// this machine by the same 521 pixels. See
 /// `docs/webgpu_postprocessing_afterimage-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_afterimage`"]
 fn webgpu_postprocessing_afterimage() {
-    let name = "webgpu_postprocessing_afterimage";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_postprocessing_afterimage::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_postprocessing_afterimage::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(
-        name,
-        &mut app,
-        webgpu_postprocessing_afterimage::animate,
-        |app| app.renderer.device(),
-    );
+    local_rung!(webgpu_postprocessing_afterimage);
 }
 
 /// The coffee mug under `retroPass()` and the CRT stack.
@@ -1831,49 +1851,9 @@ fn webgpu_postprocessing_afterimage() {
 /// by more than 2 of 255 (max 49), all scattered over the JPEG-textured mug
 /// and table. See `docs/webgpu_postprocessing_retro-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_retro`"]
 fn webgpu_postprocessing_retro() {
-    let name = "webgpu_postprocessing_retro";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_postprocessing_retro::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_postprocessing_retro::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(
-        name,
-        &mut app,
-        webgpu_postprocessing_retro::animate,
-        |app| app.renderer.device(),
-    );
+    local_rung!(webgpu_postprocessing_retro);
 }
 
 /// Littlest Tokyo drawn at half resolution and upsampled by `taau()`, then
@@ -1885,46 +1865,9 @@ fn webgpu_postprocessing_retro() {
 /// (`tools/dump-webgpu.mjs`' `actual_full.png`, 800×500) 25 pixels differ by
 /// more than 2 of 255 (max 12). See `docs/webgpu_upscaling_taau-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_upscaling_taau`"]
 fn webgpu_upscaling_taau() {
-    let name = "webgpu_upscaling_taau";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_upscaling_taau::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_upscaling_taau::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_upscaling_taau::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_upscaling_taau);
 }
 
 /// Littlest Tokyo drawn at half resolution and upscaled by `fsr1()`.
@@ -1936,46 +1879,9 @@ fn webgpu_upscaling_taau() {
 /// 800×500, 690 pixels differ by more than 2 of 255 (max 31), single edge
 /// pixels over the model. See `docs/webgpu_upscaling_fsr1-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_upscaling_fsr1`"]
 fn webgpu_upscaling_fsr1() {
-    let name = "webgpu_upscaling_fsr1";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_upscaling_fsr1::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_upscaling_fsr1::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_upscaling_fsr1::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_upscaling_fsr1);
 }
 
 /// Two screen-space halftone patterns written over `MeshStandardNodeMaterial`'s
@@ -2079,46 +1985,9 @@ fn webgpu_tsl_earth() {
 /// `actual_full.png`) 13 pixels differ by more than 2 of 255. See
 /// `docs/webgpu_refraction-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_refraction`"]
 fn webgpu_refraction() {
-    let name = "webgpu_refraction";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_refraction::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_refraction::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_refraction::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_refraction);
 }
 
 /// Not graded: three.js itself scores 0.107% (107 pixels) against its own
@@ -2127,46 +1996,9 @@ fn webgpu_refraction() {
 /// `actual_full.png`, max channel difference 0). See
 /// `docs/webgpu_postprocessing-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing`"]
 fn webgpu_postprocessing() {
-    let name = "webgpu_postprocessing";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_postprocessing::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_postprocessing::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_postprocessing::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_postprocessing);
 }
 
 #[test]
@@ -2816,46 +2648,9 @@ fn webgpu_postprocessing_ssr() {
 /// `actual_full.png`) no graded pixel differs. See
 /// `docs/webgpu_postprocessing_smaa-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_smaa`"]
 fn webgpu_postprocessing_smaa() {
-    let name = "webgpu_postprocessing_smaa";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_postprocessing_smaa::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_postprocessing_smaa::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_postprocessing_smaa::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_postprocessing_smaa);
 }
 
 /// Two checkered boxes and a crystal on a checkered plane with
@@ -2868,49 +2663,9 @@ fn webgpu_postprocessing_smaa() {
 /// (`tools/dump-webgpu.mjs`' `actual_full.png`, max channel difference 0).
 /// See `docs/webgpu_postprocessing_pixel-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_pixel`"]
 fn webgpu_postprocessing_pixel() {
-    let name = "webgpu_postprocessing_pixel";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_postprocessing_pixel::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_postprocessing_pixel::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(
-        name,
-        &mut app,
-        webgpu_postprocessing_pixel::animate,
-        |app| app.renderer.device(),
-    );
+    local_rung!(webgpu_postprocessing_pixel);
 }
 
 #[test]
@@ -4009,46 +3764,9 @@ fn webgpu_textures_partialupdate() {
 /// `actual_full.png`, max channel difference 0). See
 /// `docs/webgpu_materials_alphahash-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_materials_alphahash`"]
 fn webgpu_materials_alphahash() {
-    let name = "webgpu_materials_alphahash";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_materials_alphahash::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_materials_alphahash::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_materials_alphahash::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_materials_alphahash);
 }
 
 /// Not graded: three.js itself scores 0.251% (251 pixels) against its own
@@ -4057,46 +3775,9 @@ fn webgpu_materials_alphahash() {
 /// pixel-identical to three's (`tools/dump-webgpu.mjs`' `actual_full.png`,
 /// max channel difference 0). See `docs/webgpu_materials_arrays-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_materials_arrays`"]
 fn webgpu_materials_arrays() {
-    let name = "webgpu_materials_arrays";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_materials_arrays::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_materials_arrays::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_materials_arrays::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_materials_arrays);
 }
 
 /// The multisampled render target rung: two `InstancedMesh`es of fifty boxes,
@@ -4112,49 +3793,9 @@ fn webgpu_materials_arrays() {
 /// (`tools/dump-webgpu.mjs`' `actual_full.png`), so it scores the same 2405.
 /// See `docs/webgpu_multisampled_renderbuffers-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_multisampled_renderbuffers`"]
 fn webgpu_multisampled_renderbuffers() {
-    let name = "webgpu_multisampled_renderbuffers";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_multisampled_renderbuffers::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_multisampled_renderbuffers::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(
-        name,
-        &mut app,
-        webgpu_multisampled_renderbuffers::animate,
-        |app| app.renderer.device(),
-    );
+    local_rung!(webgpu_multisampled_renderbuffers);
 }
 
 /// The occlusion rung: a Phong plane whose `colorNode` is an
@@ -4506,46 +4147,9 @@ fn webgpu_layers() {
 /// `actual_full.png`, max channel difference 0). See
 /// `docs/webgpu_camera-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_camera`"]
 fn webgpu_camera() {
-    let name = "webgpu_camera";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_camera::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_camera::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_camera::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_camera);
 }
 
 /// The crate floor twice, one half of the canvas each through the scissor:
@@ -4560,50 +4164,9 @@ fn webgpu_camera() {
 /// `actual_full.png`, max channel difference 0), so it scores the same 9234.
 /// See `docs/webgpu_textures_anisotropy-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_textures_anisotropy`"]
 fn webgpu_textures_anisotropy() {
-    let name = "webgpu_textures_anisotropy";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_textures_anisotropy::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_textures_anisotropy::animate(&mut app);
-
-    let (width, height, mut pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-    three_rs::testing::composite_over_page(
-        &mut pixels,
-        webgpu_textures_anisotropy::PAGE_BACKGROUND,
-    );
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_textures_anisotropy::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_textures_anisotropy, over_page_background);
 }
 
 /// Two hundred `Sprite`s sharing one `SpriteNodeMaterial`, each turned by its
@@ -6029,46 +5592,9 @@ fn webgpu_lights_selective() {
 /// under SwiftShader, so the reference is SwiftShader's coverage of 500000
 /// one-pixel MSAA points. See `docs/webgpu_lights_custom-progress.md`.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on this machine"]
+#[ignore = "three.js itself fails its own reference for this page on this machine; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_lights_custom`"]
 fn webgpu_lights_custom() {
-    let name = "webgpu_lights_custom";
-    let out = out_dir(name);
-    let _gpu = gpu();
-
-    let mut app = webgpu_lights_custom::init();
-    println!("adapter: {:?}", app.renderer.adapter_info());
-
-    webgpu_lights_custom::animate(&mut app);
-
-    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    assert_eq!((width, height), (800, 500));
-
-    let actual = out.join("actual.png");
-    three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-    let result = compare(name, &actual, &out);
-
-    println!(
-        "{name}: {:.1}% different ({} of {} pixels, {}x{}), limit {}%",
-        result.different_pixels,
-        result.num_different_pixels,
-        result.width * result.height,
-        result.width,
-        result.height,
-        result.max_different_pixels
-    );
-    println!("images: {}", out.display());
-
-    assert!(
-        result.pass,
-        "diff wrong in {:.1}% of pixels ({} pixels); see {}",
-        result.different_pixels,
-        result.num_different_pixels,
-        out.display()
-    );
-    steady_frame(name, &mut app, webgpu_lights_custom::animate, |app| {
-        app.renderer.device()
-    });
+    local_rung!(webgpu_lights_custom);
 }
 
 #[test]
@@ -6983,15 +6509,15 @@ fn webgpu_postprocessing_dof() {
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (21314 of 100000; the port 21312), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (21314 of 100000; the port 21312), docs/grader.md; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_ssgi`"]
 fn webgpu_postprocessing_ssgi() {
-    exception_list_rung!(webgpu_postprocessing_ssgi);
+    local_rung!(webgpu_postprocessing_ssgi);
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (2622 of 100000; the port 2623), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (2622 of 100000; the port 2623), docs/grader.md; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_ssr_denoise`"]
 fn webgpu_postprocessing_ssr_denoise() {
-    exception_list_rung!(webgpu_postprocessing_ssr_denoise);
+    local_rung!(webgpu_postprocessing_ssr_denoise);
 }
 
 #[test]
@@ -7004,9 +6530,9 @@ fn webgpu_postprocessing_sss() {
 }
 
 #[test]
-#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (4222 of 100000; the port 4220), docs/grader.md"]
+#[ignore = "on three's e2e exception list; three's own frame fails its reference on Metal too (4222 of 100000; the port 4220), docs/grader.md; locally graded on Metal (TRS33): run by `node tools/metal-parity.mjs --local webgpu_postprocessing_traa`"]
 fn webgpu_postprocessing_traa() {
-    exception_list_rung!(webgpu_postprocessing_traa);
+    local_rung!(webgpu_postprocessing_traa);
 }
 
 #[test]
@@ -7016,84 +6542,6 @@ fn webgpu_postprocessing_traa() {
 )]
 fn webgpu_water() {
     exception_list_rung!(webgpu_water);
-}
-
-/// The local-frame grade (`docs/grader.md`, "Locally graded on Metal"), for a
-/// page whose reference three's own frame misses on this Mac: the port's
-/// frame against three's own frame captured on the same Mac in the same run,
-/// by three's `compare()` at threshold 0.1 and limit 0.1% (100 of 100000
-/// fails). It passes only when three's frame fails its reference
-/// (`jsVsReference`) and the port's frame passes against three's
-/// (`rustVsJs`): a page three passes here belongs in the ordinary grade.
-///
-/// Three's frame is the dumper's `actual_full.png` under
-/// `$THREE_RS_THREE_FRAMES/<page>/`, which `tools/metal-parity.mjs --local`
-/// captures first and names. Without it the rung fails, so every local rung
-/// is `#[ignore]`d and run by that script. The reference count is printed
-/// (`compare:`) and never decides the rung; none of these pages counts as
-/// graded.
-macro_rules! local_rung {
-    ($module:ident) => {{
-        let name = stringify!($module);
-        let out = out_dir(name);
-        let three_frame = std::env::var_os("THREE_RS_THREE_FRAMES")
-            .map(|dir| Path::new(&dir).join(name).join("actual_full.png"))
-            .unwrap_or_else(|| {
-                panic!(
-                    "{name} is locally graded: set THREE_RS_THREE_FRAMES to three's frames \
-                     from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
-                )
-            });
-        let _gpu = gpu();
-
-        let mut app = $module::init();
-        println!("adapter: {:?}", app.renderer.adapter_info());
-
-        $module::animate(&mut app);
-
-        let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-        assert_eq!((width, height), (800, 500));
-
-        let actual = out.join("actual.png");
-        three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
-
-        let result = compare(name, &actual, &out);
-        let expected = three_js_dir()
-            .join("examples/screenshots")
-            .join(format!("{name}.jpg"));
-        let local =
-            three_rs::testing::compare_local(&actual, &three_frame, &expected, &out.join("local"));
-        println!("local: {local:?}");
-        assert_eq!(
-            local.rust_vs_reference, result.num_different_pixels,
-            "the local comparator and the grader disagree on the port's frame"
-        );
-        let verdict = if local.locally_graded() { "pass" } else { "fail" };
-        println!(
-            "LOCAL-GRADE {name} rustVsReference {} jsVsReference {} rustVsJs {} anyRgbDelta {} {verdict}",
-            local.rust_vs_reference, local.js_vs_reference, local.rust_vs_js, local.any_rgb_delta
-        );
-        println!("images: {}", out.display());
-        let info = app.renderer.info();
-        println!("{name}: info {info:?}");
-
-        assert!(
-            !local.passes(local.js_vs_reference),
-            "{name}: three's own frame passes its reference here ({} pixels): grade it against the \
-             reference with metal_rung!, not locally",
-            local.js_vs_reference
-        );
-        assert!(
-            local.passes(local.rust_vs_js),
-            "local frame wrong in {} of {} pixels against three's own frame; see {}",
-            local.rust_vs_js,
-            local.width * local.height,
-            out.join("local").display()
-        );
-        steady_frame(name, &mut app, $module::animate, |app| {
-            app.renderer.device()
-        });
-    }};
 }
 
 /// `webgpu_hdr`: an additive TSL brush on a white `HalfFloatType` pass, kept

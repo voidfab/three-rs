@@ -148,9 +148,10 @@ where three's own frame passes its reference on that machine, so:
   38, not on its e2e exception list) is graded on Metal and not yet run on
   Vulkan (`metal_rung!`);
 - `webgpu_postprocessing_ssgi`, `webgpu_postprocessing_ssr_denoise` and
-  `webgpu_postprocessing_traa` stay `#[ignore]`d: three itself fails there
-  (21314, 2622 and 4222; the port, since the first-frame fixes, 21312, 2623
-  and 4220).
+  `webgpu_postprocessing_traa` stay `#[ignore]`d for the reference grade:
+  three itself fails there (21314, 2622 and 4222; the port, since the
+  first-frame fixes, 21312, 2623 and 4220). Since TRS33 they are locally
+  graded instead ("Locally graded on Metal", below).
 
 ## The local frame (report only)
 
@@ -217,6 +218,20 @@ by 1089 of 100000 on the M2 Max, all of it the text of the page's DOM
 warning box for a display without HDR. With the page's HDR query answered
 the box is gone and three's frame misses the reference by 11200, the box
 itself; the port draws no DOM and matches that frame, 0 of 100000.
+
+TRS33 moved the 18 ported pages three fails on the grading machine into the
+column, the ones the report-only column above measured: their rungs became
+`local_rung!`s, still `#[ignore]`d for the reference grade, and in one run
+on the M2 Max three's own frame missed its reference on all 18 while the
+port's frame was within three's limit of three's own on all 18 (0 of 100000
+on 17, 12 on `webgpu_refraction`). A page whose canvas is transparent above
+its scene (`webgpu_textures_anisotropy`, alpha on, the floor cut by the far
+plane) is composited over the page's own `body` colour first, as its
+ordinary rung does and three's screenshot holds it:
+`local_rung!( page, over_page_background )`, which
+`tests/local_frame_column.rs` requires of any local page that declares a
+`PAGE_BACKGROUND` (the first run graded the bare canvas, black where three's
+frame shows `#f1f1f1`: 45474 of 100000).
 
 ## What keeps a pass honest
 

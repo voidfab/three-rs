@@ -8,6 +8,16 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **The 18 ungradable pages, locally graded** (TRS33): the ported pages three
+  fails on the grading machine (twelve on the Iris Xe, retro, taau, fsr1, and
+  ssgi, ssr_denoise and traa on three's e2e exception list) are `local_rung!`s,
+  still `#[ignore]`d for the reference grade: in one run on the M2 Max three
+  missed its reference on all 18 and the port was within three's limit of
+  three's own frame on all 18 (0 of 100000 on 17, 12 on `webgpu_refraction`).
+  `local_rung!( page, over_page_background )` composites a transparent canvas
+  over the page's `body` colour first (`webgpu_textures_anisotropy`), and
+  `tests/local_frame_column.rs` requires it of a local page that declares
+  `PAGE_BACKGROUND`. Not counted: the headline stays 155.
 - **Locally graded on Metal** (TRS31): a second column for pages whose
   reference three's own frame misses on the Mac. `local_rung!` grades the
   port's frame against three's own frame from the same run, by three's
