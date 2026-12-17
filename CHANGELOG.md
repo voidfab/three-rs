@@ -41,6 +41,17 @@ have their own sections after the release they ship with. The format follows [Ke
   locally graded since TRS37 (above).
 - **The native viewer** (TRS35) carries the ten locally graded pages it
   lacked.
+- **A performance column beside the parity grade** (EP1): `tools/perf-parity.mjs`
+  runs one page in GPU Chrome (refusing any adapter but Apple Metal hardware)
+  and in the native viewer on the same Mac, both paced at 60 Hz, and reports
+  frame time (median, p95), its CPU part, the GPU wait, fps, whether the page
+  is still, and `top`'s power column summed over each side's processes. The
+  viewer gains `--perf PATH` and `--pace HZ` (headless) to write the same
+  figures. First numbers for six pages are in `docs/perf.md`: the native frame
+  is shorter at the median on all six and the native process uses a quarter to
+  a half of Chrome's CPU; its p95 is worse on shadowmap, bloom and ocean. On a MacBook Air (M4) the native frame is shorter at
+  the median and p95 on all six. A copied three.js checkout names its revision in `THREE_JS_REV`, and
+  `perf.json` is written after every page.
 
 - **The 18 ungradable pages, locally graded** (TRS33): the ported pages three
   fails on the grading machine (twelve on the Iris Xe, retro, taau, fsr1, and
