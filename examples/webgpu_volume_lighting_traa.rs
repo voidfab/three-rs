@@ -13,12 +13,13 @@
 //! lights, with the fog drawn in the scene pass rather than a pass of its own:
 //! the `VolumeNodeMaterial` box is transparent and blends additively, and it
 //! reads the depth of an opaque-only `depthPass` (`prePass.transparent =
-//! false`). The march starts at a temporal offset, `fract( IGN( screenCoordinate
-//! + ( offset, rotation ) * 100 ) + offset )` (interleaved gradient noise in
-//! place of the Bayer texture), whose two uniforms step through the same
-//! 32-sample Halton (2, 3) sequence as TRAA's jitter. The scene pass writes an
-//! `output` + `velocity` MRT and `traa( color, prePassDepth, velocity, camera
-//! )` resolves it; `NeutralToneMapping` at exposure 2.
+//! false`). The march starts at a temporal offset, `fract( IGN(
+//! screenCoordinate + ( offset, rotation ) * 100 ) + offset )`
+//! (interleaved gradient noise in place of the Bayer texture), whose two
+//! uniforms step through the same 32-sample Halton (2, 3) sequence as TRAA's
+//! jitter. The scene pass writes an `output` + `velocity` MRT and `traa(
+//! color, prePassDepth, velocity, camera )` resolves it; `NeutralToneMapping`
+//! at exposure 2.
 //!
 //! `animate()` advances `animationTime` by the frame's delta (0 under the
 //! harness, whose one frame takes Halton index 0: offset 1/2, rotation 1/3)
