@@ -164,15 +164,8 @@ fn create_tree_part(
         let count_sq = (count * count).min(3.2);
         let new_z = z + (random.next() * count_sq - count_sq / 2.0) * length;
 
-        let mut size = 30.0 - (count * 8.0);
-        if size > 25.0 {
-            size = 25.0;
-        }
-        if size < 10.0 {
-            size = 10.0;
-        }
-
-        size /= 100.0;
+        // `if ( size > 25 ) size = 25; if ( size < 10 ) size = 10;`
+        let size = (30.0 - (count * 8.0)).clamp(10.0, 25.0) / 100.0;
 
         let sub_steps = 50;
 
