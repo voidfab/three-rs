@@ -750,6 +750,10 @@ mod webgpu_materials_retroreflection;
 #[allow(dead_code)]
 mod webgpu_reflection;
 
+#[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
+#[allow(dead_code)]
+mod webgpu_loader_texture_ktx2;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7921,6 +7925,59 @@ fn webgpu_compute_water() {
 )]
 fn webgpu_reflection() {
     metal_rung!(webgpu_reflection);
+}
+
+/// Sixteen KTX2 textures, one to a scene, each a `MeshBasicMaterial` map on
+/// a plane with flipped UVs drawn through the scissor into its `<div>` of
+/// the page's DOM; only the first line of three is wholly in the canvas.
+/// Not graded: three's own frame misses its reference on Metal (651 of
+/// 100000), and three's frame carries the page's DOM text, which the port's
+/// canvas does not draw (`docs/parity.md`). Run by name for the frame and for
+/// `tools/metal-parity.mjs`.
+#[test]
+#[ignore = "three.js itself fails its own reference for this page on Metal (651), and its frame is mostly DOM"]
+fn webgpu_loader_texture_ktx2() {
+    exception_list_rung!(webgpu_loader_texture_ktx2);
+}
+
+/// The scene `<div>`s' rectangles, which the page reads from the DOM with
+/// `getBoundingClientRect()`, computed from its CSS: against the sixteen
+/// rectangles three's own page measured in Chrome 153 on the M2 Max (TRS32's
+/// p32a, the page's `scenes` mapped to their elements after `init()`, its DOM
+/// hidden by `visibility` alone so the layout is unchanged).
+#[test]
+fn webgpu_loader_texture_ktx2_layout_is_chromes() {
+    const CHROME: [(f64, f64); 16] = [
+        (39.0, 219.34375),
+        (291.0, 219.34375),
+        (543.0, 219.34375),
+        (39.0, 525.84375),
+        (291.0, 525.84375),
+        (543.0, 525.84375),
+        (39.0, 999.6875),
+        (291.0, 999.6875),
+        (543.0, 999.6875),
+        (39.0, 1306.1875),
+        (291.0, 1306.1875),
+        (543.0, 1306.1875),
+        (39.0, 1612.6875),
+        (291.0, 1612.6875),
+        (39.0, 2086.53125),
+        (291.0, 2086.53125),
+    ];
+    let width = webgpu_loader_texture_ktx2::INNER_WIDTH;
+    let rects = webgpu_loader_texture_ktx2::layout(width);
+    assert_eq!(rects.len(), CHROME.len());
+    for (rect, (left, top)) in rects.iter().zip(CHROME) {
+        assert_eq!((rect.left, rect.top), (left, top), "{rect:?}");
+        assert_eq!((rect.width, rect.height), (200.0, 200.0), "{rect:?}");
+    }
+    let height = webgpu_loader_texture_ktx2::INNER_HEIGHT;
+    let whole = rects
+        .iter()
+        .filter(|r| r.top >= 0.0 && r.top + r.height <= height)
+        .count();
+    assert_eq!(whole, 3, "the graded canvas holds the first line alone");
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
