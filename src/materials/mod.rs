@@ -235,6 +235,12 @@ pub enum MaterialKind {
     /// is set (`useSSS`), then runs the physical lobes. See
     /// `crate::materials::physical::Sss`.
     Sss,
+    /// `MeshMatcapNodeMaterial` — no lighting model (`lights` stays false):
+    /// the unlit flow, whose `setupVariants()` multiplies the diffuse colour
+    /// by the [`matcap`](MeshBasicNodeMaterial::matcap) read at `matcapUV`,
+    /// the view-space normal (normal or bump map included) seen from the eye
+    /// (or by `mix( 0.2, 0.8, matcapUV.y )` without one).
+    Matcap,
 }
 
 /// Port of `MeshBasicNodeMaterial.js` + the `NodeMaterial.js` / `Material.js`
@@ -457,6 +463,10 @@ pub struct MeshBasicNodeMaterial {
     /// the direct light's `dotNL * 0.5 + 0.5` through. Read by the `Toon`
     /// kind only.
     pub gradient_map: Option<Texture>,
+    /// `MeshMatcapMaterial.matcap` — the lit-sphere image the `Matcap` kind
+    /// reads at `matcapUV` and multiplies the diffuse colour by. Read by the
+    /// `Matcap` kind only.
+    pub matcap: Option<Texture>,
     /// `MeshStandardMaterial.aoMap` / `.aoMapIntensity` — `materialAO`,
     /// `tex.r.sub( 1 ).mul( aoMapIntensity ).add( 1 )`, assigned to the
     /// `AmbientOcclusion` property by `NodeMaterial.setupAmbientOcclusion()`.
@@ -880,6 +890,7 @@ impl Default for MeshBasicNodeMaterial {
             metalness_map: None,
             emissive_map: None,
             gradient_map: None,
+            matcap: None,
             ao_map: None,
             ao_map_intensity: 1.0,
             light_map: None,
@@ -1310,6 +1321,23 @@ impl MeshBasicNodeMaterial {
         }
     }
 
+    /// `new MeshMatcapNodeMaterial( { color, matcap } )`.
+    ///
+    /// `MeshMatcapMaterial`'s defaults over `Material`'s — white, no maps,
+    /// `normalScale` ( 1, 1 ), `bumpScale` 1 — are all ones the struct
+    /// already carries; it has no `refractionRatio` (see
+    /// [`refraction_ratio`](Self::refraction_ratio)) and no lights. The page
+    /// sets `normalMap` beside these.
+    pub fn matcap(color: Color, matcap: Option<Texture>) -> Self {
+        Self {
+            kind: MaterialKind::Matcap,
+            color,
+            matcap,
+            refraction_ratio: 0.0,
+            ..Self::default()
+        }
+    }
+
     /// `new MeshStandardNodeMaterial( { color, roughness, metalness } )`.
     pub fn standard(color: Color, roughness: f64, metalness: f64) -> Self {
         Self {
@@ -1377,6 +1405,10 @@ pub type MeshLambertNodeMaterial = MeshBasicNodeMaterial;
 /// three.js' name for a `NodeMaterial` whose kind is `Toon` — see
 /// [`MeshBasicNodeMaterial::toon`].
 pub type MeshToonNodeMaterial = MeshBasicNodeMaterial;
+
+/// three.js' name for a `NodeMaterial` whose kind is `Matcap` — see
+/// [`MeshBasicNodeMaterial::matcap`].
+pub type MeshMatcapNodeMaterial = MeshBasicNodeMaterial;
 
 /// three.js' name for a `NodeMaterial` whose kind is `Sprite`.
 pub type SpriteNodeMaterial = MeshBasicNodeMaterial;
@@ -1455,6 +1487,7 @@ impl std::hash::Hash for TextureSamplerKey<'_> {
             &m.metalness_map,
             &m.emissive_map,
             &m.gradient_map,
+            &m.matcap,
             &m.ao_map,
             &m.light_map,
             &m.specular_map,

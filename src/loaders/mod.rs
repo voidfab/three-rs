@@ -4,6 +4,7 @@ mod buffer_geometry_loader;
 mod cube_texture_loader;
 #[doc(hidden)]
 pub mod draco;
+mod exr_loader;
 mod fbx_loader;
 mod font_loader;
 mod gif;
@@ -29,6 +30,7 @@ mod unzip;
 
 pub use buffer_geometry_loader::BufferGeometryLoader;
 pub use cube_texture_loader::CubeTextureLoader;
+pub use exr_loader::{ExrChannel, ExrData, ExrLoader, ExrTexData};
 pub use fbx_loader::{
     is_fbx_format_binary, parse_fbx_tree, Fbx, FbxLoader, FbxObject, FbxTexture, FbxValue,
 };

@@ -262,6 +262,8 @@ pages! {
     webgpu_lights_rectarealight, "../../examples/webgpu_lights_rectarealight.rs", false;
     webgpu_lights_projector, "../../examples/webgpu_lights_projector.rs", true;
     webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs", true, film;
+    webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs", true, film;
+    webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false, film;
 }
 
 #[cfg(test)]
@@ -270,7 +272,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 64);
+        assert_eq!(NAMES.len(), 66);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -342,8 +344,10 @@ mod tests {
     /// custom_fog_scattering's `FirstPersonControls`, lensflares'
     /// `FlyControls`, displacementmap's orthographic camera and
     /// compute_geometry's pointer on the jelly head, the last three only where
-    /// a three.js checkout is named, and lights_sunlight's `FirstPersonControls`
-    /// walk down the avenue).
+    /// a three.js checkout is named, lights_sunlight's `FirstPersonControls`
+    /// walk down the avenue, and materials_matcap's `OrbitControls` turning
+    /// round the head, also with a checkout, and compute_particles' pointer
+    /// pushing the particles off the floor).
     #[test]
     fn the_film_path_moves_each_page_it_drives() {
         let assets = three_rs::testing::three_js_dir().join("examples").is_dir();
@@ -354,6 +358,8 @@ mod tests {
             "webgpu_materials_displacementmap",
             "webgpu_compute_geometry",
             "webgpu_lights_sunlight",
+            "webgpu_materials_matcap",
+            "webgpu_compute_particles",
         ];
         let run = |name: &str, film: bool| -> Vec<u8> {
             three_rs::testing::pin_time(Some(0.0));

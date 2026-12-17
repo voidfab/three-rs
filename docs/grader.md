@@ -233,6 +233,13 @@ ordinary rung does and three's screenshot holds it:
 `PAGE_BACKGROUND` (the first run graded the bare canvas, black where three's
 frame shows `#f1f1f1`: 45474 of 100000).
 
+TRS34 added two pages from the useful-first list, each with a new rung:
+`webgpu_materials_matcap` (three's frame misses its reference by 126 of
+100000 on the M2 Max, the port's by the same 126, and the port's frame
+matches three's, 0 of 100000) and `webgpu_compute_particles` (three's frame
+misses its reference by 464, the port's by the same 464, and the port's
+frame is three's to the bit).
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

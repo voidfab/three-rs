@@ -83,12 +83,12 @@ custom tone mapping, and JSON node loading.
 **Materials.** Basic, Lambert, Phong, Standard, Physical (clearcoat, sheen,
 anisotropy, transmission and volume, iridescence, specular and ior,
 diffuse roughness), SSS (`MeshSSSNodeMaterial`'s thickness nodes), Toon,
-Normal, Points, Sprite, `LineBasic` and the fat
+Normal, Matcap (`MeshMatcapNodeMaterial`), Points, Sprite, `LineBasic` and the fat
 `Line2NodeMaterial` (no dashes), as node materials with their node slots.
 Bump and normal maps, environment maps, blending modes and `BlendMode`,
 alpha test and alpha hash, wireframe, stencil state, backdrop nodes, fog
 and tone mapping. Absent: `ShadowMaterial` (the shadow pass uses an
-internal override material, not it), depth, distance, matcap and
+internal override material, not it), depth, distance and
 dashed-line materials, dispersion, and the light, displacement and specular
 maps. A field the port does not read is reported, not silently dropped
 (`docs/api.md` §7).
@@ -143,7 +143,8 @@ clearcoat, sheen, transmission, volume, anisotropy, iridescence, diffuse
 roughness, emissive strength, unlit); not cameras, `KHR_lights_punctual`,
 cubic-spline animation (linearised) or AVIF. Textures from PNG, JPEG, GIF
 and WebP (an AVIF image is refused with an error), cube textures, KTX2,
-`HdrLoader`, `HdrCubeTextureLoader`, `UltraHdrLoader`,
+`HdrLoader`, `HdrCubeTextureLoader`, `UltraHdrLoader`, `ExrLoader` (ZIP
+scanline files to half or float; other compressions refused),
 `BufferGeometryLoader`, `ObjLoader` (faces, no MTL), `FbxLoader` (binary
 and ASCII: meshes, skinned meshes, morph targets, Phong and Lambert
 materials, lights, cameras and clips; NURBS curves refused), the LUT loaders
@@ -498,6 +499,8 @@ viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
 | `webgpu_upscaling_fsr1` | 722 of 100000 | 0 of 100000 (pass) |
 | `webgpu_upscaling_taau` | 563 of 100000 | 0 of 100000 (pass) |
 | `webgpu_shadertoy` | 5833 of 100000 (blots across the water, where its hashed value noise, `fract( sin( x ) * 10000 )`, comes out otherwise than on the reference GPU) | 0 of 100000 (pass) |
+| `webgpu_materials_matcap` | 126 of 100000 (the port's frame misses the reference by the same 126) | 0 of 100000 (pass) |
+| `webgpu_compute_particles` | 464 of 100000 (the port's frame misses the reference by the same 464) | 0 of 100000 (pass; 0 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,
@@ -506,6 +509,12 @@ graded frame, clips to white. The viewer shows it on an `rgba16float`
 surface in extended sRGB where the display has one (on Metal an EDR
 `CAMetalLayer`); `tests/e2e/main.rs`' `webgpu_hdr_keeps_values_past_white`
 holds the half floats.
+
+`webgpu_materials_matcap` lights a scanned head with nothing but a matcap
+read from an OpenEXR file: `ExrLoader` decodes its ZIP blocks to the byte
+of three's own `EXRLoader` (`tests/exr_loader.rs` runs three's loader under
+node on every `.exr` in three's examples), and `MeshMatcapNodeMaterial`
+multiplies the diffuse colour by the matcap at `matcapUV`.
 
 Measured on Intel Iris Xe, Mesa 25.3.6, Fedora 43, against three.js 5f610f5
 (past r186, for the cube PMREM of 2f80402; the pin becomes the r187 tag once

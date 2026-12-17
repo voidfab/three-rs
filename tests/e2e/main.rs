@@ -770,6 +770,14 @@ mod webgpu_lights_rectarealight;
 #[allow(dead_code)]
 mod webgpu_lights_projector;
 
+#[path = "../../examples/webgpu_materials_matcap.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_matcap;
+
+#[path = "../../examples/webgpu_compute_particles.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_particles;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6665,6 +6673,30 @@ fn webgpu_lights_rectarealight() {
 #[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_projector`"]
 fn webgpu_lights_projector() {
     local_rung!(webgpu_lights_projector);
+}
+
+/// `webgpu_materials_matcap`: Lee Perry-Smith's head in
+/// `MeshMatcapNodeMaterial`, its tangent-space normal map bending the normal
+/// the matcap (`040full.exr`, read by `EXRLoader` as half floats) is read
+/// at, through `ACESFilmicToneMapping`. Three's own frame misses its
+/// reference on Metal (126 of 100000), so the page is graded against three's
+/// frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materials_matcap`"]
+fn webgpu_materials_matcap() {
+    local_rung!(webgpu_materials_matcap);
+}
+
+/// `webgpu_compute_particles`: two hundred thousand sprites laid out on a
+/// grid by one kernel and moved by another each frame (gravity, friction, a
+/// bounce off the floor), each a `shapeCircle()` disc under
+/// `alphaToCoverage`, coloured by its quad's `uv()` times a hashed red and
+/// green. Three's own frame misses its reference on Metal (464 of 100000),
+/// so the page is graded against three's frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_particles`"]
+fn webgpu_compute_particles() {
+    local_rung!(webgpu_compute_particles);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

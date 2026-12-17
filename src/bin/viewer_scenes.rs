@@ -194,4 +194,6 @@ examples! {
     viewer LightsRectarealight, webgpu_lights_rectarealight, "../../examples/webgpu_lights_rectarealight.rs";
     viewer LightsProjector, webgpu_lights_projector, "../../examples/webgpu_lights_projector.rs";
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
+    viewer MaterialsMatcap, webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs";
+    viewer ComputeParticles, webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs";
 }
