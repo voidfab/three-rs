@@ -95,8 +95,8 @@ pub fn init() -> App {
     // body where the light calls it.
     let caustic_effect = inline_fn(1, Type::Vec3, |args| {
         let projector_uv = args[0].clone();
-        let water_layer0 = mx_worley_noise_float(projector_uv.mul(10.0).add(time()), 1.0, 0.0)
-            .pow(2.0);
+        let water_layer0 =
+            mx_worley_noise_float(projector_uv.mul(10.0).add(time()), 1.0, 0.0).pow(2.0);
 
         water_layer0.mul(color(0x5abcd8)).mul(2.0)
     });

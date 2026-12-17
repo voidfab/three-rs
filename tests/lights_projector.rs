@@ -51,7 +51,10 @@ fn fragment(projected_color: Option<ProjectedColor>, projector: bool) -> String 
 #[test]
 fn a_spot_lights_color_node_is_called_with_the_projected_coordinate() {
     let plain = fragment(None, false);
-    let projected = fragment(Some(ProjectedColor::new(|coord| coord.mul(0.123456))), false);
+    let projected = fragment(
+        Some(ProjectedColor::new(|coord| coord.mul(0.123456))),
+        false,
+    );
 
     assert!(
         projected.contains("0.123456"),

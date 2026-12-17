@@ -502,11 +502,7 @@ fn projector_spot_attenuation(index: usize) -> NodeRef {
         shadow_matrix(index).mul(vec4_join(vec![context_position_world(), float(1.0)]));
     let projection_uv = spot_light_coord.xyz().div(spot_light_coord.w());
     let box_dist = sd_box(projection_uv.xy().sub(vec2(0.5, 0.5)), vec2(0.5, 0.5));
-    let angle_factor = float(-1.0).div(
-        float(1.0)
-            .sub(light_penumbra_cos(index).acos())
-            .sub(1.0),
-    );
+    let angle_factor = float(-1.0).div(float(1.0).sub(light_penumbra_cos(index).acos()).sub(1.0));
     let attenuation = box_dist.mul(-2.0).mul(angle_factor).saturate();
     spot_light_coord
         .w()

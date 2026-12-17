@@ -754,18 +754,18 @@ mod webgpu_reflection;
 #[allow(dead_code)]
 mod webgpu_hdr;
 
+#[path = "../../examples/webgpu_lights_projector.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_projector;
+#[path = "../../examples/webgpu_lights_rectarealight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_rectarealight;
 #[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
 #[allow(dead_code)]
 mod webgpu_loader_texture_ktx2;
 #[path = "../../examples/webgpu_shadertoy.rs"]
 #[allow(dead_code)]
 mod webgpu_shadertoy;
-#[path = "../../examples/webgpu_lights_rectarealight.rs"]
-#[allow(dead_code)]
-mod webgpu_lights_rectarealight;
-#[path = "../../examples/webgpu_lights_projector.rs"]
-#[allow(dead_code)]
-mod webgpu_lights_projector;
 
 #[path = "../../examples/webgpu_materials_matcap.rs"]
 #[allow(dead_code)]

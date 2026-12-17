@@ -25,10 +25,10 @@
 //! smooths the quarter-resolution march, and the composite is `scenePass +
 //! blur * 1`, tone-mapped by `NeutralToneMapping` at exposure 2.
 //!
-//! `animate()` moves the point light along `( sin 0.7t, cos 0.5t, cos 0.3t )
-//! * 2.4`, swings the spot light's x by `cos 0.3t * 2.4` (re-aiming it at the
-//! origin, which its target already is), and turns the teapot by `0.2t`. The
-//! harness fires one frame, at t = 0.
+//! `animate()` moves the point light along
+//! `( sin 0.7t, cos 0.5t, cos 0.3t ) * 2.4`, swings the spot light's x by
+//! `cos 0.3t * 2.4` (re-aiming it at the origin, which its target already
+//! is), and turns the teapot by `0.2t`. The harness fires one frame, at t = 0.
 //!
 //! Left out: the `Inspector` and its GUI (resolution, step count, denoise,
 //! the intensities), which change nothing about the graded frame.
@@ -90,8 +90,8 @@ pub const SIZE: u32 = 128;
 /// `createTexture3D()`, the same function as `webgpu_volume_caustics`': 128³
 /// texels of `ImprovedNoise` at `x / size * 5 * 10` (and the same for y and
 /// z), x fastest, stored as `128 + 128 * noise` into a `Uint8Array` —
-/// ECMAScript's `ToUint8`, truncation then modulo 256, so an exact 1 wraps to
-/// 0. `RedFormat` (`r8unorm`), `LinearFilter` both ways and `RepeatWrapping`
+/// ECMAScript's `ToUint8`, truncation then modulo 256, so an exact 1 wraps
+/// to 0. `RedFormat` (`r8unorm`), `LinearFilter` both ways and `RepeatWrapping`
 /// on s and t (r keeps `ClampToEdgeWrapping`).
 pub fn create_texture_3d() -> Data3DTexture {
     let size = SIZE as usize;
