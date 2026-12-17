@@ -359,6 +359,7 @@ PostprocessingFog, webgpu_postprocessing_fog, "../../examples/webgpu_postprocess
 LightprobesComplex, webgpu_lightprobes_complex, "../../examples/webgpu_lightprobes_complex.rs";
 ComputeParticlesRain, webgpu_compute_particles_rain, "../../examples/webgpu_compute_particles_rain.rs";
 MaterialsRetroreflection, webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs";
+Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
 }
 
 impl Which {

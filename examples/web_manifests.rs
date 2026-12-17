@@ -510,6 +510,9 @@ mod webgpu_particles_soft;
 #[path = "webgpu_postprocessing_fog.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_postprocessing_fog;
+#[path = "webgpu_reflection.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_reflection;
 #[path = "webgpu_reflection_blurred.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_blurred;
@@ -938,6 +941,7 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_materials_retroreflection", || {
         drop(webgpu_materials_retroreflection::init())
     }),
+    ("webgpu_reflection", || drop(webgpu_reflection::init())),
 ];
 
 /// Where the committed manifests live, one `<example>.json` each.

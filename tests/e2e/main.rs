@@ -743,6 +743,10 @@ mod webgpu_lightprobes_complex;
 #[allow(dead_code)]
 mod webgpu_materials_retroreflection;
 
+#[path = "../../examples/webgpu_reflection.rs"]
+#[allow(dead_code)]
+mod webgpu_reflection;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7759,6 +7763,23 @@ fn webgpu_compute_particles_rain() {
 )]
 fn webgpu_materials_retroreflection() {
     metal_rung!(webgpu_materials_retroreflection);
+}
+
+/// A tree of box instances grown by a recursive function from the seeded
+/// `Math.random` (four `InstancedBufferAttribute`s on a plain `Mesh` whose
+/// `count` is the instance count, moved by a `positionNode` with two
+/// tweened effectors and `time`), on a checkerboard Phong floor with a
+/// normal map whose emissive is a `reflector()` at a fifth of the
+/// resolution, its uv bumped by the same normals; fog, a gradient
+/// background, a shadowing sun; the scene pass blurred by `gaussianBlur()`
+/// along its own linear depth and overlaid with a vignette.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS30); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_reflection() {
+    metal_rung!(webgpu_reflection);
 }
 
 /// A slice of a raw 8-bit head volume, unzipped (`unzipSync`) into a
