@@ -504,6 +504,10 @@ viewer (the last ten since TRS35).
 | `webgpu_lights_rectarealight` | 129 of 100000 (the port's frame misses the reference by the same 129) | 0 of 100000 (pass; one pixel off by any RGB step) |
 | `webgpu_lights_projector` | 106 of 100000 (the port's frame misses the reference by the same 106) | 0 of 100000 (pass) |
 | `webgpu_tsl_compute_attractors_particles` | 2093 of 100000 (the port's frame misses the reference by the same 2093) | 0 of 100000 (pass; 3 at any RGB difference) |
+| `webgpu_custom_fog` | 202 of 100000 (the port's frame misses the reference by the same 202) | 0 of 100000 (pass) |
+| `webgpu_materials_envmaps_bpcem` | 2698 of 100000 | 36 of 100000 (pass) |
+| `webgpu_compute_birds` | 508 of 100000 | BIRDS_LOCAL |
+| `webgpu_materialx_noise` | 154 of 100000 (the port's frame misses the reference by the same 154) | 0 of 100000 (pass; 5 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

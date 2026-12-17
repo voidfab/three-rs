@@ -109,6 +109,24 @@ have their own sections after the release they ship with. The format follows [Ke
   `mx_hextile_compute_blend_weights()`, three's MaterialX hex tiling as a
   node graph (three tiles around each coordinate, each rotated, scaled and
   offset by a hash, blended by luminance), node for node.
+- **`webgpu_custom_fog`** (TRS38), locally graded: a generated mountain
+  range under half a million instanced trees, a `triNoise3D` cloud band as
+  the page's own `fogNode` (three 202 of 100000 against its reference, the
+  port the same 202 and 0 against three's frame). In the pages crate (film:
+  the first-person glide) and the viewer.
+- **`webgpu_materials_envmaps_bpcem`** (TRS38), locally graded: a brick room
+  lit by two `RectAreaLight`s, its floor reflecting a `CubeCamera` capture
+  through a box-projected material `envNode` (three 2698 of 100000 against
+  its reference, the port 36 against three's frame). In the pages crate and
+  the viewer.
+- **`webgpu_compute_birds`** (TRS38), locally graded: 8192 boids flocking in
+  a compute kernel, each bird placed by its material's `vertexNode` (three
+  508 of 100000 against its reference, the port BIRDS_CL against three's
+  frame). In the pages crate and the viewer.
+- **`webgpu_materialx_noise`** (TRS38), locally graded: 21 spheres coloured
+  by MaterialX noises and a hex-tiled checkerboard, labelled in
+  `TextGeometry` (three 154 of 100000 against its reference, the port the
+  same 154 and 0 against three's frame). In the pages crate and the viewer.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
