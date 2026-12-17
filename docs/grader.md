@@ -254,6 +254,12 @@ matches three's, 0 of 100000) and `webgpu_compute_particles` (three's frame
 misses its reference by 464, the port's by the same 464, and the port's
 frame is three's to the bit).
 
+TRS36 added `webgpu_tsl_compute_attractors_particles`, the first page that
+draws the `TransformControls` gizmo (three rotate gizmos over 2^18 compute
+particles): three's frame misses its reference by 2093 of 100000 on the M2
+Max, the port's by the same 2093, and the port's frame matches three's, 0
+of 100000 (3 pixels off by any RGB step).
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

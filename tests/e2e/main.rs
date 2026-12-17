@@ -784,6 +784,10 @@ mod webgpu_materials_matcap;
 #[allow(dead_code)]
 mod webgpu_compute_particles;
 
+#[path = "../../examples/webgpu_tsl_compute_attractors_particles.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_compute_attractors_particles;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6729,6 +6733,18 @@ fn webgpu_materials_matcap() {
 #[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_particles`"]
 fn webgpu_compute_particles() {
     local_rung!(webgpu_compute_particles);
+}
+
+/// `webgpu_tsl_compute_attractors_particles`: 2^18 sprites scattered by one
+/// kernel and pulled each frame by three attractors' gravity and spin, added
+/// onto the frame and coloured by speed, under each attractor's helper and its
+/// `TransformControls` rotate gizmo. Three's own frame misses its reference on
+/// Metal (2093 of 100000), so the page is graded against three's frame from
+/// the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS36): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_tsl_compute_attractors_particles`"]
+fn webgpu_tsl_compute_attractors_particles() {
+    local_rung!(webgpu_tsl_compute_attractors_particles);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

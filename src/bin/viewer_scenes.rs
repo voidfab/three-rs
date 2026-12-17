@@ -208,4 +208,5 @@ examples! {
     viewer PostprocessingAfterimage, webgpu_postprocessing_afterimage, "../../examples/webgpu_postprocessing_afterimage.rs";
     viewer Refraction, webgpu_refraction, "../../examples/webgpu_refraction.rs";
     viewer TexturesAnisotropy, webgpu_textures_anisotropy, "../../examples/webgpu_textures_anisotropy.rs";
+    viewer TslComputeAttractorsParticles, webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs";
 }
