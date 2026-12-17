@@ -5409,6 +5409,23 @@ impl Renderer {
                         skeleton,
                         *count,
                     )),
+                    // `uniformArray( values )` read by a kernel
+                    // (`webgpu_tsl_compute_attractors_particles`' attractors):
+                    // a uniform buffer, as in a draw, cached on the node's
+                    // identity. Every other buffer a kernel binds is storage.
+                    BindingDesc::Buffer {
+                        id,
+                        count,
+                        source: source @ BufferSource::UniformArray(_),
+                        ..
+                    } => Resource::Buffer(self.buffer_for(
+                        *id,
+                        source,
+                        *count,
+                        &None,
+                        &None,
+                        wgpu::BufferUsages::UNIFORM,
+                    )),
                     BindingDesc::Buffer {
                         id,
                         count,
