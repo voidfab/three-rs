@@ -513,6 +513,9 @@ mod webgpu_particles_soft;
 #[path = "webgpu_postprocessing_fog.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_postprocessing_fog;
+#[path = "webgpu_reflection.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_reflection;
 #[path = "webgpu_reflection_blurred.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_reflection_blurred;
@@ -945,6 +948,7 @@ const GRADED: &[(&str, fn())] = &[
         "webgpu_compute_water",
         || drop(webgpu_compute_water::init()),
     ),
+    ("webgpu_reflection", || drop(webgpu_reflection::init())),
 ];
 
 // Read the viewer table without compiling its include_str! calls. This

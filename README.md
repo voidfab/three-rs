@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 154 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
+**Status: 155 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -244,8 +244,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_tsl_wood`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_wood.rs) | [`webgpu_tsl_vfx_tornado`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_vfx_tornado.rs) | [`webgpu_volume_caustics`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_caustics.rs) | [`webgpu_compute_particles_snow`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_snow.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_gaussian_splat.jpg" alt="webgpu_gaussian_splat" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_gaussian_splat) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_postprocessing_fog.jpg" alt="webgpu_postprocessing_fog" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_postprocessing_fog) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lightprobes_complex.jpg" alt="webgpu_lightprobes_complex" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lightprobes_complex) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_particles_rain.jpg" alt="webgpu_compute_particles_rain" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_particles_rain) |
 | [`webgpu_gaussian_splat`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_gaussian_splat.rs) | [`webgpu_postprocessing_fog`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_fog.rs) | [`webgpu_lightprobes_complex`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lightprobes_complex.rs) | [`webgpu_compute_particles_rain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_rain.rs) |
-| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_retroreflection.jpg" alt="webgpu_materials_retroreflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_retroreflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_water.jpg" alt="webgpu_compute_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_water) |  |  |
-| [`webgpu_materials_retroreflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_retroreflection.rs) | [`webgpu_compute_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_water.rs) |  |  |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_retroreflection.jpg" alt="webgpu_materials_retroreflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_retroreflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_water.jpg" alt="webgpu_compute_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_reflection.jpg" alt="webgpu_reflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_reflection) |  |
+| [`webgpu_materials_retroreflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_retroreflection.rs) | [`webgpu_compute_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_water.rs) | [`webgpu_reflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection.rs) |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -398,7 +398,7 @@ same screenshots at the same threshold (see
 | webgpu_materials_sss | 31 (Metal; Three itself scores 31 against the same JPEG) | 1.11 | 4 | 30563 | yes |
 | webgpu_animation_retargeting_readyplayer | 5 (Metal; Three itself scores 5 against the same JPEG) | 1.36 | 23 | 130593 | yes |
 | webgpu_compute_geometry | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.08 | 3 | 19669 | yes |
-| webgpu_reflection_blurred | 97 (Metal; Three itself scores 99 against the same JPEG) | 1.98 | 8 | 60197 | yes |
+| webgpu_reflection_blurred | 99 (Metal; Three itself scores 99 against the same JPEG) | 1.98 | 8 | 60197 | yes |
 | webgpu_lightprobes | 0 (Metal; Three itself scores 0 against the same JPEG) | 1.68 | 13 | 4029 | yes |
 | webgpu_shadow_contact | 3 (Metal) | 1.15 | 6 | 12325 | yes |
 | webgpu_lights_sunlight | 0 (Metal) | 1.30 | 9 | 6495 | yes |
@@ -421,6 +421,7 @@ same screenshots at the same threshold (see
 | webgpu_compute_particles_rain | 8 (Metal; Three itself scores 8 against the same JPEG) | 1.60 | 6 | 200982 | yes |
 | webgpu_materials_retroreflection | 0 (Metal) | 5.71 | 55 | 11667 | yes |
 | webgpu_compute_water | 0 (Metal) | 2.06 | 6 | 487797 | yes |
+| webgpu_reflection | 0 (Metal) | 2.08 | 10 | 500783 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so

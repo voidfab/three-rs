@@ -255,6 +255,7 @@ pages! {
     webgpu_compute_particles_rain, "../../examples/webgpu_compute_particles_rain.rs", true, film;
     webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs", false;
     webgpu_compute_water, "../../examples/webgpu_compute_water.rs", true, film;
+    webgpu_reflection, "../../examples/webgpu_reflection.rs", true, film;
 }
 
 #[cfg(test)]
@@ -263,7 +264,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 57);
+        assert_eq!(NAMES.len(), 58);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

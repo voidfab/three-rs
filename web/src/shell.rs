@@ -394,6 +394,7 @@ LightprobesComplex, webgpu_lightprobes_complex, "../../examples/webgpu_lightprob
 ComputeParticlesRain, webgpu_compute_particles_rain, "../../examples/webgpu_compute_particles_rain.rs";
 MaterialsRetroreflection, webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs";
 ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
+Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is

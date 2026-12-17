@@ -23,7 +23,7 @@ have their own sections after the release they ship with. The format follows [Ke
   asset checks (a scene names the first missing file before the GPU starts,
   `[` / `]` skip scenes whose files are missing, `--screenshot` saves the
   requested frame before the strip) with its scene table in
-  `src/bin/viewer_scenes.rs` and an asset manifest per scene, the 154 graded
+  `src/bin/viewer_scenes.rs` and an asset manifest per scene, the 155 graded
   pages' from `web/manifests`, the other eight's in `src/bin/viewer_manifests`
   (#373); `testing::try_write_png` and `Strip::try_write_png`; a quaternion
   track's Bézier mode (#372); the checks of `webgpu_sandbox`'s points and
@@ -303,6 +303,14 @@ have their own sections after the release they ship with. The format follows [Ke
   three's own under node segment for segment
   (`tools/edges_geometry_reference.mjs`,
   `tests/geometries_edges_oracle.rs`).
+- **`webgpu_reflection`, graded on Metal** (TRS30, `metal_rung!`; 0 of
+  100000, three's own frame 0; not yet run on Vulkan), a `three-rs-pages`
+  page: a tree of 10350 instanced boxes grown from the seeded
+  `Math.random` (after oosmoxiecode's Recursive Tree Cubes), four
+  `instancedBufferAttribute()`s on a plain `Mesh` with a `count`, a
+  normal-mapped Phong floor whose emissive is a 0.2-scale `reflector()`,
+  and the frame blurred along its own linear depth and vignetted with
+  `blendOverlay()`. Nothing in the library changed for it.
 - **`webgpu_postprocessing_fog` and `webgpu_lightprobes_complex`, graded
   on Metal** (TRS28, `metal_rung!`; 0 and 0 of 100000; not yet run on
   Vulkan), two `three-rs-pages` pages. The fog page draws Lucy (Stanford
@@ -570,6 +578,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **`webgpu_reflection_blurred` grades 99 on Metal, three's own count**
+  (TRS30): it scored 97 until TRS26's d8c1069 (the entry below), which
+  negates the page's background `normalWorld` for its `BackSide` material
+  as three's `setupNormal()` does; the 99 frame's top band is lit as in
+  three's reference, where the 97 frame's was black.
 - **A page's `normalNode` reads its material's side when it builds**
   (TRS26): `negateOnBackSide()` built outside every material scope (a
   page's `bumpMap()` or `normalMap()` for a `BackSide` or `DoubleSide`
