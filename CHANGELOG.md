@@ -85,6 +85,14 @@ have their own sections after the release they ship with. The format follows [Ke
   `TransformControls` rotate gizmo, the first page that draws the gizmo
   (three 2093 of 100000 against its reference, the port the same 2093 and
   0 against three's frame). In the pages crate and the viewer.
+- **A settable `uniformArray`** (TRS38): `UniformArray::set( i, value )`
+  writes element `i` as a page's `array[ i ].copy( value )` does, and the
+  next render or compute that binds the array reads it (`get( i )`, `len()`
+  beside it). `webgpu_tsl_compute_attractors_particles` wires its gizmos'
+  `change` and `dragging-changed` listeners with it (`pointer_down`,
+  `pointer_move`, `pointer_up` for a host with a pointer); its film drags
+  the attractors. `BufferSource::UniformArray` holds `UniformArrayValues`
+  in place of an `Rc<Vec<f32>>`.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
