@@ -529,8 +529,11 @@ example is there, and so are the ungraded `webgpu_postprocessing_traa`, `webgpu_
 `webgpu_postprocessing_ao`,
 `webgpu_postprocessing_dof`, `webgpu_postprocessing_ssr_denoise`,
 `webgpu_postprocessing_smaa`, `webgpu_postprocessing_pixel`,
-`webgpu_postprocessing_retro`, `webgpu_upscaling_taau` and
-`webgpu_upscaling_fsr1`. The last five are ported but their e2e tests are `#[ignore]`d, because three itself fails
+`webgpu_postprocessing_retro`, `webgpu_upscaling_taau`,
+`webgpu_upscaling_fsr1` and `webgpu_loader_texture_ktx2` (TRS32: sixteen KTX2
+samples, uncompressed, BCn / ETC / ASTC and Basis transcoded, whose canvas
+matches three's to the bit on Metal; three's frame is mostly the page's DOM,
+so it is not graded). The five before it are ported but their e2e tests are `#[ignore]`d, because three itself fails
 their references on this machine; their
 [smaa](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_smaa-progress.md),
 [pixel](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_pixel-progress.md),
