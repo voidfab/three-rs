@@ -28,6 +28,9 @@ mod webgpu_postprocessing_3dlut;
 #[path = "../examples/webgpu_refraction.rs"]
 #[allow(dead_code)]
 mod webgpu_refraction;
+#[path = "../examples/webgpu_shadertoy.rs"]
+#[allow(dead_code)]
+mod webgpu_shadertoy;
 
 use std::collections::BTreeMap;
 
@@ -59,6 +62,10 @@ enum Region {
     Statement(&'static str),
     /// `// code` to `return varyings;` in the vertex `main()`.
     Vertex,
+    /// Every helper `fn` of the fragment module, `// codes` to `@fragment`:
+    /// for a page whose `Fn()`s with layouts share signatures, so none can be
+    /// picked out alone.
+    Codes,
 }
 
 fn region(wgsl: &str, which: Region) -> String {
@@ -100,6 +107,10 @@ fn region(wgsl: &str, which: Region) -> String {
         }
         panic!("{missing}: not closed");
     }
+    if let Region::Codes = which {
+        let codes = &wgsl[wgsl.find("// codes").expect("a codes section")..];
+        return codes[..codes.find("@fragment").expect("a fragment entry point")].to_string();
+    }
     if let Region::Vertex = which {
         let main = &wgsl[wgsl.find("@vertex").expect("a vertex entry point")..];
         let body = &main[main.find("// code").expect("a code section")..];
@@ -110,7 +121,9 @@ fn region(wgsl: &str, which: Region) -> String {
     let body = &body[..body.find("return output;").expect("a return")];
     match which {
         Region::Body => body.to_string(),
-        Region::Function(_) | Region::Signature(_) | Region::Vertex => unreachable!(),
+        Region::Function(_) | Region::Signature(_) | Region::Vertex | Region::Codes => {
+            unreachable!()
+        }
         Region::From(text) => {
             let start = body
                 .find(text)
@@ -408,6 +421,36 @@ fn refraction_backdrop_matches_three() {
         Region::Body,
     );
     assert_eq!(ours, three, "\n{}", program.fragment_wgsl);
+}
+
+/// Not a display node: `webgpu_shadertoy`'s quad (TRS33), the two Shadertoy
+/// shaders three's transpiler turns into TSL, against three's dump of the
+/// page (`m01`). The graded frame, at the harness's frozen time 0, weights
+/// the second shader out (`oscSine( 0 )` is 0), so this is the check that
+/// reads it: every helper `fn` of both shaders (`random` to `pnoise`, three's
+/// `fn4` to `fn17`; several share a signature, so they are fingerprinted
+/// together) and `main()`, where both `mainImage()`s are inlined and mixed.
+#[test]
+fn shadertoy_shaders_match_three() {
+    let program = NodeBuilder::new().build(&setup(
+        &webgpu_shadertoy::material(),
+        &SetupContext::default(),
+        None,
+    ));
+    let three = fixture("webgpu_shadertoy_m01_fragment.wgsl");
+    for which in [Region::Codes, Region::Body] {
+        let label = if matches!(which, Region::Codes) {
+            "the helper fns"
+        } else {
+            "main()"
+        };
+        assert_eq!(
+            fingerprint(&program.fragment_wgsl, which),
+            fingerprint(&three, which),
+            "{label}: the port's fingerprint (left) differs from three's\n\n{}",
+            program.fragment_wgsl
+        );
+    }
 }
 
 /// Not a display node: `alphaMode: MASK` (#230). The gold leaf of

@@ -149,3 +149,18 @@ normalized animation-sample rounding and `Gltf::scene_resolver_for` in
 `unnamed_mesh_nodes_keep_a_unique_animation_target_name` (`tests/gltf_loader.rs`)
 and `facecap_mixer_drives_the_render_mesh` (`tests/gltf_meshopt.rs`), and the
 `--morph` mode of `tools/meshopt_reference.mjs`.
+
+## The two Shadertoy shaders in `webgpu_shadertoy`
+
+`examples/webgpu_shadertoy.rs` hand-ports the TSL three.js' own `Transpiler`
+emits for the two GLSL fragment shaders in three's
+`examples/webgpu_shadertoy.html` (r187, 5f610f5), which three ships under its
+MIT licence (`LICENSE-three.js`) and credits there to
+<https://www.shadertoy.com/view/Mt2SzR> (the water, example 1) and
+<https://www.shadertoy.com/view/3tcBzH> (the flame, example 2). Shadertoy's
+terms put a shader whose author names no licence under Creative Commons
+Attribution-NonCommercial-ShareAlike 3.0 Unported
+(<https://creativecommons.org/licenses/by-nc-sa/3.0/>); neither shader's text
+in three's page names one. They are credited to those two pages here and in
+the example's header, and `tests/fixtures/nodes_display/webgpu_shadertoy_m01_fragment.wgsl`
+is three's WGSL for them, dumped by `tools/dump-webgpu.mjs`.

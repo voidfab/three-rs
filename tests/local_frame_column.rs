@@ -19,12 +19,13 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(&full).unwrap_or_else(|e| panic!("{}: {e}", full.display()))
 }
 
-/// The pages `local_rung!( page )` grades, in `tests/e2e/main.rs`.
+/// The pages `local_rung!( page )` (or `local_rung!( page, … )`) grades, in
+/// `tests/e2e/main.rs`.
 fn local_rungs() -> BTreeSet<String> {
     read("tests/e2e/main.rs")
         .lines()
         .filter_map(|line| line.trim().strip_prefix("local_rung!("))
-        .filter_map(|rest| rest.split(')').next())
+        .filter_map(|rest| rest.split([')', ',']).next())
         .map(|page| page.trim().to_string())
         .collect()
 }
@@ -117,6 +118,38 @@ fn the_grader_doc_states_the_local_rule() {
         assert!(
             section.contains(needle),
             "docs/grader.md's \"{HEADING}\" section does not say `{needle}`"
+        );
+    }
+}
+
+/// A page whose canvas is transparent somewhere declares `PAGE_BACKGROUND`,
+/// the page's own `body` colour that Chrome shows through it, and its rung
+/// composites the frame over it before grading, as three's screenshot holds
+/// it. Its `local_rung!` must do the same (`over_page_background`): TRS33's
+/// first local run of `webgpu_textures_anisotropy` graded the bare canvas,
+/// black where three's frame shows the page's `#f1f1f1`, and missed three's
+/// frame by 45474 of 100000.
+#[test]
+fn every_local_page_with_a_page_background_composites_over_it() {
+    let e2e = read("tests/e2e/main.rs");
+    for page in local_rungs() {
+        let example = read(&format!("examples/{page}.rs"));
+        if !example.contains("pub const PAGE_BACKGROUND") {
+            continue;
+        }
+        let rung = e2e
+            .lines()
+            .map(str::trim)
+            .find(|line| {
+                line.strip_prefix("local_rung!(")
+                    .and_then(|rest| rest.split([')', ',']).next())
+                    .is_some_and(|name| name.trim() == page)
+            })
+            .expect("the rung local_rungs() found");
+        assert!(
+            rung.contains("over_page_background"),
+            "{page} declares PAGE_BACKGROUND, so its rung composites over it: \
+             `local_rung!({page}, over_page_background)`, got `{rung}`"
         );
     }
 }

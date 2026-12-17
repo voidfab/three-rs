@@ -1281,7 +1281,8 @@ Measured on Intel Iris Xe.
         );
         assert!(
             pages.contains(&format!("{} pages are ignored", ignored.len()))
-                || pages.contains(&format!("{} are ignored", ignored.len())),
+                || pages.contains(&format!("{} are ignored", ignored.len()))
+                || (ignored.len() == 1 && pages.contains("1 page is ignored")),
             "the ### Pages prose should state the ignored count ({})",
             ignored.len()
         );

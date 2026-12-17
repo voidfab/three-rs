@@ -189,6 +189,7 @@ examples! {
     web ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
     viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
+    viewer Shadertoy, webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs";
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
     viewer MaterialsMatcap, webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs";
     viewer ComputeParticles, webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs";
