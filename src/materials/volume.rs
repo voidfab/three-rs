@@ -200,6 +200,39 @@ impl VolumetricLightingModel {
     }
 }
 
+impl VolumetricLightingModel {
+    /// `directRectArea( { lightColor, lightPosition, halfWidth, halfHeight },
+    /// builder )`: the rectangle's corners in view space (counter-clockwise;
+    /// the light shines down its local -z), the light reaching the ray's
+    /// point through `LTC_Evaluate_Volume` (no LTC table: the medium scatters
+    /// evenly), raised to 1.5. `RectAreaLightNode.setupDirectRectArea()`
+    /// hands the model the colour uniform, the light's view position and its
+    /// two half extents; a rect area light casts no shadow.
+    fn direct_rect_area(
+        light: &crate::materials::phong::LightDesc,
+        position_view_ray: NodeRef,
+        scene_depth: Option<&NodeRef>,
+        out: &mut Vec<NodeRef>,
+    ) {
+        let light_position = light_view_position(light.index);
+        let half_width = light_half_width(light.index);
+        let half_height = light_half_height(light.index);
+
+        // counterclockwise; light shines in local neg z direction
+        let p0 = light_position.add(&half_width).sub(&half_height);
+        let p1 = light_position.sub(&half_width).sub(&half_height);
+        let p2 = light_position.sub(&half_width).add(&half_height);
+        let p3 = light_position.add(&half_width).add(&half_height);
+
+        let direct_light = crate::materials::phong::color_node(light)
+            .xyz()
+            .mul(ltc_evaluate_volume(position_view_ray, p0, p1, p2, p3))
+            .pow(1.5);
+
+        Self::scattering_light(direct_light, scene_depth, out);
+    }
+}
+
 impl LightingModel for VolumetricLightingModel {
     fn start(&self, builder: &mut LightingBuilder) {
         let start_pos = property("volumeStartPos", Type::Vec3);
@@ -280,8 +313,17 @@ impl LightingModel for VolumetricLightingModel {
             // `super.start( builder )` — the lights, built with the ray's
             // point as `positionView`, as the context's `positionWorld` and
             // as the shadow's position.
-            with_ray_position(position_view_ray, position_ray.clone(), || {
+            with_ray_position(position_view_ray.clone(), position_ray.clone(), || {
                 for light in &lights {
+                    if light.kind == LightKind::RectArea {
+                        Self::direct_rect_area(
+                            light,
+                            position_view_ray.clone(),
+                            scene_depth.as_ref(),
+                            &mut body,
+                        );
+                        continue;
+                    }
                     let Some((_, light_color, shadow_node)) =
                         crate::materials::phong::setup_light_with_shadow(
                             light,
@@ -421,6 +463,22 @@ mod tests {
         let last = wgsl.rfind("outgoingLight = ").expect("outgoingLight");
         assert!(
             wgsl[last..].starts_with("outgoingLight = outgoingRayLight;"),
+            "{wgsl}"
+        );
+    }
+
+    /// `directRectArea()` (TRS37, `webgpu_volume_lighting_rectarea`): a rect
+    /// area light reaches the ray's point through `LTC_Evaluate_Volume`,
+    /// called inside the loop with the ray's view position, and the result
+    /// is raised to 1.5 before it scatters.
+    #[test]
+    fn a_rect_area_light_is_gathered_inside_the_ray_march() {
+        let wgsl = fragment(&VolumeNodeMaterial::new(), LightKind::RectArea);
+        let body = loop_body(&wgsl);
+        assert!(body.contains("LTC_Evaluate_Volume( "), "{wgsl}");
+        assert!(body.contains("pow("), "{wgsl}");
+        assert!(
+            wgsl.contains("fn LTC_Evaluate_Volume ( P : vec3<f32>"),
             "{wgsl}"
         );
     }

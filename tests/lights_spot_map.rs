@@ -15,20 +15,24 @@
 //! `webgpu_lights_spotlight` in `tests/e2e/main.rs`.
 
 use three_rs::lights::LightKind;
-use three_rs::materials::phong::LightDesc;
+use three_rs::materials::phong::{LightDesc, ShadowMap};
 use three_rs::materials::{setup, MeshBasicNodeMaterial, SetupContext};
 use three_rs::math::Color;
 use three_rs::nodes::NodeBuilder;
-use three_rs::textures::Texture;
+use three_rs::textures::{DepthTexture, Texture};
 use three_rs::SpotLight;
 
 fn fragment(map: Option<Texture>) -> String {
+    fragment_with(map, None)
+}
+
+fn fragment_with(map: Option<Texture>, shadow_map: Option<ShadowMap>) -> String {
     let material = MeshBasicNodeMaterial::lambert(Color::from_hex(0xbcbcbc));
     let ctx = SetupContext {
         lights: vec![LightDesc {
             index: 0,
             kind: LightKind::Spot,
-            shadow_map: None,
+            shadow_map,
             map,
             ies_map: None,
             color_node: None,
@@ -72,4 +76,48 @@ fn a_spot_light_map_is_read_through_the_light_projection() {
 fn a_spot_light_has_no_map_until_one_is_set() {
     let light = SpotLight::new(Color::from_hex(0xffffff), 1.0);
     assert!(light.borrow().light().unwrap().map.is_none());
+}
+
+/// TRS37: three builds a mapped spot light's shadow inside the first arm of
+/// `inSpotLightMap.select( … )` and keeps its var for the second, so outside
+/// the map's frustum the shadow is whatever the var last held
+/// (`webgpu_volume_lighting`'s apex). The port holds it in a private
+/// var assigned only inside the frustum test, which both arms read.
+#[test]
+fn a_mapped_spot_lights_shadow_is_held_from_inside_the_frustum() {
+    let wgsl = fragment_with(
+        Some(Texture::new(4, 4, Some(vec![255; 64]))),
+        Some(ShadowMap::Planar(DepthTexture::new())),
+    );
+    assert!(
+        wgsl.contains("var<private> spotLightShadow0 : f32;"),
+        "the held shadow is a private var:\n{wgsl}"
+    );
+    let assigned = wgsl
+        .find("spotLightShadow0 = ")
+        .unwrap_or_else(|| panic!("the held shadow is assigned:\n{wgsl}"));
+    // The frustum test is hoisted into a var (`nodeVarN = all( … )`) that the
+    // `if` reads; the assignment sits directly in that `if`'s arm, one brace
+    // deep, past the shadow's own inner `if`/`else`.
+    let test_var = wgsl[..assigned]
+        .rfind(" = all(")
+        .map(|end| {
+            let start = wgsl[..end].rfind(char::is_whitespace).map_or(0, |i| i + 1);
+            &wgsl[start..end]
+        })
+        .unwrap_or_else(|| panic!("the frustum test is a var:\n{wgsl}"));
+    let arm = wgsl[..assigned]
+        .rfind(&format!("if ( {test_var} ) {{"))
+        .unwrap_or_else(|| panic!("assigned inside `if ( {test_var} )`:\n{wgsl}"));
+    let between = &wgsl[arm..assigned];
+    assert_eq!(
+        between.matches('{').count() - between.matches('}').count(),
+        1,
+        "assigned in the frustum test's own arm:\n{wgsl}"
+    );
+    assert_eq!(
+        wgsl.matches("spotLightShadow0 = ").count(),
+        1,
+        "assigned once, read by both arms:\n{wgsl}"
+    );
 }

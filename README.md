@@ -418,7 +418,7 @@ same screenshots at the same threshold (see
 | webgpu_geometry_loft | 0 (Metal) | 5.76 | 106 | 449749 | yes |
 | webgpu_tsl_wood | 45 (Metal) | 3.85 | 58 | 273377 | yes |
 | webgpu_tsl_vfx_tornado | 38 (Metal) | 3.03 | 18 | 3215 | yes |
-| webgpu_volume_caustics | 54 (Metal) | 4.34 | 19 | 16875 | yes |
+| webgpu_volume_caustics | 64 (Metal; 54 until TRS26's d8c1069) | 4.34 | 19 | 16875 | yes |
 | webgpu_compute_particles_snow | 6 (Metal; Three itself scores 6 against the same JPEG) | 4.50 | 16 | 4023221 | yes |
 | webgpu_gaussian_splat | 0 (Metal) | 3.33 | 1 | 390198 | yes |
 | webgpu_postprocessing_fog | 0 (Metal) | 2.00 | 5 | 200004 | yes |
@@ -475,7 +475,8 @@ three's `compare()` at its own threshold and limit
 [`docs/grader.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/grader.md#locally-graded-on-metal)).
 They are a second column and are not counted above: not in the headline, not
 in the graded table, not in the gallery. All of them are also in the native
-viewer (the last ten since TRS35).
+viewer (the last ten since TRS35;
+`webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37).
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
@@ -504,6 +505,9 @@ viewer (the last ten since TRS35).
 | `webgpu_lights_rectarealight` | 129 of 100000 (the port's frame misses the reference by the same 129) | 0 of 100000 (pass; one pixel off by any RGB step) |
 | `webgpu_lights_projector` | 106 of 100000 (the port's frame misses the reference by the same 106) | 0 of 100000 (pass) |
 | `webgpu_tsl_compute_attractors_particles` | 2093 of 100000 (the port's frame misses the reference by the same 2093) | 0 of 100000 (pass; 3 at any RGB difference) |
+| `webgpu_volume_lighting` | 1328 of 100000 with three's frame waiting for its Bayer texture (TRS37; 460 at three's own first-frame timing, which marches from offset 0) | 0 of 100000 (pass) |
+| `webgpu_volume_lighting_rectarea` | 910 of 100000 (three's frame waits for its Bayer texture, TRS37; the port's frame misses the reference by the same 910) | 0 of 100000 (pass) |
+| `webgpu_volume_lighting_traa` | 1184 of 100000 (three's frame waits for `colors.png`, TRS37; the port's frame misses the reference by 1188) | 0 of 100000 (pass) |
 | `webgpu_custom_fog` | 202 of 100000 (the port's frame misses the reference by the same 202) | 0 of 100000 (pass) |
 | `webgpu_materials_envmaps_bpcem` | 2698 of 100000 | 36 of 100000 (pass) |
 | `webgpu_compute_birds` | 508 of 100000 | BIRDS_LOCAL |

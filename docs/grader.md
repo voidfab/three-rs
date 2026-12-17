@@ -117,7 +117,8 @@ where three's own frame passes its reference on that machine, so:
 - the TRS22 page `webgpu_animation_retargeting` (12 of 100000; not on
   three's e2e exception list) is graded on Metal and not yet run on Vulkan
   (`metal_rung!`);
-- the TRS24 page `webgpu_volume_caustics` (54 of 100000; not on three's
+- the TRS24 page `webgpu_volume_caustics` (64 of 100000, 54 until TRS26's
+  d8c1069; not on three's
   e2e exception list) is graded on Metal and not yet run on Vulkan
   (`metal_rung!`);
 - the TRS25 page `webgpu_compute_particles_snow` (6 of 100000; three's own
@@ -205,6 +206,20 @@ rendered on the same Mac in the same run.
   `(dynamic-range: high)` query as the Mac's built-in XDR panel does (headless
   Chrome answers `standard`, and Chrome's media emulation does not take that
   feature); it changes a page's DOM branch and nothing the renderer draws.
+- **Three's frame waits for its textures** (TRS37). Three's e2e harness lets
+  the page draw one frame and grabs it, so a texture whose load begins while
+  that frame builds its shaders is drawn as a placeholder: `bayer16()`
+  (`Bayer.js`) starts an `ImageBitmapLoader` on its embedded PNG the first
+  time a material calls it, and three's first frame of a page that dithers
+  with it marches every pixel from offset 0. `tools/dump-webgpu.mjs` counts
+  the loads the page begins (`fetch`, a body read, `createImageBitmap`, an
+  `<img>`'s `src`); when one begins during the frame it waits for every load
+  to settle and draws the next frame from the callbacks the deterministic
+  `requestAnimationFrame` dropped, on the same frozen clock, and grabs that
+  one (`dump.json`'s `settle`). A page that begins no load while it draws is
+  grabbed from its first frame as before, and `--first-frame` keeps three's
+  own timing for every page. It is a change to when three's frame is taken,
+  never to the comparison, its threshold or what is counted.
 - **What it is not.** The column is never counted: not in the README's
   headline, not in the graded table, not in `docs/parity.md`'s graded count,
   and a matrix row whose only check is a locally graded page stays Partial.
