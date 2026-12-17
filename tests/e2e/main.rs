@@ -7269,14 +7269,22 @@ fn webgpu_tonemapping_selector_changes_the_frame() {
     for _ in 0..=STEADY_FRAMES {
         webgpu_tonemapping::animate(&mut app);
     }
-    // The first render after `animate()` still differs from the next render
-    // of the same view (about 2600 pixels over the helmet), and the renders
-    // after it match each other; so both sides of the round trip are taken
-    // from a second render.
+    // On Metal the same view's frame changes once more after the steady
+    // frames, by about 2600 pixels over the mask, after the first, second or
+    // third render (it varies from run to run), and then holds. So both
+    // sides of the round trip are a frame equal to the render before it.
     let settled = |app: &mut webgpu_tonemapping::App| {
         app.renderer.render(&app.scene, &mut app.camera);
-        app.renderer.render(&app.scene, &mut app.camera);
-        app.renderer.read_canvas_pixels().unwrap().2
+        let mut last = app.renderer.read_canvas_pixels().unwrap().2;
+        for _ in 0..10 {
+            app.renderer.render(&app.scene, &mut app.camera);
+            let frame = app.renderer.read_canvas_pixels().unwrap().2;
+            if frame == last {
+                return frame;
+            }
+            last = frame;
+        }
+        panic!("the frame did not settle in 11 renders");
     };
     let fixed = settled(&mut app);
     app.renderer.tone_mapping_exposure = 0.7;
