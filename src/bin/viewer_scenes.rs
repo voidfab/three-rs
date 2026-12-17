@@ -190,7 +190,21 @@ examples! {
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
     viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
     viewer Shadertoy, webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs";
+    viewer VolumeLighting, webgpu_volume_lighting, "../../examples/webgpu_volume_lighting.rs";
+    viewer LightsRectarealight, webgpu_lights_rectarealight, "../../examples/webgpu_lights_rectarealight.rs";
+    viewer LightsProjector, webgpu_lights_projector, "../../examples/webgpu_lights_projector.rs";
     viewer LoaderTextureKtx2, webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs";
     viewer MaterialsMatcap, webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs";
     viewer ComputeParticles, webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs";
+    viewer Camera, webgpu_camera, "../../examples/webgpu_camera.rs";
+    viewer InstancePath, webgpu_instance_path, "../../examples/webgpu_instance_path.rs";
+    viewer LightsCustom, webgpu_lights_custom, "../../examples/webgpu_lights_custom.rs";
+    viewer MaterialsAlphahash, webgpu_materials_alphahash, "../../examples/webgpu_materials_alphahash.rs";
+    viewer MaterialsArrays, webgpu_materials_arrays, "../../examples/webgpu_materials_arrays.rs";
+    viewer MultisampledRenderbuffers, webgpu_multisampled_renderbuffers, "../../examples/webgpu_multisampled_renderbuffers.rs";
+    viewer Postprocessing, webgpu_postprocessing, "../../examples/webgpu_postprocessing.rs";
+    viewer PostprocessingAfterimage, webgpu_postprocessing_afterimage, "../../examples/webgpu_postprocessing_afterimage.rs";
+    viewer Refraction, webgpu_refraction, "../../examples/webgpu_refraction.rs";
+    viewer TexturesAnisotropy, webgpu_textures_anisotropy, "../../examples/webgpu_textures_anisotropy.rs";
+    viewer TslComputeAttractorsParticles, webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs";
 }

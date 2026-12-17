@@ -39,6 +39,43 @@ pub enum LightKind {
     /// it has baked; until then (`light.texture === null`) the grid adds
     /// nothing.
     ProbeGrid,
+    /// `RectAreaLight` — a lit rectangle, `width` by `height` in its local x
+    /// and y, shining down its local -z. `RectAreaLightNode` hands it to the
+    /// lighting model's `directRectArea()` (the LTC integral, which reads the
+    /// textures [`set_ltc`](crate::lights::set_ltc) installs) rather than to
+    /// `direct()`; it casts no shadow.
+    RectArea,
+}
+
+/// A spot light's `colorNode` (`SpotLightNode.setupDirect()`'s
+/// `light.colorNode( lightCoord )`): a function from the light's projected
+/// coordinate, a `vec3` in `[ 0, 1 ]` inside the frustum, to the colour it
+/// multiplies the light by there. Held by `Rc` and told apart by identity, as
+/// three's cache key tells the function apart.
+#[derive(Clone)]
+pub struct ProjectedColor(std::rc::Rc<dyn Fn(NodeRef) -> NodeRef>);
+
+impl ProjectedColor {
+    /// Wraps the function (three's `Fn( ( [ projectorUV ] ) => … )`).
+    pub fn new(f: impl Fn(NodeRef) -> NodeRef + 'static) -> Self {
+        Self(std::rc::Rc::new(f))
+    }
+
+    /// The colour at `light_coord`.
+    pub(crate) fn call(&self, light_coord: NodeRef) -> NodeRef {
+        (self.0)(light_coord)
+    }
+
+    /// The function's identity, its share of the program's cache key.
+    pub(crate) fn key(&self) -> usize {
+        std::rc::Rc::as_ptr(&self.0).cast::<()>() as usize
+    }
+}
+
+impl std::fmt::Debug for ProjectedColor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ProjectedColor({:#x})", self.key())
+    }
 }
 
 /// `class <X>Light extends Light extends Object3D`, minus the `Object3D` half
@@ -91,8 +128,26 @@ pub struct LightObject {
     /// `Directional`, `Ambient` and the sky colour of `Hemisphere`;
     /// `SpotLightNode` replaces its `colorNode` with the uniform and reads
     /// `light.colorNode` as a function of the light's projected coordinate,
-    /// which is not ported.
+    /// which is [`projected_color`](LightObject::projected_color).
     pub color_node: Option<NodeRef>,
+    /// A `SpotLight`'s `light.colorNode`, which `SpotLightNode.setupDirect()`
+    /// calls with the light's projected coordinate (`lightProjectionUV()`)
+    /// and multiplies the colour by inside the light's frustum, as it does a
+    /// [`map`](LightObject::map)'s texel; it wins over the map
+    /// (`webgpu_lights_projector`'s caustics). Read by `Spot` only.
+    pub projected_color: Option<ProjectedColor>,
+    /// `light.isProjectorLight`: a [`ProjectorLight`], whose
+    /// `ProjectorLightNode` attenuates by the box of its shadow camera's
+    /// frustum rather than by the cone. `false` on every other light.
+    pub projector: bool,
+    /// `ProjectorLight.aspect` — `null` (`None`) takes the map's width over
+    /// its height, or 1 without a map, as the shadow's aspect each frame.
+    /// Read by a [`projector`](LightObject::projector) only.
+    pub aspect: Option<f64>,
+    /// `RectAreaLight.width`. Read by `RectArea` only.
+    pub width: f64,
+    /// `RectAreaLight.height`. Read by `RectArea` only.
+    pub height: f64,
 }
 
 /// `SpotLight.copy()` / `DirectionalLight.copy()` clone the target rather
@@ -115,6 +170,11 @@ impl Clone for LightObject {
             map: self.map.clone(),
             ies_map: self.ies_map.clone(),
             color_node: self.color_node.clone(),
+            projected_color: self.projected_color.clone(),
+            projector: self.projector,
+            aspect: self.aspect,
+            width: self.width,
+            height: self.height,
         }
     }
 }
@@ -136,6 +196,11 @@ impl LightObject {
             map: None,
             ies_map: None,
             color_node: None,
+            projected_color: None,
+            projector: false,
+            aspect: None,
+            width: 10.0,
+            height: 10.0,
         }
     }
 
@@ -161,9 +226,35 @@ impl LightObject {
         self.angle.cos()
     }
 
-    /// `cos( light.angle * ( 1 - light.penumbra ) )`.
+    /// `cos( light.angle * ( 1 - light.penumbra ) )`; a projector's
+    /// (`ProjectorLightNode.update()`) is held under `.99999`, as its
+    /// attenuation divides by `1 - acos( penumbraCos ) - 1`.
     pub(crate) fn penumbra_cos(&self) -> f64 {
-        (self.angle * (1.0 - self.penumbra)).cos()
+        let cos = (self.angle * (1.0 - self.penumbra)).cos();
+        if self.projector {
+            cos.min(0.99999)
+        } else {
+            cos
+        }
+    }
+
+    /// `ProjectorLightNode.update()`'s second half: `light.shadow.aspect` is
+    /// `light.aspect`, or when that is `null` the map's width over its
+    /// height, or 1 without a map. Run before the shadow camera's projection
+    /// is refreshed; nothing on any other light.
+    pub(crate) fn sync_projector_aspect(&mut self) {
+        if !self.projector {
+            return;
+        }
+        let aspect = self.aspect.unwrap_or_else(|| {
+            self.map.as_ref().map_or(1.0, |map| {
+                let (width, height) = map.size();
+                f64::from(width) / f64::from(height)
+            })
+        });
+        if let Some(shadow) = self.shadow.as_deref_mut() {
+            shadow.aspect = aspect;
+        }
     }
 
     /// The world-space position the lighting uniforms are built from
@@ -307,6 +398,49 @@ impl SpotLight {
     }
 }
 
+/// `class ProjectorLight extends SpotLight` (`three/webgpu`): a spot light
+/// that projects its [`map`](LightObject::map) or its
+/// [`projected_color`](LightObject::projected_color) through the box of its
+/// shadow camera's frustum, with no round cone ([`LightObject::projector`]).
+pub struct ProjectorLight;
+
+impl ProjectorLight {
+    /// `new ProjectorLight( color, intensity )` — a [`SpotLight`] with
+    /// `aspect = null`.
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js's constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(color: Color, intensity: f64) -> ObjectRef {
+        let node = SpotLight::new(color, intensity);
+        {
+            let mut object = node.borrow_mut();
+            object.object_type = "ProjectorLight";
+            object
+                .light_mut()
+                .expect("three-rs: SpotLight::new makes a light")
+                .projector = true;
+        }
+        node
+    }
+}
+
+/// `class RectAreaLight extends Light`.
+pub struct RectAreaLight;
+
+impl RectAreaLight {
+    /// `new RectAreaLight( color, intensity, width = 10, height = 10 )`, as a
+    /// scene-graph [`ObjectRef`]: no target, no shadow. The rectangle faces
+    /// the light's local -z, so a page turns it with the object's rotation.
+    /// Lighting with one needs the LTC tables first
+    /// (`RectAreaLightNode.setLTC( RectAreaLightTexturesLib.init() )`,
+    /// [`set_ltc`](crate::lights::set_ltc)).
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js's constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(color: Color, intensity: f64, width: f64, height: f64) -> ObjectRef {
+        let mut light = LightObject::base(LightKind::RectArea, color, intensity);
+        light.width = width;
+        light.height = height;
+        into_node("RectAreaLight", light)
+    }
+}
+
 /// `class IESSpotLight extends SpotLight` (`three/webgpu`): a spot light
 /// whose attenuation is an IES profile, [`LightObject::ies_map`].
 pub struct IesSpotLight;
@@ -411,5 +545,51 @@ impl LightProbe {
             .expect("three-rs: LightProbe::copy writes a light");
         target.light = light;
         target.sh = sh;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn projector() -> ObjectRef {
+        ProjectorLight::new(Color::new(1.0, 1.0, 1.0), 100.0)
+    }
+
+    #[test]
+    fn a_projectors_penumbra_cos_is_held_under_one() {
+        let node = projector();
+        let mut object = node.borrow_mut();
+        let light = object.light_mut().unwrap();
+        light.penumbra = 1.0;
+        assert_eq!(light.penumbra_cos(), 0.99999);
+        light.projector = false;
+        assert_eq!(light.penumbra_cos(), 1.0);
+    }
+
+    #[test]
+    fn a_projectors_shadow_aspect_follows_its_aspect_or_its_map() {
+        let node = projector();
+        let mut object = node.borrow_mut();
+        let light = object.light_mut().unwrap();
+        light.shadow.as_deref_mut().unwrap().aspect = 3.0;
+        light.sync_projector_aspect();
+        assert_eq!(light.shadow.as_deref().unwrap().aspect, 1.0, "no map: 1");
+        light.map = Some(Texture::new(4, 2, Some(vec![255; 32])));
+        light.sync_projector_aspect();
+        assert_eq!(light.shadow.as_deref().unwrap().aspect, 2.0, "the map's");
+        light.aspect = Some(0.5);
+        light.sync_projector_aspect();
+        assert_eq!(light.shadow.as_deref().unwrap().aspect, 0.5, "its own");
+    }
+
+    #[test]
+    fn a_spot_lights_shadow_aspect_is_its_own() {
+        let node = SpotLight::new(Color::new(1.0, 1.0, 1.0), 1.0);
+        let mut object = node.borrow_mut();
+        let light = object.light_mut().unwrap();
+        light.shadow.as_deref_mut().unwrap().aspect = 3.0;
+        light.sync_projector_aspect();
+        assert_eq!(light.shadow.as_deref().unwrap().aspect, 3.0);
     }
 }

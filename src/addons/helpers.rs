@@ -1,4 +1,7 @@
-//! Port of `three.js/examples/jsm/helpers/LightProbeHelperGPU.js`.
+//! Port of `three.js/examples/jsm/helpers/LightProbeHelperGPU.js`; the
+//! `RectAreaLightHelper` lives in [`crate::addons::rect_area_light_helper`].
+
+pub use crate::addons::rect_area_light_helper::RectAreaLightHelper;
 
 use crate::core::ObjectRef;
 use crate::geometries::sphere_geometry;

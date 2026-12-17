@@ -33,6 +33,8 @@ fn spot(shadow_map: ShadowMap) -> SetupContext {
             map: None,
             ies_map: None,
             color_node: None,
+            projected_color: None,
+            projector: false,
             index: 0,
             kind: LightKind::Spot,
             shadow_map: Some(shadow_map),

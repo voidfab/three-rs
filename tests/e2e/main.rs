@@ -754,6 +754,12 @@ mod webgpu_reflection;
 #[allow(dead_code)]
 mod webgpu_hdr;
 
+#[path = "../../examples/webgpu_lights_projector.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_projector;
+#[path = "../../examples/webgpu_lights_rectarealight.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_rectarealight;
 #[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
 #[allow(dead_code)]
 mod webgpu_loader_texture_ktx2;
@@ -768,6 +774,10 @@ mod webgpu_materials_matcap;
 #[path = "../../examples/webgpu_compute_particles.rs"]
 #[allow(dead_code)]
 mod webgpu_compute_particles;
+
+#[path = "../../examples/webgpu_tsl_compute_attractors_particles.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_compute_attractors_particles;
 
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
@@ -6629,6 +6639,30 @@ fn webgpu_shadertoy() {
     local_rung!(webgpu_shadertoy);
 }
 
+/// `webgpu_lights_rectarealight`: three 4 x 10 `RectAreaLight`s (red, green,
+/// blue) behind a smooth white torus knot over a floor whose roughness is a
+/// `checker( uv() * 400 )`, each light's rectangle drawn by a
+/// `RectAreaLightHelper`; the LTC tables come from
+/// `RectAreaLightTexturesLib`. Three's own frame misses its reference on the
+/// Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_rectarealight`"]
+fn webgpu_lights_rectarealight() {
+    local_rung!(webgpu_lights_rectarealight);
+}
+
+/// `webgpu_lights_projector`: `webgpu_lights_spotlight`'s Lucy under a
+/// shadow-casting `ProjectorLight`, a square of light whose `colorNode` is
+/// squared Worley noise of the projected coordinate (water caustics), plus a
+/// visible `SpotLightHelper`; `ACESFilmicToneMapping`. Three's own frame
+/// misses its reference on the Mac, so the page is graded against three's own
+/// frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS35): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_projector`"]
+fn webgpu_lights_projector() {
+    local_rung!(webgpu_lights_projector);
+}
+
 /// `webgpu_materials_matcap`: Lee Perry-Smith's head in
 /// `MeshMatcapNodeMaterial`, its tangent-space normal map bending the normal
 /// the matcap (`040full.exr`, read by `EXRLoader` as half floats) is read
@@ -6651,6 +6685,18 @@ fn webgpu_materials_matcap() {
 #[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_particles`"]
 fn webgpu_compute_particles() {
     local_rung!(webgpu_compute_particles);
+}
+
+/// `webgpu_tsl_compute_attractors_particles`: 2^18 sprites scattered by one
+/// kernel and pulled each frame by three attractors' gravity and spin, added
+/// onto the frame and coloured by speed, under each attractor's helper and its
+/// `TransformControls` rotate gizmo. Three's own frame misses its reference on
+/// Metal (2093 of 100000), so the page is graded against three's frame from
+/// the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS36): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_tsl_compute_attractors_particles`"]
+fn webgpu_tsl_compute_attractors_particles() {
+    local_rung!(webgpu_tsl_compute_attractors_particles);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

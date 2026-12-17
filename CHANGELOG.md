@@ -8,6 +8,26 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`RectAreaLight`** (TRS35): `RectAreaLight::new( color, intensity,
+  width, height )`, lit by `PhysicalLightingModel.directRectArea()`
+  (`Physical::direct_rect_area`) through the LTC tables
+  `RectAreaLightTexturesLib::init()` builds and `lights::set_ltc()`
+  installs (selfshadow/ltc_code's tables, BSD-style, in
+  THIRD_PARTY_NOTICES.md), and `RectAreaLightHelper`. `webgpu_lights_rectarealight`
+  is locally graded: three 129 of 100000 against its reference, the port 0
+  against three's frame.
+- **`ProjectorLight`** and a spot light's **`colorNode`** (TRS35):
+  `ProjectorLight::new( color, intensity )` attenuates by the box of its
+  shadow frustum (`ProjectorLightNode`), and `LightObject::projected_color`
+  (`ProjectedColor`) is called with the light's projected coordinate, as
+  `SpotLightNode.setupDirect()` calls `light.colorNode`.
+  `webgpu_lights_projector` is locally graded: three 106, the port 0 against
+  three's frame.
+- **`webgpu_volume_lighting`** (TRS35), ported and in the native viewer, not
+  graded (three's frame binds its Bayer texture before the image arrives and
+  reads a spot shadow outside its branch; the example's docs say how).
+- **The native viewer** (TRS35) carries the ten locally graded pages it
+  lacked.
 - **A performance column beside the parity grade** (EP1): `tools/perf-parity.mjs`
   runs one page in GPU Chrome (refusing any adapter but Apple Metal hardware)
   and in the native viewer on the same Mac, both paced at 60 Hz, and reports
@@ -71,6 +91,11 @@ have their own sections after the release they ship with. The format follows [Ke
   thousand compute-driven sprites, three's frame to the bit on Metal (three
   464 of 100000 against its reference, the port the same 464). In the pages
   crate (film: the orbit, as the particles settle) and the viewer.
+- **`webgpu_tsl_compute_attractors_particles`** (TRS36), locally graded:
+  2^18 particles pulled and spun by three attractors, under each one's
+  `TransformControls` rotate gizmo, the first page that draws the gizmo
+  (three 2093 of 100000 against its reference, the port the same 2093 and
+  0 against three's frame). In the pages crate and the viewer.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
@@ -689,6 +714,15 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
+  `positionWorld` as well as `positionView`, so a spot light's `map` or an
+  IES profile inside the volume is projected from the ray, not from the
+  box's surface.
+- A compute kernel that reads a `uniformArray()` (TRS36): the compute path
+  bound every `BufferNode` as a storage buffer, so a kernel reading a
+  `uniformArray` (declared `var<uniform>`, as three declares it) failed
+  wgpu's bind group validation. It now takes the render path's uniform
+  buffer; `tests/renderer_compute_uniform_array.rs`.
 - **A volume's plain `texture3D( map, uvw ).r` in a fragment** (TRS28)
   stored the `vec4` fetch in its `f32` var, which naga refuses; the fetch
   is narrowed to `.x` now, as a 2-D map's is and the volume's `.level()`

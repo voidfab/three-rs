@@ -214,7 +214,8 @@ pub fn can_batch_light(object: &crate::core::Object3D) -> Option<BatchedType> {
             }
             BatchedType::Spot
         }
-        LightKind::Probe | LightKind::ProbeGrid => return None,
+        // `RectAreaLight` is not in `DynamicLightsNode`'s table either.
+        LightKind::Probe | LightKind::ProbeGrid | LightKind::RectArea => return None,
     };
     Some(kind)
 }

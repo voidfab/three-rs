@@ -2249,6 +2249,8 @@ impl Renderer {
             Option<crate::textures::Texture>,
             Option<crate::textures::Texture>,
             Option<crate::nodes::NodeRef>,
+            Option<crate::lights::ProjectedColor>,
+            bool,
         )> = render_list
             .lights
             .iter()
@@ -2270,6 +2272,12 @@ impl Renderer {
                     (light.kind != LightKind::Spot)
                         .then(|| light.color_node.clone())
                         .flatten(),
+                    // ... and calls `light.colorNode` with the projected
+                    // coordinate.
+                    (light.kind == LightKind::Spot)
+                        .then(|| light.projected_color.clone())
+                        .flatten(),
+                    light.kind == LightKind::Spot && light.projector,
                 )
             })
             .collect();
@@ -2663,12 +2671,17 @@ impl Renderer {
                                 .is_some_and(|custom| custom.takes(*index))
                         })
                         .map(
-                            |(index, (kind, casts, map, ies_map, color_node))| LightDesc {
+                            |(
+                                index,
+                                (kind, casts, map, ies_map, color_node, projected_color, projector),
+                            )| LightDesc {
                                 index,
                                 kind: *kind,
                                 map: map.clone(),
                                 ies_map: ies_map.clone(),
                                 color_node: color_node.clone(),
+                                projected_color: projected_color.clone(),
+                                projector: *projector,
                                 shadow_map: (*casts
                                     && object.receive_shadow
                                     && self.shadow_map_enabled)
@@ -3146,6 +3159,7 @@ impl Renderer {
                         .expect("three-rs: the light list only holds lights");
                     let (kind, angle, distance) = (light.kind, light.angle, light.distance);
                     let target_position = light.target_world_position();
+                    light.sync_projector_aspect();
                     light.shadow.as_mut().map(|shadow| {
                         if kind == LightKind::Spot {
                             shadow.update_spot_projection(angle, distance);
@@ -5408,6 +5422,23 @@ impl Renderer {
                         },
                         skeleton,
                         *count,
+                    )),
+                    // `uniformArray( values )` read by a kernel
+                    // (`webgpu_tsl_compute_attractors_particles`' attractors):
+                    // a uniform buffer, as in a draw, cached on the node's
+                    // identity. Every other buffer a kernel binds is storage.
+                    BindingDesc::Buffer {
+                        id,
+                        count,
+                        source: source @ BufferSource::UniformArray(_),
+                        ..
+                    } => Resource::Buffer(self.buffer_for(
+                        *id,
+                        source,
+                        *count,
+                        &None,
+                        &None,
+                        wgpu::BufferUsages::UNIFORM,
                     )),
                     BindingDesc::Buffer {
                         id,
@@ -9606,6 +9637,7 @@ fn gather_light_state(
     shadow_map_enabled: bool,
 ) -> LightState {
     let world_position = LightObject::world_position(&object.matrix_world);
+    let object_matrix_world = object.matrix_world;
     let shadow_rendered = object.cast_shadow && shadow_map_enabled;
     let light = object
         .light_mut()
@@ -9614,6 +9646,7 @@ fn gather_light_state(
     if !shadow_rendered {
         let (kind, angle, distance) = (light.kind, light.angle, light.distance);
         let target_position = light.target_world_position();
+        light.sync_projector_aspect();
         if let Some(shadow) = light.shadow.as_deref_mut() {
             // `SpotLightShadow.updateMatrices()`'s projection half.
             if kind == LightKind::Spot {
@@ -9665,6 +9698,21 @@ fn gather_light_state(
             tile_matrices[i] = light.shadow.matrix;
         }
     }
+    // `RectAreaLightNode.update()`: `extractRotation( viewMatrix *
+    // light.matrixWorld )` applied to the half extents.
+    let (half_width, half_height) = if light.kind == LightKind::RectArea {
+        let mut view_world = object_matrix_world;
+        view_world.premultiply(camera_view);
+        let mut rotation = Matrix4::identity();
+        rotation.extract_rotation(&view_world);
+        let mut half_width = Vector3::new(light.width * 0.5, 0.0, 0.0);
+        let mut half_height = Vector3::new(0.0, light.height * 0.5, 0.0);
+        half_width.apply_matrix4(&rotation);
+        half_height.apply_matrix4(&rotation);
+        (half_width, half_height)
+    } else {
+        (Vector3::new(0.0, 0.0, 0.0), Vector3::new(0.0, 0.0, 0.0))
+    };
     let shadow_map_size = shadow.map_or(Vector2::new(512.0, 512.0), |s| {
         let extents = s.frame_extents();
         Vector2::new(s.map_size.x * extents.x, s.map_size.y * extents.y)
@@ -9679,6 +9727,8 @@ fn gather_light_state(
         ground_color: light.ground_color_intensity(),
         cone_cos: light.cone_cos(),
         penumbra_cos: light.penumbra_cos(),
+        half_width,
+        half_height,
         shadow_matrix: shadow.map_or_else(Matrix4::identity, |s| s.matrix),
         shadow_camera_near: shadow.map_or(0.5, |s| s.camera.near()),
         shadow_camera_far: shadow.map_or(500.0, |s| s.camera.far()),
