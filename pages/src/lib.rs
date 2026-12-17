@@ -260,7 +260,7 @@ pages! {
     webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs", false;
     webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs", true, film;
     webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs", true, film;
-    webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false;
+    webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false, film;
 }
 
 #[cfg(test)]
@@ -343,7 +343,8 @@ mod tests {
     /// compute_geometry's pointer on the jelly head, the last three only where
     /// a three.js checkout is named, lights_sunlight's `FirstPersonControls`
     /// walk down the avenue, and materials_matcap's `OrbitControls` turning
-    /// round the head, also with a checkout).
+    /// round the head, also with a checkout, and compute_particles' pointer
+    /// pushing the particles off the floor).
     #[test]
     fn the_film_path_moves_each_page_it_drives() {
         let assets = three_rs::testing::three_js_dir().join("examples").is_dir();
@@ -355,6 +356,7 @@ mod tests {
             "webgpu_compute_geometry",
             "webgpu_lights_sunlight",
             "webgpu_materials_matcap",
+            "webgpu_compute_particles",
         ];
         let run = |name: &str, film: bool| -> Vec<u8> {
             three_rs::testing::pin_time(Some(0.0));

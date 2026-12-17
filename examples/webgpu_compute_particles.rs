@@ -16,8 +16,10 @@
 //! sprite's colour is its quad's `uv()` times the particle's colour, its
 //! opacity `shapeCircle()`, under `alphaToCoverage` with the canvas'
 //! multisampling. A pointer over the (invisible) floor plane runs a third
-//! kernel that pushes the particles near it away; no pointer moves on the
-//! graded frame, so the port has the kernel and no pointer path.
+//! kernel that pushes the particles near it away ([`pointer_move`]); no
+//! pointer moves on the graded frame. Left alone the particles settle on the
+//! floor and the page is still, so a host's film moves a pointer over it
+//! ([`film`]), as a user's mouse would.
 //!
 //! The `Inspector` panel is DOM the harness hides; the parameters it would
 //! edit are plain uniforms here.
@@ -25,11 +27,13 @@
 use std::rc::Rc;
 
 use three_rs::addons::controls::OrbitControls;
-use three_rs::core::ObjectRef;
+use three_rs::core::{ObjectRef, Raycaster};
+use three_rs::math::Vector2;
+use three_rs::nodes::node::SettableValue;
 use three_rs::nodes::node::Type;
 use three_rs::nodes::tsl::{
     distance, float, hash, if_then, instance_index, instanced_array, shape_circle, uint,
-    uniform_value, uv, vec3_join, StorageArray,
+    uniform_settable, uniform_value, uv, vec3_join, StorageArray,
 };
 use three_rs::nodes::{ComputeFlow, NodeRef};
 use three_rs::{
@@ -70,6 +74,8 @@ pub struct Particles {
     pub hit: ComputeFlow,
     /// `clickPosition`, the uniform `computeHit` reads.
     pub click_position: NodeRef,
+    /// The value behind `clickPosition`, which `onMove` writes.
+    pub click: SettableValue,
 }
 
 /// The buffers, the uniforms and the three kernels.
@@ -78,7 +84,7 @@ pub fn particles() -> Particles {
     let bounce = uniform_value(Type::F32, vec![0.8]);
     let friction = uniform_value(Type::F32, vec![0.99]);
     let size = uniform_value(Type::F32, vec![0.12]);
-    let click_position = uniform_value(Type::Vec3, vec![0.0, 0.0, 0.0]);
+    let (click_position, click) = uniform_settable(Type::Vec3, vec![0.0, 0.0, 0.0]);
 
     let positions = instanced_array(PARTICLE_COUNT, Type::Vec3);
     let velocities = instanced_array(PARTICLE_COUNT, Type::Vec3);
@@ -172,6 +178,7 @@ pub fn particles() -> Particles {
         update,
         hit,
         click_position,
+        click,
     }
 }
 
@@ -183,6 +190,10 @@ pub struct App {
     pub particles: Particles,
     pub sprites: ObjectRef,
     pub plane: ObjectRef,
+    pub raycaster: Raycaster,
+    pub pointer: Vector2,
+    /// The film's own clock, s.
+    pub film_time: f64,
 }
 
 pub fn init() -> App {
@@ -261,6 +272,9 @@ pub fn init() -> App {
         particles,
         sprites,
         plane,
+        raycaster: Raycaster::default(),
+        pointer: Vector2::new(0.0, 0.0),
+        film_time: 0.0,
     }
 }
 
@@ -270,6 +284,45 @@ pub fn animate(app: &mut App) {
 
     app.renderer.compute(&app.particles.update).unwrap();
     app.renderer.render(&app.scene, &mut app.camera);
+}
+
+/// The page's `onMove( event )` at a pointer's client position: the point
+/// of the floor plane under it, lowered to `y = -1`, becomes `clickPosition`,
+/// and `computeHit` pushes the particles within 3 of it away. (The page skips
+/// it while the orbit controls hold the pointer; a host without a drag never
+/// does.)
+pub fn pointer_move(app: &mut App, client_x: f64, client_y: f64) {
+    let (width, height) = app.renderer.size();
+    app.pointer.x = (client_x / width) * 2.0 - 1.0;
+    app.pointer.y = -(client_y / height) * 2.0 + 1.0;
+
+    app.raycaster.set_from_camera(&app.pointer, &app.camera);
+
+    let intersects = app.raycaster.intersect_object(&app.plane, false);
+
+    if let Some(intersect) = intersects.first() {
+        let point = intersect.point;
+
+        // move to uniform
+        app.particles.click.set(vec![point.x, -1.0, point.z]);
+
+        // compute
+        app.renderer.compute(&app.particles.hit).unwrap();
+    }
+}
+
+/// A host's film, never the graded frame: three's particles settle on the
+/// floor and move again only under the user's mouse, so the film moves a
+/// pointer over the canvas in a figure eight every six seconds, as a user's
+/// mouse would, and the particles under it are pushed away.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    app.film_time += delta;
+    let (width, height) = app.renderer.size();
+    let t = app.film_time * std::f64::consts::TAU;
+    let x = width * (0.5 + 0.36 * (t / 6.0).sin());
+    let y = height * (0.62 + 0.2 * (t / 3.0).sin());
+    pointer_move(app, x, y);
+    true
 }
 
 /// The page's `onWindowResize()`.
