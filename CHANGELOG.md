@@ -134,8 +134,8 @@ have their own sections after the release they ship with. The format follows [Ke
   the viewer.
 - **`webgpu_compute_birds`** (TRS38), locally graded: 8192 boids flocking in
   a compute kernel, each bird placed by its material's `vertexNode` (three
-  508 of 100000 against its reference, the port BIRDS_CL against three's
-  frame). In the pages crate and the viewer.
+  508 of 100000 against its reference, the port the same 508 and 0 against
+  three's frame, to the bit). In the pages crate and the viewer.
 - **`webgpu_materialx_noise`** (TRS38), locally graded: 21 spheres coloured
   by MaterialX noises and a hex-tiled checkerboard, labelled in
   `TextGeometry` (three 154 of 100000 against its reference, the port the

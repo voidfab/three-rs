@@ -510,7 +510,7 @@ viewer (the last ten since TRS35;
 | `webgpu_volume_lighting_traa` | 1184 of 100000 (three's frame waits for `colors.png`, TRS37; the port's frame misses the reference by 1188) | 0 of 100000 (pass) |
 | `webgpu_custom_fog` | 202 of 100000 (the port's frame misses the reference by the same 202) | 0 of 100000 (pass) |
 | `webgpu_materials_envmaps_bpcem` | 2698 of 100000 | 36 of 100000 (pass) |
-| `webgpu_compute_birds` | 508 of 100000 | BIRDS_LOCAL |
+| `webgpu_compute_birds` | 508 of 100000 (the port's frame misses the reference by the same 508) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_materialx_noise` | 154 of 100000 (the port's frame misses the reference by the same 154) | 0 of 100000 (pass; 5 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
