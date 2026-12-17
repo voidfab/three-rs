@@ -1,5 +1,14 @@
 // Compare two freshly rendered Metal frames as well as each against Three's
 // reference. Keep the official e2e result, even if both renderers agree.
+//
+// `--local` grades pages whose reference three's own frame misses on this Mac
+// (docs/grader.md, "Locally graded on Metal"): three's frame is captured
+// first, with the page's `(dynamic-range: high)` query answered as this
+// Mac's display answers it (tools/dump-webgpu.mjs --hdr-display), then the
+// page's `local_rung!` runs with THREE_RS_THREE_FRAMES naming it, and its
+// LOCAL-GRADE line must agree with the numbers computed here. A local row
+// passes when jsVsReference fails and rustVsJs passes; the official grade is
+// still reported and never replaced.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +20,7 @@ const three = path.resolve(process.env.THREE_JS_DIR || path.join(os.homedir(), '
 const env = { ...process.env, THREE_JS_DIR: three };
 const defaults = ['webgpu_layers', 'webgpu_lines_fat_raycasting', 'webgpu_materials_texture_manualmipmap'];
 
-function renderRust(name, out) {
+function renderRust(name, out, local = null) {
 	const testName = (name === 'webgpu_clipping' || name === 'webgpu_clipping_stencil')
 		? 'clipping::' + name : name.replaceAll('-', '_');
 	const file = path.join(root, 'target/e2e', name, 'actual.png');
@@ -20,7 +29,7 @@ function renderRust(name, out) {
 	const run = spawnSync('cargo', [
 		'test', '--locked', '-p', 'three-rs', '--test', 'e2e', '--',
 		'--exact', testName, '--include-ignored', '--test-threads=1', '--nocapture',
-	], { cwd: root, env, encoding: 'utf8' });
+	], { cwd: root, env: local ? { ...env, THREE_RS_THREE_FRAMES: local } : env, encoding: 'utf8' });
 	if (run.error) throw run.error;
 	const log = path.join(out, 'rust.log');
 	fs.writeFileSync(log, run.stdout + run.stderr);
@@ -35,17 +44,29 @@ function renderRust(name, out) {
 	const result = run.stdout.match(/compare: Comparison \{ .*num_different_pixels: (\d+), .*pass: (true|false) \}/);
 	if (!result) fail('no official comparison');
 	const pass = result[2] === 'true';
-	const referenceMiss = run.status === 101 && run.stderr.includes('diff wrong in ');
-	if (pass ? run.status !== 0 : !referenceMiss) {
-		fail('unexpected cargo test result');
+	let grade = null;
+	if (local) {
+		const line = run.stdout.match(/LOCAL-GRADE \S+ rustVsReference (\d+) jsVsReference (\d+) rustVsJs (\d+) anyRgbDelta (\d+) (pass|fail)/);
+		if (!line) fail('no LOCAL-GRADE line: is the page a local_rung!?');
+		grade = {
+			rustVsReference: Number(line[1]), jsVsReference: Number(line[2]),
+			rustVsJs: Number(line[3]), anyRgbDelta: Number(line[4]), pass: line[5] === 'pass',
+		};
+		const localMiss = run.status === 101 && /local frame wrong in |three's own frame passes its reference/.test(run.stderr);
+		if (grade.pass ? run.status !== 0 : !localMiss) fail('unexpected cargo test result');
+	} else {
+		const referenceMiss = run.status === 101 && run.stderr.includes('diff wrong in ');
+		if (pass ? run.status !== 0 : !referenceMiss) {
+			fail('unexpected cargo test result');
+		}
 	}
 	const png = path.join(out, 'rust.png');
 	fs.copyFileSync(file, png);
-	return { png, adapter: adapter[1], pixels: Number(result[1]), pass };
+	return { png, adapter: adapter[1], pixels: Number(result[1]), pass, grade };
 }
 
-function renderThree(name, out) {
-	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out],
+function renderThree(name, out, local = false) {
+	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out, ...(local ? ['--hdr-display'] : [])],
 		{ cwd: root, env, stdio: 'inherit' });
 	const dump = JSON.parse(fs.readFileSync(path.join(out, 'dump.json'), 'utf8'));
 	if (dump.errors.length || !dump.passes.some(p => p.kind === 'render' && p.cmds.length)) {
@@ -55,12 +76,17 @@ function renderThree(name, out) {
 	if (!dump.adapters.length || !dump.adapters.every(isMetal)) {
 		throw new Error('Expected Apple Metal hardware in Chrome, got ' + JSON.stringify(dump.adapters));
 	}
-	return { png: path.join(out, 'actual_full.png'), browser: dump.browser, adapter: dump.adapters[0] };
+	return {
+		png: path.join(out, 'actual_full.png'), browser: dump.browser, adapter: dump.adapters[0],
+		hdrDisplay: dump.hdrDisplay,
+	};
 }
 
-async function measure(name, out, Image) {
-	const rust = renderRust(name, out);
-	const js = renderThree(name, out);
+async function measure(name, out, Image, local) {
+	// Locally, three's frame first: the Rust test grades against it.
+	const js = local ? renderThree(name, out, true) : null;
+	const rust = renderRust(name, out, local ? path.dirname(out) : null);
+	const browserFrame = js ?? renderThree(name, out);
 	const read = async (file, w, h) => {
 		const frame = await Image.read(file);
 		if (frame.width !== w || frame.height !== h) {
@@ -70,7 +96,7 @@ async function measure(name, out, Image) {
 	};
 	const reference = await read(path.join(three, 'examples/screenshots', name + '.jpg'), 400, 250);
 	const native = (await read(rust.png, 800, 500)).scale(0.5);
-	const browser = (await read(js.png, 800, 500)).scale(0.5);
+	const browser = (await read(browserFrame.png, 800, 500)).scale(0.5);
 	// Three's own Image.compare, exactly as in src/testing/compare.mjs.
 	const compare = (a, b, threshold = 0.1) => a.compare(b, b.clone(), threshold);
 	const passes = n => n / (reference.width * reference.height) * 100 < 0.1;
@@ -80,17 +106,34 @@ async function measure(name, out, Image) {
 	}
 	const jsVsReference = compare(reference, browser);
 	const rustVsJs = compare(browser, native);
+	const anyRgbDelta = compare(browser, native, 0);
+	if (local && (rust.grade.rustVsReference !== rustVsReference || rust.grade.jsVsReference !== jsVsReference
+		|| rust.grade.rustVsJs !== rustVsJs || rust.grade.anyRgbDelta !== anyRgbDelta)) {
+		throw new Error(name + ' the local rung\'s LOCAL-GRADE line disagrees with this script: '
+			+ JSON.stringify(rust.grade));
+	}
 	return {
-		name, rustAdapter: rust.adapter, jsAdapter: js.adapter, browser: js.browser,
-		rustVsReference, jsVsReference, rustVsJs, anyRgbDelta: compare(browser, native, 0),
+		name, local, rustAdapter: rust.adapter, jsAdapter: browserFrame.adapter, browser: browserFrame.browser,
+		hdrDisplay: browserFrame.hdrDisplay,
+		rustVsReference, jsVsReference, rustVsJs, anyRgbDelta,
 		rustPass: rust.pass, jsPass: passes(jsVsReference), localPass: passes(rustVsJs),
 	};
 }
 
+// A row's verdict: the official one (both frames pass the reference and each
+// other), or, locally, three missing its reference while the port matches it.
+const passed = row => row.local
+	? !row.jsPass && row.localPass
+	: row.rustPass && row.jsPass && row.localPass;
+
 async function main() {
-	const names = process.argv.length > 2 ? process.argv.slice(2) : defaults;
-	if (!names.every(n => /^webgpu_[a-zA-Z0-9_-]+$/.test(n)) || new Set(names).size !== names.length) {
-		throw new Error('usage: node tools/metal-parity.mjs [webgpu_example ...] (unique names)');
+	const args = process.argv.slice(2);
+	const local = args.includes('--local');
+	const given = args.filter(a => a !== '--local');
+	const names = given.length ? given : defaults;
+	if (!names.every(n => /^webgpu_[a-zA-Z0-9_-]+$/.test(n)) || new Set(names).size !== names.length
+		|| (local && !given.length)) {
+		throw new Error('usage: node tools/metal-parity.mjs [--local] [webgpu_example ...] (unique names; --local names its pages)');
 	}
 	if (process.platform !== 'darwin') throw new Error('Requires an Apple Silicon Mac');
 	const git = (...args) => execFileSync('git', ['-C', three, ...args], { encoding: 'utf8' }).trim();
@@ -109,11 +152,11 @@ async function main() {
 	for (const name of names) {
 		const out = path.join(dir, name);
 		fs.mkdirSync(out);
-		rows.push(await measure(name, out, Image));
+		rows.push(await measure(name, out, Image, local));
 	}
-	fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ revision, rows }, null, 2) + '\n');
+	fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ revision, local, rows }, null, 2) + '\n');
 	console.table(rows, ['name', 'rustVsReference', 'jsVsReference', 'rustVsJs', 'anyRgbDelta', 'rustPass', 'jsPass', 'localPass']);
-	if (rows.some(row => !row.rustPass || !row.jsPass || !row.localPass)) process.exitCode = 1;
+	if (!rows.every(passed)) process.exitCode = 1;
 }
 
 main().catch(error => {

@@ -6,7 +6,7 @@
 //! be rebased past it — the only hooks into `mod.rs` are the `mod present;`
 //! line, the `present` cache field, and `Renderer::with_instance()`.
 
-use super::{Renderer, CANVAS_FORMAT};
+use super::Renderer;
 
 /// The fullscreen blit that copies the finished canvas texture into a surface
 /// texture view, cached per target format.
@@ -175,7 +175,7 @@ impl Renderer {
             .as_ref()
             .expect("three-rs: present() returns early when there is no canvas");
         let canvas_view = canvas.color.create_view(&wgpu::TextureViewDescriptor {
-            format: Some(CANVAS_FORMAT),
+            format: Some(self.canvas_format()),
             ..Default::default()
         });
 

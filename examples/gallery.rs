@@ -1251,16 +1251,28 @@ Measured on Intel Iris Xe.
             "the graded table has {table} rows; the headline says {graded}"
         );
 
+        // A `local_rung!` is `#[ignore]`d too (it needs three's frame from
+        // `tools/metal-parity.mjs --local`), but it is the locally graded
+        // column's, which `tests/local_frame_column.rs` holds, not this table's.
         let mut e2e_ignored = BTreeSet::new();
         let mut pending = false;
+        let mut last: Option<String> = None;
         for line in e2e.lines() {
             let t = line.trim();
+            if t.starts_with("local_rung!(") {
+                if let Some(name) = last.take() {
+                    e2e_ignored.remove(&name);
+                }
+            }
             if t.starts_with("#[ignore") {
                 pending = true;
             } else if pending && t.starts_with("fn ") {
                 let name = t["fn ".len()..].split('(').next().unwrap().to_string();
-                e2e_ignored.insert(name);
+                e2e_ignored.insert(name.clone());
+                last = Some(name);
                 pending = false;
+            } else if !t.is_empty() && !t.starts_with("local_rung!(") {
+                last = None;
             }
         }
         assert_eq!(

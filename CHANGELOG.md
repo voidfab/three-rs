@@ -8,6 +8,22 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **Locally graded on Metal** (TRS31): a second column for pages whose
+  reference three's own frame misses on the Mac. `local_rung!` grades the
+  port's frame against three's own frame from the same run, by three's
+  `compare()` at its threshold and limit, and passes only where three fails
+  the reference; `node tools/metal-parity.mjs --local <page>` runs it, and
+  `tools/dump-webgpu.mjs --hdr-display` answers a page's
+  `(dynamic-range: high)` query. Never counted in the headline or the graded
+  table; `tests/local_frame_column.rs` holds the README's and
+  `docs/parity.md`'s tables to the rungs (`docs/grader.md`).
+- **`webgpu_hdr`** (TRS31), the first locally graded page (three 1089 of
+  100000 against its reference, all of it a DOM warning box; the port 0
+  against three's frame), on three's `outputType: HalfFloatType`: an
+  `rgba16float` canvas in extended sRGB (`EXTENDED_SRGB`), read back clipped
+  to 8 bits or whole with `Renderer::read_canvas_pixels_rgba16f`. The viewer
+  presents it on an `Rgba16Float` extended-sRGB surface where the adapter has
+  one (an EDR `CAMetalLayer` on Metal).
 - **`webgpu_loader_texture_ktx2`** (TRS32), ported and `#[ignore]`d: sixteen
   `textures/ktx2/` samples, one `MeshBasicMaterial` map to a scene, drawn
   through the scissor into the page's `<div>`s, whose rectangles the port
@@ -19,7 +35,6 @@ have their own sections after the release they ship with. The format follows [Ke
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
   the families (ETC1 for ETC1S, ASTC 4x4 for UASTC, BC6H for UASTC HDR).
-
 - **Upstream merged** (UPM1): oneilltomhq/three-rs `main` at d908d34 is
   merged into this fork (one merge commit; the upstream authors' commits stay
   in history), so later upstream changes merge incrementally. Taken from it:

@@ -750,6 +750,10 @@ mod webgpu_materials_retroreflection;
 #[allow(dead_code)]
 mod webgpu_reflection;
 
+#[path = "../../examples/webgpu_hdr.rs"]
+#[allow(dead_code)]
+mod webgpu_hdr;
+
 #[path = "../../examples/webgpu_loader_texture_ktx2.rs"]
 #[allow(dead_code)]
 mod webgpu_loader_texture_ktx2;
@@ -7016,6 +7020,142 @@ fn webgpu_postprocessing_traa() {
 )]
 fn webgpu_water() {
     exception_list_rung!(webgpu_water);
+}
+
+/// The local-frame grade (`docs/grader.md`, "Locally graded on Metal"), for a
+/// page whose reference three's own frame misses on this Mac: the port's
+/// frame against three's own frame captured on the same Mac in the same run,
+/// by three's `compare()` at threshold 0.1 and limit 0.1% (100 of 100000
+/// fails). It passes only when three's frame fails its reference
+/// (`jsVsReference`) and the port's frame passes against three's
+/// (`rustVsJs`): a page three passes here belongs in the ordinary grade.
+///
+/// Three's frame is the dumper's `actual_full.png` under
+/// `$THREE_RS_THREE_FRAMES/<page>/`, which `tools/metal-parity.mjs --local`
+/// captures first and names. Without it the rung fails, so every local rung
+/// is `#[ignore]`d and run by that script. The reference count is printed
+/// (`compare:`) and never decides the rung; none of these pages counts as
+/// graded.
+macro_rules! local_rung {
+    ($module:ident) => {{
+        let name = stringify!($module);
+        let out = out_dir(name);
+        let three_frame = std::env::var_os("THREE_RS_THREE_FRAMES")
+            .map(|dir| Path::new(&dir).join(name).join("actual_full.png"))
+            .unwrap_or_else(|| {
+                panic!(
+                    "{name} is locally graded: set THREE_RS_THREE_FRAMES to three's frames \
+                     from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
+                )
+            });
+        let _gpu = gpu();
+
+        let mut app = $module::init();
+        println!("adapter: {:?}", app.renderer.adapter_info());
+
+        $module::animate(&mut app);
+
+        let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
+        assert_eq!((width, height), (800, 500));
+
+        let actual = out.join("actual.png");
+        three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
+
+        let result = compare(name, &actual, &out);
+        let expected = three_js_dir()
+            .join("examples/screenshots")
+            .join(format!("{name}.jpg"));
+        let local =
+            three_rs::testing::compare_local(&actual, &three_frame, &expected, &out.join("local"));
+        println!("local: {local:?}");
+        assert_eq!(
+            local.rust_vs_reference, result.num_different_pixels,
+            "the local comparator and the grader disagree on the port's frame"
+        );
+        let verdict = if local.locally_graded() { "pass" } else { "fail" };
+        println!(
+            "LOCAL-GRADE {name} rustVsReference {} jsVsReference {} rustVsJs {} anyRgbDelta {} {verdict}",
+            local.rust_vs_reference, local.js_vs_reference, local.rust_vs_js, local.any_rgb_delta
+        );
+        println!("images: {}", out.display());
+        let info = app.renderer.info();
+        println!("{name}: info {info:?}");
+
+        assert!(
+            !local.passes(local.js_vs_reference),
+            "{name}: three's own frame passes its reference here ({} pixels): grade it against the \
+             reference with metal_rung!, not locally",
+            local.js_vs_reference
+        );
+        assert!(
+            local.passes(local.rust_vs_js),
+            "local frame wrong in {} of {} pixels against three's own frame; see {}",
+            local.rust_vs_js,
+            local.width * local.height,
+            out.join("local").display()
+        );
+        steady_frame(name, &mut app, $module::animate, |app| {
+            app.renderer.device()
+        });
+    }};
+}
+
+/// `webgpu_hdr`: an additive TSL brush on a white `HalfFloatType` pass, kept
+/// by `afterImage()`, drawn into a half-float canvas in extended sRGB. The
+/// graded frame is the canvas as an 8-bit screenshot sees it, every value
+/// past white clipped to white; three's reference also holds the page's DOM
+/// box for a display without HDR, which the port has no DOM to draw.
+#[test]
+#[ignore = "locally graded on Metal (TRS31): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_hdr`"]
+fn webgpu_hdr() {
+    local_rung!(webgpu_hdr);
+}
+
+/// What the 8-bit frame cannot show: the half-float canvas keeps the brush's
+/// values past white. The page's own TSL, evaluated here in `f64` at the
+/// centre of the canvas' bottom-left pixel (the brush's centre is the
+/// canvas' origin), against the texel the GPU wrote; and white, exactly 1,
+/// far from the brush.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "locally graded on Metal (TRS31); not yet run on the Vulkan grading machine"
+)]
+fn webgpu_hdr_keeps_values_past_white() {
+    let _gpu = gpu();
+    let mut app = webgpu_hdr::init();
+    webgpu_hdr::animate(&mut app);
+    let (width, height, texels) = app.renderer.read_canvas_pixels_rgba16f().unwrap();
+    assert_eq!((width, height), (800, 500));
+    let at = |x: u32, y: u32| {
+        let i = ((y * width + x) * 4) as usize;
+        [texels[i], texels[i + 1], texels[i + 2], texels[i + 3]]
+    };
+
+    let expected = webgpu_hdr::brush_texel(0.5, 0.5);
+    let corner = at(0, height - 1);
+    println!("webgpu_hdr: bottom-left texel {corner:?}, the page's TSL gives {expected:.5}");
+    for c in &corner[..3] {
+        assert!(
+            (f64::from(*c) - expected).abs() <= expected * 0.01,
+            "bottom-left texel {corner:?}, the page's TSL gives {expected}"
+        );
+    }
+    assert!(
+        expected > 1.5,
+        "the brush's centre is past white: {expected}"
+    );
+
+    // White through the output transform's sRGB curve: within one half-float
+    // step below 1 (2^-11; Metal's store of 1.055 - 0.055 in f32 lands one
+    // step under), never past it.
+    let far = at(width - 1, 0);
+    for c in &far[..3] {
+        assert!(
+            (1.0 - 1.0 / 2048.0..=1.0).contains(c),
+            "white is 1 far from the brush: {far:?}"
+        );
+    }
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

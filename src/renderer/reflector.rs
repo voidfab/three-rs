@@ -124,7 +124,7 @@ impl Renderer {
             None if self.needs_frame_buffer_target() => {
                 self.frame_buffer_target().texture().format()
             }
-            None => super::CANVAS_FORMAT,
+            None => self.canvas_format(),
         }
     }
 

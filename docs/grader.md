@@ -175,6 +175,49 @@ variable set; the column it produced is in `docs/parity.md`. On the M2 Max
 (TRS2) the port's frame was within the limit of three's on all 18 ignored
 pages: 0 pixels on 17 and 12 on `webgpu_refraction`.
 
+## Locally graded on Metal
+
+The report-only column above names three's frames from three's own runner;
+this one is a rung that passes or fails (TRS31, dk 2026-12-16). It is for a
+page whose reference three's own frame misses on the Mac that would grade it,
+so that no port could pass the reference honestly, and it proves the port
+the way that leaves open: the port's frame against three's own frame,
+rendered on the same Mac in the same run.
+
+- **The numbers** are `tools/metal-parity.mjs`' own, by three's `compare()`
+  unchanged at threshold 0.1 on the 400 × 250 frames (both 800 × 500 frames
+  through `image.js`' `scale()`): `rustVsReference`, the port against the
+  reference (the ordinary grade's count, reported and never deciding
+  anything here); `jsVsReference`, three's frame against its reference; and
+  `rustVsJs`, the port against three's frame.
+- **The rule.** A `local_rung!` in `tests/e2e/main.rs` passes only when
+  `jsVsReference` fails three's limit (100 of 100000 or more; a page three
+  passes here belongs in the ordinary grade, against the reference, and the
+  rung says so) and `rustVsJs` passes it: fewer than 0.1% of the pixels, 99
+  of 100000 pass and 100 of 100000 fail, the grader's own limit.
+- **How it runs.** `node tools/metal-parity.mjs --local <page>` captures
+  three's frame first with `tools/dump-webgpu.mjs --hdr-display`, then runs
+  the page's `local_rung!` with `THREE_RS_THREE_FRAMES` naming the capture,
+  and checks that the rung's `LOCAL-GRADE` line and its own numbers agree.
+  Without the capture the rung fails, so every local rung is `#[ignore]`d
+  and run by the script. `--hdr-display` answers the page's
+  `(dynamic-range: high)` query as the Mac's built-in XDR panel does (headless
+  Chrome answers `standard`, and Chrome's media emulation does not take that
+  feature); it changes a page's DOM branch and nothing the renderer draws.
+- **What it is not.** The column is never counted: not in the README's
+  headline, not in the graded table, not in `docs/parity.md`'s graded count,
+  and a matrix row whose only check is a locally graded page stays Partial.
+  It never replaces the reference grade, and the thresholds and calibration
+  above are unchanged. Its pages are in the README's and `docs/parity.md`'s
+  "Locally graded on Metal" tables, held to the rungs by
+  `tests/local_frame_column.rs`.
+
+The first page is `webgpu_hdr` (TRS31): three's frame misses its reference
+by 1089 of 100000 on the M2 Max, all of it the text of the page's DOM
+warning box for a display without HDR. With the page's HDR query answered
+the box is gone and three's frame misses the reference by 11200, the box
+itself; the port draws no DOM and matches that frame, 0 of 100000.
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

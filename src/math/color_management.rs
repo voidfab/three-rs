@@ -46,9 +46,10 @@ pub const REC709_LUMINANCE_COEFFICIENTS: [f64; 3] = [0.2126, 0.7152, 0.0722];
 /// that set, and the one type all four take.
 ///
 /// `ColorManagement` defines the two spaces three.js registers by default:
-/// linear sRGB (the working space) and sRGB. Display P3 and the other spaces
-/// in `addons/math/ColorSpaces.js` are not ported, which is why the enum is
-/// `#[non_exhaustive]`. The KTX2 loader reports what a file declares in its
+/// linear sRGB (the working space) and sRGB. Display P3, linear Display P3
+/// and linear Rec. 2020 in `addons/math/ColorSpaces.js` are not ported, which
+/// is why the enum is `#[non_exhaustive]`; its Extended sRGB is sRGB for every
+/// conversion and is [`ColorSpace::EXTENDED_SRGB`]. The KTX2 loader reports what a file declares in its
 /// own [`Ktx2ColorSpace`](crate::loaders::Ktx2ColorSpace), which does have P3.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -65,6 +66,18 @@ pub enum ColorSpace {
 }
 
 impl ColorSpace {
+    /// `ExtendedSRGBColorSpace` (`'extended-srgb'`, `addons/math/ColorSpaces.js`),
+    /// once a page has `ColorManagement.define()`d it. Its implementation is
+    /// `{ ...ColorManagement.spaces[ SRGBColorSpace ], outputColorSpaceConfig:
+    /// { drawingBufferColorSpace: SRGBColorSpace, toneMappingMode: 'extended' } }`:
+    /// sRGB's primaries, transfer, matrices and luminance coefficients, so
+    /// every conversion and every texture format treats it as sRGB. Only its
+    /// output config differs, and `WebGPURenderer` never reads that: its canvas
+    /// keeps values past white because of `outputType: HalfFloatType`
+    /// ([`RendererParameters::output_type`](crate::RendererParameters::output_type)),
+    /// not because of the colour space. Hence an alias of [`ColorSpace::Srgb`].
+    pub const EXTENDED_SRGB: ColorSpace = ColorSpace::Srgb;
+
     /// `spaces[ colorSpace ].transfer`, with `NoColorSpace` answering
     /// `LinearTransfer` as `ColorManagement.getTransfer()` does.
     pub(crate) fn transfer(self) -> Transfer {
