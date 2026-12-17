@@ -258,6 +258,9 @@ pages! {
     webgpu_reflection, "../../examples/webgpu_reflection.rs", true, film;
     webgpu_hdr, "../../examples/webgpu_hdr.rs", false, film;
     webgpu_shadertoy, "../../examples/webgpu_shadertoy.rs", false;
+    webgpu_volume_lighting, "../../examples/webgpu_volume_lighting.rs", true;
+    webgpu_volume_lighting_rectarea, "../../examples/webgpu_volume_lighting_rectarea.rs", false;
+    webgpu_volume_lighting_traa, "../../examples/webgpu_volume_lighting_traa.rs", true;
     webgpu_lights_rectarealight, "../../examples/webgpu_lights_rectarealight.rs", false;
     webgpu_lights_projector, "../../examples/webgpu_lights_projector.rs", true;
     webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs", true, film;
@@ -271,7 +274,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 65);
+        assert_eq!(NAMES.len(), 68);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
