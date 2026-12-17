@@ -459,6 +459,29 @@ the gallery or the browser shell:
 | [`webgpu_upscaling_taau`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_upscaling_taau.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_upscaling_taau-progress.md) | three.js scores 0.5% against its own reference here (540 pixels), over the 0.1% limit, and the port scores 539. It is gated instead on its seed and resolve shaders against three's dump and on `tests/taau_frames.rs` |
 | [`webgpu_upscaling_fsr1`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_upscaling_fsr1.rs) · [notes](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_upscaling_fsr1-progress.md) | three.js scores 0.7% against its own reference here, over the 0.1% limit, and the port scores 698 pixels to three's 703. It is gated instead on its EASU and RCAS shaders against three's dump and on `tests/fsr1_frames.rs` |
 
+### Locally graded on Metal
+
+A page whose reference three's own frame misses on the Mac cannot be graded
+against that reference. The pages below are proven the other way: the port's
+frame against three's own frame rendered on the same Mac in the same run, by
+three's `compare()` at its own threshold and limit
+(`node tools/metal-parity.mjs --local <page>`; the rule is in
+[`docs/grader.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/grader.md#locally-graded-on-metal)).
+They are a second column and are not counted above: not in the headline, not
+in the graded table, not in the gallery. Each is also in the native viewer.
+
+| page | three vs its reference (Metal) | port vs three's frame (Metal) |
+|---|---|---|
+| `webgpu_hdr` | 1089 of 100000 (all of it the text of the page's DOM warning box for a display without HDR); 11200 with the page's HDR query answered, the box gone | 0 of 100000 (pass) |
+
+`webgpu_hdr` draws into a half-float canvas in extended sRGB
+(`outputType: HalfFloatType`): the brush's centre is far past white there,
+which an HDR display shows brighter than white and an 8-bit capture, the
+graded frame, clips to white. The viewer shows it on an `rgba16float`
+surface in extended sRGB where the display has one (on Metal an EDR
+`CAMetalLayer`); `tests/e2e/main.rs`' `webgpu_hdr_keeps_values_past_white`
+holds the half floats.
+
 Measured on Intel Iris Xe, Mesa 25.3.6, Fedora 43, against three.js 5f610f5
 (past r186, for the cube PMREM of 2f80402; the pin becomes the r187 tag once
 upstream tags it).

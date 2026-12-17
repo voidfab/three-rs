@@ -4,13 +4,25 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
 // (tools/dump-pages/, e.g. one fogged material in isolation). It is served at
 // that same URL, so the page's import map and relative asset paths resolve
 // against the checkout exactly as an example's do.
+//
+// `--hdr-display` answers the page's `matchMedia( '(dynamic-range: high)' )`
+// as a high-dynamic-range display would: `matches` is true. Headless Chrome
+// has no display and answers `standard`, which is not the Mac's built-in XDR
+// panel, and its media emulation (`Emulation.setEmulatedMedia`) does not take
+// `dynamic-range` (tried on the M2 Max, TRS31), so the query itself is
+// answered, in the page before its scripts run; every other query is the
+// browser's. A page that branches on it (`webgpu_hdr` shows a DOM warning
+// box over its canvas when it does not match) then takes its HDR-display
+// branch. Nothing the renderer draws changes. dump.json's `hdrDisplay`
+// records the request and what the page's `matchMedia()` answers.
+// `tools/metal-parity.mjs --local` passes it.
 //
 // Reads the three.js checkout at $THREE_JS_DIR (default ~/src/vendor/three.js,
 // matching src/testing.rs::vendor_dir) and Chrome + puppeteer-core from that
@@ -36,7 +48,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display]');
 	process.exit(1);
 }
 
@@ -46,6 +58,7 @@ function parseArgs(argv) {
 	const example = args[0];
 	let out = null;
 	let html = null;
+	let hdrDisplay = false;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -53,14 +66,16 @@ function parseArgs(argv) {
 		} else if (args[i] === '--html') {
 			html = args[++i];
 			if (!html) usage('--html needs a FILE');
+		} else if (args[i] === '--hdr-display') {
+			hdrDisplay = true;
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
-	return { example, out, html };
+	return { example, out, html, hdrDisplay };
 }
 
-const { example, out, html } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -82,6 +97,24 @@ async function importFromVendor(pkg, rel) {
 }
 
 // ---------------------------------------------------------------------------
+// `--hdr-display`: the page's `(dynamic-range: high)` query matches. The list
+// is the browser's own, with only `matches` answered, so its listeners and
+// `media` are untouched.
+const HDR_DISPLAY_SCRIPT = `(() => {
+	const matchMedia = window.matchMedia.bind(window);
+	window.matchMedia = (query) => {
+		const list = matchMedia(query);
+		if (!/\\(\\s*dynamic-range\\s*:\\s*high\\s*\\)/.test(query)) return list;
+		return new Proxy(list, {
+			get(target, prop) {
+				if (prop === 'matches') return true;
+				const value = Reflect.get(target, prop);
+				return typeof value === 'function' ? value.bind(target) : value;
+			},
+		});
+	};
+})();`;
+
 // The in-page spy. Runs inside Chrome via evaluateOnNewDocument, so it has no
 // access to anything in this file's scope — it is a self-contained string.
 // Mirrors the wrapping described in the rung10/rung12 scout plans: every
@@ -717,6 +750,7 @@ async function main() {
 		await page.setCacheEnabled(false);
 		const client = await page.createCDPSession();
 		await client.send('Input.setIgnoreInputEvents', { ignore: true });
+		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
 
 		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT);
 		await page.setRequestInterception(true);
@@ -796,6 +830,13 @@ async function main() {
 		const dump = await page.evaluate(() => window.__dump);
 		dump.browser = await browser.version();
 		dump.errors = errors;
+		dump.hdrDisplay = {
+			requested: hdrDisplay,
+			matches: await page.evaluate(() => window.matchMedia('(dynamic-range: high)').matches),
+		};
+		if (hdrDisplay && !dump.hdrDisplay.matches) {
+			throw new Error(`${example}: --hdr-display asked for (dynamic-range: high) and the page does not match it`);
+		}
 
 		// Split the modules out to their own files, named by creation order,
 		// detected stage and Three's own label; keep only ids/labels in dump.json.

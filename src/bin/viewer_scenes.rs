@@ -188,4 +188,5 @@ examples! {
     web MaterialsRetroreflection, webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs";
     web ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
     web Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
+    viewer Hdr, webgpu_hdr, "../../examples/webgpu_hdr.rs";
 }

@@ -279,3 +279,129 @@ pub fn compare(actual: &Path, expected: &Path, out: &Path) -> Comparison {
 /// The script [`compare`] runs; written next to the images it produces.
 #[cfg(not(target_arch = "wasm32"))]
 const COMPARE_MJS: &str = include_str!("testing/compare.mjs");
+
+/// The local-frame grade of one page (`docs/grader.md`, "Locally graded on
+/// Metal"): the port's frame and three's own frame, both captured on this
+/// machine, each against three's reference, and the port's against three's.
+/// The counts are `tools/metal-parity.mjs`' `rustVsReference`,
+/// `jsVsReference` and `rustVsJs`, by three's `compare()` at threshold 0.1 on
+/// the 400 × 250 frames.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LocalComparison {
+    pub width: u32,
+    pub height: u32,
+    /// The port's frame against three's reference: the ordinary grade's count.
+    pub rust_vs_reference: u64,
+    /// Three's own frame against its reference.
+    pub js_vs_reference: u64,
+    /// The port's frame against three's own frame.
+    pub rust_vs_js: u64,
+    /// `rust_vs_js` at threshold 0: every pixel whose RGB differs at all.
+    pub any_rgb_delta: u64,
+}
+
+impl LocalComparison {
+    /// Three's pass rule on `count`: fewer than 0.1% of the frame's pixels,
+    /// so at 400 × 250 99 pass and 100 fail.
+    pub fn passes(&self, count: u64) -> bool {
+        (count as f64) / f64::from(self.width * self.height) * 100.0 < 0.1
+    }
+
+    /// Whether the page is locally graded: three's own frame *fails* its
+    /// reference here (else the page belongs in the ordinary grade, against
+    /// the reference) and the port's frame passes against three's own frame,
+    /// by the same rule.
+    pub fn locally_graded(&self) -> bool {
+        !self.passes(self.js_vs_reference) && self.passes(self.rust_vs_js)
+    }
+}
+
+/// [`compare`] for the local frame: `actual` is the port's 800 × 500 PNG,
+/// `three_frame` three's own 800 × 500 frame from this machine (the dumper's
+/// `actual_full.png`), `expected` three's reference JPEG. `image.js`' own
+/// `scale()` and `compare()` run under `node`, as in [`compare`]; `out` gets
+/// the scaled frames and the port-against-three diff.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn compare_local(
+    actual: &Path,
+    three_frame: &Path,
+    expected: &Path,
+    out: &Path,
+) -> LocalComparison {
+    for (what, path) in [
+        ("three's frame", three_frame),
+        ("reference screenshot", expected),
+    ] {
+        assert!(path.exists(), "{what} missing: {}", path.display());
+    }
+    std::fs::create_dir_all(out).expect("three-rs: cannot create the comparison directory");
+
+    let script = out.join("compare_local.mjs");
+    std::fs::write(&script, COMPARE_LOCAL_MJS).expect("three-rs: cannot write compare_local.mjs");
+
+    let output = Command::new("node")
+        .arg(&script)
+        .arg(three_js_dir())
+        .arg(actual)
+        .arg(three_frame)
+        .arg(expected)
+        .arg(out)
+        .output()
+        .expect("three-rs: failed to run node");
+
+    assert!(
+        output.status.success(),
+        "local comparator failed:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let json: serde_json::Value =
+        serde_json::from_str(stdout.trim()).expect("three-rs: the local comparator's JSON");
+    let get = |key: &str| {
+        json.get(key)
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or_else(|| panic!("three-rs: the local comparator's JSON has no count `{key}`"))
+    };
+
+    LocalComparison {
+        width: get("width") as u32,
+        height: get("height") as u32,
+        rust_vs_reference: get("rustVsReference"),
+        js_vs_reference: get("jsVsReference"),
+        rust_vs_js: get("rustVsJs"),
+        any_rgb_delta: get("anyRgbDelta"),
+    }
+}
+
+/// The script [`compare_local`] runs.
+#[cfg(not(target_arch = "wasm32"))]
+const COMPARE_LOCAL_MJS: &str = include_str!("testing/compare_local.mjs");
+
+#[cfg(test)]
+mod local_frame_tests {
+    use super::LocalComparison;
+
+    fn local(js_vs_reference: u64, rust_vs_js: u64) -> LocalComparison {
+        LocalComparison {
+            width: 400,
+            height: 250,
+            rust_vs_reference: js_vs_reference,
+            js_vs_reference,
+            rust_vs_js,
+            any_rgb_delta: rust_vs_js,
+        }
+    }
+
+    /// Three's own rule, 99 of 100000 pass and 100 fail, on both counts.
+    #[test]
+    fn a_page_is_locally_graded_only_where_three_fails_and_the_port_matches_three() {
+        assert!(local(1089, 0).locally_graded());
+        assert!(local(100, 99).locally_graded());
+        assert!(!local(1089, 100).locally_graded(), "100 of 100000 fails");
+        assert!(
+            !local(99, 0).locally_graded(),
+            "three passes its reference: grade the page against the reference"
+        );
+    }
+}

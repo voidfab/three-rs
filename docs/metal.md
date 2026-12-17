@@ -33,6 +33,17 @@ Use the three.js page name, including any hyphens. The diagnostic runs the
 corresponding Rust test even if the default e2e suite ignores it.
 Run one diagnostic at a time since the tests also write `target/e2e/`.
 
+`--local` runs the locally graded column (`docs/grader.md`, "Locally graded
+on Metal") for the pages it names, each a `local_rung!` in
+`tests/e2e/main.rs`: three's frame first, with
+`tools/dump-webgpu.mjs --hdr-display`, then the page's rung against it. A
+local row passes, and the script exits 0, when three's frame misses the
+reference and the port's frame matches three's.
+
+```sh
+node tools/metal-parity.mjs --local webgpu_hdr
+```
+
 ## Results on Apple M4
 
 The Rust harness reported Apple M4 with Metal. Chrome 159.0.8154.59 reported
