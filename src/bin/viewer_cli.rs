@@ -28,6 +28,10 @@ With --headless or --screenshot
       --orbit DX DY  Drag by this many pixels using OrbitControls
       --pan DX DY    Pan by this many pixels using OrbitControls
       --zoom N       Zoom by N wheel notches using OrbitControls
+      --perf P       Write each frame's CPU and whole-frame time to P as JSON
+                     (tools/perf-parity.mjs reads it)
+      --pace HZ      Start each frame on the next tick of a HZ clock, as vsync
+                     would (for energy at the browser's frame rate)
 
 With a running clock, also expect a performance strip under target/e2e
 and a second .present.png for the window presentation when saving a PNG.
@@ -48,6 +52,10 @@ pub(super) struct Options {
     // Preserve each label as typed for the output filename.
     pub pinned: Vec<(String, f64)>,
     pub series: bool,
+    /// `--perf`: the JSON report's path (viewer_perf.rs).
+    pub perf: Option<String>,
+    /// `--pace`: the frame clock, Hz.
+    pub pace: Option<f64>,
 }
 
 fn number(flag: &str, value: &str) -> Result<f64, String> {
@@ -96,6 +104,8 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
     let mut pan = (0.0, 0.0);
     let mut pinned = vec![];
     let mut series = false;
+    let mut perf = None;
+    let mut pace = None;
     let mut seen = BTreeSet::new();
     let mut args = args.iter().map(String::as_str);
     while let Some(arg) = args.next() {
@@ -133,6 +143,14 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
                 }
             }
             "--frames" => frames = positive(arg, next()?)?,
+            "--perf" => perf = Some(next()?.to_owned()),
+            "--pace" => {
+                let hz = number(arg, next()?)?;
+                if hz <= 0.0 {
+                    return Err(format!("--pace needs a positive rate, got {hz}"));
+                }
+                pace = Some(hz);
+            }
             "--orbit" => orbit = (number(arg, next()?)?, number(arg, next()?)?),
             "--pan" => pan = (number(arg, next()?)?, number(arg, next()?)?),
             "--zoom" => {
@@ -178,7 +196,7 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
     }
     if !headless {
         for flag in [
-            "--frames", "--time", "--times", "--orbit", "--pan", "--zoom",
+            "--frames", "--time", "--times", "--orbit", "--pan", "--zoom", "--perf", "--pace",
         ] {
             if seen.contains(flag) {
                 return Err(format!("{flag} requires --headless or --screenshot"));
@@ -196,5 +214,7 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
         pan,
         pinned,
         series,
+        perf,
+        pace,
     }))
 }
