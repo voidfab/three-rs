@@ -4,7 +4,7 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
@@ -23,6 +23,21 @@
 // branch. Nothing the renderer draws changes. dump.json's `hdrDisplay`
 // records the request and what the page's `matchMedia()` answers.
 // `tools/metal-parity.mjs --local` passes it.
+//
+// The frame waits for the page's textures. Three's e2e harness lets the page
+// draw exactly one frame and grabs it; a texture whose load begins while that
+// frame builds its shaders (`bayer16()` in `Bayer.js` starts an
+// `ImageBitmapLoader` on its embedded PNG the first time a material calls it)
+// has no image yet, so three draws with a placeholder the frame never shows
+// in a browser that keeps animating. When a load (`fetch`, a body read,
+// `createImageBitmap` or an `<img>`'s `src`) begins during the frame, the tool
+// waits until every load has settled, then hands the animation loop the one
+// callback the deterministic `requestAnimationFrame` dropped after the frame,
+// with the same frozen clock, and grabs that frame instead (again, up to four
+// times, while each frame begins another load). A page that starts no load
+// while it draws is grabbed as before, from its first and only frame.
+// dump.json's `settle` records the loads and the frames drawn.
+// `--first-frame` keeps three's own timing: the first frame, loads or not.
 //
 // Reads the three.js checkout at $THREE_JS_DIR (default ~/src/vendor/three.js,
 // matching src/testing.rs::vendor_dir) and Chrome + puppeteer-core from that
@@ -48,7 +63,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame]');
 	process.exit(1);
 }
 
@@ -59,6 +74,7 @@ function parseArgs(argv) {
 	let out = null;
 	let html = null;
 	let hdrDisplay = false;
+	let firstFrame = false;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -68,14 +84,16 @@ function parseArgs(argv) {
 			if (!html) usage('--html needs a FILE');
 		} else if (args[i] === '--hdr-display') {
 			hdrDisplay = true;
+		} else if (args[i] === '--first-frame') {
+			firstFrame = true;
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
-	return { example, out, html, hdrDisplay };
+	return { example, out, html, hdrDisplay, firstFrame };
 }
 
-const { example, out, html, hdrDisplay } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay, firstFrame } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -112,6 +130,51 @@ const HDR_DISPLAY_SCRIPT = `(() => {
 				return typeof value === 'function' ? value.bind(target) : value;
 			},
 		});
+	};
+})();`;
+
+// The frame's loads (see "The frame waits for the page's textures" above).
+// Counts every load the page begins and keeps the requestAnimationFrame
+// callbacks the deterministic one drops once its frame is done, so the tool
+// can hand them one more frame. Installed after deterministic-injection.js,
+// whose requestAnimationFrame it wraps.
+const SETTLE_SCRIPT = `(() => {
+	if (typeof window === 'undefined' || window.__settle) return;
+	const settle = { begun: 0, pending: 0, dropped: [] };
+	window.__settle = settle;
+	const track = (promise) => {
+		settle.begun++;
+		settle.pending++;
+		const done = () => { settle.pending--; };
+		promise.then(done, done);
+		return promise;
+	};
+	const fetch = window.fetch;
+	window.fetch = function (...args) { return track(fetch.apply(this, args)); };
+	for (const name of ['arrayBuffer', 'blob', 'json', 'text']) {
+		const read = Response.prototype[name];
+		Response.prototype[name] = function (...args) { return track(read.apply(this, args)); };
+	}
+	const createImageBitmap = window.createImageBitmap;
+	window.createImageBitmap = function (...args) { return track(createImageBitmap.apply(this, args)); };
+	const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+	Object.defineProperty(HTMLImageElement.prototype, 'src', {
+		...src,
+		set(value) {
+			track(new Promise((resolve) => {
+				this.addEventListener('load', resolve, { once: true });
+				this.addEventListener('error', resolve, { once: true });
+			}));
+			src.set.call(this, value);
+		},
+	});
+	const requestAnimationFrame = window.requestAnimationFrame;
+	window.requestAnimationFrame = function (callback) {
+		if (window._renderFinished === true) {
+			if (!settle.dropped.includes(callback)) settle.dropped.push(callback);
+			return 0;
+		}
+		return requestAnimationFrame.call(this, callback);
 	};
 })();`;
 
@@ -647,6 +710,7 @@ const SPY_SCRIPT = String.raw`
 	function instrumentQueue(queue) {
 		if (queue.__dumpInstrumented) return;
 		queue.__dumpInstrumented = true;
+		globalThis.__dumpQueue = queue;
 
 		const origSubmit = queue.submit.bind(queue);
 		queue.submit = function (commandBuffers) {
@@ -752,7 +816,7 @@ async function main() {
 		await client.send('Input.setIgnoreInputEvents', { ignore: true });
 		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
 
-		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT);
+		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT + '\n' + SETTLE_SCRIPT);
 		await page.setRequestInterception(true);
 
 		const errors = [];
@@ -794,6 +858,7 @@ async function main() {
 
 		// Same handshake as checkFile(): flip _renderStarted, wait for the
 		// (deterministic, single) RAF to fire and _renderFinished to flip back.
+		const begunBeforeFrame = await page.evaluate(() => window.__settle.begun);
 		await page.evaluate(async () => {
 			window._renderStarted = true;
 			await new Promise((resolve, reject) => {
@@ -814,6 +879,32 @@ async function main() {
 			console.error(`${example}: page reported error(s):\n${errors.join('\n')}`);
 		}
 
+		// The frame's loads: while the last frame began one, wait for every load
+		// to settle and draw the next frame from the callbacks it dropped.
+		const settle = { loadsDuringFrames: [], frames: 1, firstFrame };
+		let begun = begunBeforeFrame;
+		while (!firstFrame) {
+			const now = await page.evaluate(() => window.__settle.begun);
+			settle.loadsDuringFrames.push(now - begun);
+			if (now === begun) break;
+			if (settle.frames === 5) throw new Error(`${example}: still loading after ${settle.frames} frames`);
+			await page.waitForFunction(() => window.__settle.pending === 0, { polling: 50, timeout: 60 * 1000 });
+			// Quiet for 300 ms: a load that settles may begin the next (a body read).
+			for (let quiet = 0; quiet < 6;) {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				quiet = await page.evaluate(() => window.__settle.pending) === 0 ? quiet + 1 : 0;
+			}
+			begun = await page.evaluate(() => window.__settle.begun);
+			const callbacks = await page.evaluate(async () => {
+				const dropped = window.__settle.dropped.splice(0);
+				for (const callback of dropped) callback(performance.now());
+				if (globalThis.__dumpQueue) await globalThis.__dumpQueue.onSubmittedWorkDone();
+				return dropped.length;
+			});
+			if (callbacks === 0) throw new Error(`${example}: a load began during the frame and no callback is left to draw the next`);
+			settle.frames++;
+		}
+
 		// One more RAF's worth of settling so the frame the dump describes and
 		// the frame the screenshot shows are the same one.
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -830,6 +921,7 @@ async function main() {
 		const dump = await page.evaluate(() => window.__dump);
 		dump.browser = await browser.version();
 		dump.errors = errors;
+		dump.settle = settle;
 		dump.hdrDisplay = {
 			requested: hdrDisplay,
 			matches: await page.evaluate(() => window.matchMedia('(dynamic-range: high)').matches),
