@@ -501,6 +501,7 @@ viewer; `webgpu_camera`, `webgpu_instance_path`, `webgpu_lights_custom`,
 | `webgpu_shadertoy` | 5833 of 100000 (blots across the water, where its hashed value noise, `fract( sin( x ) * 10000 )`, comes out otherwise than on the reference GPU) | 0 of 100000 (pass) |
 | `webgpu_materials_matcap` | 126 of 100000 (the port's frame misses the reference by the same 126) | 0 of 100000 (pass) |
 | `webgpu_compute_particles` | 464 of 100000 (the port's frame misses the reference by the same 464) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_tsl_compute_attractors_particles` | 2093 of 100000 (the port's frame misses the reference by the same 2093) | 0 of 100000 (pass; 3 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

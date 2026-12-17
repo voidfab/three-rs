@@ -59,6 +59,11 @@ have their own sections after the release they ship with. The format follows [Ke
   thousand compute-driven sprites, three's frame to the bit on Metal (three
   464 of 100000 against its reference, the port the same 464). In the pages
   crate (film: the orbit, as the particles settle) and the viewer.
+- **`webgpu_tsl_compute_attractors_particles`** (TRS36), locally graded:
+  2^18 particles pulled and spun by three attractors, under each one's
+  `TransformControls` rotate gizmo, the first page that draws the gizmo
+  (three 2093 of 100000 against its reference, the port the same 2093 and
+  0 against three's frame). In the pages crate and the viewer.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
@@ -676,6 +681,12 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- A compute kernel that reads a `uniformArray()` (TRS36): the compute path
+  bound every `BufferNode` as a storage buffer, so a kernel reading a
+  `uniformArray` (declared `var<uniform>`, as three declares it) failed
+  wgpu's bind group validation. It now takes the render path's uniform
+  buffer; `tests/renderer_compute_uniform_array.rs`.
 
 - **A volume's plain `texture3D( map, uvw ).r` in a fragment** (TRS28)
   stored the `vec4` fetch in its `f32` var, which naga refuses; the fetch
