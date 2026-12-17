@@ -2,10 +2,11 @@
 // what it builds, so that `tests/ktx2_loader.rs` can assert the Rust loader
 // produces the same texture, byte for byte.
 //
-//   node tools/ktx2_reference.mjs <three.js checkout> <file.ktx2> <out dir> <rgba|bc|astc|etc2>
+//   node tools/ktx2_reference.mjs <three.js checkout> <file.ktx2> <out dir> <rgba|bc|astc|etc2|apple>
 //
 // The last argument is the device `detectSupport()` is stubbed to describe —
-// a `WebGPURenderer` whose `hasFeature()` answers yes to one WebGPU feature:
+// a `WebGPURenderer` whose `hasFeature()` answers yes to one WebGPU feature,
+// or, for `apple`, to all three:
 //
 //   rgba  none at all, so Basis Universal textures transcode to the
 //         uncompressed fallbacks (`RGBA32`, or `RGBA_HALF` for HDR);
@@ -13,7 +14,11 @@
 //         UASTC, BC6H for UASTC HDR;
 //   astc  `texture-compression-astc`: ASTC 4x4 for UASTC, the uncompressed
 //         fallbacks for the rest;
-//   etc2  `texture-compression-etc2`: ETC1 / ETC2 for ETC1S and UASTC.
+//   etc2  `texture-compression-etc2`: ETC1 / ETC2 for ETC1S and UASTC;
+//   apple `-bc`, `-etc2` and `-astc` at once, as Chrome's adapter on Apple
+//         silicon (Metal) presents them: the worker's priorities, not a
+//         single family, choose — ETC1 for ETC1S, ASTC 4x4 for UASTC, BC6H
+//         for UASTC HDR.
 //
 // `texture-compression-s3tc`, `-etc1` and `-pvrtc` are not WebGPU feature
 // names, so a browser never answers yes to them and no profile does either.
@@ -65,11 +70,12 @@ const profiles = {
 	bc: [ 'texture-compression-bc' ],
 	astc: [ 'texture-compression-astc' ],
 	etc2: [ 'texture-compression-etc2' ],
+	apple: [ 'texture-compression-bc', 'texture-compression-etc2', 'texture-compression-astc' ],
 };
 
 if ( ! threeDir || ! filePath || ! outDir || ! ( device in profiles ) ) {
 
-	console.error( 'usage: ktx2_reference.mjs <three.js checkout> <file.ktx2> <out dir> <rgba|bc|astc|etc2>' );
+	console.error( 'usage: ktx2_reference.mjs <three.js checkout> <file.ktx2> <out dir> <rgba|bc|astc|etc2|apple>' );
 	process.exit( 2 );
 
 }

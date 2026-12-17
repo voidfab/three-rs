@@ -15,7 +15,9 @@
 //! supercompressed non-Basis file, and its only supercompressed Basis files
 //! are UASTC HDR), and the Basis images inside the three glTF assets that use
 //! `KHR_texture_basisu`. The profiles are the four a
-//! WebGPU device can present: no compression, BC, ASTC, ETC2.
+//! WebGPU device can present one family at a time — no compression, BC,
+//! ASTC, ETC2 — and the three at once, as an Apple silicon GPU on Metal
+//! presents them, where the worker's priorities choose between families.
 //!
 //! Skipped, with a note, when there is no three.js checkout or no node.
 
@@ -27,7 +29,7 @@ use three_rs::loaders::{Ktx2Loader, Ktx2Support, Ktx2Texture};
 use three_rs::textures::{MinFilter, TextureFilter};
 
 /// The device profiles `tools/ktx2_reference.mjs` knows.
-const PROFILES: [&str; 4] = ["rgba", "bc", "astc", "etc2"];
+const PROFILES: [&str; 5] = ["rgba", "bc", "astc", "etc2", "apple"];
 
 fn support(profile: &str) -> Ktx2Support {
     let features = match profile {
@@ -35,6 +37,7 @@ fn support(profile: &str) -> Ktx2Support {
         "bc" => wgpu::Features::TEXTURE_COMPRESSION_BC,
         "astc" => wgpu::Features::TEXTURE_COMPRESSION_ASTC,
         "etc2" => wgpu::Features::TEXTURE_COMPRESSION_ETC2,
+        "apple" => three_rs::renderer::COMPRESSION_FEATURES,
         other => panic!("unknown profile {other}"),
     };
     Ktx2Support::from_features(features)
