@@ -762,6 +762,10 @@ mod webgpu_loader_texture_ktx2;
 #[allow(dead_code)]
 mod webgpu_materials_matcap;
 
+#[path = "../../examples/webgpu_compute_particles.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_particles;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7172,6 +7176,18 @@ fn webgpu_hdr_keeps_values_past_white() {
 #[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materials_matcap`"]
 fn webgpu_materials_matcap() {
     local_rung!(webgpu_materials_matcap);
+}
+
+/// `webgpu_compute_particles`: two hundred thousand sprites laid out on a
+/// grid by one kernel and moved by another each frame (gravity, friction, a
+/// bounce off the floor), each a `shapeCircle()` disc under
+/// `alphaToCoverage`, coloured by its quad's `uv()` times a hashed red and
+/// green. Three's own frame misses its reference on Metal (464 of 100000),
+/// so the page is graded against three's frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS34): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_particles`"]
+fn webgpu_compute_particles() {
+    local_rung!(webgpu_compute_particles);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
