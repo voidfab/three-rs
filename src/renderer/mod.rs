@@ -5133,7 +5133,26 @@ impl Renderer {
     /// for the life of the renderer, matching three's
     /// `computeNode.onInitFunction = null` after the first call.
     pub fn compute(&mut self, flow: &ComputeFlow) -> Result<(), Error> {
-        self.compute_dispatch(flow, None)
+        self.compute_dispatch(flow, Dispatch::Count)
+    }
+
+    /// `renderer.compute( computeNode, [ x, y, z ] )` — the kernel dispatched
+    /// as exactly `x * y * z` workgroups (`WebGPUBackend.compute()`'s array
+    /// `dispatchSize`, handed to `dispatchWorkgroups( x, y || 1, z || 1 )`
+    /// as it is), rather than the count's `ceil( count / workgroupSize )`
+    /// along `x`. A kernel that reads `globalId.y` needs it:
+    /// `webgpu_compute_water` runs its 128 × 128 height grid as 16 × 16
+    /// workgroups dispatched `[ 8, 8, 1 ]`, so `globalId.xy` is the cell.
+    ///
+    /// The bounds check against the flow's `count` and the kernel's
+    /// `instanceIndex` (`globalId.x + globalId.y * ( wx * numWorkgroups.x ) +
+    /// …`) are generated as for [`compute`](Self::compute).
+    pub fn compute_with_dispatch_size(
+        &mut self,
+        flow: &ComputeFlow,
+        dispatch_size: [u32; 3],
+    ) -> Result<(), Error> {
+        self.compute_dispatch(flow, Dispatch::Size(dispatch_size))
     }
 
     /// `computeSkinning()`'s bone matrices for one dispatch. The skeleton's
@@ -5177,7 +5196,7 @@ impl Renderer {
             dispatch.array().len() >= 3,
             "three-rs: an indirect dispatch reads three u32 workgroup counts"
         );
-        self.compute_dispatch(flow, Some(dispatch))
+        self.compute_dispatch(flow, Dispatch::Indirect(dispatch))
     }
 
     /// `WGSLNodeBuilder.enableSubGroups()` on a device without
@@ -5205,7 +5224,7 @@ impl Renderer {
     fn compute_dispatch(
         &mut self,
         flow: &ComputeFlow,
-        indirect: Option<&crate::core::IndirectStorageBufferAttribute>,
+        dispatch: Dispatch<'_>,
     ) -> Result<(), Error> {
         let key = compute_flow_key(flow);
         let program = match self.compute_programs.get(&key) {
@@ -5263,7 +5282,10 @@ impl Renderer {
             ..Default::default()
         };
         let bind_groups = self.compute_bind_groups(program.cache_key, &program, &uniforms);
-        let indirect = indirect.map(|attribute| self.indirect_buffer(attribute).gpu);
+        let indirect = match dispatch {
+            Dispatch::Indirect(attribute) => Some(self.indirect_buffer(attribute).gpu),
+            Dispatch::Count | Dispatch::Size(_) => None,
+        };
 
         let mut encoder = self
             .device
@@ -5280,9 +5302,13 @@ impl Renderer {
             for (index, group) in bind_groups.iter().enumerate() {
                 pass.set_bind_group(index as u32, group, &[]);
             }
-            match &indirect {
-                Some(buffer) => pass.dispatch_workgroups_indirect(buffer, 0),
-                None => {
+            match (&indirect, dispatch) {
+                (Some(buffer), _) => pass.dispatch_workgroups_indirect(buffer, 0),
+                // `dispatchSize[ 1 ] || 1, dispatchSize[ 2 ] || 1`.
+                (None, Dispatch::Size([x, y, z])) => {
+                    pass.dispatch_workgroups(x, y.max(1), z.max(1));
+                }
+                (None, _) => {
                     let [x, y, z] = program.dispatch;
                     pass.dispatch_workgroups(x, y, z);
                 }
@@ -5370,6 +5396,15 @@ impl Renderer {
     /// `storage_stride` — and is not read back this way.
     #[doc(hidden)]
     pub fn read_storage_buffer(&mut self, array: &StorageArray) -> Result<Vec<f32>, Error> {
+        if let Some(words) = array.struct_words() {
+            // An array of structs: its whole buffer, the struct's padded
+            // words per element, as the page laid it out.
+            let buffer = self
+                .storage_buffer(array.id().get(), (words * 4) as u64, None)
+                .gpu;
+            let bytes = self.read_buffer(&buffer)?;
+            return Ok(bytemuck::cast_slice(&bytes).to_vec());
+        }
         let components = array.element_ty().components();
         assert_eq!(
             storage_stride(array.element_ty()),
@@ -9400,6 +9435,16 @@ fn hash_of(value: &impl std::hash::Hash) -> u64 {
 /// storage buffer — `RoundUp( sizeof(T), AlignOf(T) )`, WGSL §Alignment and
 /// Size. Only `vec3` differs from the packed size: it is 12 bytes with an
 /// alignment of 16.
+/// How [`Renderer::compute_dispatch`] sizes the dispatch: from the flow's
+/// count, from an `IndirectStorageBufferAttribute` on the GPU, or as the
+/// caller's own workgroup counts.
+#[derive(Clone, Copy)]
+enum Dispatch<'a> {
+    Count,
+    Indirect(&'a crate::core::IndirectStorageBufferAttribute),
+    Size([u32; 3]),
+}
+
 fn storage_stride(element_ty: Type) -> usize {
     match element_ty.components() {
         3 => 16,
