@@ -63,6 +63,13 @@ pub enum Error {
         /// The decoder's message.
         reason: String,
     },
+    /// An OpenEXR file `EXRLoader` rejected. `reason` is three.js' own
+    /// message, less its `THREE.EXRLoader: ` prefix, or what the port found
+    /// wrong where three would read out of bounds.
+    Exr {
+        /// The decoder's message.
+        reason: String,
+    },
     /// A colour lookup table `LUTCubeLoader`, `LUT3dlLoader` or
     /// `LUTImageLoader` rejected. `loader` is the three.js class name and
     /// `reason` its own message, less the `THREE.<loader>: ` prefix.
@@ -270,6 +277,7 @@ impl fmt::Display for Error {
             }
             Self::Rgbe { reason } => write!(f, "THREE.HDRLoader: {reason}"),
             Self::Ktx2 { reason } => write!(f, "THREE.KTX2Loader: {reason}"),
+            Self::Exr { reason } => write!(f, "THREE.EXRLoader: {reason}"),
             Self::Lut { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
             Self::Splat { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
             Self::UnsupportedFormat { what, value } => {
