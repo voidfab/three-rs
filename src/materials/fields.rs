@@ -65,6 +65,7 @@ pub(crate) enum Field {
     MetalnessMap,
     EmissiveMap,
     GradientMap,
+    Matcap,
     AoMap,
     AoMapIntensity,
     LightMap,
@@ -137,7 +138,7 @@ pub(crate) enum Field {
 impl Field {
     /// Every field, in declaration order: what the test walks.
     #[cfg(test)]
-    pub(crate) const ALL: [Field; 88] = {
+    pub(crate) const ALL: [Field; 89] = {
         use Field::*;
         [
             Color,
@@ -166,6 +167,7 @@ impl Field {
             MetalnessMap,
             EmissiveMap,
             GradientMap,
+            Matcap,
             AoMap,
             AoMapIntensity,
             LightMap,
@@ -261,6 +263,7 @@ impl Field {
             MetalnessMap => "metalnessMap",
             EmissiveMap => "emissiveMap",
             GradientMap => "gradientMap",
+            Matcap => "matcap",
             AoMap => "aoMap",
             AoMapIntensity => "aoMapIntensity",
             LightMap => "lightMap",
@@ -345,6 +348,7 @@ impl Field {
             MetalnessMap => m.metalness_map.is_some(),
             EmissiveMap => m.emissive_map.is_some(),
             GradientMap => m.gradient_map.is_some(),
+            Matcap => m.matcap.is_some(),
             AoMap => m.ao_map.is_some(),
             LightMap => m.light_map.is_some(),
             SpecularMap => m.specular_map.is_some(),
@@ -765,6 +769,25 @@ impl MaterialKind {
                 loud: &[EnvMap, PmremEnv, BackdropNode],
                 draw: &[],
             },
+            MaterialKind::Matcap => KindTable {
+                flow: Flow::Unlit,
+                // `MeshMatcapNodeMaterial.setupVariants()`: the matcap, read
+                // at `matcapUV`, whose view-space normal is the material's,
+                // so `NORMAL` always shows; and the displacement
+                // `MeshMatcapMaterial` has. No lights, so no light map; no
+                // `envMap` on three's class.
+                reads: &[
+                    DIFFUSE,
+                    AO,
+                    UNLIT_EMISSIVE,
+                    BACKDROP,
+                    NORMAL,
+                    DISPLACEMENT,
+                    &[Matcap],
+                ],
+                loud: &[EnvMap, PmremEnv],
+                draw: &[],
+            },
             MaterialKind::Sprite => KindTable {
                 flow: Flow::Unlit,
                 // `SpriteNodeMaterial.setupPositionView()`'s billboard.
@@ -867,7 +890,7 @@ mod tests {
     use crate::textures::{CubeTexture, Image, Texture};
     use std::collections::{BTreeSet, HashMap};
 
-    const KINDS: [MaterialKind; 11] = [
+    const KINDS: [MaterialKind; 12] = [
         MaterialKind::Basic,
         MaterialKind::Phong,
         MaterialKind::Lambert,
@@ -879,6 +902,7 @@ mod tests {
         MaterialKind::Normal,
         MaterialKind::Line2,
         MaterialKind::Toon,
+        MaterialKind::Matcap,
     ];
 
     /// One distinct texture per field: a map field binds its own, a node
@@ -927,6 +951,7 @@ mod tests {
             MaterialKind::Phong => MeshBasicNodeMaterial::phong(white),
             MaterialKind::Lambert => MeshBasicNodeMaterial::lambert(white),
             MaterialKind::Toon => MeshBasicNodeMaterial::toon(white, None),
+            MaterialKind::Matcap => MeshBasicNodeMaterial::matcap(white, None),
             MaterialKind::Sprite => MeshBasicNodeMaterial::sprite(),
             MaterialKind::Points => MeshBasicNodeMaterial::points(),
             MaterialKind::Standard => MeshBasicNodeMaterial::standard(white, 0.5, 0.5),
@@ -1045,6 +1070,7 @@ mod tests {
             MetalnessMap => m.metalness_map = t.map(field),
             EmissiveMap => m.emissive_map = t.map(field),
             GradientMap => m.gradient_map = t.map(field),
+            Matcap => m.matcap = t.map(field),
             AoMap => m.ao_map = t.map(field),
             AoMapIntensity => m.ao_map_intensity = 0.5,
             LightMap => m.light_map = t.map(field),

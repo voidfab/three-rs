@@ -1277,6 +1277,18 @@ fn setup_unlit_flow(
     fragment: &mut Vec<NodeRef>,
 ) -> NodeRef {
     setup_diffuse_color(material, ctx, fragment);
+    // `MeshMatcapNodeMaterial.setupVariants()`: `diffuseColor.rgb.mulAssign(
+    // matcapColor.rgb )`, the matcap read at `matcapUV` (through the map's uv
+    // matrix: `getUV` only replaces the default uv), or a vertical ramp
+    // without one.
+    if material.kind == MaterialKind::Matcap {
+        let uv = matcap_uv();
+        let matcap_color = match &material.matcap {
+            Some(map) => texture_with_uv(map, uv),
+            None => mix(float(0.2), float(0.8), uv.y()).to(Type::Vec3),
+        };
+        fragment.push(diffuse_color().xyz().mul_assign(matcap_color.xyz()));
+    }
     // `setupAmbientOcclusion()` runs for every material without a
     // `fragmentNode`; only `MeshBasicNodeMaterial` (whose `lights` is true
     // in three) then reads it, through `BasicLightingModel.indirect()`.
