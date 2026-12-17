@@ -40,6 +40,7 @@ three-rs/renderer_textures
 three-rs/renderer_typed_attributes
 three-rs/renderer_uniform_array_set
 three-rs/renderer_material_env_node
+three-rs/renderer_vertex_node_fog
 three-rs/renderer_vertex_colors
 three-rs/renderer_viewport
 three-rs/renderer_viewport_depth

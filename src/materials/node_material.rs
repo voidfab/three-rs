@@ -641,7 +641,14 @@ fn setup_overridden(
     with_material_normal(normal, material.flat_shading, material.side, || {
         with_clearcoat_normal(clearcoat_normal, || {
             with_material_values(metalness_value, roughness_value, || {
-                with_material_position_view(position_view, || setup_inner(material, ctx, fog))
+                with_material_position_view(position_view, || {
+                    // `builder.material.vertexNode`, what `positionView`
+                    // branches on in the fragment stage.
+                    let _vertex_node = crate::nodes::builder::push_context(|cx| {
+                        cx.material_vertex_node = material.vertex_node.is_some();
+                    });
+                    setup_inner(material, ctx, fog)
+                })
             })
         })
     })

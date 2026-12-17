@@ -723,6 +723,12 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **The fog over a material with a `vertexNode`** (TRS38): in the fragment
+  stage `positionView` is rebuilt from the interpolated clip-space position,
+  as three's `Position.js` does when `material.vertexNode` is set, so the fog
+  reads where the vertex node put the surface rather than where
+  `positionLocal` is (`webgpu_compute_birds`' birds were all one grey);
+  `tests/renderer_vertex_node_fog.rs`.
 - **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
   `positionWorld` as well as `positionView`, so a spot light's `map` or an
   IES profile inside the volume is projected from the ray, not from the
