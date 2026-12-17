@@ -1928,10 +1928,17 @@ fn setup_standard(
     // lightsNode.getScope().hasLights ) )`. With neither, `setupOutgoingLight()`
     // stands as it is: `DiffuseColor.rgb`.
     let scene_lighting = material.lights && !ctx.lighting_disabled;
+    // `this.envNode || ( this.envMap ? pmremTexture( this.envMap ) : null )`.
     let material_environment = material
-        .pmrem_env
+        .env_node
         .clone()
-        .map(environment::Environment::Pmrem);
+        .map(environment::Environment::Node)
+        .or_else(|| {
+            material
+                .pmrem_env
+                .clone()
+                .map(environment::Environment::Pmrem)
+        });
     let environment = material_environment
         .as_ref()
         .or(ctx.environment.as_ref())

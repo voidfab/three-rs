@@ -2544,9 +2544,9 @@ impl Renderer {
             // wins, and `scene.environmentNode` is the fallback.
             // `getEnvironmentNode( scene )` is `scene.environmentNode` when set
             // and the node made from `scene.environment` otherwise.
-            let scene_environment = match material.pmrem_env {
-                Some(_) => None,
-                None => scene
+            let scene_environment = match (&material.env_node, &material.pmrem_env) {
+                (Some(_), _) | (_, Some(_)) => None,
+                (None, None) => scene
                     .environment_node
                     .clone()
                     .map(materials::environment::Environment::Node)
@@ -4656,7 +4656,8 @@ impl Renderer {
                 // `setup.environment`.
                 material_env_intensity: materials::environment::env_intensity(
                     &item.material,
-                    item.setup.environment.is_some(),
+                    item.setup.environment.is_some()
+                        || (item.material.env_node.is_some() && item.material.pmrem_env.is_none()),
                     camera_uniforms.scene_environment_intensity,
                 ),
                 tone_mapping_exposure: self.tone_mapping_exposure,

@@ -101,6 +101,10 @@ have their own sections after the release they ship with. The format follows [Ke
   `tools/terrain_reference.mjs` (a committed fixture, and three live when
   `THREE_JS_DIR` is set). `BufferGeometryUtils.mergeVertices` came with
   them (`merge_vertices`).
+- **A material's `envNode`** (TRS38): `Material::env_node` lights a
+  material from its own `EnvironmentNode` in place of the scene's
+  environment, as three's `material.envNode` does (a box-projected cube
+  camera reflection, say); `tests/renderer_material_env_node.rs`.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
