@@ -85,3 +85,36 @@ What they say:
   500 to 1800 frames a second if nothing held them to the display.
 - Chrome's `fps` on the rain page reads 90 because it counts queue submits
   (compute and render each submit); its frame times are per frame.
+
+## The Air (EP1, 2026-12-17)
+
+MacBook Air, Apple M4, macOS 27.3, the same six pages, the viewer built on the Air in the run before the
+measurement (one build slot held for both, so no other lane's build ran beside it; load average 2.6 to 13 from
+the host's other work), the installed Chrome 159 headless on Metal (`CHROME=`), three r187 (5f610f5) copied
+beside it (`THREE_JS_REV`).
+
+| page | side | frame ms median / p95 | cpu ms median / p95 | gpu wait ms | power (CPU %) |
+| --- | --- | --- | --- | --- | --- |
+| webgpu_loader_gltf | three.js / Chrome | 4.60 / 5.70 | 0.70 / 1.00 | 3.90 | 39.8 |
+| | three-rs native | 2.74 / 3.28 | 0.86 / 1.30 | 1.88 | 9.4 |
+| | native unpaced | 0.76 / 1.04 | | | |
+| webgpu_compute_particles_rain | three.js / Chrome | 9.70 / 12.80 | 0.70 / 1.20 | 9.30 | 47.2 |
+| | three-rs native | 9.04 / 11.50 | 1.57 / 4.16 | 7.74 | 14.5 |
+| | native unpaced | 2.40 / 3.68 | | | |
+| webgpu_shadowmap | three.js / Chrome | 8.00 / 9.10 | 1.10 / 1.40 | 7.00 | 43.6 |
+| | three-rs native | 6.38 / 6.98 | 1.68 / 2.35 | 4.70 | 15.1 |
+| | native unpaced | 1.59 / 3.50 | | | |
+| webgpu_skinning | three.js / Chrome | 2.60 / 3.30 | 0.80 / 1.10 | 1.80 | 22.5 |
+| | three-rs native | 2.31 / 2.87 | 0.86 / 1.35 | 1.46 | 8.3 |
+| | native unpaced | 0.69 / 0.95 | | | |
+| webgpu_postprocessing_bloom | three.js / Chrome | 6.40 / 7.50 | 1.30 / 1.60 | 5.10 | 59.1 |
+| | three-rs native | 5.39 / 5.77 | 2.35 / 3.18 | 3.02 | 26.8 |
+| | native unpaced | 2.18 / 3.13 | | | |
+| webgpu_ocean | three.js / Chrome | 6.70 / 8.00 | 1.40 / 1.80 | 5.30 | 59.4 |
+| | three-rs native | 5.38 / 5.85 | 2.50 / 3.80 | 2.84 | 29.4 |
+| | native unpaced | 2.23 / 2.84 | | | |
+
+On the Air the native frame is shorter at the median and at p95 on all six pages, and the native process uses a
+fifth to a half of Chrome's CPU. The rain page is close (9.04 against 9.70 ms): both sides wait on the GPU for most
+of the frame, and the native side held 58.7 fps against its 60 Hz pace. The native CPU part is again longer than
+the browser callback's on every page, for the reason above.

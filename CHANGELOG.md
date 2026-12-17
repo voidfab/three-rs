@@ -16,7 +16,9 @@ have their own sections after the release they ship with. The format follows [Ke
   viewer gains `--perf PATH` and `--pace HZ` (headless) to write the same
   figures. First numbers for six pages are in `docs/perf.md`: the native frame
   is shorter at the median on all six and the native process uses a quarter to
-  a half of Chrome's CPU; its p95 is worse on shadowmap, bloom and ocean.
+  a half of Chrome's CPU; its p95 is worse on shadowmap, bloom and ocean. On a MacBook Air (M4) the native frame is shorter at
+  the median and p95 on all six. A copied three.js checkout names its revision in `THREE_JS_REV`, and
+  `perf.json` is written after every page.
 
 - **The 18 ungradable pages, locally graded** (TRS33): the ported pages three
   fails on the grading machine (twelve on the Iris Xe, retro, taau, fsr1, and

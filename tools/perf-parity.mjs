@@ -277,7 +277,13 @@ async function main() {
 	if (!fs.existsSync(o.viewer)) throw new Error('no viewer at ' + o.viewer + ': cargo build --release --bin viewer');
 	fs.mkdirSync(o.out, { recursive: true });
 	const host = execFileSync('sysctl', ['-n', 'machdep.cpu.brand_string'], { encoding: 'utf8' }).trim();
+	// A copied checkout (a host with no git clone of three.js) names its revision in THREE_JS_REV.
+	let rev = process.env.THREE_JS_REV || 'unknown';
+	try {
+		rev = execFileSync('git', ['-C', three, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+	} catch {}
 	const rows = [];
+	const report = { host, three: rev, seconds: o.seconds, pace: o.pace, width: WIDTH, height: HEIGHT, rows };
 	for (const page of o.pages) {
 		const dir = path.join(o.out, page);
 		fs.mkdirSync(dir, { recursive: true });
@@ -286,10 +292,10 @@ async function main() {
 		const paced = await runViewer(page, o, dir, true);
 		const cost = await runViewer(page, o, dir, false);
 		rows.push({ page, load, browser, native: paced, cost: cost.frame_ms });
+		// written after every page, so a run cut short keeps the pages it measured
+		fs.writeFileSync(path.join(o.out, 'perf.json'), JSON.stringify(report, null, 2));
 		console.log(page + ' done');
 	}
-	const report = { host, three: execFileSync('git', ['-C', three, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(), seconds: o.seconds, pace: o.pace, width: WIDTH, height: HEIGHT, rows };
-	fs.writeFileSync(path.join(o.out, 'perf.json'), JSON.stringify(report, null, 2));
 	console.log(`\n${host}, three ${report.three}, ${WIDTH}x${HEIGHT}, ${o.seconds} s paced at ${o.pace} Hz`);
 	console.log('page | side | frame ms median / p95 | cpu ms median / p95 | gpu wait ms median | fps | still | power median | cpu % median');
 	for (const r of rows) {
