@@ -257,6 +257,14 @@ have their own sections after the release they ship with. The format follows [Ke
     reads the kernel's lists back against the same binning on the CPU).
   - **`materials::phong::direct_point_light()`**: TSL's
     `directPointLight()`, a point light's direction and attenuated colour.
+- **`webgpu_reflection`, graded on Metal** (TRS30, `metal_rung!`; 0 of
+  100000, three's own frame 0; not yet run on Vulkan), a `three-rs-pages`
+  page: a tree of 10350 instanced boxes grown from the seeded
+  `Math.random` (after oosmoxiecode's Recursive Tree Cubes), four
+  `instancedBufferAttribute()`s on a plain `Mesh` with a `count`, a
+  normal-mapped Phong floor whose emissive is a 0.2-scale `reflector()`,
+  and the frame blurred along its own linear depth and vignetted with
+  `blendOverlay()`. Nothing in the library changed for it.
 - **`webgpu_postprocessing_fog` and `webgpu_lightprobes_complex`, graded
   on Metal** (TRS28, `metal_rung!`; 0 and 0 of 100000; not yet run on
   Vulkan), two `three-rs-pages` pages. The fog page draws Lucy (Stanford
@@ -524,6 +532,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **`webgpu_reflection_blurred` grades 99 on Metal, three's own count**
+  (TRS30): it scored 97 until TRS26's d8c1069 (the entry below), which
+  negates the page's background `normalWorld` for its `BackSide` material
+  as three's `setupNormal()` does; the 99 frame's top band is lit as in
+  three's reference, where the 97 frame's was black.
 - **A page's `normalNode` reads its material's side when it builds**
   (TRS26): `negateOnBackSide()` built outside every material scope (a
   page's `bumpMap()` or `normalMap()` for a `BackSide` or `DoubleSide`
