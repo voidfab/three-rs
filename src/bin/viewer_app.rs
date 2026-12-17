@@ -398,7 +398,15 @@ fn pointer_event(
 struct Gpu {
     window: Arc<Window>,
     surface: wgpu::Surface<'static>,
+    /// The format the surface is configured with now: `sdr_format`, or
+    /// `rgba16float` while a page with a half-float canvas is on screen.
     format: wgpu::TextureFormat,
+    /// The 8-bit, non-sRGB format picked at startup.
+    sdr_format: wgpu::TextureFormat,
+    /// Whether the surface takes `rgba16float` in extended sRGB, the
+    /// extended-range canvas three configures for `outputType:
+    /// HalfFloatType` (on Metal an EDR `CAMetalLayer`).
+    hdr: bool,
     size: (u32, u32),
 }
 
@@ -429,10 +437,24 @@ impl Viewer {
     fn configure_surface(&mut self) {
         let Some(gpu) = &mut self.gpu else { return };
         let scene = self.scene.as_mut().unwrap();
+        // A half-float canvas (`webgpu_hdr`) shows on an extended-range
+        // surface where there is one, so its values past white stay brighter
+        // than white; everything else, and every surface without it, the
+        // 8-bit one.
+        let hdr = gpu.hdr && scene.renderer().canvas_format() == wgpu::TextureFormat::Rgba16Float;
+        gpu.format = if hdr {
+            wgpu::TextureFormat::Rgba16Float
+        } else {
+            gpu.sdr_format
+        };
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format: gpu.format,
-            color_space: wgpu::SurfaceColorSpace::Auto,
+            color_space: if hdr {
+                scene.renderer().surface_color_space()
+            } else {
+                wgpu::SurfaceColorSpace::Auto
+            },
             view_formats: vec![gpu.format],
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
             width: gpu.size.0.max(1),
@@ -602,7 +624,13 @@ impl ApplicationHandler for Viewer {
         } else {
             preferred
         };
-        println!("surface formats: {:?} — using {format:?}", caps.formats);
+        let hdr = caps
+            .color_spaces(wgpu::TextureFormat::Rgba16Float)
+            .contains(wgpu::SurfaceColorSpaces::EXTENDED_SRGB);
+        println!(
+            "surface formats: {:?} — using {format:?}; rgba16float in extended sRGB for a half-float canvas: {hdr}",
+            caps.formats
+        );
 
         let size = window.inner_size();
         let size = (size.width.max(1), size.height.max(1));
@@ -614,6 +642,8 @@ impl ApplicationHandler for Viewer {
             window: window.clone(),
             surface,
             format,
+            sdr_format: format,
+            hdr,
             size,
         });
         self.requested_size = size;
