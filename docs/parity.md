@@ -17,17 +17,17 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | lights | 11 | 9 | 0 | 2 | 0 | 82% |
 | helpers | 13 | 10 | 3 | 0 | 0 | 77% |
 | audio | 5 | 0 | 0 | 0 | 5 | — |
-| materials | 36 | 8 | 19 | 7 | 2 | 24% |
+| materials | 36 | 8 | 21 | 5 | 2 | 24% |
 | textures | 18 | 9 | 3 | 1 | 5 | 69% |
 | loaders | 20 | 2 | 4 | 10 | 4 | 12% |
 | renderers | 39 | 12 | 6 | 3 | 18 | 57% |
 | nodes | 141 | 102 | 28 | 6 | 5 | 75% |
 | tsl | 683 | 575 | 47 | 36 | 25 | 87% |
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
-| addons/loaders | 71 | 13 | 4 | 54 | 0 | 18% |
+| addons/loaders | 71 | 13 | 5 | 53 | 0 | 18% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
 | addons/other | 151 | 52 | 8 | 65 | 26 | 42% |
-| **total** | **1366** | **903** | **139** | **198** | **126** | **73%** |
+| **total** | **1366** | **903** | **142** | **195** | **126** | **73%** |
 
 TSL by family:
 
@@ -128,6 +128,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
 | `webgpu_hdr` | 1089 of 100000 (all of it the text of the page's DOM warning box for a display without HDR); 11200 with the page's HDR query answered, the box gone | 0 of 100000 (pass) |
+| `webgpu_materials_matcap` | 126 of 100000 (the port's frame misses the reference by the same 126) | 0 of 100000 (pass) |
 
 ## math
 
@@ -374,7 +375,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## materials
 
-36 rows: 8 Present, 19 Partial, 7 Absent, 2 N.A.
+36 rows: 8 Present, 21 Partial, 5 Absent, 2 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -392,7 +393,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `MeshDepthMaterial` | Absent | — | — | not ported |
 | `MeshDistanceMaterial` | Absent | — | — | not ported |
 | `MeshBasicMaterial` | Partial | MeshBasicNodeMaterial (src/materials/mod.rs:204), MaterialKind::Basic | webgpu_materials_basic, webgpu_materials | no lightMap, specularMap, combine; aoMap ignored (api.md §7) |
-| `MeshMatcapMaterial` | Absent | — | — | not ported |
+| `MeshMatcapMaterial` | Partial | MaterialKind::Matcap, MeshBasicNodeMaterial::matcap (src/materials/mod.rs) | webgpu_materials_matcap (locally graded on Metal, TRS34: 0 of 100000 against three's own frame); the field registry (src/materials/fields.rs: `matcap` read by Matcap alone) | the unlit flow with `diffuseColor.rgb *= matcap(matcapUV)`, as three's `setupVariants`; its only page is locally graded, so no reference grades it (TRS34) |
 | `LineDashedMaterial` | Absent | — | — | not ported; comment only: src/objects/line.rs:13 |
 | `LineBasicMaterial` | Present | ::line (src/materials/mod.rs:838), LineBasicNodeMaterial alias (src/materials/mod.rs:981) | tests/renderer_lines.rs, tests/renderer_vertex_colors.rs; webgpu_modifier_curve | same impl as LineBasicNodeMaterial |
 | `Material` | Partial | MeshBasicNodeMaterial (src/materials/mod.rs:204) carries Material fields | all graded examples; webgpu_clipping_stencil (stencil*, colorWrite) | no polygonOffset, dithering, shadowSide, toJSON; clippingPlanes is WebGLRenderer-only in three and not ported (docs/nodes.md §6); no QUnit port |
@@ -409,7 +410,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `MeshPhysicalNodeMaterial` | Partial | MeshPhysicalNodeMaterial alias (src/materials/mod.rs:969), src/materials/physical.rs | webgpu_clearcoat, webgpu_loader_gltf_iridescence, webgpu_materials_transmission, webgpu_loader_gltf_dispersion (dispersion; graded on Metal, TRS3), webgpu_materials_retroreflection (retroreflectivity; graded on Metal, TRS27) | no sheen/diffuseRoughness maps, anisotropic direct BRDF |
 | `MeshSSSNodeMaterial` | Present | MaterialKind::Sss, ::sss (src/materials/mod.rs:236, 1285), physical::Sss (src/materials/physical.rs:482) | webgpu_materials_sss (31); the field registry (src/materials/fields.rs: the six thickness nodes read by Sss alone, each but thicknessColorNode over it) | `SSSLightingModel.direct()`'s translucency term ahead of the physical lobes, gated on `thicknessColorNode` (`useSSS`); the other five nodes default to three's floats (TRS9) |
 | `MeshToonNodeMaterial` | Partial | MeshToonNodeMaterial alias (src/materials/mod.rs:958), src/materials/toon.rs | webgpu_materials_toon | lightMap through the Phong-model flow (TRS7); aoMap ignored; displacementMap through the shared setupPosition (src/materials/fields.rs registry test) |
-| `MeshMatcapNodeMaterial` | Absent | — | — | not ported |
+| `MeshMatcapNodeMaterial` | Partial | MeshMatcapNodeMaterial alias (src/materials/mod.rs), `setup_unlit_flow`'s matcap step (src/materials/node_material.rs) | webgpu_materials_matcap (locally graded on Metal, TRS34: 0 of 100000 against three's own frame) | `diffuseColor.rgb *= matcap(matcapUV)`, or three's `mix(0.2, 0.8, matcapUV.y)` without a map; its only page is locally graded (TRS34) |
 | `PointsNodeMaterial` | Partial | PointsNodeMaterial alias (src/materials/mod.rs:963) | tests/nodes_compute_indirect_wgsl.rs; webgpu_instance_points, webgpu_compute_points | no materialPointSize scalar; attenuated sprite-size branch not ported |
 | `SpriteNodeMaterial` | Present | SpriteNodeMaterial alias (src/materials/mod.rs:961), ::sprite (src/materials/mod.rs:794) | tests/renderer_sprites.rs; webgpu_sprites, webgpu_instance_sprites |  |
 | `ShadowNodeMaterial` | Present | type ShadowNodeMaterial, MeshBasicNodeMaterial::shadow (src/materials/mod.rs), lighting_model::ShadowMaskModel (src/materials/lighting_model.rs) | webgpu_generator_building (graded on Metal, TRS16, 0 of 100000) | a lit, transparent Basic-kind material whose `lighting_model` is `ShadowMaskModel`: every light's `shadowNode` (now on `DirectLightData`) multiplied into a `shadowMask` var, `diffuseColor.a *= 1 - shadowMask`, `outgoingLight = diffuseColor.rgb`, as three's; TRS16 |
@@ -681,7 +682,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## addons/loaders
 
-71 rows: 13 Present, 3 Partial, 55 Absent, 0 N.A.
+71 rows: 13 Present, 5 Partial, 53 Absent, 0 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -692,7 +693,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `ColladaLoader` | Absent | — | — |  |
 | `DDSLoader` | Absent | — | — |  |
 | `DRACOLoader` | Partial | loaders::draco (src/loaders/draco.rs:1, doc(hidden)) | tests/gltf_draco.rs | glTF-driven half only; no standalone .drc load/parse to BufferGeometry |
-| `EXRLoader` | Absent | — | — |  |
+| `EXRLoader` | Partial | ExrLoader (src/loaders/exr_loader.rs) | tests/exr_loader.rs (byte oracle against three's own EXRLoader under node, every `.exr` in three's examples as half and as float: `040full.exr`, ZIP, matched to the byte; the PIZ files refused by name); webgpu_materials_matcap (locally graded on Metal, TRS34) | ZIP compression and HALF/FLOAT output only, scanline single-part RGBA files; NO_COMPRESSION, RLE, ZIPS, PIZ, PXR24, B44, B44A, DWAA, DWAB, tiled and multi-part files refused with `Error::UnsupportedFormat` (TRS34) |
 | `FBXLoader` | Partial | loaders::FbxLoader, Fbx, parse_fbx_tree (src/loaders/fbx_loader.rs:1354) | tests/loaders_fbx.rs (three's loader under node via tools/fbx_reference.mjs over every FBX file the checkout ships, binary and ASCII, skinned, morphing and animated, and one synthetic ASCII file: the tree with every transform and world matrix, geometry, materials and their maps, skeletons, lights, cameras and clips; 14 files graded, `nurbs.fbx` refused by name); webgpu_materials_sss (stanford-bunny.fbx, graded) | NURBS curves refused (`NURBSCurve` is not ported); a `ReflectionColor` map is not carried (the port's `envMap` is a cube texture); a texture that cannot be read is a 1 x 1 white placeholder; a camera with no aspect gets 1 (three: the window's); `load()` is synchronous; no `LoadingManager` (TRS9) |
 | `FontLoader` | Present | FontLoader, Font (src/loaders/font_loader.rs:14) | tests/geometries_shape_oracle.rs; webgpu_materials_toon |  |
 | `GCodeLoader` | Absent | — | — |  |
@@ -1875,6 +1876,8 @@ Round thirty (TRS30) ported `webgpu_reflection` (three's page 12790 bytes; it im
 Round thirty-one (TRS31) added the locally graded column and its first page. `webgpu_hdr` (three's page 6697 bytes; it imports `AfterImageNode.js` 6274, ported already, `WebGPU.js` 1485 and `Inspector.js` 11307, the capability check and the GUI) paints an additive brush whose centre is far brighter than white into a half-float canvas (`outputType: HalfFloatType`, `outputColorSpace: ExtendedSRGBColorSpace`) and trails it with `afterImage()`. Three's own frame misses its reference by 1089 of 100000 on the M2 Max, all of it the text of a DOM box the page shows on a display without HDR, so the page can only be graded against three's own frame: `local_rung!` and `tools/metal-parity.mjs --local`, with `tools/dump-webgpu.mjs --hdr-display` answering the page's `(dynamic-range: high)` query (Chrome's media emulation does not take that feature) so that three's frame, like the port's, has no box (11200 against the reference then; the port 0 against three's frame). The renderer gained three's `outputType`: `HalfFloatType` makes the canvas, its multisampled target and every pass that draws to it `rgba16float`; the 8-bit readback clips it as a capture does, and `read_canvas_pixels_rgba16f` keeps the half floats, which `webgpu_hdr_keeps_values_past_white` checks against the page's own TSL in `f64`: three's float `colorNode` splats into all four channels before `opacityNode` multiplies the alpha, so the additive brush reaches `1 + intensity² a³`, 16.1 at its centre, linear, and 3.30 in the canvas after the output transform's sRGB curve (RED on an `Rgba8Unorm` canvas). The viewer presents it on an `Rgba16Float` surface in `ExtendedSrgb` where the adapter offers one; on Metal wgpu makes that an EDR `CAMetalLayer` in extended sRGB.
 
 Round thirty-two (TRS32) ported `webgpu_loader_texture_ktx2` (three's page 7600 bytes; it imports `KTX2Loader.js` 37131, ported already from upstream's 026e582 with `ktx-parse.module.js` 19932, `zstddec.module.js` 39754, `WorkerPool.js` 3110, `ColorSpaces.js` 4290 and the Emscripten `basis_transcoder.js` 57529 / `.wasm` 527333 in the `ktx2`, `basisu` and `ruzstd` crates). The page loads sixteen of the eighteen `textures/ktx2/` samples, each a `MeshBasicMaterial` map on a plane with flipped UVs in a scene of its own, and draws each scene through the scissor into its 200 x 200 `<div>`, whose rectangle the page reads from the DOM; the port computes those rectangles from the page's CSS, and an e2e test holds them to the sixteen rectangles three's own page measured in Chrome 153 on the M2 Max. Only the first line of three is wholly in the graded canvas. The page is not graded: three's own frame misses its reference on Metal (651 of 100000), and that frame is mostly DOM, the headings, descriptions, labels and the cards' shadows Chrome draws over the canvas and the port does not. On the M2 Max (`tools/metal-parity.mjs`): the port against the reference 3676, three against it 651, the port against three's frame 4040 (8131 at any RGB difference), and three's own canvas, the page served with its `#content` hidden by `visibility` so the layout is unchanged, against three's own frame also 4040 (8131): every differing pixel is the DOM's. The port's canvas against three's canvas is 0 of 100000, and 0 at any RGB difference. RED (r32b, MBP): with the plane's UVs left unflipped and the layout without Chrome's LayoutUnit truncation of the `<h2>`'s 0.83em, the canvas misses three's by 1492 and the layout test fails at 219.37 against Chrome's 219.34375. The KTX2 oracle gained an Apple profile (`texture-compression-bc`, `-etc2` and `-astc` at once, the device the Metal pages run on): every case matched three at its first run; RED: with the Rust side given BC alone, 226 cases differ (UASTC to BC7 where three's worker picks ASTC 4x4). No library change. The page's frame waits for a grade that can carry its DOM: three's canvas alone, or the port's canvas under Chrome's own DOM in the web shell.
+
+Round thirty-four (TRS34) ported `webgpu_materials_matcap` (three's page 5713 bytes; it imports `EXRLoader.js` 87651 with `fflate.module.js` 89384, `GLTFLoader.js` 118923 and `OrbitControls.js` 40851, ported already, `MeshMatcapNodeMaterial.js` 1617 over `MeshMatcapMaterial.js` 7519 and `MatcapUV.js` 826, and `Inspector.js` 11307, the GUI) into the locally graded column: three's own frame misses its reference by 126 of 100000 on the M2 Max, and the port's frame misses it by the same 126 and three's frame by 0. The page reads its matcap from `textures/matcaps/040full.exr`, a ZIP-compressed scanline OpenEXR file, so the round ported the part of `EXRLoader` that file needs: the header, the line-offset table, ZIP blocks (zlib, then three's predictor and byte interleave), HALF and FLOAT channels, and both output types, `HalfFloatType` (three's float-to-half, which truncates) and `FloatType`. `tests/exr_loader.rs` runs three's own `EXRLoader` under node (`tools/exr_reference.mjs`) on every `.exr` in three's examples, as half and as float, and holds the port to it byte for byte; a file whose compression the port does not decode (PIZ, in `memorial.exr` and `piz_compressed.exr`) must be refused by name. `MeshMatcapNodeMaterial` is three's `setupVariants` on the unlit flow, `diffuseColor.rgb *= matcap(matcapUV)` with the map's UV transform, or `mix(0.2, 0.8, matcapUV.y)` without a map; the field registry gained `matcap`, read by the Matcap kind alone.
 
 The unported pages three passes on Metal, by the length of three's page (from `rung0/METAL.md`'s failing list, the N.A. table above and the ported examples; TRS12, `webgpu_shadow_contact` graded in TRS13, `webgpu_lights_sunlight` in TRS14, `webgpu_shadowmap_csm` in TRS15, `webgpu_generator_building` in TRS16, `webgpu_lights_clustered` in TRS17, `webgpu_lights_dynamic` in TRS18, `webgpu_shadowmap_array` in TRS19, `webgpu_backdrop_water` in TRS20, `webgpu_tsl_procedural_terrain` and `webgpu_geometry_loft` in TRS21, `webgpu_animation_retargeting` in TRS22, `webgpu_tsl_wood` and `webgpu_tsl_vfx_tornado` in TRS23, `webgpu_volume_caustics` in TRS24, `webgpu_compute_particles_snow` in TRS25, `webgpu_gaussian_splat` in TRS26, `webgpu_compute_particles_rain` and `webgpu_materials_retroreflection` in TRS27, `webgpu_postprocessing_fog` and `webgpu_lightprobes_complex` in TRS28, `webgpu_compute_water` in TRS29, and `webgpu_reflection` in TRS30): `webgpu_sculpt`, `webgpu_loader_materialx`, `webgpu_compute_rasterizer`. Earlier rounds' note named `webgpu_lightprobes` as the next and only one; the count over three's 231 pages finds these twenty-four more. `webgpu_shadow_contact`, the shortest, was ported in TRS12 at 4035 of 100000, its contact shadows solid black where three's fade with the height above the plane, and graded in TRS13 at 3. Three keeps the fade in `Renderer._renderObjectDirect()`: it sets a scene override's `transparent` from the source with an `||` chain that ends on `null` for an opaque source, and `null` is not `false` to `NodeBuilder.isOpaque()` or the pipeline's blend gate, so the opaque depth material keeps its alpha and blends (530 after that fix). The last 527 were the meshes' turn: the page's `rotation.x += 0.01` written to the port's `rotation` field alone never reached the quaternion the matrix is composed from.
 

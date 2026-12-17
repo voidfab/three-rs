@@ -218,6 +218,10 @@ warning box for a display without HDR. With the page's HDR query answered
 the box is gone and three's frame misses the reference by 11200, the box
 itself; the port draws no DOM and matches that frame, 0 of 100000.
 
+The second is `webgpu_materials_matcap` (TRS34): three's frame misses its
+reference by 126 of 100000 on the M2 Max, the port's by the same 126, and
+the port's frame matches three's, 0 of 100000.
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the
