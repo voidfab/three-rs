@@ -84,8 +84,8 @@ fn a_projector_attenuates_by_the_frustums_box_not_the_cone() {
         "the penumbra's angle factor:\n{projector}"
     );
     assert!(
-        projector.contains("saturate("),
-        "the box distance, saturated:\n{projector}"
+        projector.contains("length( max("),
+        "the frustum's box distance (`sdBox`):\n{projector}"
     );
     let mat4s = |wgsl: &str| wgsl.matches("mat4x4<f32>").count();
     assert!(

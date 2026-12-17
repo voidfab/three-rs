@@ -32,6 +32,21 @@
 //!
 //! Left out: the `Inspector` and its GUI (resolution, step count, denoise,
 //! the intensities), which change nothing about the graded frame.
+//!
+//! # Not graded yet (TRS35)
+//!
+//! Three misses its own reference on the M2 Max (460 of 100000), and the
+//! port misses three's frame from the same run by 1422, so the page has no
+//! rung. Three's dump of that frame (`tools/dump-webgpu.mjs`) shows two
+//! things the port does not reproduce. The Bayer texture's `ImageBitmapLoader`
+//! has not delivered its image, so three marches every pixel from offset 0
+//! (with the offset forced to 0 the port is 552 off three's frame and 94 off
+//! the reference, which three itself misses by 460). And the spot light's
+//! shadow is built inside the `inSpotLightMap` branch of `setupDirect()`'s
+//! `select`, so outside the map's frustum, within the shadow camera's near
+//! plane of the light, three reads the shadow variable as an earlier step
+//! left it (0 before any step inside the frustum) and the fog there is dark; the port's shadow is assigned before the branch,
+//! so the apex of the cone is lit.
 
 use std::cell::{RefCell, RefMut};
 use std::f64::consts::PI;
