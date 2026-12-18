@@ -268,7 +268,7 @@ impl MaterialXLoader {
     fn parse_with(&self, text: &str, resources: PathBuf) -> Result<MaterialXResult, Error> {
         let root = xml::parse(text).map_err(|reason| Error::MaterialX { reason })?;
         let mut document = Document::new(&root, resources, self.uv_space);
-        let materials = document.to_materials(self.material_name.as_deref());
+        let materials = document.compile_materials(self.material_name.as_deref());
         let result = MaterialXResult {
             materials,
             log: document.log,
@@ -1130,7 +1130,7 @@ impl Document {
     // -----------------------------------------------------------------------
 
     /// `toMaterials( materialName )`.
-    fn to_materials(
+    fn compile_materials(
         &mut self,
         material_name: Option<&str>,
     ) -> Vec<(String, MeshBasicNodeMaterial)> {
@@ -1161,7 +1161,7 @@ impl Document {
         };
         let mut materials = Vec::new();
         for s in selected {
-            let material = self.to_physical_material(s);
+            let material = self.compile_physical_material(s);
             materials.push((self.name(s), material));
         }
         if materials.is_empty() {
@@ -1185,7 +1185,7 @@ impl Document {
     }
 
     /// `toPhysicalMaterial()`.
-    fn to_physical_material(&mut self, s: usize) -> MeshBasicNodeMaterial {
+    fn compile_physical_material(&mut self, s: usize) -> MeshBasicNodeMaterial {
         let mut material = MeshBasicNodeMaterial::physical(Color::new(1.0, 1.0, 1.0), 1.0, 0.0);
         for input in self.elements[s].children.clone() {
             let shader = match self.reference_path(input) {
