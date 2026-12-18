@@ -828,6 +828,10 @@ mod webgpu_compute_texture_pingpong;
 #[allow(dead_code)]
 mod webgpu_storage_buffer;
 
+#[path = "../../examples/webgpu_compute_reduce.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_reduce;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7098,6 +7102,20 @@ fn webgpu_compute_texture_pingpong() {
 #[ignore = "three.js's own frame misses its reference on Metal (709): its last bar is a race between out-of-range writes"]
 fn webgpu_storage_buffer() {
     exception_list_rung!(webgpu_storage_buffer);
+}
+
+/// `webgpu_compute_reduce`: 262144 ones summed on the GPU, Reduce 0 (the
+/// array halved in place eighteen times) on the left canvas under 'Input
+/// Log2', Reduce 4 (`subgroupAdd()` over `uvec4`s and a spine of subgroup
+/// sums in workgroup memory) on the right under 'Input Element 0'; the frame
+/// after the first `stepAnimation()`, the highlight not yet on. Three's own
+/// frame misses its reference on Metal (1609 of 100000) and carries the
+/// page's DOM panel over both canvases, so the page is graded on the canvas
+/// alone against three's canvas (TRS45), never counted.
+#[test]
+#[ignore = "locally graded on Metal, canvas only (TRS45): three's own frame misses its reference and carries the page's DOM; run by `node tools/metal-parity.mjs --local webgpu_compute_reduce`"]
+fn webgpu_compute_reduce() {
+    local_rung!(webgpu_compute_reduce, canvas_only);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
