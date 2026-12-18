@@ -75,7 +75,7 @@ pub fn init() -> App {
     renderer.tone_mapping = ToneMapping::Reinhard;
     renderer.tone_mapping_exposure = EXPOSURE;
 
-    let mut scene = Scene::new();
+    let scene = Scene::new();
 
     // `const aspect = window.innerWidth / window.innerHeight; camera = new
     // THREE.OrthographicCamera( - aspect, aspect, 1, - 1, 0, 1 );`
