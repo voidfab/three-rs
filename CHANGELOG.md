@@ -8,6 +8,33 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **A page's pointer, in the viewer and in its film** (TRS42): a page that
+  listens to `pointermove` ports the listener as `pointer_move( app,
+  client_x, client_y )`, and a page whose film moves something other than
+  the camera gives `film( app, delta )`. The viewer's `pointer` flag wires
+  the window's cursor to the page's listener, and its `film` flag runs the
+  page's own film; `viewer <page> --headless --film` steps that film (or,
+  for a page without one, an `OrbitControls` autoRotate) 1/60 s before each
+  frame. `webgpu_compute_birds` now has both: its film sweeps the pointer
+  over the canvas so the birds scatter from the pointer's ray, as a user's
+  mouse would, and the camera stays where three's page leaves it
+  (`the_birds_film_moves_the_pointer_not_the_camera`).
+- **`webgpu_tsl_vfx_linkedparticles`** (TRS42), locally graded: 8192
+  particles in two storage buffers, spawned along the pointer's ray, pushed
+  by a MaterialX fractal-noise turbulence and linked to their two nearest
+  neighbours by quads the kernel writes straight into the links' vertex
+  buffer, under bloom inside a black faceted shell (three 25246 of 100000
+  against its reference, the port the same 25246 and 0 against three's
+  frame, to the bit; the graded frame is the lit shell, its five new
+  particles black at a life of 1). In the pages crate and the viewer, with
+  the page's `pointermove` listener and a film that moves the pointer
+  (`the_linked_particles_film_spawns_particles_that_fly_apart`).
+- **`webgpu_lights_pointlights`** (TRS42), locally graded: Walt's head cut
+  into tetrahedra, each pushed out along its face normal by a vertex node
+  that also swells it near two orbiting point lights (three 208 of 100000
+  against its reference, the port the same 208 and 0 against three's frame,
+  to the bit). In the pages crate and the viewer.
+
 - **The locally graded column's canvas-only variant** (TRS39, dk
   2026-12-17): `local_rung!( page, canvas_only )` holds the port's frame to
   three's WebGPU canvas alone, for a page whose full frame differs from
@@ -799,6 +826,19 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`deltaTime` and `frameId` in a compute kernel** (TRS42): three's
+  render-group clock uniforms update from the `NodeFrame` on each render
+  id, `compute()` included, so a kernel reads the frame's own values. The
+  port's compute path bound only `time` and left both at 0:
+  `webgpu_tsl_vfx_linkedparticles`' particles never moved or aged, and
+  `webgpu_compute_particles_rain`'s ripples never grew
+  (`tests/renderer_compute_delta_time.rs`, red first).
+- **A signed `textureStore()` coordinate** (TRS42): three builds the
+  coordinate as a `uvec2` / `uvec3` whatever its own type, so an `ivec2(
+  … )` is converted whole, `vec2<u32>( vec2<i32>( … ) )`; the port spliced
+  any join's parts into the `vec2<u32>`, and `vec2<u32>( i32( … ), … )`
+  failed naga's validation (`webgpu_compute_texture_pingpong`'s blur
+  kernel; `an_ivec2_store_coordinate_is_converted_whole`, red first).
 - **`webgpu_volume_caustics`'s documented grade** (TRS37): 64 of 100000 on
   the M2 Max since TRS26's d8c1069 (a page's `normalNode` reads its
   material's side), found by grading trunk's commits from TRS25 to TRS35;
