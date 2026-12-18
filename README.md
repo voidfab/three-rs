@@ -484,7 +484,7 @@ in the graded table, not in the gallery. All of them are also in the native
 viewer (the last ten since TRS35;
 `webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37;
 `webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39;
-the round's three since TRS42).
+the round's three since TRS42; `webgpu_compute_reduce` since TRS45).
 A row whose third cell opens with **canvas only** is the column's
 canvas-only variant (TRS39): three's frame carries the page's DOM text,
 which the port does not draw, so the port's frame is held to three's WebGPU
@@ -531,6 +531,7 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_tsl_vfx_linkedparticles` | 25246 of 100000 (the port's frame misses the reference by the same 25246) | 0 of 100000 (pass; 0 at any RGB difference; the graded frame is the lit shell alone, TRS42) |
 | `webgpu_lights_pointlights` | 208 of 100000 (the port's frame misses the reference by the same 208) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_compute_texture_pingpong` | 10693 of 100000 (the port's frame misses the reference by the same 10693) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_compute_reduce` | 1609 of 100000 (three's frame carries the page's DOM: the subgroup explanation panel over the canvas's lower half, its digits drawn by `Math.random()`) | **canvas only**: 0 of 100000 against three's canvas alone, the page's other elements hidden by `visibility` (pass; 0 at any RGB difference); 34855 of 100000 against three's full frame, the DOM panel (TRS45) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

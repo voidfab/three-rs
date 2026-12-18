@@ -9802,3 +9802,63 @@ It is still a scene with no lights. No graded example calls
 `PhysicalLightingModel.direct()` on a transmissive material, so transmission
 under a light is untested. So are dispersion and the multi-object
 `transparentDoublePass` order (§96.3).
+
+## 97. `webgpu_compute_reduce`: a `while` loop, a string update, and the reductions
+
+TRS45 ported `webgpu_compute_reduce` (`examples/webgpu_compute_reduce.rs`),
+three's comparison of six ways to sum 262144 `u32`s: a log-step reduction
+over global memory (Reduce 0), two workgroup-memory ones (Reduce 1 a/b/c,
+Reduce 2 a/b), two subgroup ones (Reduce 3 a/b, Reduce 4, after betann's and
+b0nes164's kernels) and a deliberately racy baseline. The page builds each
+kernel when its algorithm first runs and shows the input buffer in one of
+four display modes on two half-canvases. Every kernel and display node is
+held to three's WGSL by `tests/nodes_compute_reduce_wgsl.rs` (fixtures from
+the page's own dump and from `tools/dump-pages/compute_reduce_kernels.html`,
+which runs each of the page's kernels once by name), and
+`tests/renderer_compute_reduce.rs` runs each algorithm on the GPU and checks
+its sum. §84 already had the subgroup functions, `workgroupArray` and
+`workgroupBarrier`; the page needed the three things below and one
+divergence.
+
+### 97.1 `Loop( cond, … )` with a `bool` node is `while`
+
+`LoopNode.generate()` takes its `isWhile` branch when the loop's only
+parameter is a boolean node: `while ( cond ) { … }`, the condition built once
+and re-read on every pass. Reduce 1 and Reduce 2 stride over the input by
+`Loop( k.lessThan( uint( numElements ) ), () => { …; k.addAssign( … ); } )`.
+The port's `Node::While { cond, body }` is that branch (`tsl::loop_while`); the
+body is scoped as a `for` body is, and the condition is formatted as `bool`.
+
+### 97.2 A string `update`
+
+`Loop( { …, update: '<<= subgroupSizeLog' } )` writes the string after the
+index as it stands (`j <<= subgroupSizeLog`), where a node `update` is
+`j += <node>`. Reduce 4's subgroup tree walks
+`for ( var j : u32 = subgroupSize; j <= alignedSize; j <<= subgroupSizeLog )`.
+`Node::Loop` carries the text in `update_text`, which wins over `update`;
+`tsl::loop_shift_update` builds the whole options form. The text is WGSL the
+caller writes, so a name it reads must be a var the kernel declares by name.
+
+### 97.3 `Renderer::limits()`
+
+The page sizes Reduce 4's workgroup from
+`renderer.backend.device.limits.maxComputeWorkgroupSizeX`; the port's
+`Renderer::limits()` hands back the device's `wgpu::Limits` (256 under the
+default limits three's backend and the port's both request).
+
+### 97.4 `setName()` on a storage node
+
+The page names its storage buffers (`Current_Left`, `WorkgroupSums_Right`,
+…), and three's binding takes the name. The port's storage bindings are
+`NodeBuffer_N` whatever the page calls them: the name is debugging text with
+no effect on the frame, so the test maps the page's names onto the port's and
+the port carries no `setName()` for storage.
+
+### 97.5 What is graded
+
+Three's own frame misses its reference on the M2 Max by 1609 of 100000, and
+the frame carries the page's DOM panel (the per-side timing text), so the
+page is locally graded on its canvas alone (`local_rung!(
+webgpu_compute_reduce, canvas_only )`). The timings are TRS41's compute
+timestamps (`Renderer::resolve_timestamps`), summed over the step's passes;
+where the device has no timestamp queries the panel says so, as three's does.

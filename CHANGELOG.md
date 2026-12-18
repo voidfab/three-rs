@@ -8,6 +8,19 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`webgpu_compute_reduce`** (TRS45): three's six ways to sum 262144
+  `u32`s on the GPU (a log-step global reduction, two workgroup-memory ones,
+  two subgroup ones after betann's and b0nes164's kernels, and the racy
+  baseline) with its four display modes on two half-canvases and TRS41's
+  compute timestamps in its panel. `Loop( cond, … )` with a `bool` node is
+  `while ( cond )` (`Node::While`, `tsl::loop_while`), a string `update` is
+  written after the index (`tsl::loop_shift_update`), and
+  `Renderer::limits()` hands back the device's limits.
+  `tests/nodes_compute_reduce_wgsl.rs` holds every kernel and display node
+  to three's WGSL (fixtures from the page and from
+  `tools/dump-pages/compute_reduce_kernels.html`);
+  `tests/renderer_compute_reduce.rs` checks every algorithm's sum on the GPU.
+  Locally graded on Metal, canvas only (`docs/nodes.md` §97).
 - **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
   turns pointer channels into tracks on material, light, camera and node
   values, a port of the `@needle-tools/three-animation-pointer` 1.0.7 plugin
