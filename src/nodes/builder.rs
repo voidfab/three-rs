@@ -1303,6 +1303,11 @@ impl NodeBuilder {
                 v.extend(body.iter().cloned());
                 v
             }
+            Node::While { cond, body } => {
+                let mut v = vec![cond.clone()];
+                v.extend(body.iter().cloned());
+                v
+            }
             Node::If {
                 cond,
                 body,
@@ -2664,17 +2669,19 @@ impl NodeBuilder {
             index,
             condition,
             update,
+            update_text,
             body,
         } = node.node()
         else {
             unreachable!()
         };
-        let (start, count, index, condition, update, body) = (
+        let (start, count, index, condition, update, update_text, body) = (
             start.clone(),
             count.clone(),
             index.clone(),
             *condition,
             update.clone(),
+            *update_text,
             body.clone(),
         );
         // The start is generated before the end, which is the order
@@ -2702,14 +2709,40 @@ impl NodeBuilder {
         };
         // `Loop( { update } )` — `i += update` in place of the
         // default, `RaymarchingBox`'s float march.
-        let step = match &update {
-            Some(update) => format!("{name} += {}", self.generate(update)),
-            None => format!("{name} {default_update}"),
+        let step = match (update_text, &update) {
+            // `case 'string': updateSnippet = name + ' ' + update;`
+            (Some(text), _) => format!("{name} {text}"),
+            (None, Some(update)) => format!("{name} += {}", self.generate(update)),
+            (None, None) => format!("{name} {default_update}"),
         };
         self.emit(String::new());
         self.emit(format!(
             "for ( var {name} : {ty} = {sstart}; {name} {condition} {scount}; {step} ) {{"
         ));
+        self.emit(String::new());
+        self.push_scope();
+        for stmt in &body {
+            self.generate_statement(stmt);
+        }
+        self.pop_scope();
+        self.emit(String::new());
+        self.emit("}".to_string());
+        self.emit(String::new());
+        String::new()
+    }
+
+    /// `LoopNode.generate()`'s `isWhile` branch: the condition built as a
+    /// `bool` (`param.build( builder, 'bool' )`), then `while ( cond ) {`,
+    /// the body and the same blank lines around it as the counted form.
+    #[inline(never)]
+    fn generate_while(&mut self, node: &NodeRef) -> String {
+        let Node::While { cond, body } = node.node() else {
+            unreachable!()
+        };
+        let (cond, body) = (cond.clone(), body.clone());
+        let scond = self.format(&cond, Type::Bool);
+        self.emit(String::new());
+        self.emit(format!("while ( {scond} ) {{"));
         self.emit(String::new());
         self.push_scope();
         for stmt in &body {
@@ -3565,6 +3598,8 @@ impl NodeBuilder {
 
             Node::Loop { .. } => self.generate_loop(node),
 
+            Node::While { .. } => self.generate_while(node),
+
             // `If( cond, … )` as a statement: no result property, unlike
             // `Node::Select`.
             Node::If { .. } => self.generate_if(node),
@@ -3835,7 +3870,10 @@ impl NodeBuilder {
             src.push_str(line);
             src.push('\n');
         }
-        src.push_str(&format!("\n\treturn {result};\n\n}}\n"));
+        // `buildFunctionCode()` ends the source `\n}\n`, and
+        // `FunctionNode.generate()` stores `code + '\n'`: a layout `Fn`'s
+        // code is followed by one more blank line than its `}`.
+        src.push_str(&format!("\n\treturn {result};\n\n}}\n\n"));
 
         self.add_code(&name, &src);
         name

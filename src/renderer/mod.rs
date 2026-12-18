@@ -1746,6 +1746,15 @@ impl Renderer {
         self.device.features()
     }
 
+    /// `renderer.backend.device.limits`: the limits the device was created
+    /// with, wgpu's defaults (WebGPU's), which is also what three's
+    /// `requestDevice()` gets without `requiredLimits`.
+    /// `webgpu_compute_reduce` sizes its workgroups by
+    /// `maxComputeWorkgroupSizeX` (256).
+    pub fn limits(&self) -> wgpu::Limits {
+        self.device.limits()
+    }
+
     /// `renderer.setPixelRatio( pixelRatio )`.
     pub fn set_pixel_ratio(&mut self, pixel_ratio: f64) {
         self.pixel_ratio = pixel_ratio;

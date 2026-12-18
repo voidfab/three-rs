@@ -1990,6 +1990,21 @@ pub enum Node {
         condition: &'static str,
         /// `Loop( { update } )` — `i += update` in place of the default step.
         update: Option<NodeRef>,
+        /// `Loop( { update: '<<= x' } )`, the string form: `LoopNode.generate()`
+        /// writes `name + ' ' + update` as it stands, so the text may name a
+        /// var three declared by name (`webgpu_compute_reduce`'s `j <<=
+        /// subgroupSizeLog`). Wins over `update`.
+        update_text: Option<&'static str>,
+        /// The loop body's statements.
+        body: Vec<NodeRef>,
+    },
+    /// `Loop( cond, () => { … } )` with a `bool` node: `LoopNode.generate()`'s
+    /// `isWhile` branch, `while ( cond ) { … }`, the condition built as a
+    /// `bool` and re-evaluated each pass (`webgpu_compute_reduce`'s strided
+    /// sums).
+    While {
+        /// The loop's condition.
+        cond: NodeRef,
         /// The loop body's statements.
         body: Vec<NodeRef>,
     },
@@ -2257,6 +2272,7 @@ impl NodeRef {
             Node::Select { ty, .. } => *ty,
             Node::Block { result, .. } => result.ty(),
             Node::Loop { .. }
+            | Node::While { .. }
             | Node::If { .. }
             | Node::Discard
             | Node::Break

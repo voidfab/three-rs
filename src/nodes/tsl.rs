@@ -6587,6 +6587,7 @@ pub fn loop_statement(count: usize, index: NodeRef, body: Vec<NodeRef>) -> NodeR
         count,
         condition: "<",
         update: None,
+        update_text: None,
         body,
     })
 }
@@ -7340,6 +7341,7 @@ pub fn loop_n(
         index,
         condition: "<",
         update: None,
+        update_text: None,
         body,
     })
 }
@@ -7367,6 +7369,7 @@ pub fn loop_range(
         count: end,
         condition: "<",
         update: None,
+        update_text: None,
         index,
         body,
     })
@@ -7395,6 +7398,7 @@ pub fn loop_options(
         index,
         condition,
         update: None,
+        update_text: None,
         body,
     })
 }
@@ -7420,6 +7424,43 @@ pub fn loop_float(
         index,
         condition: "<",
         update: Some(update),
+        update_text: None,
+        body,
+    })
+}
+
+/// `Loop( cond, () => { … } )` with a `bool` node — `while ( cond ) { … }`,
+/// `LoopNode.generate()`'s `isWhile` branch. The condition is re-evaluated
+/// each pass, so it reads vars the body assigns: `webgpu_compute_reduce`'s
+/// `Loop( k.lessThan( uint( numElements ) ), () => { …; k.addAssign( … ); } )`.
+pub fn loop_while(cond: NodeRef, body: Vec<NodeRef>) -> NodeRef {
+    NodeRef::new(Node::While { cond, body })
+}
+
+/// `Loop( { start, end, type, condition, name, update: '<<= x' }, … )` — the
+/// full options object with a string `update`, which three writes after the
+/// index as it stands (`for ( var j : u32 = subgroupSize; j <= alignedSize; j
+/// <<= subgroupSizeLog )` in `webgpu_compute_reduce`). The text is the
+/// caller's WGSL, so any name in it must be one the kernel declares by name
+/// ([`to_var`] with `Some( name )`).
+pub fn loop_shift_update(
+    name: &'static str,
+    ty: Type,
+    start: NodeRef,
+    end: NodeRef,
+    condition: &'static str,
+    update: &'static str,
+    body: impl FnOnce(&NodeRef) -> Vec<NodeRef>,
+) -> NodeRef {
+    let index = NodeRef::new(Node::Param { name, ty });
+    let body = body(&index);
+    NodeRef::new(Node::Loop {
+        start: Some(start),
+        count: end,
+        index,
+        condition,
+        update: None,
+        update_text: Some(update),
         body,
     })
 }
