@@ -226,4 +226,6 @@ examples! {
     viewer LightsPointlights, webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs";
     viewer ComputeTexturePingpong, webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs";
     viewer StorageBuffer, webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs";
+    viewer WebglLoaderGltfInstancing, webgl_loader_gltf_instancing, "../../examples/webgl_loader_gltf_instancing.rs";
+    viewer WebglLoaderTextureHdr, webgl_loader_texture_hdr, "../../examples/webgl_loader_texture_hdr.rs", film;
 }
