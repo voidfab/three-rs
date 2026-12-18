@@ -8,6 +8,24 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`addons::materialx_loader::MaterialXLoader`** (TRS47),
+  `examples/jsm/loaders/MaterialXLoader.js` and `loaders/materialx/`: a
+  MaterialX document's `surfacematerial`s become physical node materials
+  (`standard_surface`, `open_pbr_surface`, `gltf_pbr`, `displacement`) and
+  its node graphs node trees, with three's log (`unsupported-node`,
+  `ignored-surface-input`, `missing-reference`, …) and `throwOnErrors`.
+  Every document of three's `examples/materialx/` translates as three's
+  loader translates it under node (`tests/materialx_loader.rs`,
+  `tools/materialx_reference.mjs`). What is not ported yet is in the
+  module's docs.
+- **`webgpu_loader_materialx`** (TRS47): thirty-seven MaterialX documents on
+  `ShaderBall.glb`, twelve of them MaterialX's own examples, fetched at a
+  pinned commit by `tools/fetch_materialx.sh` (`MATERIALX_DIR`).
+- **`BufferGeometry::compute_tangents`** (TRS47), three's `computeTangents()`,
+  held to three's own under node (`tests/core_buffer_geometry.rs`).
+- **`Renderer::copy_texture_3d_to_texture_3d`** (TRS47): one 3D texture
+  copied into another of its size, on the GPU.
+
 - **`webgpu_compute_sort_bitonic`** (TRS44), locally graded with three's
   timers held: 16384 shuffled numbers sorted on the GPU a step every 100 ms,
   side by side, by `BitonicSort` (its first step sorting every block of 128
@@ -925,6 +943,13 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **`LightProbeGrid` bakes on the GPU** (TRS47), as three's does: each
+  probe's cube is projected to L2 spherical harmonics by a fragment pass
+  and repacked into the atlas, now a RenderTarget3D
+  (`LightProbeGrid::render_target`), where the port read every cube back
+  and projected it on the CPU. `probe_coefficients` takes the renderer and
+  reads the atlas back; `bake_async` is `bake`.
+
 - **A kernel opens the next node frame** (TRS44): three's animation loop
   calls `nodeFrame.update()` before each callback, so a `compute()` before
   the render reads the new frame's `deltaTime`, `time` and `frameId`; the
@@ -981,6 +1006,12 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **`tools/dump-webgpu.mjs` failed three's async pipelines** (TRS47): three
+  r187 reuses one pipeline descriptor and resets it as soon as
+  `createRenderPipelineAsync` returns, and the spy read it in the promise's
+  callback, so three's frame of `webgpu_loader_materialx` lost every
+  MaterialX ball. The spy now reads the descriptor first.
 
 - **`deltaTime` and `frameId` in a compute kernel** (TRS42): three's
   render-group clock uniforms update from the `NodeFrame` on each render
