@@ -68,7 +68,7 @@ pub fn init() -> App {
     camera.aspect = INNER_WIDTH / INNER_HEIGHT;
     camera.update_projection_matrix();
 
-    let mut scene = Scene::new();
+    let scene = Scene::new();
     let fill = HemisphereLight::new(Color::from_hex(0x8090b0), Color::from_hex(0x302018), 0.25);
     scene.add(&fill);
     scene.add(&gltf.scene);
