@@ -3037,6 +3037,8 @@ fn webgpu_loader_gltf() {
     let mut app = webgpu_loader_gltf::init();
     println!("adapter: {:?}", app.renderer.adapter_info());
 
+    // Three's harness waits for the network to go idle; so does the rung.
+    webgpu_loader_gltf::wait_for_loads(&mut app);
     webgpu_loader_gltf::animate(&mut app);
 
     let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();

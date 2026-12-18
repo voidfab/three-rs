@@ -9,6 +9,7 @@ mod fbx_loader;
 mod font_loader;
 mod gif;
 mod gltf_loader;
+mod gltf_request;
 mod hdr_cube_texture_loader;
 mod hdr_loader;
 mod ies_loader;
@@ -16,6 +17,7 @@ mod ktx2_loader;
 mod lut_3dl_loader;
 mod lut_cube_loader;
 mod lut_image_loader;
+mod loading_manager;
 mod lut_text;
 #[doc(hidden)]
 pub mod meshopt;
@@ -36,6 +38,8 @@ pub use fbx_loader::{
 };
 pub use font_loader::{Font, FontLoader, TextDirection};
 pub use gltf_loader::{Gltf, GltfImage, GltfLoader, GltfMaterial, GltfPrimitive, GltfTexture};
+pub use gltf_request::{GltfEvent, GltfRequest, ProgressEvent};
+pub use loading_manager::LoadingManager;
 pub use hdr_cube_texture_loader::HdrCubeTextureLoader;
 pub use hdr_loader::{HdrData, HdrLoader, HdrTexData};
 pub use ies_loader::{IesData, IesError, IesLamp, IesLoader, IesType};
