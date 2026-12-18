@@ -57,3 +57,82 @@ fn a_kernel_reads_the_frames_delta_time_and_id() {
     );
     assert_eq!(got, want, "the kernel's deltaTime, time and frameId");
 }
+
+/// The clock out of a kernel, as [`a_kernel_reads_the_frames_delta_time_and_id`]
+/// reads it: `[ deltaTime, time, frameId, 1 ]`.
+fn clock_kernel() -> (three_rs::nodes::tsl::StorageArray, ComputeFlow) {
+    let out = instanced_array(1, Type::Vec4);
+    let flow = ComputeFlow::new(
+        vec![out.element(instance_index()).assign(vec4_join(vec![
+            delta_time(),
+            time(),
+            frame_id().to(Type::F32),
+            three_rs::nodes::tsl::float(1.0),
+        ]))],
+        1,
+    );
+    (out, flow)
+}
+
+/// Three's animation loop opens a frame before the page's callback runs
+/// (`Animation`'s `nodeFrame.update()`), so a kernel the callback dispatches
+/// before its render reads that frame: 50 ms after a first frame at 0 (frame
+/// 2, since `renderer.init()` has already taken the id to 1), a `compute()`
+/// then `render()` callback's kernel reads a `deltaTime` of 0.05, a `time` of
+/// 0.05 and frame 3, and the render draws in the same frame. The port opened
+/// frames only on renders, so that kernel read frame 2's clock (TRS42's known
+/// difference). A kernel at the same clock reading as the frame it follows (a
+/// page that renders, then computes) stays in it, and a kernel before the
+/// loop starts reads `init()`'s frame 1, as three's `init()` kernels do.
+#[test]
+fn a_kernel_before_the_render_reads_its_own_frame() {
+    three_rs::testing::pin_time(Some(0.0));
+    let mut renderer =
+        Renderer::new(RendererParameters::default()).expect("a wgpu adapter and device");
+    renderer.set_size(4.0, 4.0);
+    let scene = Scene::new();
+    let mut camera = PerspectiveCamera::new(50.0, 1.0, 0.1, 10.0);
+    let (out, flow) = clock_kernel();
+
+    // `init()`: a kernel before the loop starts reads `init()`'s frame 1.
+    renderer.compute(&flow).unwrap();
+    let got = renderer.read_storage_buffer(&out).unwrap();
+    assert_eq!(got, [0.0, 0.0, 1.0, 1.0], "a kernel before the loop");
+
+    // Frame 2 at 0 ms: compute, then render. On a clock that has not moved
+    // since `init()` the kernel cannot tell the loop has started and stays in
+    // frame 1 (three's reads frame 2: the same clock, another id); the render
+    // opens frame 2.
+    renderer.compute(&flow).unwrap();
+    let got = renderer.read_storage_buffer(&out).unwrap();
+    assert_eq!(
+        got,
+        [0.0, 0.0, 1.0, 1.0],
+        "the first frame's kernel, same clock"
+    );
+    renderer.render(&scene, &mut camera);
+    assert_eq!(renderer.node_frame().frame_id, 2);
+
+    // Frame 3 at 50 ms: compute, then render.
+    three_rs::testing::pin_time(Some(50.0));
+    renderer.compute(&flow).unwrap();
+    let got = renderer.read_storage_buffer(&out).unwrap();
+    renderer.render(&scene, &mut camera);
+    assert_eq!(
+        got,
+        [0.05, 0.05, 3.0, 1.0],
+        "the kernel before the render reads frame 3, opened at 50 ms"
+    );
+    assert_eq!(
+        renderer.node_frame().frame_id,
+        3,
+        "the render draws in the frame the kernel opened"
+    );
+
+    // A kernel after the render at the same clock reading stays in frame 3.
+    renderer.compute(&flow).unwrap();
+    let got = renderer.read_storage_buffer(&out).unwrap();
+    three_rs::testing::pin_time(None);
+    assert_eq!(got, [0.05, 0.05, 3.0, 1.0], "a kernel after the render");
+    assert_eq!(renderer.node_frame().frame_id, 3);
+}

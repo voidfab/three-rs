@@ -8,6 +8,42 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`webgpu_compute_sort_bitonic`** (TRS44), locally graded with three's
+  timers held: 16384 shuffled numbers sorted on the GPU a step every 100 ms,
+  side by side, by `BitonicSort` (its first step sorting every block of 128
+  in workgroup memory) and by global swaps alone, drawn as two 128 x 128
+  grids with the compared halves tinted. Three's page steps on `setTimeout`,
+  which three's deterministic injection leaves running, so its frame is
+  taken with the page's own timers held to the frozen clock
+  (`tools/dump-webgpu.mjs --hold-timers`, `local_rung!( page, held_timers )`;
+  `docs/grader.md`, "Locally graded on Metal, timers held"): three 16758 of
+  100000 against its reference (a later step), the port 0 against three's
+  frame, to the bit. In the pages crate and the viewer.
+- **`addons::bitonic_sort::BitonicSort`** (TRS44), `examples/jsm/gpgpu/
+  BitonicSort.js`: the local swap and disperse in workgroup memory, the
+  global flip and disperse in storage, the info buffer's next span, a step
+  at a time (`tests/renderer_bitonic_sort.rs`).
+- **`Loop( { update: '<<= 1' } )`** (TRS44): a string update written after
+  the index as three's `LoopNode` writes it (`tsl::loop_update`).
+- **`addons::texture_helper::TextureHelper`** (TRS44),
+  `examples/jsm/helpers/TextureHelperGPU.js`: a texture's planes, slice
+  stack or cube box with the `uvw` attribute, alpha and material three's
+  helper builds, held to three's own helper run under node
+  (`tools/texture_helper_reference.mjs`, `tests/addons_texture_helper.rs`).
+- **Array and 3D render targets drawn a layer at a time** (TRS44): three's
+  `RenderTarget( w, h, { depth } )` is `RenderTarget::new_with_depth`, its
+  `RenderTarget3D` `RenderTarget::new_3d` (a render-target
+  `Data3DTexture`, `texture_3d()`), both colour only as three's are, and
+  `setRenderTarget( target, layer )` is
+  `Renderer::set_render_target_face` (`tests/renderer_layered_targets.rs`).
+- **`webgpu_rendertarget_2d-array_3d`** (TRS44), locally graded on three's
+  canvas with its timers held: a head volume drawn a slice at a time into
+  both kinds of layered target every 50 ms and shown through
+  `TextureHelper` in four views. The page's captions are DOM and its copy
+  loop is a `setInterval`, so the rung is `local_rung!(
+  "webgpu_rendertarget_2d-array_3d", module, canvas_only, held_timers )`,
+  the first to name a hyphenated page as a string. In the pages crate and
+  the viewer.
 - **WebGL pages graded on Metal** (TRS46): a `webgl_*` page three.js has no
   WebGPU version of is graded against three's reference where three's own
   WebGL frame passes it on the M2 Max. `tools/dump-webgpu.mjs --webgl`
@@ -36,6 +72,7 @@ have their own sections after the release they ship with. The format follows [Ke
   plugin's meaning against three's loader under node. A node's own
   `KHR_node_visibility` is not read, as three r187's loader does not read it.
   `gltf_pointer_dusk`'s stars come out at night through it.
+||||||| 60407fb0
 
 - **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
   turns pointer channels into tracks on material, light, camera and node
@@ -916,6 +953,14 @@ have their own sections after the release they ship with. The format follows [Ke
   mixer on a sub-tree.
 
 ### Changed
+
+- **A kernel opens the next node frame** (TRS44): three's animation loop
+  calls `nodeFrame.update()` before each callback, so a `compute()` before
+  the render reads the new frame's `deltaTime`, `time` and `frameId`; the
+  port opened frames on renders only. A kernel at a later clock reading than
+  the last frame's now opens the next frame and the render joins it
+  (`tests/renderer_compute_delta_time.rs`). Graded frames, taken on a
+  frozen clock, do not move.
 
 - **Dependencies** (TRS41): basisu 0.1.0 to 0.1.1, draco-core 2.5.1 to
   2.6.0, image-webp 0.2.4 to 0.2.5, in Cargo.lock only (upstream's

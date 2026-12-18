@@ -220,6 +220,26 @@ impl NodeFrameState {
         }
     }
 
+    /// The start of a compute: open the next frame if none is open and the
+    /// clock has moved on since the last one opened.
+    ///
+    /// Three's animation loop calls `update()` before each callback, so a
+    /// kernel the callback dispatches before its render (`compute()` then
+    /// `render()`, as most compute pages do) reads the new frame's
+    /// `deltaTime`; the port, which opens frames on renders, used to hand it
+    /// the previous frame's (TRS42's known difference). A kernel at the same
+    /// clock reading as the frame it follows belongs to that frame (a page
+    /// that renders first and computes after it, on the harness's frozen
+    /// clock or a film's pinned one), and a kernel before any frame (a page's
+    /// `init()`) reads frame 0, as three's do before the loop starts. On a
+    /// live clock a kernel after the render, a moment later, opens the next
+    /// frame early and that frame's render joins it.
+    pub(crate) fn open_for_compute(&mut self, now: f64) {
+        if !self.open && self.last_time.is_some_and(|last| now > last) {
+            self.open(now);
+        }
+    }
+
     /// The end of a render: put the outer render's id back, and close the
     /// frame if this render drew to the screen. The port has no animation
     /// loop to mark frames, and a render to the screen is the last thing a

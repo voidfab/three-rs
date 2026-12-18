@@ -17,29 +17,56 @@ const HEADER: &str = "| page | three vs its reference (Metal) | port vs three's 
 /// open its rows' third cell in both tables.
 const CANVAS_HEADING: &str = "Locally graded on Metal, canvas only";
 const CANVAS_LABEL: &str = "**canvas only**";
+/// `docs/grader.md`'s section on the held-timers variant (TRS44).
+const HELD_HEADING: &str = "Locally graded on Metal, timers held";
 
 fn read(path: &str) -> String {
     let full = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
     std::fs::read_to_string(&full).unwrap_or_else(|e| panic!("{}: {e}", full.display()))
 }
 
+/// The arguments of every `local_rung!` call in `tests/e2e/main.rs`, one
+/// string each, as written up to the closing parenthesis: rustfmt breaks a
+/// call too long for a line over several, so those lines are joined first
+/// (TRS44).
+fn rung_calls() -> Vec<String> {
+    let e2e = read("tests/e2e/main.rs");
+    let mut calls = Vec::new();
+    let mut open: Option<String> = None;
+    for line in e2e.lines().map(str::trim) {
+        if let Some(call) = open.as_mut() {
+            call.push_str(line);
+            if line.starts_with(')') {
+                calls.extend(open.take());
+            }
+        } else if let Some(rest) = line.strip_prefix("local_rung!(") {
+            if rest.is_empty() {
+                open = Some(String::new());
+            } else {
+                calls.push(rest.to_string());
+            }
+        }
+    }
+    calls
+}
+
 /// The pages `local_rung!( page )` (or `local_rung!( page, … )`) grades, in
-/// `tests/e2e/main.rs`.
+/// `tests/e2e/main.rs`. A page whose three.js name has a hyphen, which a Rust
+/// module name cannot, names it as a string first (`local_rung!(
+/// "webgpu_…-…", module, … )`).
 fn local_rungs() -> BTreeSet<String> {
-    read("tests/e2e/main.rs")
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("local_rung!("))
+    rung_calls()
+        .iter()
         .filter_map(|rest| rest.split([')', ',']).next())
-        .map(|page| page.trim().to_string())
+        .map(|page| page.trim().trim_matches('"').to_string())
         .collect()
 }
 
 /// The pages `local_rung!( page, canvas_only )` grades on three's canvas
 /// alone (`docs/grader.md`, "Locally graded on Metal, canvas only").
 fn canvas_only_rungs() -> BTreeSet<String> {
-    read("tests/e2e/main.rs")
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("local_rung!("))
+    rung_calls()
+        .iter()
         .filter_map(|rest| rest.split(')').next())
         .filter(|args| {
             args.split(',')
@@ -47,7 +74,7 @@ fn canvas_only_rungs() -> BTreeSet<String> {
                 .any(|arg| arg.trim() == "canvas_only")
         })
         .filter_map(|args| args.split(',').next())
-        .map(|page| page.trim().to_string())
+        .map(|page| page.trim().trim_matches('"').to_string())
         .collect()
 }
 
@@ -161,19 +188,18 @@ fn the_grader_doc_states_the_local_rule() {
 /// frame by 45474 of 100000.
 #[test]
 fn every_local_page_with_a_page_background_composites_over_it() {
-    let e2e = read("tests/e2e/main.rs");
+    let calls = rung_calls();
     for page in local_rungs() {
         let example = read(&format!("examples/{page}.rs"));
         if !example.contains("pub const PAGE_BACKGROUND") {
             continue;
         }
-        let rung = e2e
-            .lines()
-            .map(str::trim)
-            .find(|line| {
-                line.strip_prefix("local_rung!(")
-                    .and_then(|rest| rest.split([')', ',']).next())
-                    .is_some_and(|name| name.trim() == page)
+        let rung = calls
+            .iter()
+            .find(|call| {
+                call.split([')', ','])
+                    .next()
+                    .is_some_and(|name| name.trim().trim_matches('"') == page)
             })
             .expect("the rung local_rungs() found");
         assert!(
@@ -230,6 +256,65 @@ fn the_grader_doc_states_the_canvas_only_rule() {
         assert!(
             section.contains(needle),
             "docs/grader.md's \"{CANVAS_HEADING}\" section does not say `{needle}`"
+        );
+    }
+}
+
+/// The pages `local_rung!( page, …, held_timers )` grades against three's
+/// frame taken with the page's timers held (`docs/grader.md`, "Locally graded
+/// on Metal, timers held").
+fn held_timers_rungs() -> BTreeSet<String> {
+    rung_calls()
+        .iter()
+        .filter_map(|rest| rest.split(')').next())
+        .filter(|args| {
+            args.split(',')
+                .skip(1)
+                .any(|arg| arg.trim() == "held_timers")
+        })
+        .filter_map(|args| args.split(',').next())
+        .map(|page| page.trim().trim_matches('"').to_string())
+        .collect()
+}
+
+/// A held-timers rung's row says so in both tables (its third cell names
+/// `held_timers`), and the grader doc states the rule (TRS44).
+#[test]
+fn every_held_timers_rung_is_labelled_and_the_rule_stated() {
+    let rungs = held_timers_rungs();
+    assert!(
+        !rungs.is_empty(),
+        "tests/e2e/main.rs has no `local_rung!( page, held_timers )`"
+    );
+    for path in ["README.md", "docs/parity.md"] {
+        let labelled: BTreeSet<String> = rows(&read(path), path)
+            .into_iter()
+            .filter(|(_, port)| port.contains("`held_timers`"))
+            .map(|(page, _)| page)
+            .collect();
+        assert_eq!(
+            labelled, rungs,
+            "{path}: the rows naming `held_timers` and the held-timers rungs differ"
+        );
+    }
+    let grader = read("docs/grader.md");
+    let section = grader
+        .split("\n## ")
+        .find(|section| section.starts_with(HELD_HEADING))
+        .unwrap_or_else(|| panic!("docs/grader.md: no \"## {HELD_HEADING}\" section"));
+    for needle in [
+        "local_rung!( page, held_timers )",
+        "tools/dump-webgpu.mjs --hold-timers",
+        "holdTimers",
+        "Timing issues?",
+        "0.1",
+        "never counted",
+        "never loosens",
+        "tools/metal-parity.mjs --local",
+    ] {
+        assert!(
+            section.contains(needle),
+            "docs/grader.md's \"{HELD_HEADING}\" section does not say `{needle}`"
         );
     }
 }

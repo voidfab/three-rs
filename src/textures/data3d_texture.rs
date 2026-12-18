@@ -49,6 +49,10 @@ pub struct Data3DTextureInner {
     /// `texture.isStorageTexture` — created with `STORAGE_BINDING` and bound
     /// as `texture_storage_3d` by `storageTexture()` / `textureStore()`.
     pub is_storage: bool,
+    /// `texture.isRenderTargetTexture` — a `RenderTarget3D`'s colour
+    /// attachment: created with `RENDER_ATTACHMENT`, drawn into a slice at a
+    /// time, never uploaded to.
+    pub is_render_target: bool,
     /// `texture.version`, bumped by `needsUpdate = true`.
     pub version: u32,
     uploaded: u32,
@@ -124,6 +128,20 @@ impl Data3DTexture {
         texture
     }
 
+    /// A `RenderTarget3D`'s attachment (`new Data3DTexture( null, width,
+    /// height, depth )` with `isRenderTargetTexture = true`); see
+    /// [`RenderTarget::new_3d`](crate::renderer::RenderTarget::new_3d).
+    pub(crate) fn render_target(
+        width: u32,
+        height: u32,
+        depth: u32,
+        format: wgpu::TextureFormat,
+    ) -> Self {
+        let texture = Self::with(None, width, height, depth, format, false);
+        texture.0.borrow_mut().is_render_target = true;
+        texture
+    }
+
     fn with(
         data: Option<Vec<u8>>,
         width: u32,
@@ -145,6 +163,7 @@ impl Data3DTexture {
                 wrap_t: Wrapping::ClampToEdge,
                 wrap_r: Wrapping::ClampToEdge,
                 is_storage,
+                is_render_target: false,
                 version: 1,
                 uploaded: 0,
                 gpu: None,
@@ -266,11 +285,12 @@ impl Data3DTexture {
     }
 
     /// True when the GPU texture is missing, or — for a data texture — the
-    /// bytes have moved on since the last upload. A storage texture is never
-    /// uploaded to, so once it exists it is current.
+    /// bytes have moved on since the last upload. A storage texture or a
+    /// render target's is never uploaded to, so once it exists it is current.
     pub(crate) fn needs_upload(&self) -> bool {
         let inner = self.0.borrow();
-        inner.gpu.is_none() || (!inner.is_storage && inner.uploaded != inner.version)
+        inner.gpu.is_none()
+            || (!inner.is_storage && !inner.is_render_target && inner.uploaded != inner.version)
     }
 
     pub(crate) fn mark_uploaded(&self) {
@@ -303,6 +323,7 @@ impl std::fmt::Debug for Data3DTextureInner {
             .field("wrap_t", &self.wrap_t)
             .field("wrap_r", &self.wrap_r)
             .field("is_storage", &self.is_storage)
+            .field("is_render_target", &self.is_render_target)
             .field("gpu", &self.gpu)
             .finish()
     }

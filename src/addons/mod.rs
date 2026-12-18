@@ -16,6 +16,7 @@
 //! `three-rs-controls` workspace crate is a different addon — a map camera
 //! over a ground, not a port of anything in three.js — and stays where it is.
 
+pub mod bitonic_sort;
 pub mod buffer_geometry_utils;
 pub mod camera_utils;
 pub mod clustered_lighting;
@@ -42,6 +43,7 @@ pub mod simplex_noise;
 pub mod skeleton_utils;
 pub mod soft_particles;
 pub mod text_geometry;
+pub mod texture_helper;
 pub mod textures;
 pub mod tile_shadow;
 pub mod wood_node_material;

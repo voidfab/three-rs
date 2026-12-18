@@ -796,6 +796,9 @@ struct PassTarget {
     /// `RenderContext.scissorValue`, present only when the scissor test is on
     /// (`RenderContext.scissor`).
     scissor: Option<Rect>,
+    /// The slice of a 3D colour attachment the pass draws into
+    /// (`depthSlice: renderContext.activeCubeFace`); `None` for a 2D one.
+    depth_slice: Option<u32>,
 }
 
 /// What a pass clears before its first draw — `RenderContext.clearColor` /
@@ -1035,6 +1038,9 @@ pub struct Renderer {
     /// `Renderer._activeMipmapLevel` — the level of `render_target`'s colour
     /// texture a pass draws into.
     active_mipmap_level: u32,
+    /// `Renderer._activeCubeFace` — the layer of a layered target's colour
+    /// texture, or the slice of a 3D target's, a pass draws into.
+    active_cube_face: u32,
     /// `Renderer._mrt` — the MRT configuration the *pass* sets, which
     /// `NodeMaterial.setup()` merges each material's own `mrtNode` over.
     /// The pass's `updateBefore()` sets it from its own `set_mrt` and
@@ -1645,6 +1651,7 @@ impl Renderer {
             canvas: None,
             render_target: None,
             active_mipmap_level: 0,
+            active_cube_face: 0,
             mrt: None,
             frame_buffer_target: None,
             opaque_frame: None,
@@ -1897,8 +1904,32 @@ impl Renderer {
         render_target: Option<RenderTarget>,
         active_mipmap_level: u32,
     ) {
+        self.set_render_target_face(render_target, 0, active_mipmap_level);
+    }
+
+    /// `renderer.setRenderTarget( target, activeCubeFace, activeMipmapLevel )`
+    /// for a layered target ([`RenderTarget::new_with_depth`]) or a 3D one
+    /// ([`RenderTarget::new_3d`]): the passes that follow draw into layer (or
+    /// slice) `active_cube_face` alone. `WebGPUBackend.beginRender()` views a
+    /// layered texture at `baseArrayLayer: activeCubeFace, arrayLayerCount:
+    /// 1`, and draws a 3D one whole with `depthSlice: activeCubeFace`.
+    ///
+    /// A cube render target's faces go through
+    /// [`CubeRenderTarget`](super::CubeRenderTarget), not this.
+    pub fn set_render_target_face(
+        &mut self,
+        render_target: Option<RenderTarget>,
+        active_cube_face: u32,
+        active_mipmap_level: u32,
+    ) {
         self.render_target = render_target;
+        self.active_cube_face = active_cube_face;
         self.active_mipmap_level = active_mipmap_level;
+    }
+
+    /// `renderer.getActiveCubeFace()`.
+    pub fn active_cube_face(&self) -> u32 {
+        self.active_cube_face
     }
 
     /// `renderer.getActiveMipmapLevel()`.
@@ -4254,6 +4285,7 @@ impl Renderer {
                 // viewport of its own.
                 viewport: Rect::full(size, size),
                 scissor: None,
+                depth_slice: None,
             };
 
             let uniforms = UniformContext {
@@ -4989,7 +5021,7 @@ impl Renderer {
         let load = load_for(0, clear.color.unwrap_or_default());
         let mut color_attachments = vec![Some(wgpu::RenderPassColorAttachment {
             view: &target.color,
-            depth_slice: None,
+            depth_slice: target.depth_slice,
             resolve_target: target.resolve.as_ref(),
             ops: wgpu::Operations {
                 load,
@@ -5338,6 +5370,12 @@ impl Renderer {
         flow: &ComputeFlow,
         dispatch: Dispatch<'_>,
     ) -> Result<(), Error> {
+        // Three's animation loop opens the frame before the page's callback
+        // runs, so a kernel the callback dispatches before its render reads
+        // the new frame's `deltaTime`, `time` and `frameId`. The port opens
+        // frames on renders; a kernel at a later clock reading than the last
+        // frame's opens the next one here, and the render joins it (TRS44).
+        self.node_frame.open_for_compute(crate::utils::now_ms());
         let invalid_dispatch = || Error::ComputeDispatch {
             count: flow.count,
             workgroup_size: flow.workgroup_size,
@@ -7173,26 +7211,10 @@ impl Renderer {
         let format = texture.format();
         let storage = texture.is_storage();
         if !texture.has_gpu() {
-            let mut usage = wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING;
             if storage {
                 self.assert_storage_format(format);
-                usage |= wgpu::TextureUsages::STORAGE_BINDING;
             }
-            let gpu = self.device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("three-rs data 3d texture"),
-                size: wgpu::Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: depth,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D3,
-                format,
-                usage,
-                view_formats: &[],
-            });
-            texture.set_gpu(gpu);
+            texture.set_gpu(data3d_gpu_texture(&self.device, texture));
         }
 
         if texture.needs_upload() {
@@ -9004,7 +9026,10 @@ impl Renderer {
         self.prepare_render_target(render_target);
 
         let inner = render_target.inner().borrow();
-        let color_format = inner.texture.format();
+        let color_format = match &inner.volume {
+            Some(volume) => volume.format(),
+            None => inner.texture.format(),
+        };
         // `WebGPUBackend.beginRender()`: a level above 0 is drawn through a
         // one-level view of the colour texture.
         let level = self.active_mipmap_level;
@@ -9029,13 +9054,41 @@ impl Renderer {
              depth buffer, no depth texture, no MSAA (samples <= 1) and no extra MRT \
              attachments; per-level depth and MSAA textures are not ported",
         );
-        let single = inner.texture.with_gpu(|gpu| {
-            gpu.create_view(&wgpu::TextureViewDescriptor {
-                base_mip_level: level,
-                mip_level_count: Some(1),
-                ..Default::default()
-            })
-        });
+        // `WebGPUBackend.beginRender()`: a layered target is drawn one layer at
+        // a time (`baseArrayLayer: activeCubeFace`), a 3D one through a view
+        // of the whole volume with `depthSlice: activeCubeFace`.
+        let face = self.active_cube_face;
+        assert!(
+            face < inner.layers,
+            "three-rs: active cube face {face} is past the render target's {} layer(s)",
+            inner.layers,
+        );
+        let (single, depth_slice) = match &inner.volume {
+            Some(volume) => (
+                volume.with_gpu(|gpu| {
+                    gpu.create_view(&wgpu::TextureViewDescriptor {
+                        dimension: Some(wgpu::TextureViewDimension::D3),
+                        base_mip_level: level,
+                        mip_level_count: Some(1),
+                        ..Default::default()
+                    })
+                }),
+                Some(face),
+            ),
+            None => (
+                inner.texture.with_gpu(|gpu| {
+                    gpu.create_view(&wgpu::TextureViewDescriptor {
+                        dimension: Some(wgpu::TextureViewDimension::D2),
+                        base_mip_level: level,
+                        mip_level_count: Some(1),
+                        base_array_layer: face,
+                        array_layer_count: Some(1),
+                        ..Default::default()
+                    })
+                }),
+                None,
+            ),
+        };
 
         let (color, resolve) = match &inner.msaa {
             Some(msaa) => (msaa.create_view(&Default::default()), Some(single)),
@@ -9149,6 +9202,7 @@ impl Renderer {
                     (inner.height >> level).max(1),
                 )
             }),
+            depth_slice,
         }
     }
 
@@ -9197,6 +9251,7 @@ impl Renderer {
             viewport: Rect::of(viewport, pixel_ratio, canvas.width, canvas.height),
             scissor: scissor_test
                 .then(|| Rect::of(scissor, pixel_ratio, canvas.width, canvas.height)),
+            depth_slice: None,
         }
     }
 
@@ -9302,6 +9357,13 @@ impl Renderer {
         let sample_count = inner.samples.max(1);
 
         let format = inner.texture.format();
+        let layers = inner.layers;
+
+        if let Some(volume) = &inner.volume {
+            if !volume.has_gpu() {
+                volume.set_gpu(data3d_gpu_texture(&self.device, volume));
+            }
+        }
 
         if !inner.texture.has_gpu() {
             inner
@@ -9311,7 +9373,9 @@ impl Renderer {
                     size: wgpu::Extent3d {
                         width,
                         height,
-                        depth_or_array_layers: 1,
+                        // `renderTarget.depth`: a layered target's colour
+                        // texture has that many array layers.
+                        depth_or_array_layers: if inner.volume.is_some() { 1 } else { layers },
                     },
                     mip_level_count: inner.mip_level_count,
                     // The resolved, sampleable texture is always single-sample;
@@ -9963,6 +10027,35 @@ fn scene_env_rotation(scene: &Scene) -> Matrix4 {
             .transpose();
     }
     m
+}
+
+/// A `Data3DTexture`'s GPU texture: one level, `D3`, and the usages its kind
+/// needs — `COPY_DST` for the bytes a data texture uploads, `STORAGE_BINDING`
+/// for a storage texture, `RENDER_ATTACHMENT` for a `RenderTarget3D`'s.
+fn data3d_gpu_texture(device: &wgpu::Device, texture: &Data3DTexture) -> wgpu::Texture {
+    let (width, height, depth) = texture.size();
+    let inner = texture.borrow();
+    let mut usage = wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING;
+    if inner.is_storage {
+        usage |= wgpu::TextureUsages::STORAGE_BINDING;
+    }
+    if inner.is_render_target {
+        usage |= wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
+    }
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("three-rs data 3d texture"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: depth,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D3,
+        format: inner.format,
+        usage,
+        view_formats: &[],
+    })
 }
 
 #[cfg(test)]

@@ -19,6 +19,12 @@
 // ordinary local row) and rustVsCanvas passes, at the same threshold and
 // limit.
 //
+// A `local_rung!( page, held_timers )` (docs/grader.md, "Locally graded on
+// Metal, timers held") has three's frame captured with the page's own timers
+// held to three's frozen clock (tools/dump-webgpu.mjs --hold-timers), so the
+// frame shows the page at time 0 rather than after however many timer steps
+// the browser ran; the comparison, threshold and limit are the column's.
+//
 // `--webgl` (TRS46, docs/grader.md, "WebGL pages graded on Metal") takes
 // `webgl_*` pages, the three.js pages that have no WebGPU version: three's
 // frame is drawn by its `WebGLRenderer` (tools/dump-webgpu.mjs --webgl, ANGLE
@@ -42,10 +48,30 @@ const three = path.resolve(process.env.THREE_JS_DIR || path.join(os.homedir(), '
 const env = { ...process.env, THREE_JS_DIR: three };
 const defaults = ['webgpu_layers', 'webgpu_lines_fat_raycasting', 'webgpu_materials_texture_manualmipmap'];
 
+// The arguments after the page of `name`'s `local_rung!` in `tests/e2e/main.rs`:
+// `local_rung!( name, … )`, or `local_rung!( "name-with-hyphen", module, … )` for a
+// page whose three.js name a Rust module cannot spell (TRS44).
+function rungArgs(name) {
+	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
+	// rustfmt breaks a call too long for a line over several: join them first.
+	const calls = e2e.replace(/^\s*local_rung!\(\n([^;]*?)^\s*\);/gm, (_, args) => 'local_rung!(' + args.split('\n').map(a => a.trim()).join('') + ');');
+	for (const line of calls.split('\n')) {
+		const rest = line.trim().match(/^local_rung!\((.*)\);?$/)?.[1];
+		if (!rest) continue;
+		const args = rest.split(',').map(arg => arg.trim().replace(/^"|"$/g, '')).filter(Boolean);
+		if (args[0] === name || args[0] === name.replaceAll('-', '_')) return args.slice(1);
+	}
+	return [];
+}
+
 // Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, canvas_only )`.
 function canvasOnlyRung(name) {
-	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
-	return new RegExp('^\\s*local_rung!\\(\\s*' + name + '\\s*,\\s*canvas_only\\s*\\)', 'm').test(e2e);
+	return rungArgs(name).includes('canvas_only');
+}
+
+// Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, held_timers )`.
+function heldTimersRung(name) {
+	return rungArgs(name).includes('held_timers');
 }
 
 function renderRust(name, out, local = null, canvasOnly = false) {
@@ -105,9 +131,9 @@ function renderRust(name, out, local = null, canvasOnly = false) {
 // ANGLE's Metal back end, never a software one.
 const isMetalWebgl = c => /\bApple\b/.test(c.renderer) && /\bMetal\b/.test(c.renderer) && !/SwiftShader|llvmpipe|Software/i.test(c.renderer);
 
-function renderThree(name, out, local = false, canvasOnly = false, webgl = false, timeout = undefined) {
+function renderThree(name, out, local = false, canvasOnly = false, holdTimers = false, webgl = false, timeout = undefined) {
 	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out, ...(local ? ['--hdr-display'] : []),
-		...(canvasOnly ? ['--canvas-only'] : []), ...(webgl ? ['--webgl'] : [])],
+		...(canvasOnly ? ['--canvas-only'] : []), ...(holdTimers ? ['--hold-timers'] : []), ...(webgl ? ['--webgl'] : [])],
 		{ cwd: root, env, stdio: 'inherit', timeout });
 	const dump = JSON.parse(fs.readFileSync(path.join(out, 'dump.json'), 'utf8'));
 	if (webgl) {
@@ -126,6 +152,9 @@ function renderThree(name, out, local = false, canvasOnly = false, webgl = false
 	if (canvasOnly && !(dump.canvasOnly?.requested && dump.canvasOnly.webgpuCanvases?.length)) {
 		throw new Error(name + ' was not captured canvas-only (see ' + out + '/dump.json)');
 	}
+	if (holdTimers && !dump.holdTimers?.requested) {
+		throw new Error(name + ' was not captured with its timers held (see ' + out + '/dump.json)');
+	}
 	const isMetal = a => a?.vendor === 'apple' && /^metal-/.test(a.architecture) && a.isFallbackAdapter === false;
 	if (!dump.adapters.length || !dump.adapters.every(isMetal)) {
 		throw new Error('Expected Apple Metal hardware in Chrome, got ' + JSON.stringify(dump.adapters));
@@ -139,10 +168,11 @@ function renderThree(name, out, local = false, canvasOnly = false, webgl = false
 async function measure(name, out, Image, local, webgl = false) {
 	// Locally, three's frame first: the Rust test grades against it.
 	const canvasOnly = local && canvasOnlyRung(name);
-	const js = local ? renderThree(name, out, true) : null;
-	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true) : null;
+	const holdTimers = local && heldTimersRung(name);
+	const js = local ? renderThree(name, out, true, false, holdTimers) : null;
+	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true, holdTimers) : null;
 	const rust = renderRust(name, out, local ? path.dirname(out) : null, canvasOnly);
-	const browserFrame = js ?? renderThree(name, out, false, false, webgl);
+	const browserFrame = js ?? renderThree(name, out, false, false, false, webgl);
 	const read = async (file, w, h) => {
 		const frame = await Image.read(file);
 		if (frame.width !== w || frame.height !== h) {
@@ -208,7 +238,7 @@ async function calibrate(name, out, Image) {
 		return frame;
 	};
 	try {
-		const three = renderThree(name, out, false, false, true, 4 * 60 * 1000);
+		const three = renderThree(name, out, false, false, false, true, 4 * 60 * 1000);
 		const reference = await read(path.join(env.THREE_JS_DIR, 'examples/screenshots', name + '.jpg'), 400, 250);
 		const browser = (await read(three.png, 800, 500)).scale(0.5);
 		const jsVsReference = reference.compare(browser, browser.clone(), 0.1);
