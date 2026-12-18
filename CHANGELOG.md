@@ -8,6 +8,48 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **GPU timestamps** (TRS41): three's `trackTimestamp` and
+  `renderer.resolveTimestampsAsync()` on wgpu timestamp queries.
+  `RendererParameters::track_timestamp` (or
+  `Renderer::set_track_timestamp()`) asks for them; the renderer requests
+  `wgpu::Features::TIMESTAMP_QUERY` when the adapter has it
+  (`TIMESTAMP_FEATURES`). Each render context's pass and each compute
+  dispatch writes a begin and an end timestamp into a pool of 2048 queries
+  per kind, as three's `TimestampQueryPool` does;
+  `Renderer::resolve_timestamps( TimestampQuery::Render | Compute )` returns
+  the last frame's summed GPU time and stores it in
+  `info().timestamp` (`TimestampCounts`), and
+  `resolve_timestamps_all()` the time of every pass since the previous
+  resolve. A device without the feature returns `None` and says once that
+  tracking is disabled: never an estimate (`tests/renderer_timestamps.rs`).
+  The viewer's `--perf` report gains `gpu_ms` and `gpu_timestamps`
+  (`docs/perf.md`). `webgpu_lines_fat_raycasting` now tracks timestamps as
+  its page does.
+
+- **`webgpu_storage_buffer`, ported and ignored** (TRS41): four storage
+  buffers inverted by a kernel with a `workgroupBarrier()`, both of the page's
+  canvases in one (the WebGL half's transform feedback as a copy and a read
+  from the copy), its `#timestamps` panel's text from
+  `Renderer::resolve_timestamps()` ("unsupported" where the device cannot
+  measure). Not graded: the last bar of three's WebGPU half is a race between
+  out-of-range writes, bright in every band of the reference and in the green
+  band only of three's frame on the M2 Max (709 of 100000); the port, whose
+  wgpu drops those writes, is 155 off three's frame, that bar its one
+  visible difference. In the
+  viewer and the pages crate.
+
+- **`LoadingManager` and `GltfLoader::load_async`** (TRS41): three's
+  `LoadingManager` (`onStart`, `onProgress`, `onLoad`, `onError`,
+  `itemStart` / `itemEnd` / `itemError`, `setURLModifier`) and
+  `GLTFLoader.load( url, onLoad, onProgress, onError )` as a
+  `GltfRequest`: the model and its external buffers and images are read on a
+  worker thread (inline on wasm32), the request's `poll()` hands back
+  `GltfEvent::Progress` chunks of the model file, then one `Load` (or
+  `Error`), and the manager sees each file start and end in three's order,
+  the loader's own item last, so a host can draw a progress state instead of
+  a frozen first frame (`tests/gltf_loading_manager.rs`).
+  `webgpu_loader_gltf` loads its helmet this way and grades unchanged.
+
 - **The locally graded column's canvas-only variant** (TRS39, dk
   2026-12-17): `local_rung!( page, canvas_only )` holds the port's frame to
   three's WebGPU canvas alone, for a page whose full frame differs from
