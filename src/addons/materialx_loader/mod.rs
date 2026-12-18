@@ -6,7 +6,7 @@
 //! Ported from three.js r187 (5f610f5), MIT; see `LICENSE-three.js`.
 //!
 //! ```no_run
-//! use three::addons::materialx_loader::{MaterialXLoader, UvSpace};
+//! use three_rs::addons::materialx_loader::{MaterialXLoader, UvSpace};
 //! let result = MaterialXLoader::new()
 //!     .set_uv_space(UvSpace::TopLeft)
 //!     .set_throw_on_errors(false)
