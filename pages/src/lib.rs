@@ -24,6 +24,10 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
+//! One page is not a three.js page: `gltf_authored_shot`, the scene that shows
+//! `GLTFLoader`'s cameras, `KHR_lights_punctual` and `CUBICSPLINE` (three.js
+//! has no page for them), carries its own name.
+//!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
 //! way a user would move them. It is for a film alone; the graded frame never
@@ -269,6 +273,9 @@ pages! {
     webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false;
     webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs", true;
     webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
+    // Not a three.js page: the authored glTF shot (cameras, KHR_lights_punctual and
+    // CUBICSPLINE from the file), which three.js has no page for.
+    gltf_authored_shot, "../../examples/gltf_authored_shot.rs", false, film;
 }
 
 #[cfg(test)]
@@ -277,7 +284,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 71);
+        assert_eq!(NAMES.len(), 72);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -335,6 +342,28 @@ mod tests {
             apart > 0.3,
             "the camera and the cloud drew {apart} rad apart in a second"
         );
+    }
+
+    /// gltf_authored_shot draws through the file's camera and the clip moves
+    /// it: at 2 s three's own `GLTFLoader` and `AnimationMixer` put `Shot` at
+    /// (-3.300, 2.050, 5.875) (the shot's file in `tests/fixtures/gltf_extensions.json`, which
+    /// `tests/gltf_extensions.rs` holds the loader to), between the first stop and the
+    /// second, on the eased path the `CUBICSPLINE` tangents make.
+    #[test]
+    fn the_authored_shot_rides_the_files_camera() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = gltf_authored_shot::init();
+        gltf_authored_shot::animate(&mut app);
+        let first = app.camera.node.borrow().position;
+        three_rs::testing::pin_time(Some(2000.0));
+        gltf_authored_shot::animate(&mut app);
+        let later = app.camera.node.borrow().position;
+        three_rs::testing::pin_time(None);
+        assert_eq!(app.camera.node.borrow().name, "Shot");
+        assert!((first.x + 5.5).abs() < 1e-6, "first stop {first:?}");
+        for (got, want) in [(later.x, -3.300), (later.y, 2.050), (later.z, 5.875)] {
+            assert!((got - want).abs() < 1e-3, "at 2 s: {later:?}");
+        }
     }
 
     fn frame(page: &mut dyn Page) -> Vec<u8> {
