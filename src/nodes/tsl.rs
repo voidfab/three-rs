@@ -3551,7 +3551,48 @@ pub fn position_view() -> NodeRef {
     if let Some(node) = override_node(|o| &o.position_view) {
         return node;
     }
-    position_view_pair().0
+    let view = position_view_pair().0;
+    if current_context(|cx| cx.material_vertex_node) {
+        return position_view_from_clip_space(view);
+    }
+    view
+}
+
+/// `positionView` for a material with a `vertexNode`: `Position.js`' `if (
+/// builder.shaderStage === 'fragment' && builder.material.vertexNode )`
+/// branch, `cameraProjectionMatrixInverse.mul( clipSpace )` divided by its
+/// `w` into a var named `positionView`, so the fog and anything else that
+/// reads the view position in the fragment stage sees where the custom
+/// vertex node put the vertex (`webgpu_compute_birds`' fog). The vertex
+/// stage keeps the `v_positionView` varying. Like [`clip_space`], the node
+/// branches on the stage that first reaches it.
+fn position_view_from_clip_space(view: NodeRef) -> NodeRef {
+    struct FromClipSpace(NodeRef);
+    impl CustomNode for FromClipSpace {
+        fn type_name(&self) -> &'static str {
+            "PositionViewFromClipSpace"
+        }
+        fn node_type(&self) -> Type {
+            self.0.ty()
+        }
+        fn setup(&self, builder: &crate::nodes::NodeBuilder) -> NodeRef {
+            if !builder.is_fragment_stage() {
+                return self.0.clone();
+            }
+            let view_pos = camera_projection_matrix_inverse().mul(clip_space());
+            to_var(Some("positionView"), view_pos.xyz().div(view_pos.w()))
+        }
+    }
+    thread_local! {
+        static CACHE: RefCell<HashMap<usize, NodeRef>> = RefCell::new(HashMap::new());
+    }
+    CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .entry(view.key())
+            .or_insert_with(|| custom(FromClipSpace(view.clone())))
+            .clone()
+    })
 }
 accessor!(
     /// `positionWorld` — `modelWorldMatrix * vec4( positionLocal, 1 )`, carried
@@ -6132,7 +6173,7 @@ pub fn uniform_array_vec3(values: &[[f64; 3]]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
@@ -6148,7 +6189,7 @@ pub fn uniform_array_vec2(values: &[[f64; 2]]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
@@ -6163,13 +6204,53 @@ pub fn uniform_array_f32(values: &[f64]) -> UniformArray {
     }
     UniformArray(Rc::new(BufferNode {
         id: crate::nodes::node::BufferId::next(),
-        source: BufferSource::UniformArray(Rc::new(padded)),
+        source: BufferSource::UniformArray(crate::nodes::node::UniformArrayValues::new(padded)),
         element_ty: Type::Vec4,
         count: values.len(),
     }))
 }
 
 impl UniformArray {
+    /// `array.length`: the number of elements.
+    pub fn len(&self) -> usize {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.len(),
+            _ => self.0.count,
+        }
+    }
+
+    /// Whether the array has no elements.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// `array[ index ]`, padded to a `vec4` (an array this crate fills from
+    /// the frame, a light probe's or a live one, reads as zeros).
+    pub fn get(&self, index: usize) -> [f32; 4] {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.get(index),
+            _ => [0.0; 4],
+        }
+    }
+
+    /// `array[ index ].copy( value )` (or `array[ index ] = value` for a
+    /// float array): write the element's first `value.len()` components,
+    /// at most four. The next render or compute that binds the array reads
+    /// the new value, as three's `UniformArrayNode.update()` copies the array
+    /// into its buffer on every frame.
+    ///
+    /// # Panics
+    ///
+    /// If `index` is past the end, `value` has more than four components, or
+    /// the array is not one the application supplied (a light probe's, or a
+    /// live one, which the frame fills).
+    pub fn set(&self, index: usize, value: &[f64]) {
+        match &self.0.source {
+            BufferSource::UniformArray(values) => values.set(index, value),
+            _ => panic!("three-rs: this uniformArray is filled by the renderer, not set"),
+        }
+    }
+
     /// `.element( i )` — `NodeBuffer_N.value[ i ].xyz`.
     pub fn element(&self, index: usize) -> NodeRef {
         NodeRef::new(Node::BufferElement {

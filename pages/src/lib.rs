@@ -266,9 +266,13 @@ pages! {
     webgpu_loader_texture_ktx2, "../../examples/webgpu_loader_texture_ktx2.rs", true, film;
     webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs", true, film;
     webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false, film;
-    webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false;
+    webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false, film;
     webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs", true;
     webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
+    webgpu_custom_fog, "../../examples/webgpu_custom_fog.rs", false, film;
+    webgpu_materials_envmaps_bpcem, "../../examples/webgpu_materials_envmaps_bpcem.rs", true;
+    webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs", false;
+    webgpu_materialx_noise, "../../examples/webgpu_materialx_noise.rs", true;
     webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs", false;
 }
 
@@ -278,7 +282,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 72);
+        assert_eq!(NAMES.len(), 76);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

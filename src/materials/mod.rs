@@ -312,6 +312,16 @@ pub struct MeshBasicNodeMaterial {
     /// owns the generated atlas; `scene.environment` reaches the same place by
     /// being copied onto every material that has none of its own.
     pub pmrem_env: Option<environment::PmremHandle>,
+    /// `NodeMaterial.envNode` set to a node graph over PMREMs rather than
+    /// a texture: `pmremTexture( texture, uvNode )` with a direction of its
+    /// own (`webgpu_materials_envmaps_bpcem`'s box-projected reflection).
+    /// It wins over [`pmrem_env`](Self::pmrem_env) and the scene's
+    /// environment, as `setupEnvironment()`'s `this.envNode ||` does; as with
+    /// [`Scene::environment_node`](crate::objects::Scene::environment_node)
+    /// the graph is built under the radiance context and again under the
+    /// irradiance one. With no `envMap`, `EnvironmentNode` scales it by the
+    /// scene's `environmentIntensity`.
+    pub env_node: Option<environment::EnvironmentNode>,
     /// `MeshStandardMaterial.envMapIntensity` — `materialEnvIntensity`'s
     /// value when the material has an environment of its own
     /// ([`pmrem_env`](Self::pmrem_env)): `EnvironmentNode` scales the
@@ -948,6 +958,7 @@ impl Default for MeshBasicNodeMaterial {
             refraction_ratio: 0.98,
             env_map: None,
             pmrem_env: None,
+            env_node: None,
             env_map_intensity: 1.0,
             color_node: None,
             opacity_node: None,

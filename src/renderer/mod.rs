@@ -146,6 +146,9 @@ struct BufferEntry {
     /// (`BatchedText::sync`) does so by making new arrays. Holding the `Rc`
     /// also keeps its address from being reused under the cache (issue #58).
     data: Option<Rc<Vec<f32>>>,
+    /// For a `BufferSource::UniformArray`: the version of the values the
+    /// buffer holds ([`UniformArrayValues`](crate::nodes::UniformArrayValues)).
+    version: u64,
 }
 
 /// An `InstancedBufferAttribute`'s GPU buffer — `instanceMatrix`,
@@ -2575,9 +2578,9 @@ impl Renderer {
             // wins, and `scene.environmentNode` is the fallback.
             // `getEnvironmentNode( scene )` is `scene.environmentNode` when set
             // and the node made from `scene.environment` otherwise.
-            let scene_environment = match material.pmrem_env {
-                Some(_) => None,
-                None => scene
+            let scene_environment = match (&material.env_node, &material.pmrem_env) {
+                (Some(_), _) | (_, Some(_)) => None,
+                (None, None) => scene
                     .environment_node
                     .clone()
                     .map(materials::environment::Environment::Node)
@@ -4697,7 +4700,8 @@ impl Renderer {
                 // `setup.environment`.
                 material_env_intensity: materials::environment::env_intensity(
                     &item.material,
-                    item.setup.environment.is_some(),
+                    item.setup.environment.is_some()
+                        || (item.material.env_node.is_some() && item.material.pmrem_env.is_none()),
                     camera_uniforms.scene_environment_intensity,
                 ),
                 tone_mapping_exposure: self.tone_mapping_exposure,
@@ -4722,6 +4726,7 @@ impl Renderer {
                 geometry: geometry_id,
                 material: item.key.id,
                 variant: item.key.variant,
+                program: program_key,
                 occurrence: 0,
             }));
             // `textureNode.value` as the reflectors left it for this item.
@@ -6845,19 +6850,27 @@ impl Renderer {
                 self.attribute_buffer("three-rs instanceColor", attribute, usage)
             }
             BufferSource::UniformArray(data) => {
-                // `uniformArray( values )`: the values never change (three
-                // re-uploads on `NodeUpdateType.RENDER`, but nothing on the
-                // ladder writes one), so the buffer is cached on the node's
-                // identity and uploaded once, like an instanced attribute's.
+                // `uniformArray( values )`: three's `update()`
+                // (`NodeUpdateType.RENDER`) copies `array` into the buffer on
+                // every render and compute. The buffer is cached on the
+                // node's identity and written again only when the values'
+                // version has moved since its last upload (a page's
+                // `array[ i ].copy( … )`, `UniformArray::set`), which reads
+                // the same bytes: the same buffer, so its bind groups stand.
                 let frames = self.node_frame.frame_id;
+                let version = data.version();
                 if let Some(entry) = self.buffers.get_mut(&id) {
                     entry.last_used = frames;
+                    if entry.version != version {
+                        self.queue.write_buffer(&entry.buffer.gpu, 0, &data.bytes());
+                        entry.version = version;
+                    }
                     return entry.buffer.clone();
                 }
                 let buffer = self.create_buffer_init(
                     "three-rs uniformArray",
-                    bytemuck::cast_slice(data.as_slice()),
-                    usage,
+                    &data.bytes(),
+                    usage | wgpu::BufferUsages::COPY_DST,
                 );
                 let buffer = self.serial(buffer);
                 self.buffers.insert(
@@ -6866,6 +6879,7 @@ impl Renderer {
                         buffer: buffer.clone(),
                         last_used: frames,
                         data: None,
+                        version,
                     },
                 );
                 buffer
@@ -6895,6 +6909,7 @@ impl Renderer {
                         buffer: buffer.clone(),
                         last_used: frames,
                         data: Some(data.clone()),
+                        version: 0,
                     },
                 );
                 buffer
@@ -6933,6 +6948,7 @@ impl Renderer {
                 buffer: buffer.clone(),
                 last_used: frames,
                 data: None,
+                version: 0,
             },
         );
         buffer
