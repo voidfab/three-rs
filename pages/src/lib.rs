@@ -24,9 +24,11 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! One page is not a three.js page: `gltf_authored_shot`, the scene that shows
-//! `GLTFLoader`'s cameras, `KHR_lights_punctual` and `CUBICSPLINE` (three.js
-//! has no page for them), carries its own name.
+//! Two pages are not three.js pages, and carry their own names:
+//! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
+//! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
+//! and `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
+//! page for it plays a remote model on WebGL).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -280,6 +282,9 @@ pages! {
     // Not a three.js page: the authored glTF shot (cameras, KHR_lights_punctual and
     // CUBICSPLINE from the file), which three.js has no page for.
     gltf_authored_shot, "../../examples/gltf_authored_shot.rs", false, film;
+    // Not a three.js page: a day turning to night and back, every light and
+    // colour a KHR_animation_pointer channel in the file.
+    gltf_pointer_dusk, "../../examples/gltf_pointer_dusk.rs", false, film;
 }
 
 #[cfg(test)]
@@ -288,7 +293,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 76);
+        assert_eq!(NAMES.len(), 77);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -367,6 +372,47 @@ mod tests {
         assert!((first.x + 5.5).abs() < 1e-6, "first stop {first:?}");
         for (got, want) in [(later.x, -3.300), (later.y, 2.050), (later.z, 5.875)] {
             assert!((got - want).abs() < 1e-3, "at 2 s: {later:?}");
+        }
+    }
+
+    /// gltf_pointer_dusk's night is the file's: at 4 s three's own
+    /// `GLTFLoader`, with the pointer plugin its page registers, and
+    /// `AnimationMixer` have both lamps at 9 and the sun at 0.06, the sky at
+    /// the night colour and the lens at 0.5 rad (the scene's file in
+    /// `tests/fixtures/gltf_animation_pointer.json`, which
+    /// `tests/gltf_animation_pointer.rs` holds the loader to); the page's
+    /// camera follows the lens.
+    #[test]
+    fn the_dusk_comes_from_the_file() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = gltf_pointer_dusk::init();
+        gltf_pointer_dusk::animate(&mut app);
+        let noon_fov = app.camera.fov;
+        three_rs::testing::pin_time(Some(4000.0));
+        gltf_pointer_dusk::animate(&mut app);
+        three_rs::testing::pin_time(None);
+        assert!(
+            (noon_fov - 0.8_f64.to_degrees()).abs() < 1e-4,
+            "noon fov {noon_fov}"
+        );
+        assert!(
+            (app.camera.fov - 0.5_f64.to_degrees()).abs() < 1e-4,
+            "night fov {}",
+            app.camera.fov
+        );
+        let intensity = |name: &str| {
+            let node = app.gltf.scene.get_object_by_name(name).unwrap();
+            let object = node.borrow();
+            object.light().unwrap().light.intensity
+        };
+        assert_eq!(intensity("LampL"), 9.0);
+        assert_eq!(intensity("LampR"), 9.0);
+        assert!((intensity("Sun") - 0.06).abs() < 1e-6);
+        let sky = app.gltf.scene.get_object_by_name("Sky").unwrap();
+        let object = sky.borrow();
+        let color = object.mesh().unwrap().material.as_ref().unwrap().color;
+        for (got, want) in [(color.r, 0.03), (color.g, 0.04), (color.b, 0.12)] {
+            assert!((got - want).abs() < 1e-6, "night sky {color:?}");
         }
     }
 
