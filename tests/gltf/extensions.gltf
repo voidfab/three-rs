@@ -1,0 +1,682 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "three-rs tools/gltf_extensions_fixture.mjs"
+	},
+	"extensionsUsed": [
+		"KHR_lights_punctual",
+		"EXT_mesh_gpu_instancing"
+	],
+	"extensions": {
+		"KHR_lights_punctual": {
+			"lights": [
+				{
+					"name": "Key",
+					"type": "spot",
+					"color": [
+						1,
+						0.9,
+						0.8
+					],
+					"intensity": 40,
+					"range": 12,
+					"spot": {
+						"innerConeAngle": 0.2,
+						"outerConeAngle": 0.5
+					}
+				},
+				{
+					"name": "Sun",
+					"type": "directional",
+					"color": [
+						1,
+						0.95,
+						0.9
+					],
+					"intensity": 3
+				},
+				{
+					"type": "point",
+					"intensity": 10,
+					"range": 5
+				},
+				{
+					"name": "Rim",
+					"type": "spot"
+				},
+				{
+					"name": "Shared",
+					"type": "point",
+					"color": [
+						0.2,
+						0.4,
+						1
+					],
+					"intensity": 6
+				},
+				{
+					"name": "Twin",
+					"type": "spot",
+					"intensity": 5,
+					"spot": {
+						"outerConeAngle": 0.4
+					}
+				}
+			]
+		}
+	},
+	"cameras": [
+		{
+			"name": "Shot",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.6,
+				"aspectRatio": 1.5,
+				"znear": 0.1,
+				"zfar": 50
+			}
+		},
+		{
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.8,
+				"znear": 0.05
+			}
+		},
+		{
+			"name": "Plan",
+			"type": "orthographic",
+			"orthographic": {
+				"xmag": 2,
+				"ymag": 1.5,
+				"znear": 0.01,
+				"zfar": 20
+			}
+		},
+		{
+			"name": "Unused",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 1,
+				"znear": 0.5,
+				"zfar": 10
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "Leaf",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0
+					},
+					"targets": [
+						{
+							"POSITION": 1
+						},
+						{
+							"POSITION": 2
+						}
+					]
+				}
+			],
+			"weights": [
+				0.25,
+				0.5
+			],
+			"extras": {
+				"targetNames": [
+					"lift",
+					"spread"
+				]
+			}
+		},
+		{
+			"name": "Blade",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0
+					}
+				}
+			]
+		}
+	],
+	"nodes": [
+		{
+			"name": "Camera.Rig",
+			"translation": [
+				0,
+				1,
+				5
+			],
+			"children": [
+				1
+			]
+		},
+		{
+			"name": "Lens",
+			"camera": 0,
+			"rotation": [
+				-0.14943813247359922,
+				0,
+				0,
+				0.9887710779360422
+			]
+		},
+		{
+			"camera": 1,
+			"translation": [
+				-2,
+				1.5,
+				4
+			]
+		},
+		{
+			"name": "Plan",
+			"camera": 2,
+			"translation": [
+				0,
+				10,
+				0
+			],
+			"rotation": [
+				-0.7071067811865475,
+				0,
+				0,
+				0.7071067811865476
+			]
+		},
+		{
+			"name": "KeyLight",
+			"translation": [
+				2,
+				4,
+				3
+			],
+			"rotation": [
+				-0.38904500085688576,
+				-0.19452250042844288,
+				0,
+				0.9004471023526769
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 0
+				}
+			}
+		},
+		{
+			"name": "Sun",
+			"rotation": [
+				-0.45920638268141345,
+				0,
+				-0.13776191480442404,
+				0.8775825618903728
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 1
+				}
+			}
+		},
+		{
+			"translation": [
+				-1,
+				0.5,
+				0
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 2
+				}
+			}
+		},
+		{
+			"name": "RimLight",
+			"translation": [
+				-3,
+				2,
+				-2
+			],
+			"children": [
+				8
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 3
+				}
+			}
+		},
+		{
+			"name": "RimChild",
+			"translation": [
+				0,
+				0,
+				-1
+			]
+		},
+		{
+			"name": "SharedA",
+			"translation": [
+				1,
+				1,
+				1
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 4
+				}
+			}
+		},
+		{
+			"name": "SharedB",
+			"translation": [
+				-1,
+				1,
+				1
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 4
+				}
+			}
+		},
+		{
+			"translation": [
+				0,
+				1,
+				-1
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 4
+				}
+			}
+		},
+		{
+			"name": "Morph",
+			"mesh": 0,
+			"camera": 1,
+			"translation": [
+				0,
+				0.5,
+				0
+			],
+			"scale": [
+				2,
+				2,
+				2
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 2
+				}
+			}
+		},
+		{
+			"name": "TwinA",
+			"translation": [
+				3,
+				3,
+				0
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 5
+				}
+			}
+		},
+		{
+			"translation": [
+				-3,
+				3,
+				0
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 5
+				}
+			}
+		},
+		{
+			"name": "Tufts",
+			"mesh": 1,
+			"translation": [
+				0,
+				-1,
+				0
+			],
+			"extensions": {
+				"EXT_mesh_gpu_instancing": {
+					"attributes": {
+						"TRANSLATION": 10,
+						"_COLOR_0": 11
+					}
+				}
+			}
+		},
+		{
+			"mesh": 1,
+			"translation": [
+				2,
+				0,
+				-2
+			],
+			"extensions": {
+				"EXT_mesh_gpu_instancing": {
+					"attributes": {
+						"ROTATION": 12,
+						"SCALE": 13
+					}
+				}
+			}
+		}
+	],
+	"scenes": [
+		{
+			"name": "Stage",
+			"nodes": [
+				0,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14,
+				15,
+				16
+			]
+		}
+	],
+	"scene": 0,
+	"animations": [
+		{
+			"name": "Move",
+			"samplers": [
+				{
+					"input": 3,
+					"output": 4,
+					"interpolation": "CUBICSPLINE"
+				},
+				{
+					"input": 3,
+					"output": 5,
+					"interpolation": "CUBICSPLINE"
+				},
+				{
+					"input": 3,
+					"output": 6,
+					"interpolation": "CUBICSPLINE"
+				},
+				{
+					"input": 3,
+					"output": 7,
+					"interpolation": "CUBICSPLINE"
+				}
+			],
+			"channels": [
+				{
+					"sampler": 0,
+					"target": {
+						"node": 4,
+						"path": "translation"
+					}
+				},
+				{
+					"sampler": 1,
+					"target": {
+						"node": 1,
+						"path": "rotation"
+					}
+				},
+				{
+					"sampler": 2,
+					"target": {
+						"node": 3,
+						"path": "scale"
+					}
+				},
+				{
+					"sampler": 3,
+					"target": {
+						"node": 12,
+						"path": "weights"
+					}
+				}
+			]
+		},
+		{
+			"name": "Single",
+			"samplers": [
+				{
+					"input": 8,
+					"output": 9,
+					"interpolation": "CUBICSPLINE"
+				}
+			],
+			"channels": [
+				{
+					"sampler": 0,
+					"target": {
+						"node": 5,
+						"path": "translation"
+					}
+				}
+			]
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3",
+			"min": [
+				0,
+				0,
+				0
+			],
+			"max": [
+				1,
+				1,
+				0
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3",
+			"min": [
+				0,
+				0,
+				0
+			],
+			"max": [
+				0,
+				0,
+				0.5
+			]
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3",
+			"min": [
+				-0.25,
+				0,
+				0
+			],
+			"max": [
+				0.25,
+				0.5,
+				0
+			]
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5126,
+			"count": 4,
+			"type": "SCALAR",
+			"min": [
+				0
+			],
+			"max": [
+				2
+			]
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5126,
+			"count": 12,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 5,
+			"componentType": 5126,
+			"count": 12,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 6,
+			"componentType": 5126,
+			"count": 12,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 7,
+			"componentType": 5126,
+			"count": 24,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 8,
+			"componentType": 5126,
+			"count": 1,
+			"type": "SCALAR",
+			"min": [
+				0.75
+			],
+			"max": [
+				0.75
+			]
+		},
+		{
+			"bufferView": 9,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 10,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 11,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 12,
+			"componentType": 5126,
+			"count": 2,
+			"type": "VEC4"
+		},
+		{
+			"bufferView": 13,
+			"componentType": 5126,
+			"count": 2,
+			"type": "VEC3"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteOffset": 0,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 36,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 72,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 108,
+			"byteLength": 16
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 124,
+			"byteLength": 144
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 268,
+			"byteLength": 192
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 460,
+			"byteLength": 144
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 604,
+			"byteLength": 96
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 700,
+			"byteLength": 4
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 704,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 740,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 776,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 812,
+			"byteLength": 32
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 844,
+			"byteLength": 24
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 868,
+			"uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAA/AAAAAAAAAAAAAIA+AAAAAAAAAAAAAAAAAACAvgAAAAAAAAAAAACAPgAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAD8AAKA/AAAAQAAAAAAAAAAAAAAAAAAAAEAAAEBAAACAPwAAgD8AAAAAAACAvwAAAD8AAABAAAAAAAAAQEAAAIBAAAAAPwAAgL8AAIA/AAAAQAAAAEAAAIC/AAAAPwAAgD8AACBAAAAAQAAAAAAAAAA/AAAAwAAAgL8AAAAAAACAPwAAAEAAAEBAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdnXMPQAAAACYuH4/zczMPZqZmT4AAAAAzcxMvc3MTD7NzMw9zczMvQAAAAClO70+pTu9PgAAAAAMP1o/mpmZvs3MTD7NzMw9zcxMPQAAAADNzEy+mpmZPs3MzD0AAACAAAAAgE2Qr767enA/AACAPgAAAADNzEy+AAAAAM3MzD3NzMw9zczMPc3MzL2Utyg/AAAAAJS3KD/1hrk+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAAEAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAwD8AAAA/AACAPwAAAAAAAIC/AAAAPwAAAL8AAAAAAACAPwAAQD8AAKA/AAAAQAAAgD8AAIA/AACAvwAAAAAAAAAAAAAAwAAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAABAAACAvwAAgD8AAIA/AABAPwAAgD4AAIC/AAAAPwAAAAAAAADAzcxMPmZmZj8AAMA/AAAAAAAAAL8AAAA/AACAPwAAAAAAAAAAAAAAAAAAQD8AABBBAAAQQQAAEEEAAIC/AAAAQAAAQMAAAOBAAADgQAAA4EAAAIC/AAAAAAAAAEAAAAAAAAAAAAAAIEAAAIA/AAAAAAAAAEDNzEw+mpkZP83MzD2amZk+MzMzP83MTD4AAIA+AAAAP83MzD0AAAAATZCvPgAAAAC7enA/GtoPvgAAAIAa2g++peV6PwAAgD8AAAA/AACAPwAAAEAAAIA/AADAPw=="
+		}
+	]
+}

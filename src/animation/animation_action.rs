@@ -429,7 +429,12 @@ impl AnimationAction {
                 };
 
                 // Stands in for `interpolant.resultBuffer = binding.buffer`.
-                let n = property_mixer.value_size;
+                // A glTF `CUBICSPLINE` track's mixer is three times the
+                // property's size (`track.getValueSize()`) while its
+                // interpolant writes only the property, so only that much is
+                // copied: in three the rest of `incoming` is simply left as
+                // it was, and no binding reads past the property.
+                let n = property_mixer.value_size.min(values.len());
                 property_mixer.buffer[..n].copy_from_slice(&values[..n]);
 
                 match blend_mode {

@@ -15,9 +15,10 @@ use crate::animation::animation_utils;
 use crate::error::Error;
 use crate::math::interpolant::{Interpolant, InterpolantData};
 use crate::math::interpolants::{
-    bezier_interpolant, cubic_interpolant, discrete_interpolant, linear_interpolant,
-    quaternion_linear_interpolant, BezierHandles, BezierInterpolation, CubicInterpolation,
-    DiscreteInterpolation, LinearInterpolation, QuaternionLinearInterpolation,
+    bezier_interpolant, cubic_interpolant, discrete_interpolant, gltf_cubic_spline_interpolant,
+    linear_interpolant, quaternion_linear_interpolant, BezierHandles, BezierInterpolation,
+    CubicInterpolation, DiscreteInterpolation, GltfCubicSplineInterpolation, LinearInterpolation,
+    QuaternionLinearInterpolation,
 };
 
 /// `constants.js`' interpolation modes.
@@ -142,6 +143,9 @@ pub enum TrackInterpolant {
     Smooth(Interpolant<CubicInterpolation>),
     /// `QuaternionKeyframeTrack`'s `InterpolantFactoryMethodLinear`.
     QuaternionLinear(Interpolant<QuaternionLinearInterpolation>),
+    /// `GLTFLoader`'s `InterpolantFactoryMethodGLTFCubicSpline`: glTF's
+    /// `CUBICSPLINE` (see [`KeyframeTrack::set_gltf_cubic_spline`]).
+    GltfCubicSpline(Interpolant<GltfCubicSplineInterpolation>),
 }
 
 impl TrackInterpolant {
@@ -153,6 +157,7 @@ impl TrackInterpolant {
             Self::Bezier(i) => i.evaluate(t),
             Self::Smooth(i) => i.evaluate(t),
             Self::QuaternionLinear(i) => i.evaluate(t),
+            Self::GltfCubicSpline(i) => i.evaluate(t),
         }
     }
 
@@ -165,6 +170,7 @@ impl TrackInterpolant {
             Self::Bezier(i) => &mut i.data,
             Self::Smooth(i) => &mut i.data,
             Self::QuaternionLinear(i) => &mut i.data,
+            Self::GltfCubicSpline(i) => &mut i.data,
         }
     }
 
@@ -176,6 +182,7 @@ impl TrackInterpolant {
             Self::Bezier(i) => i.result_buffer(),
             Self::Smooth(i) => i.result_buffer(),
             Self::QuaternionLinear(i) => i.result_buffer(),
+            Self::GltfCubicSpline(i) => i.result_buffer(),
         }
     }
 }
@@ -198,6 +205,8 @@ pub struct KeyframeTrack {
     pub bezier_handles: Vec<BezierHandles>,
     value_type: TrackValueType,
     interpolation: InterpolationMode,
+    /// `createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline`.
+    gltf_cubic_spline: bool,
 }
 
 impl KeyframeTrack {
@@ -226,6 +235,7 @@ impl KeyframeTrack {
             bezier_handles: Vec::new(),
             value_type,
             interpolation: value_type.default_interpolation(),
+            gltf_cubic_spline: false,
         };
 
         track.set_interpolation(
@@ -327,6 +337,25 @@ impl KeyframeTrack {
         Ok(())
     }
 
+    /// Whether `GLTFLoader._createCubicSplineTrackInterpolant` replaced this
+    /// track's `createInterpolant` (`isInterpolantFactoryMethodGLTFCubicSpline`).
+    pub fn is_gltf_cubic_spline(&self) -> bool {
+        self.gltf_cubic_spline
+    }
+
+    /// `GLTFLoader._createCubicSplineTrackInterpolant( track )`: from now on
+    /// [`create_interpolant`](Self::create_interpolant) makes a
+    /// `GLTFCubicSplineInterpolant` (the quaternion one on a quaternion
+    /// track) over `getValueSize() / 3` components, since every keyframe holds
+    /// an in-tangent, a vertex and an out-tangent. The values are left as the
+    /// file has them, so `getValueSize()` stays three times the property's
+    /// size, as in three. `get_interpolation()` keeps reporting the mode the
+    /// track was made with; three's returns `undefined` for the replaced
+    /// factory, which nothing in the crate reads.
+    pub fn set_gltf_cubic_spline(&mut self) {
+        self.gltf_cubic_spline = true;
+    }
+
     /// `getInterpolation()`.
     pub fn get_interpolation(&self) -> InterpolationMode {
         self.interpolation
@@ -343,6 +372,19 @@ impl KeyframeTrack {
         let times = self.times.clone();
         let values = self.values.clone();
         let size = self.get_value_size();
+
+        if self.gltf_cubic_spline {
+            // `InterpolantFactoryMethodGLTFCubicSpline( result )`.
+            return Some(TrackInterpolant::GltfCubicSpline(
+                gltf_cubic_spline_interpolant(
+                    times,
+                    values,
+                    size / 3,
+                    result,
+                    self.value_type == TrackValueType::Quaternion,
+                ),
+            ));
+        }
 
         Some(match self.interpolation {
             InterpolationMode::Discrete => {

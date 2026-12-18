@@ -261,6 +261,9 @@ pub enum GltfError {
         /// The decoder's message, or the extension rule that was broken.
         reason: String,
     },
+    /// A `KHR_lights_punctual` light whose `type` is not `point`, `spot` or
+    /// `directional` (`GLTFLightsExtension._loadLight` throws).
+    UnexpectedLightType(String),
 }
 
 impl fmt::Display for Error {
@@ -368,6 +371,7 @@ impl fmt::Display for GltfError {
                 buffer_view,
                 reason,
             } => write!(f, "bufferView {buffer_view}: MeshoptDecoder: {reason}"),
+            Self::UnexpectedLightType(kind) => write!(f, "Unexpected light type: {kind}"),
         }
     }
 }
