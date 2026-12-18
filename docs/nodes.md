@@ -3221,8 +3221,11 @@ way (`trunc` then `rem_euclid( 256 )`).
   for the sky's gradient and MaterialX's `mx_noise_vec3` with the time, which
   are other issues. The storage-3D path has a WGSL and naga test but no
   graded frame until that rung lands.
-* **The unfilterable 3-D sample** (§31.3) and **`RenderTarget3D`** and
-  **KTX2** volumes, the last two out of the issue's scope.
+* **The unfilterable 3-D sample** (§31.3) and **KTX2** volumes, the last
+  out of the issue's scope. **`RenderTarget3D`** is here since TRS44
+  (`RenderTarget::new_3d`, drawn a slice at a time with
+  `set_render_target_face`; `tests/renderer_layered_targets.rs`,
+  `webgpu_rendertarget_2d-array_3d`).
 
 ## 32. Shadow filters, `filterNode` / `shadowNode`, and VSM (`webgpu_shadowmap_vsm`, `webgpu_shadowmap_pointlight`)
 

@@ -485,7 +485,7 @@ viewer (the last ten since TRS35;
 `webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37;
 `webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39;
 the round's three since TRS42;
-`webgpu_compute_sort_bitonic` since TRS44).
+`webgpu_compute_sort_bitonic` and `webgpu_rendertarget_2d-array_3d` since TRS44).
 A row whose third cell opens with **canvas only** is the column's
 canvas-only variant (TRS39): three's frame carries the page's DOM text,
 which the port does not draw, so the port's frame is held to three's WebGPU
@@ -533,6 +533,7 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_lights_pointlights` | 208 of 100000 (the port's frame misses the reference by the same 208) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_compute_texture_pingpong` | 10693 of 100000 (the port's frame misses the reference by the same 10693) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_compute_sort_bitonic` | 16758 of 100000 with three's timers held (three's reference is a later step; with them running, three's frame is whichever step the browser reached, TRS44) | 0 of 100000 (pass; 0 at any RGB difference; three's frame taken with the page's timers held, `held_timers`) |
+| `webgpu_rendertarget_2d-array_3d` | 9387 of 100000 with three's timers held (three's frame carries the page's DOM: its title and four view captions over the canvas; its reference is a later state of the copy loop) | **canvas only**: 0 of 100000 against three's canvas alone, taken with the page's timers held, `held_timers` (pass; 0 at any RGB difference); 1281 of 100000 against three's full frame, every pixel of it the DOM (TRS44) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

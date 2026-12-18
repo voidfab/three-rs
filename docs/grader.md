@@ -357,6 +357,17 @@ Three's held frame misses its reference (a later step) by 16758 of 100000
 on the M2 Max, and the port's frame matches it, 0 of 100000 (0 at any RGB
 difference).
 
+The second is `webgpu_rendertarget_2d-array_3d` (TRS44), canvas only as
+well: a `setInterval` (50 ms) draws the next slice of a head volume into
+an array and a 3D render target, and the page's title and four DOM
+captions sit over the canvas. Its rung names the page as a string, the
+hyphen a Rust module cannot spell (`local_rung!(
+"webgpu_rendertarget_2d-array_3d", module, canvas_only, held_timers )`),
+and both of three's captures are taken with the timers held. Three's held
+frame misses its reference by 9387; the port's frame is 1281 off three's
+full frame, every pixel of it the DOM, and 0 off three's canvas (0 at any
+RGB difference).
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the
