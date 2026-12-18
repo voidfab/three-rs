@@ -1,0 +1,211 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "Created by RapidCompact v5.4.0-rc4 | www.rapidcompact.com",
+		"copyright": "LightsPunctualLamp (c) 2021 DGG, CC-BY-4.0, from KhronosGroup/glTF-Sample-Assets; only its nodes, scene and KHR_lights_punctual lights are kept (meshes, materials and textures removed)"
+	},
+	"extensionsUsed": [
+		"KHR_lights_punctual"
+	],
+	"extensions": {
+		"KHR_lights_punctual": {
+			"lights": [
+				{
+					"color": [
+						1,
+						0.6318749785423279,
+						0.23909975588321689
+					],
+					"intensity": 15,
+					"name": "Point",
+					"type": "point"
+				},
+				{
+					"intensity": 1.5,
+					"name": "Point.002",
+					"type": "point"
+				},
+				{
+					"color": [
+						0.21223080158233645,
+						0.5906190276145935,
+						0.5583405494689941
+					],
+					"intensity": 80,
+					"name": "Point.003",
+					"type": "point"
+				},
+				{
+					"color": [
+						0.21223080158233645,
+						0.5906190276145935,
+						0.5583405494689941
+					],
+					"intensity": 80,
+					"name": "Point.001",
+					"type": "point"
+				},
+				{
+					"color": [
+						1,
+						0.6278365254402161,
+						0.5012403726577759
+					],
+					"intensity": 180,
+					"name": "Point.004",
+					"type": "point"
+				}
+			]
+		}
+	},
+	"nodes": [
+		{},
+		{},
+		{},
+		{
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 0
+				}
+			},
+			"matrix": [
+				1,
+				0,
+				0,
+				0,
+				0,
+				3.422854177870249e-08,
+				-0.9999999657714582,
+				0,
+				0,
+				0.9999999657714582,
+				3.422854177870249e-08,
+				0,
+				0.04622355476021767,
+				0.9077973365783693,
+				0.006696629337966442,
+				1
+			],
+			"name": "Point_Orientation"
+		},
+		{
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 1
+				}
+			},
+			"matrix": [
+				1,
+				0,
+				0,
+				0,
+				0,
+				3.422854177870249e-08,
+				-0.9999999657714582,
+				0,
+				0,
+				0.9999999657714582,
+				3.422854177870249e-08,
+				0,
+				0.1754562258720398,
+				-0.7642198801040649,
+				-0.005704082548618317,
+				1
+			],
+			"name": "Point.002_Orientation"
+		},
+		{
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 2
+				}
+			},
+			"matrix": [
+				1,
+				0,
+				0,
+				0,
+				0,
+				3.422854177870249e-08,
+				-0.9999999657714582,
+				0,
+				0,
+				0.9999999657714582,
+				3.422854177870249e-08,
+				0,
+				0.13761821389198303,
+				2.066983699798584,
+				-1.178986430168152,
+				1
+			],
+			"name": "Point.001_Orientation"
+		},
+		{
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 3
+				}
+			},
+			"matrix": [
+				1,
+				0,
+				0,
+				0,
+				0,
+				3.422854177870249e-08,
+				-0.9999999657714582,
+				0,
+				0,
+				0.9999999657714582,
+				3.422854177870249e-08,
+				0,
+				0.0442890003323555,
+				0.25436437129974365,
+				-1.209032416343689,
+				1
+			],
+			"name": "Point.003_Orientation"
+		},
+		{
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 4
+				}
+			},
+			"matrix": [
+				1,
+				0,
+				0,
+				0,
+				0,
+				3.422854177870249e-08,
+				-0.9999999657714582,
+				0,
+				0,
+				0.9999999657714582,
+				3.422854177870249e-08,
+				0,
+				0.2920210361480713,
+				1.0323998928070068,
+				1.5589159727096558,
+				1
+			],
+			"name": "Point.004_Orientation"
+		}
+	],
+	"scenes": [
+		{
+			"nodes": [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7
+			]
+		}
+	],
+	"scene": 0
+}
