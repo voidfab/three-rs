@@ -54,8 +54,10 @@
 //!
 //! `EXT_mesh_gpu_instancing` (`GLTFMeshGpuInstancing`) makes each of an
 //! instanced node's meshes an `InstancedMesh` of its instance TRS, with
-//! `_COLOR_0` as its `instanceColor`; other custom instance attributes are
-//! not carried, and a skinned node stays a `SkinnedMesh`.
+//! `_COLOR_0` as its `instanceColor`, every other custom instance attribute
+//! (`_ID`, `_FEATURE_ID_0`, ...) as an `InstancedBufferAttribute` of that
+//! name on a copy of the mesh's geometry; a skinned node stays a
+//! `SkinnedMesh`.
 //!
 //! `KHR_animation_pointer` channels become tracks on materials, lights,
 //! cameras and nodes, as three's `webgl_loader_gltf_animation_pointer` page
@@ -1524,6 +1526,37 @@ impl GltfLoader {
                 values.iter().map(|&v| v as f32).collect(),
                 *item_size,
             ));
+        }
+        // `// Add instance attributes to the geometry, excluding TRS.`: every
+        // other attribute (`_ID`, `_FEATURE_ID_0`, ...) becomes an
+        // `InstancedBufferAttribute` of that name on a copy of the geometry,
+        // `// so per-instance data are not shared`. three's copy shares the
+        // source's attributes; this one clones them (a `BufferAttribute` is
+        // a value here), which draws the same. `GltfPrimitive::geometry`
+        // stays the source geometry, as `mesh.geometry` was before the copy.
+        let mut custom = attributes
+            .keys()
+            .filter(|name| {
+                !matches!(
+                    name.as_str(),
+                    "TRANSLATION" | "ROTATION" | "SCALE" | "_COLOR_0"
+                )
+            })
+            .peekable();
+        if custom.peek().is_some() {
+            let mut geometry = (*instanced_mesh.mesh.geometry).clone();
+            for name in custom {
+                if let Some((values, item_size)) = read.get(name.as_str()) {
+                    geometry.set_attribute(
+                        name,
+                        BufferAttribute::new_instanced(
+                            values.iter().map(|&v| v as f32).collect(),
+                            *item_size,
+                        ),
+                    );
+                }
+            }
+            instanced_mesh.mesh.geometry = Rc::new(geometry);
         }
         Ok(payload)
     }
