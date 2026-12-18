@@ -529,7 +529,13 @@ fn a_visibility_pointer_hides_and_shows_its_node() {
     let mut mixer = AnimationMixer::new(Box::new(gltf.scene_resolver()));
     let action = mixer.clip_action(clip, None, None);
     mixer.play(action);
-    let visible = |name: &str| gltf.scene.get_object_by_name(name).unwrap().borrow().visible;
+    let visible = |name: &str| {
+        gltf.scene
+            .get_object_by_name(name)
+            .unwrap()
+            .borrow()
+            .visible
+    };
     // Keys at 0, 0.5, 1.25 and 2: Body 1 0 1 0 (STEP), Morph 0 1 1 0
     // (LINEAR, played discretely), Window 255 0 3 0 normalized.
     for (t, body, morph, window) in [
@@ -567,9 +573,8 @@ fn a_boolean_track_binds_to_visible() {
     use three_rs::animation::{AnimationBlendMode, AnimationClip, KeyframeTrack};
     let gltf = GltfLoader::load(root().join("tests/gltf/animation_pointer.gltf")).unwrap();
     // The clip runs 0 to 2 s, so 1.5 s is inside it, not wrapped.
-    let track =
-        KeyframeTrack::boolean("Slider.visible", vec![0.0, 1.0, 2.0], &[false, true, true])
-            .unwrap();
+    let track = KeyframeTrack::boolean("Slider.visible", vec![0.0, 1.0, 2.0], &[false, true, true])
+        .unwrap();
     let clip = AnimationClip::new("blink", -1.0, vec![track], AnimationBlendMode::Normal);
     let mut mixer = AnimationMixer::new(Box::new(gltf.scene_resolver()));
     let action = mixer.clip_action(&clip, None, None);

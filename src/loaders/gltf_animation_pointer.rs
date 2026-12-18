@@ -244,7 +244,11 @@ fn is_node_boolean(property: &str) -> bool {
 /// track names a boolean property of its target. Only a node's are known
 /// here; the plugin maps no pointer to a material's, light's or camera's
 /// boolean, so those tracks bind to nothing either way.
-pub(crate) fn looks_like_bool(mapped: &MappedPointer, item_size: usize, unsigned_byte: bool) -> bool {
+pub(crate) fn looks_like_bool(
+    mapped: &MappedPointer,
+    item_size: usize,
+    unsigned_byte: bool,
+) -> bool {
     if item_size != 1 || !unsigned_byte || mapped.kind != PointerKind::Node {
         return false;
     }
@@ -337,7 +341,10 @@ fn one_track(
     // `v > 0`, discrete (module docs for a cubic one).
     if boolean {
         let keys: Vec<bool> = if cubic {
-            values.chunks_exact(3).map(|triple| triple[1] > 0.0).collect()
+            values
+                .chunks_exact(3)
+                .map(|triple| triple[1] > 0.0)
+                .collect()
         } else {
             values.iter().map(|&v| v > 0.0).collect()
         };
@@ -1099,7 +1106,15 @@ mod tests {
             name: "Lamp".into(),
             node: None,
         };
-        let tracks = pointer_tracks(&visible, &target, &[0.0, 1.0, 2.0], &[1.0, 0.0, 0.2], 1, "LINEAR", true);
+        let tracks = pointer_tracks(
+            &visible,
+            &target,
+            &[0.0, 1.0, 2.0],
+            &[1.0, 0.0, 0.2],
+            1,
+            "LINEAR",
+            true,
+        );
         assert_eq!(tracks.len(), 1);
         assert_eq!(tracks[0].name, ".nodes.Lamp.visible");
         assert_eq!(tracks[0].value_type().value_type_name(), "bool");
