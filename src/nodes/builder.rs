@@ -3220,7 +3220,10 @@ impl NodeBuilder {
         // held in `c`.
         let coord_ty = if dim3 { "vec3<u32>" } else { "vec2<u32>" };
         let scoord = match coord.node() {
-            Node::Join { args, .. } => {
+            // A signed join is converted whole, as three's `format()` does:
+            // `vec2<u32>( vec2<i32>( … ) )`, since `vec2<u32>( i32( … ), … )`
+            // is not WGSL (TRS42, `webgpu_compute_texture_pingpong`).
+            Node::Join { args, ty } if !matches!(ty, Type::IVec2 | Type::IVec3) => {
                 let parts: Vec<String> = args.iter().map(|a| self.generate(a)).collect();
                 format!("{coord_ty}( {} )", parts.join(", "))
             }

@@ -333,6 +333,50 @@ fn storage_3d_texture_is_written_and_sampled() {
     assert!(program.fragment_wgsl.contains("textureSampleLevel( "));
 }
 
+/// `textureStore( t, ivec2( int( x ), int( y ) ), v )`, as
+/// `webgpu_compute_texture_pingpong`'s blur kernel writes: three builds the
+/// coordinate as a `uvec2` whatever its own type (`uvNode.build( builder,
+/// 'uvec2' )`), so an `ivec2` join is converted whole, `vec2<u32>(
+/// vec2<i32>( … ) )`. A `uvec2( a, b )` keeps its parts, `vec2<u32>( a, b )`.
+/// Before TRS42 the port spliced any join's parts into the `vec2<u32>`, and
+/// `vec2<u32>( i32( … ), i32( … ) )` fails naga's validation.
+#[test]
+fn an_ivec2_store_coordinate_is_converted_whole() {
+    use three_rs::nodes::tsl::{
+        float, instance_index, ivec2, join, storage_texture, texture_store, uint, vec4_join,
+    };
+    use three_rs::nodes::{ComputeFlow, Type};
+    use three_rs::Texture;
+
+    let target = Texture::storage(8, 8);
+    let storage = storage_texture(&target);
+    let i = instance_index();
+    let (x, y) = (i.modulo(uint(8)), i.div(uint(8)));
+    let value = vec4_join(vec![float(1.0), float(0.0), float(0.0), float(1.0)]);
+
+    let signed = texture_store(
+        &storage,
+        ivec2(x.to(Type::I32), y.to(Type::I32)),
+        value.clone(),
+    );
+    let kernel = NodeBuilder::new().build_compute(&ComputeFlow::new(vec![signed], 64));
+    validate(&kernel.wgsl, "ivec2 store kernel");
+    assert!(
+        kernel.wgsl.contains("textureStore( nodeUniform0, vec2<u32>( vec2<i32>( "),
+        "{}",
+        kernel.wgsl
+    );
+
+    let unsigned = texture_store(&storage, join(Type::UVec2, vec![x, y]), value);
+    let kernel = NodeBuilder::new().build_compute(&ComputeFlow::new(vec![unsigned], 64));
+    validate(&kernel.wgsl, "uvec2 store kernel");
+    assert!(
+        kernel.wgsl.contains("textureStore( nodeUniform0, vec2<u32>( ( instanceIndex % 8u ), "),
+        "{}",
+        kernel.wgsl
+    );
+}
+
 /// `texture3D( map, uvw ).r` with no level, in a fragment: three builds the
 /// texture node as a `float`, so the fetch itself is narrowed and its var is
 /// an `f32` (`nodeVar = textureSample( … ).x`), as `webgpu_postprocessing_fog`'s
