@@ -233,8 +233,8 @@ pub fn animate(app: &mut App) {
     );
     app.camera.look_at(&Vector3::new(0.0, 0.0, 0.0));
 
-    for i in 0..COUNT {
-        app.mixer.set_time(time + app.time_offsets[i]);
+    for (i, offset) in app.time_offsets.iter().enumerate() {
+        app.mixer.set_time(time + offset);
 
         let dummy = app.dummy.borrow();
         app.mesh.borrow_mut().set_morph_at(i, &dummy);

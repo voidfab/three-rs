@@ -711,9 +711,16 @@ pub fn animate(app: &mut App) {
 
     let elapsed = app.timer.get_elapsed();
 
-    for i in 0..app.time_offsets.len() {
-        app.mixer.set_time(elapsed + app.time_offsets[i]);
-        apply_proportions(&app.proportion_bones, &app.variations[i]);
+    let poses: Vec<(f64, Variation)> = app
+        .time_offsets
+        .iter()
+        .copied()
+        .zip(app.variations.iter().copied())
+        .collect();
+
+    for (i, (offset, variation)) in poses.into_iter().enumerate() {
+        app.mixer.set_time(elapsed + offset);
+        apply_proportions(&app.proportion_bones, &variation);
         app.animated_object.update_matrix_world(true);
 
         for state in &app.skeleton_states {
@@ -726,7 +733,6 @@ pub fn animate(app: &mut App) {
             }
         }
 
-        let variation = app.variations[i];
         update_instance_matrix(app, i, &variation);
     }
 
