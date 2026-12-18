@@ -755,6 +755,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Dependencies** (TRS41): basisu 0.1.0 to 0.1.1, draco-core 2.5.1 to
+  2.6.0, image-webp 0.2.4 to 0.2.5, in Cargo.lock only (upstream's
+  dependabot #386, #385, #387; the manifest's ranges already allow them).
+  Proof for basisu: `tests/ktx2_loader.rs` and `webgpu_loader_texture_ktx2`'s
+  canvas-only grade (0 of 100000), both on the M2 Max.
 - **`webgpu_reflection_blurred` grades 99 on Metal, three's own count**
   (TRS30): it scored 97 until TRS26's d8c1069 (the entry below), which
   negates the page's background `normalWorld` for its `BackSide` material
