@@ -88,6 +88,35 @@ macro_rules! manifest {
     };
 }
 
+/// A row's `film` flag: its page's own `film( app, delta )`.
+macro_rules! example_film {
+    ($module:ident, $app:ident, $delta:ident) => {{
+        let _ = (&$app, $delta);
+        false
+    }};
+    ($module:ident, $app:ident, $delta:ident, film $(, $flag:ident )*) => {
+        $module::film($app, $delta)
+    };
+    ($module:ident, $app:ident, $delta:ident, $other:ident $(, $flag:ident )*) => {
+        example_film!($module, $app, $delta $(, $flag )*)
+    };
+}
+
+/// A row's `pointer` flag: its page's own `pointer_move( app, x, y )`.
+macro_rules! example_pointer {
+    ($module:ident, $app:ident, $x:ident, $y:ident) => {{
+        let _ = (&$app, $x, $y);
+        false
+    }};
+    ($module:ident, $app:ident, $x:ident, $y:ident, pointer $(, $flag:ident )*) => {{
+        $module::pointer_move($app, $x, $y);
+        true
+    }};
+    ($module:ident, $app:ident, $x:ident, $y:ident, $other:ident $(, $flag:ident )*) => {
+        example_pointer!($module, $app, $x, $y $(, $flag )*)
+    };
+}
+
 /// Declares the viewer's whole knowledge of the examples: one line per
 /// example, giving its enum name, its module and the file to include.
 ///
@@ -98,7 +127,7 @@ macro_rules! manifest {
 /// each example's `animate()` and carried a table of their camera targets and
 /// renderer options, and each of those was a place to get an example wrong.
 macro_rules! examples {
-    ( $( $kind:ident $variant:ident , $module:ident , $path:literal $( , $name:literal )? $( , $aw:ident )? ; )* ) => {
+    ( $( $kind:ident $variant:ident , $module:ident , $path:literal $( , $name:literal )? $( , $flag:ident )* ; )* ) => {
         $(
             #[path = $path]
             #[allow(dead_code)] // each module's `main()` is unused here
@@ -142,7 +171,7 @@ macro_rules! examples {
             /// Builds the example's scene through its own `init()`.
             fn build_raw(which: Which) -> Self {
                 match which {
-                    $( Which::$variant => Example::$variant(example_init!($module $( $aw )?)), )*
+                    $( Which::$variant => Example::$variant(example_init!($module $( $flag )*)), )*
                 }
             }
 
@@ -164,6 +193,24 @@ macro_rules! examples {
             fn resize_example(&mut self, width: f64, height: f64) {
                 match self {
                     $( Example::$variant(app) => $module::resize(app, width, height), )*
+                }
+            }
+
+            /// One step of `delta` seconds along the page's own film path
+            /// (a row flagged `film`): a synthetic pointer or camera path,
+            /// moved as a user would. False for a page without one.
+            fn film_path(&mut self, delta: f64) -> bool {
+                match self {
+                    $( Example::$variant(app) => example_film!($module, app, delta $(, $flag )*), )*
+                }
+            }
+
+            /// The page's own `pointermove` listener at the cursor (a row
+            /// flagged `pointer`), beside its controls. False for a page
+            /// that does not listen.
+            fn pointer_move(&mut self, x: f64, y: f64) -> bool {
+                match self {
+                    $( Example::$variant(app) => example_pointer!($module, app, x, y $(, $flag )*), )*
                 }
             }
 
@@ -737,6 +784,10 @@ impl ApplicationHandler for Viewer {
                 if let Some((controls, mut camera)) = scene.controls_and_camera() {
                     controls.pointer_move(&mut camera, &event);
                 }
+                // The page's own `pointermove` listener, beside its controls,
+                // as the browser dispatches both (compute_birds' ray,
+                // tsl_vfx_linkedparticles' spawn point).
+                scene.pointer_move(self.cursor.0, self.cursor.1);
             }
 
             WindowEvent::MouseWheel { delta, .. } => {
@@ -910,6 +961,28 @@ fn drive(
     Ok(())
 }
 
+/// `--film`'s step, `1 / 60` s: the page's own film path where its row has
+/// one (a synthetic pointer, a held key, a drag), else one step of its
+/// `OrbitControls`' own `autoRotate` at three's default speed (one turn in
+/// 30 s), the page's settings put back after it, as the pages crate's
+/// `film_orbit` does for a host's film.
+fn film_step(scene: &mut Example) -> Result<(), &'static str> {
+    const DELTA: f64 = 1.0 / 60.0;
+    if scene.film_path(DELTA) {
+        return Ok(());
+    }
+    let (controls, mut camera) = scene
+        .controls_and_camera()
+        .ok_or("this example has neither a film path nor OrbitControls for --film")?;
+    let (auto_rotate, speed) = (controls.auto_rotate, controls.auto_rotate_speed);
+    controls.auto_rotate = true;
+    controls.auto_rotate_speed = 2.0;
+    controls.update(&mut camera, Some(DELTA));
+    controls.auto_rotate = auto_rotate;
+    controls.auto_rotate_speed = speed;
+    Ok(())
+}
+
 // Report filesystem and PNG errors to the caller,
 // including errors on the final flush, before claiming that the file exists.
 fn save_png(path: &str, width: u32, height: u32, pixels: &[u8]) -> Result<(), String> {
@@ -934,6 +1007,7 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
         series,
         perf,
         pace,
+        film,
         ..
     } = options;
     let path = shot.as_deref();
@@ -962,6 +1036,9 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
             drive(&mut scene, size, orbit, zoom, pan)?;
 
             for _ in 0..frames {
+                if film {
+                    film_step(&mut scene)?;
+                }
                 scene.animate();
             }
 
@@ -1010,6 +1087,9 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
     let mut samples = Vec::with_capacity(frames as usize);
     let run = Instant::now();
     for frame in 0..frames {
+        if film {
+            film_step(&mut scene)?;
+        }
         let t0 = Instant::now();
         scene.animate();
         let cpu = t0.elapsed();

@@ -5353,10 +5353,15 @@ impl Renderer {
             }
         }
 
-        // `time` is the render group's one uniform a kernel can read; it is
-        // the `NodeFrame`'s, which the last `render()` advanced.
+        // The render group's clock, as a kernel reads it: three's `time`,
+        // `deltaTime` and `frameId` update from the `NodeFrame` on each render
+        // id, and `compute()` takes one, so a kernel sees the frame the last
+        // `render()` advanced (TRS42: `deltaTime` was 0 here, and the linked
+        // particles never moved; tests/renderer_compute_delta_time.rs).
         let uniforms = UniformContext {
             time: self.node_frame.time,
+            delta_time: self.node_frame.delta_time,
+            frame_id: self.node_frame.frame_id as u32,
             ..Default::default()
         };
         let bind_groups = self.compute_bind_groups(program.cache_key, &program, &uniforms);

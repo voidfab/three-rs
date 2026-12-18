@@ -32,6 +32,9 @@ With --headless or --screenshot
                      (tools/perf-parity.mjs reads it)
       --pace HZ      Start each frame on the next tick of a HZ clock, as vsync
                      would (for energy at the browser's frame rate)
+      --film         Before each frame, step the page's film path by 1/60 s: its
+                     own (a synthetic pointer on compute_birds and
+                     tsl_vfx_linkedparticles), else an OrbitControls orbit
 
 With a running clock, also expect a performance strip under target/e2e
 and a second .present.png for the window presentation when saving a PNG.
@@ -56,6 +59,8 @@ pub(super) struct Options {
     pub perf: Option<String>,
     /// `--pace`: the frame clock, Hz.
     pub pace: Option<f64>,
+    /// `--film`: step the page's film path before each frame.
+    pub film: bool,
 }
 
 fn number(flag: &str, value: &str) -> Result<f64, String> {
@@ -106,6 +111,7 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
     let mut series = false;
     let mut perf = None;
     let mut pace = None;
+    let mut film = false;
     let mut seen = BTreeSet::new();
     let mut args = args.iter().map(String::as_str);
     while let Some(arg) = args.next() {
@@ -120,6 +126,7 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
         match arg {
             "--list" => return Err("use --list on its own".into()),
             "--headless" => headless = true,
+            "--film" => film = true,
             "--screenshot" => {
                 let path = next()?;
                 if std::path::Path::new(path).is_dir() || path.ends_with(std::path::is_separator) {
@@ -197,6 +204,7 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
     if !headless {
         for flag in [
             "--frames", "--time", "--times", "--orbit", "--pan", "--zoom", "--perf", "--pace",
+            "--film",
         ] {
             if seen.contains(flag) {
                 return Err(format!("{flag} requires --headless or --screenshot"));
@@ -216,5 +224,6 @@ pub(super) fn parse() -> Result<Option<Options>, String> {
         series,
         perf,
         pace,
+        film,
     }))
 }

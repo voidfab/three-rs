@@ -11,15 +11,22 @@ macro_rules! example_name {
 }
 
 /// The example's `init()`, driven to completion when it is `async` — a row
-/// that ends in `await`, for a page whose `init()` awaits something. Native
+/// that carries `await`, for a page whose `init()` awaits something. Native
 /// code can block, and the futures a port's `init()` awaits (a readback) are
 /// already finished natively, so blocking on them is free.
+///
+/// A row's trailing words are flags, in any order: `await`, and for the
+/// viewer `film` (the page has its own film path, `film( app, delta )`) and
+/// `pointer` (the page listens to the pointer, `pointer_move( app, x, y )`).
 macro_rules! example_init {
     ($module:ident) => {
         $module::init()
     };
-    ($module:ident await) => {
+    ($module:ident await $( $flag:ident )*) => {
         pollster::block_on($module::init())
+    };
+    ($module:ident $other:ident $( $flag:ident )*) => {
+        example_init!($module $( $flag )*)
     };
 }
 
@@ -213,6 +220,9 @@ examples! {
     viewer SkinningInstancingIndividual, webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs";
     viewer CustomFog, webgpu_custom_fog, "../../examples/webgpu_custom_fog.rs";
     viewer MaterialsEnvmapsBpcem, webgpu_materials_envmaps_bpcem, "../../examples/webgpu_materials_envmaps_bpcem.rs";
-    viewer ComputeBirds, webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs";
+    viewer ComputeBirds, webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs", film, pointer;
     viewer MaterialxNoise, webgpu_materialx_noise, "../../examples/webgpu_materialx_noise.rs";
+    viewer TslVfxLinkedparticles, webgpu_tsl_vfx_linkedparticles, "../../examples/webgpu_tsl_vfx_linkedparticles.rs", film, pointer;
+    viewer LightsPointlights, webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs";
+    viewer ComputeTexturePingpong, webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs";
 }

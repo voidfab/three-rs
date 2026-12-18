@@ -812,6 +812,18 @@ mod webgpu_compute_birds;
 #[allow(dead_code)]
 mod webgpu_materialx_noise;
 
+#[path = "../../examples/webgpu_tsl_vfx_linkedparticles.rs"]
+#[allow(dead_code)]
+mod webgpu_tsl_vfx_linkedparticles;
+
+#[path = "../../examples/webgpu_lights_pointlights.rs"]
+#[allow(dead_code)]
+mod webgpu_lights_pointlights;
+
+#[path = "../../examples/webgpu_compute_texture_pingpong.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_texture_pingpong;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -7028,6 +7040,43 @@ fn webgpu_compute_birds() {
 #[ignore = "locally graded on Metal (TRS38): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materialx_noise`"]
 fn webgpu_materialx_noise() {
     local_rung!(webgpu_materialx_noise);
+}
+
+/// `webgpu_tsl_vfx_linkedparticles`: 8192 particles pushed by a MaterialX
+/// turbulence field in a compute kernel that also finds each live particle's
+/// two nearest neighbours (a loop over every particle) and writes two link
+/// quads into a storage buffer the links mesh draws as its positions and
+/// colours; spawned five a frame along the pointer's path; additive sprites
+/// and links inside a black, flat-shaded, metallic inverted icosahedron lit by
+/// a point light, under bloom and ACES. On the graded frame the five new
+/// particles are black (`pcurve( 1 - life, 8, 1 )` is 0 at a life of 1) and
+/// the links have no opacity, so the frame is the lit shell.
+#[test]
+#[ignore = "locally graded on Metal (TRS42): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_tsl_vfx_linkedparticles`"]
+fn webgpu_tsl_vfx_linkedparticles() {
+    local_rung!(webgpu_tsl_vfx_linkedparticles);
+}
+
+/// `webgpu_lights_pointlights`: `WaltHead.obj` broken into a tetrahedron per
+/// triangle, each pushed out along its face normal by a pulse of the clock
+/// and by the nearness of two circling point lights (a `positionNode` on a
+/// `MeshPhongNodeMaterial`), red and blue, each with a small sphere, over a
+/// dim ambient light.
+#[test]
+#[ignore = "locally graded on Metal (TRS42): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_lights_pointlights`"]
+fn webgpu_lights_pointlights() {
+    local_rung!(webgpu_lights_pointlights);
+}
+
+/// `webgpu_compute_texture_pingpong`: two 512 x 512 half-float storage
+/// textures; a kernel fills one with hashed noise, and each frame another
+/// reads one through a read-only storage binding (`textureLoad`), averages
+/// five texels in an X and writes the result, 5% brighter, into the other,
+/// which a unit plane shows under an orthographic camera.
+#[test]
+#[ignore = "locally graded on Metal (TRS42): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_texture_pingpong`"]
+fn webgpu_compute_texture_pingpong() {
+    local_rung!(webgpu_compute_texture_pingpong);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
