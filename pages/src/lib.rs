@@ -277,7 +277,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 69);
+        assert_eq!(NAMES.len(), 71);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
