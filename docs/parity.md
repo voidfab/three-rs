@@ -7,7 +7,7 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | area | rows | Present | Partial | Absent | N.A. | Present of applicable |
 |---|---|---|---|---|---|---|
 | math | 29 | 27 | 2 | 0 | 0 | 93% |
-| core | 29 | 11 | 8 | 7 | 3 | 42% |
+| core | 29 | 11 | 9 | 6 | 3 | 42% |
 | geometries | 21 | 21 | 0 | 0 | 0 | 100% |
 | extras | 21 | 17 | 0 | 2 | 2 | 89% |
 | animation | 14 | 13 | 1 | 0 | 0 | 93% |
@@ -26,8 +26,8 @@ This matrix judges every exported name in three.js revision 5f610f5 (r187) — `
 | addons/controls | 11 | 1 | 6 | 4 | 0 | 9% |
 | addons/loaders | 71 | 14 | 5 | 52 | 0 | 20% |
 | addons/postprocessing | 30 | 0 | 0 | 0 | 30 | — |
-| addons/other | 151 | 55 | 8 | 62 | 26 | 44% |
-| **total** | **1366** | **911** | **142** | **187** | **126** | **73%** |
+| addons/other | 152 | 56 | 9 | 61 | 26 | 44% |
+| **total** | **1367** | **912** | **144** | **185** | **126** | **73%** |
 
 TSL by family:
 
@@ -183,7 +183,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## core
 
-29 rows: 11 Present, 8 Partial, 7 Absent, 3 N.A.
+29 rows: 11 Present, 9 Partial, 6 Absent, 3 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -197,8 +197,8 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `Uint8BufferAttribute` | Partial | BufferAttribute::new_integer (src/core/buffer_geometry.rs:162) | no test | values held as f32, uploaded as u32; no normalized |
 | `Int8BufferAttribute` | Partial | BufferAttribute::new (src/core/buffer_geometry.rs:136) | no test | no signed-int/normalized storage; values widened to f32 |
 | `BufferAttribute` | Present | BufferAttribute (src/core/buffer_geometry.rs:102) | tests/core_buffer_attribute.rs | no usage/normalized/typed arrays |
-| `RenderTarget` | Present | RenderTarget (src/renderer/render_target.rs:122) | webgpu_rtt, webgpu_multiple_rendertargets |  |
-| `RenderTarget3D` | Absent | — | — | not ported; `LightProbeGrid`'s bake, which renders into one in three, projects and packs on the CPU instead (TRS12) |
+| `RenderTarget` | Present | RenderTarget (src/renderer/render_target.rs:122) | webgpu_rtt, webgpu_multiple_rendertargets; tests/renderer_layered_targets.rs (`depth` layers, each drawn by `setRenderTarget( target, layer )`, TRS44) | `depth` > 1 is the array target three's `RenderTarget( w, h, { depth } )` makes (`new_with_depth`), colour only |
+| `RenderTarget3D` | Partial | RenderTarget::new_3d (src/renderer/render_target.rs), Renderer::set_render_target_face | tests/renderer_layered_targets.rs (every slice of a 3D target filled by its own pass and read back through `texture3D`, TRS44) | colour only, as three's (no depth buffer, one sample); no `RenderTarget3D` type: a `RenderTarget` whose texture is a render-target `Data3DTexture` (`texture_3d()`); `LightProbeGrid`'s bake, which renders into one in three, still projects and packs on the CPU (TRS12) |
 | `Uniform` | N.A. | — | — | WebGL-only; TSL uniform() (src/nodes/tsl.rs:438) is the node counterpart |
 | `UniformsGroup` | N.A. | — | — | WebGL-only |
 | `InstancedBufferGeometry` | Present | BufferGeometry.instance_count (src/core/buffer_geometry.rs:532) | webgpu_struct_drawindirect, tests/nodes_instanced_attributes.rs | a field on BufferGeometry, not a type |
@@ -557,7 +557,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `NodeCache` | Present | NodeCache (src/nodes/builder.rs:439) | all *_wgsl gates | r187 nodeConstN sharing not followed #156 |
 | `NodeCode` | Present | CodeDef / StageState.codes (src/nodes/code.rs:31, src/nodes/builder.rs:617) | webgpu_tsl_interoperability |  |
 | `NodeError` | N.A. | — | — | JS diagnostics |
-| `NodeFrame` | Present | NodeFrame (src/nodes/node.rs:459), frame.rs | tests/nodes_frame.rs | some passes not yet on NodeFrame #210 |
+| `NodeFrame` | Present | NodeFrame (src/nodes/node.rs:459), frame.rs | tests/nodes_frame.rs; tests/renderer_compute_delta_time.rs (a kernel before the render reads its own frame, as three's animation loop opens it, TRS44) | some passes not yet on NodeFrame #210; the port opens a frame on a render or on a kernel at a later clock reading, having no animation loop (TRS44): on an unmoved clock a first frame's kernel reads `init()`'s frame id |
 | `NodeFunctionInput` | Present | CodeDef.params (src/nodes/code.rs:31) | webgpu_tsl_interoperability |  |
 | `NodeUniform` | Present | UniformMember (src/nodes/builder.rs:106) | all *_wgsl gates |  |
 | `NodeVar` | Present | VarDef (src/nodes/node.rs:1111) | all *_wgsl gates |  |
@@ -663,7 +663,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `FlipNode` | Present | flip_y (src/nodes/tsl.rs:1859) | webgpu_materials |  |
 | `FunctionOverloadingNode` | Partial | by_position (src/nodes/mx_noise.rs:833) | tests/nodes_mx_noise.rs | internal MaterialX use only; no overloadingFn() |
 | `JoinNode` | Present | Node::Join (src/nodes/node.rs:1453), vec4 (src/nodes/tsl.rs:298) | all *_wgsl gates |  |
-| `LoopNode` | Present | Node::Loop (src/nodes/node.rs:1530), loop_index (src/nodes/tsl.rs:4266) | webgpu_volume_perlin, webgpu_tsl_raging_sea |  |
+| `LoopNode` | Present | Node::Loop (src/nodes/node.rs:1530), loop_index (src/nodes/tsl.rs:4266), loop_update (a string `update`, TRS44) | webgpu_volume_perlin, webgpu_tsl_raging_sea; tests/renderer_bitonic_sort.rs (`'<<= 1'` and `'>>= 1'` counted, TRS44) |  |
 | `MaxMipLevelNode` | Present | max_mip_level (src/nodes/tsl.rs:4432) | tests/nodes_tsl_batch.rs | a live object uniform, read when the buffer is written |
 | `MemberNode` | Present | Node::StructMember (src/nodes/node.rs:1636), .get (src/nodes/tsl.rs:3904) | webgpu_struct_drawindirect |  |
 | `ReflectorNode` | Present | ReflectorNode (src/nodes/reflector_node.rs:186) | webgpu_mirror, webgpu_ocean; tests/nodes_water_wgsl.rs (Water2Mesh); webgpu_reflection_roughness (generateMipmaps, graded on Metal, TRS3); webgpu_reflection_blurred (`depth`, `getDepthNode()`, `sample( uv )`, graded on Metal, TRS11); tests/nodes_reflector_depth.rs |  |
@@ -812,7 +812,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 
 ## addons/other
 
-151 rows: 55 Present, 8 Partial, 62 Absent, 26 N.A.
+152 rows: 56 Present, 9 Partial, 61 Absent, 26 N.A.
 
 | three.js name | verdict | three-rs symbol | verified by | note |
 |---|---|---|---|---|
@@ -864,6 +864,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `ColorUtils` | Absent | — | — |  |
 | `GaussianSplatUtils` | Present | addons::gaussian_splat_utils (src/addons/gaussian_splat_utils.rs) | its unit tests (covariance, colour bytes, the band refusals); tests/loaders_splat.rs through both loaders | every export; the refusals are `SplatGeometryError` with three's messages; added in TRS26 |
 | `CountingSort` | Present | addons::counting_sort::CountingSort (src/addons/counting_sort.rs) | tests/renderer_counting_sort.rs (5000 elements in 4096 bins on the GPU against `computeCPU()`, twice); webgpu_gaussian_splat (graded on Metal, TRS26) | `examples/jsm/gpgpu/CountingSort.js` (r187), absent from raw.csv; `computeCPU()` returns the order (no WebGL backend to upload it for); `enableWebGLBuffers()` N.A.; row added in TRS26 |
+| `BitonicSort` | Present | addons::bitonic_sort::BitonicSort (src/addons/bitonic_sort.rs) | tests/renderer_bitonic_sort.rs (16384 shuffled `u32`s on the GPU: every block of 128 sorted after the local swap and the info buffer at a global flip over 256, as `_getSetAlgoFn()` writes it; then the whole sort, and the info reset); webgpu_compute_sort_bitonic (locally graded on Metal, timers held, TRS44) | `examples/jsm/gpgpu/BitonicSort.js` (r187), absent from raw.csv; row added in TRS44 |
 | `GeometryCompressionUtils` | Absent | — | — |  |
 | `GeometryUtils` | Partial | hilbert_3d (src/addons/geometry_utils.rs:20) | tests/extras_spline_oracle.rs; webgpu_lines_fat | no hilbert2D, gosper |
 | `LDrawUtils` | Absent | — | — |  |
@@ -940,7 +941,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `RapierHelper` | Absent | — | — |  |
 | `RectAreaLightHelper` | Present | RectAreaLightHelper (src/addons/rect_area_light_helper.rs:25) | webgpu_lights_rectarealight (locally graded on Metal, TRS35) | `onBeforeRender` is not a hook in the port: the page calls `update()` each frame (TRS35) |
 | `TextureHelper` | N.A. | — | — | WebGL-only |
-| `TextureHelperGPU` | Absent | — | — |  |
+| `TextureHelperGPU` | Partial | addons::texture_helper::TextureHelper (src/addons/texture_helper.rs) | tests/addons_texture_helper.rs (three's geometry and colour node per texture kind under node, tests/fixtures/texture_helper.json, 6 scenarios; the node re-run live) | 2D, array, 3D and cube textures as three's; three's 2D quirk kept (no `uv` passed: every texel reads `uv( 0, 0 )`); a struct holding the mesh's `ObjectRef`, not a `Mesh` subclass; row moved from Absent in TRS44 |
 | `VertexNormalsHelper` | Absent | — | — |  |
 | `VertexTangentsHelper` | Absent | — | — |  |
 | `ViewHelper` | Absent | — | — |  |
@@ -1237,7 +1238,7 @@ Partial: `overloadingFn`.
 | `parameter` | Absent | — | — | Fn parameters are Rust closures |
 | `stack` | Absent | — | — | bodies are Vec<NodeRef>; block() at src/nodes/tsl.rs:4725 |
 | `overloadingFn` | Partial | by_position (src/nodes/materialx/mx_noise.rs:834, internal) | — | internal dispatch in MaterialX only |
-| `Loop` | Present | loop_n (src/nodes/tsl.rs:4730) | webgpu_volume_perlin (graded) |  |
+| `Loop` | Present | loop_n (src/nodes/tsl.rs:4730), loop_update (TRS44) | webgpu_volume_perlin (graded); tests/renderer_bitonic_sort.rs (`update: '<<= 1'`, TRS44) |  |
 | `Continue` | Present | continue_loop (src/nodes/tsl.rs:6639) | webgpu_postprocessing_ssr (graded); tests/nodes_display_wgsl.rs (ssr_matches_three) |  |
 | `Break` | Present | break_loop (src/nodes/tsl.rs:4831) | webgpu_volume_perlin (graded) |  |
 | `call` | Present | call (src/nodes/tsl.rs:4511) | tests/nodes_custom.rs |  |
