@@ -8,6 +8,40 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **glTF cameras, `KHR_lights_punctual` and `CUBICSPLINE`** (TRS40, the
+  episode gap list): `GltfLoader` loads `cameras` as three's `loadCamera`
+  does (`GltfCamera`: a perspective camera on its node, or an orthographic
+  one), in `gltf.cameras` and `gltf.scene_cameras`, with `Gltf::camera(node)`;
+  `KHR_lights_punctual` point, spot and directional lights (range as
+  `distance`, the cones as `angle` and `penumbra`, the target child at
+  (0, 0, -1)); a node holding a mesh with a camera or light becomes a `Group`
+  of them, and a camera or light several nodes share is cloned per use as
+  three's `_getNodeRef` does; camera and light names are reserved in three's
+  order. `CUBICSPLINE` samplers keep their tangents: the track carries
+  `GltfCubicSplineInterpolant` (three's, its quaternion variant normalised)
+  instead of being resampled linearly. `tests/gltf_extensions.rs` holds every
+  node, camera, light and track value and a mixer's poses to three's
+  `GLTFLoader` under node within 1e-6, over a file of our own, the Khronos
+  `Cameras`, `LightsPunctualLamp` (lights only, CC BY 4.0) and
+  `InterpolationTest` samples (`THIRD_PARTY_NOTICES.md`) and the shot below.
+
+- **`EXT_mesh_gpu_instancing`** (TRS40): an instanced node's meshes load as
+  `InstancedMesh`es, as three's `GLTFMeshGpuInstancing` makes them: one
+  matrix per instance composed from `TRANSLATION`, `ROTATION` and `SCALE`
+  (a missing one keeps its default), `_COLOR_0` as `instanceColor`, a triangle
+  mode required. Other custom instance attributes are not carried yet.
+  `tests/gltf_extensions.rs` holds the counts, matrices and colours to three's
+  over our file and the Khronos `SimpleInstancing` (CC0). The extension and
+  `KHR_lights_punctual` no longer refuse a file that requires them.
+
+- **`gltf_authored_shot`, the fork's own scene** (TRS40): three.js has no page
+  for the three features above, so the pages crate carries one of ours: a
+  stage whose camera (dollied on `CUBICSPLINE` keys), lights
+  (`KHR_lights_punctual`), instanced grass (`EXT_mesh_gpu_instancing`) and
+  eased hops all come from
+  `examples/gltf_authored_shot.gltf` (`tools/gltf_authored_shot.mjs`). Not
+  graded; its loader values are in the fixture above.
+
 - **The locally graded column's canvas-only variant** (TRS39, dk
   2026-12-17): `local_rung!( page, canvas_only )` holds the port's frame to
   three's WebGPU canvas alone, for a page whose full frame differs from
@@ -756,6 +790,11 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **A glTF clip keeps its file name** (TRS40): `GltfLoader` passed each
+  animation's name through `sanitizeNodeName`, so `Step Scale` loaded as
+  `Step_Scale`; three's `loadAnimation` names the clip as the file does. Found
+  by `tests/gltf_extensions.rs` on the Khronos `InterpolationTest`.
 
 - **`webgpu_volume_caustics`'s documented grade** (TRS37): 64 of 100000 on
   the M2 Max since TRS26's d8c1069 (a page's `normalNode` reads its

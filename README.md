@@ -145,8 +145,10 @@ root crate for the harness reason given under [Addons](#addons).
 `EXT_meshopt_compression`, `KHR_texture_basisu`, `KHR_texture_transform`,
 `EXT_texture_webp`, and the `KHR_materials_*` extensions (specular, ior,
 clearcoat, sheen, transmission, volume, anisotropy, iridescence, diffuse
-roughness, emissive strength, unlit); not cameras, `KHR_lights_punctual`,
-cubic-spline animation (linearised) or AVIF. Textures from PNG, JPEG, GIF
+roughness, emissive strength, unlit), cameras, `KHR_lights_punctual` and
+cubic-spline animation (TRS40, held to three's loader by
+`tests/gltf_extensions.rs`), `EXT_mesh_gpu_instancing` (translation,
+rotation, scale and `_COLOR_0`); not `KHR_animation_pointer` or AVIF. Textures from PNG, JPEG, GIF
 and WebP (an AVIF image is refused with an error), cube textures, KTX2,
 `HdrLoader`, `HdrCubeTextureLoader`, `UltraHdrLoader`, `ExrLoader` (ZIP
 scanline files to half or float; other compressions refused),
