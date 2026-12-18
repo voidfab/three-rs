@@ -774,6 +774,12 @@ have their own sections after the release they ship with. The format follows [Ke
   reads where the vertex node put the surface rather than where
   `positionLocal` is (`webgpu_compute_birds`' birds were all one grey);
   `tests/renderer_vertex_node_fog.rs`.
+- **One draw under two programs keeps two sets of buffers** (TRS38): a draw's
+  per-draw buffers are keyed by its program too, as a kernel's are, so the
+  scene background an MRT pass draws and the one a plain pass draws no longer
+  share a slot whose group sizes differ (`webgpu_deferred` made a bind group
+  on its second frame once the MRT background read
+  `cameraProjectionMatrixInverse`).
 - **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
   `positionWorld` as well as `positionView`, so a spot light's `map` or an
   IES profile inside the volume is projected from the ray, not from the
