@@ -204,12 +204,14 @@ impl Texture {
     }
 
     /// The texture behind a render target's colour attachment: no image data,
-    /// no mipmaps, `flipY` irrelevant, and `minFilter = LinearFilter` (which is
-    /// what `RenderTarget`'s options set).
+    /// no mipmaps, `flipY = false` and `minFilter = LinearFilter` (which is
+    /// what `RenderTarget._setTextureOptions()` sets; nothing uploads into it,
+    /// so `flipY` only matters to readers such as `TextureHelper`).
     pub fn render_target(width: u32, height: u32, format: wgpu::TextureFormat) -> Self {
         let texture = Self::new(width, height, None);
         {
             let mut inner = texture.0.borrow_mut();
+            inner.flip_y = false;
             inner.generate_mipmaps = false;
             inner.min_filter = MinFilter::Linear;
             inner.own_gpu = false;
