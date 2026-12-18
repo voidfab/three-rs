@@ -24,10 +24,14 @@
 //!
 //! # What the port does differently
 //!
-//! - **No MikkTSpace yet.** The page gives `ShaderBall.glb` tangents with
-//!   `computeMikkTSpaceTangents()`; the port has none to give, so the two
-//!   documents that build a normal from a tangent frame
-//!   (`normalmap`, and `heighttonormal` through it) see a zero tangent.
+//! - **Tangents by `computeTangents()`, not MikkTSpace.** The page gives
+//!   `ShaderBall.glb` tangents with `computeMikkTSpaceTangents()` (the
+//!   MikkTSpace WASM build, its sign negated, on a non-indexed copy); the port
+//!   has no MikkTSpace, so it runs three's `computeTangents()` (Lengyel's
+//!   per-vertex sums, which MikkTSpace refines) on the indexed geometry and
+//!   negates `w` as the page's call does. The documents that build a normal
+//!   from a tangent frame (`normalmap`, and `heighttonormal` through it)
+//!   read these.
 //! - **`renderer.compileAsync()`** is a warm-up in three and changes no
 //!   pixel; the port compiles on first draw.
 //! - **The inspector's GUI** (the two mesh toggles) is not built.
@@ -146,6 +150,35 @@ fn clone_tree(object: &ObjectRef) -> ObjectRef {
         copy.add(&clone_tree(&child));
     }
     copy
+}
+
+/// `computePrefabTangents()`: a tangent for every mesh that has a position,
+/// a normal and a uv but no tangent — by `computeTangents()` with `w`
+/// negated, where the page runs `computeMikkTSpaceTangents()` (see the module
+/// docs).
+fn compute_prefab_tangents(prefab: &ObjectRef) {
+    prefab.traverse(&mut |node| {
+        let mut node = node.borrow_mut();
+        let Some(mesh) = node.mesh_mut() else {
+            return;
+        };
+        let geometry = &mesh.geometry;
+        if geometry.has_attribute("tangent")
+            || !(geometry.has_attribute("position")
+                && geometry.has_attribute("normal")
+                && geometry.has_attribute("uv"))
+        {
+            return;
+        }
+        let geometry = Rc::get_mut(&mut mesh.geometry)
+            .expect("ShaderBall.glb's geometries are the prefab's alone");
+        geometry.compute_tangents();
+        let tangent = geometry.get_attribute_mut("tangent").expect("computed");
+        for i in 0..tangent.count() {
+            let w = tangent.get_w(i);
+            tangent.set_w(i, -w);
+        }
+    });
 }
 
 /// `updateModelsAlign()`.
@@ -280,6 +313,7 @@ pub fn init() -> App {
     let prefab = GltfLoader::load(examples_dir().join("models/gltf/ShaderBall.glb"))
         .expect("ShaderBall.glb")
         .scene;
+    compute_prefab_tangents(&prefab);
 
     let mut models = Vec::new();
     let remote = materialx_dir().join("resources/Materials/Examples/StandardSurface");
