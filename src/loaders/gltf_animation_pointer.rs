@@ -36,7 +36,22 @@
 //! The plugin passes `INTERPOLATION.CUBICSPLINE` (`undefined`) to the track
 //! and then compares it with the string `'CUBICSPLINE'`, so in three such a
 //! track plays its tangent triples linearly, the in-tangent first.
-//! `KHR_node_visibility` (a boolean track on `visible`) is not ported.
+//!
+//! `KHR_node_visibility` (TRS46): `/nodes/<i>/extensions/KHR_node_visibility/visible`
+//! maps to `visible`, and a scalar `UNSIGNED_BYTE` output on a node's boolean
+//! property becomes a `BooleanKeyframeTrack` of `v > 0` (the plugin's
+//! `isBooleanTarget`), played discretely whatever the sampler says, as
+//! three's `BooleanKeyframeTrack` drops the interpolation it is given. What
+//! the port does differently: it hides the node. The plugin builds its
+//! booleans with `Uint8Array.map`, which keeps a `Uint8Array`, so three's
+//! track holds 1 and 0, the mixer sets `visible` to those numbers, and three's
+//! renderers, which hide an object only when `visible === false`, never hide
+//! it. A `CUBICSPLINE` boolean output plays its values (the middle of each
+//! triple) discretely; the plugin hands three's cubic interpolant a boolean
+//! track. A `FLOAT` output on `visible` is a number track, as in three, and
+//! the port hides the node at 0. A node's own `KHR_node_visibility`
+//! (`visible: false` in the node) is read by neither three r187's loader nor
+//! the plugin, nor here.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -208,6 +223,37 @@ pub(crate) struct PointerTarget<'a> {
     pub node: Option<&'a ObjectRef>,
 }
 
+/// The `Object3D` properties that are booleans in three, which a node's
+/// `isBooleanTarget( node, trackPath )` finds (`typeof node[ name ] ===
+/// 'boolean'`): `visible`, the shadow and culling flags, the matrix flags and
+/// the `is*` type flags an `Object3D` and its subclasses carry.
+fn is_node_boolean(property: &str) -> bool {
+    matches!(
+        property,
+        "visible"
+            | "castShadow"
+            | "receiveShadow"
+            | "frustumCulled"
+            | "matrixAutoUpdate"
+            | "matrixWorldAutoUpdate"
+            | "matrixWorldNeedsUpdate"
+    ) || (property.starts_with("is") && property[2..].starts_with(char::is_uppercase))
+}
+
+/// `__createTrack`'s `looksLikeBool`: a one-wide `UNSIGNED_BYTE` output whose
+/// track names a boolean property of its target. Only a node's are known
+/// here; the plugin maps no pointer to a material's, light's or camera's
+/// boolean, so those tracks bind to nothing either way.
+pub(crate) fn looks_like_bool(mapped: &MappedPointer, item_size: usize, unsigned_byte: bool) -> bool {
+    if item_size != 1 || !unsigned_byte || mapped.kind != PointerKind::Node {
+        return false;
+    }
+    // The last section, without an indexer (`[0]`).
+    let last = mapped.path.rsplit(['/', '.']).next().unwrap_or("");
+    let property = last.split('[').next().unwrap_or("");
+    is_node_boolean(property)
+}
+
 /// `createAnimationTracksWithAnimationPointer`: the tracks one pointer
 /// channel makes, given the mapped pointer, the target's name, the keyframe
 /// times and the output values (`_getArrayFromAccessor`'s, normalized
@@ -219,6 +265,7 @@ pub(crate) fn pointer_tracks(
     values: &[f64],
     item_size: usize,
     sampler_interpolation: &str,
+    boolean: bool,
 ) -> Vec<KeyframeTrack> {
     let dotted = mapped.path.replace('/', ".");
     let mut parts: Vec<String> = dotted.split('.').map(str::to_string).collect();
@@ -256,6 +303,7 @@ pub(crate) fn pointer_tracks(
                         values,
                         item_size,
                         sampler_interpolation,
+                        false,
                     ));
                 }
             }
@@ -269,6 +317,7 @@ pub(crate) fn pointer_tracks(
         values,
         item_size,
         sampler_interpolation,
+        boolean,
     )
 }
 
@@ -280,8 +329,23 @@ fn one_track(
     values: &[f64],
     item_size: usize,
     sampler_interpolation: &str,
+    boolean: bool,
 ) -> Vec<KeyframeTrack> {
     let cubic = sampler_interpolation == "CUBICSPLINE";
+
+    // `TypedKeyframeTrack = BooleanKeyframeTrack; convertToBoolean = true`:
+    // `v > 0`, discrete (module docs for a cubic one).
+    if boolean {
+        let keys: Vec<bool> = if cubic {
+            values.chunks_exact(3).map(|triple| triple[1] > 0.0).collect()
+        } else {
+            values.iter().map(|&v| v > 0.0).collect()
+        };
+        return KeyframeTrack::boolean(name, times.to_vec(), &keys)
+            .ok()
+            .into_iter()
+            .collect();
+    }
     let interpolation = match sampler_interpolation {
         "STEP" => Some(InterpolationMode::Discrete),
         "CUBICSPLINE" => None,
@@ -501,6 +565,7 @@ impl PointerResolver for GltfPointerTargets {
             "morphTargetInfluences" => {
                 NodeProperty::MorphTargetInfluences(scene.morph_target_influences(&object)?)
             }
+            "visible" => NodeProperty::Visible,
             _ => return None,
         };
         Some(Box::new(NodeTarget::new(object, node_property)))
@@ -1020,6 +1085,27 @@ mod tests {
         assert_eq!(map(""), None);
     }
 
+    /// `isBooleanTarget`: a one-wide `UNSIGNED_BYTE` output on a node's
+    /// boolean property, and nothing else.
+    #[test]
+    fn a_node_visibility_pointer_of_bytes_is_a_boolean_track() {
+        let visible = map_pointer("/nodes/3/extensions/KHR_node_visibility/visible").unwrap();
+        assert_eq!(visible.path, "/nodes/3/visible");
+        assert!(looks_like_bool(&visible, 1, true));
+        assert!(!looks_like_bool(&visible, 1, false));
+        let roughness = map_pointer("/materials/0/pbrMetallicRoughness/roughnessFactor").unwrap();
+        assert!(!looks_like_bool(&roughness, 1, true));
+        let target = PointerTarget {
+            name: "Lamp".into(),
+            node: None,
+        };
+        let tracks = pointer_tracks(&visible, &target, &[0.0, 1.0, 2.0], &[1.0, 0.0, 0.2], 1, "LINEAR", true);
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].name, ".nodes.Lamp.visible");
+        assert_eq!(tracks[0].value_type().value_type_name(), "bool");
+        assert_eq!(tracks[0].values, [1.0, 0.0, 1.0]);
+    }
+
     #[test]
     fn a_four_wide_material_colour_also_makes_an_opacity_track() {
         let mapped = map_pointer("/materials/0/pbrMetallicRoughness/baseColorFactor").unwrap();
@@ -1034,6 +1120,7 @@ mod tests {
             &[1.0, 0.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.25],
             4,
             "LINEAR",
+            false,
         );
         let names: Vec<_> = tracks.iter().map(|t| t.name.as_str()).collect();
         assert_eq!(
