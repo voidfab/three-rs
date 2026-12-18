@@ -551,6 +551,30 @@ of three's own `EXRLoader` (`tests/exr_loader.rs` runs three's loader under
 node on every `.exr` in three's examples), and `MeshMatcapNodeMaterial`
 multiplies the diffuse colour by the matcap at `matcapUV`.
 
+### WebGL pages graded on Metal
+
+TRS46. Some three.js pages have no WebGPU version: three draws them with
+`WebGLRenderer`, and its reference screenshot comes from that renderer. Such a
+`webgl_*` page is graded here only where three's own WebGL frame, drawn on the
+M2 Max in Chrome's ANGLE Metal context, passes its reference
+([`rung0/METAL-WEBGL.md`](rung0/METAL-WEBGL.md) has the calibration row of each
+of the 47 `webgl_loader_*` pages: 36 pass). The port is then graded the way every other page is:
+its first frame against three's reference by three's `compare()` at threshold
+0.1 and limit 0.1% (`node tools/metal-parity.mjs --webgl <page>`; the rule is in
+[`docs/grader.md`](docs/grader.md), "WebGL pages graded on Metal"). These pages are
+a column of their own and are never counted in the headline, the graded table
+or the gallery. `tests/webgl_column.rs` holds this table, `docs/parity.md`'s
+and the `webgl_rung!`s in `tests/e2e/main.rs` to one list.
+
+| page | three's WebGL frame vs its reference (Metal) | port vs the reference (Metal) |
+|---|---|---|
+| `webgl_loader_texture_hdr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 145 of 100000 (fails; `#[ignore]`d): the plane's top and bottom rows alone, a pixel-centre tie that WebGL on Metal gives to the bottom row and WebGPU to the top; every other pixel equals three's WebGL frame |
+| `webgl_loader_gltf_instancing` | 0 of 100000 (drawn after three's five-second render timeout: the page renders on load and then only when the view is dragged) | 968 of 100000 (fails; `#[ignore]`d): 868 off three's WebGL frame, all of it on the normal-mapped, image-lit helmets and none in the sky; cause not found yet |
+
+No WebGL page passes yet; both rungs are `#[ignore]`d and run by name for
+their frames. Both pages are in the viewer. `webgl_loader_texture_exr` waits for
+the EXR loader's PIZ decoder (`memorial.exr` is PIZ-compressed).
+
 Measured on Intel Iris Xe, Mesa 25.3.6, Fedora 43, against three.js 5f610f5
 (past r186, for the cube PMREM of 2f80402; the pin becomes the r187 tag once
 upstream tags it).

@@ -308,6 +308,13 @@ mod webgpu_loader_gltf;
 #[allow(dead_code)]
 mod webgpu_loader_gltf_sheen;
 
+#[path = "../../examples/webgl_loader_gltf_instancing.rs"]
+#[allow(dead_code)]
+mod webgl_loader_gltf_instancing;
+#[path = "../../examples/webgl_loader_texture_hdr.rs"]
+#[allow(dead_code)]
+mod webgl_loader_texture_hdr;
+
 #[path = "../../examples/webgpu_custom_fog_background.rs"]
 #[allow(dead_code)]
 mod webgpu_custom_fog_background;
@@ -7200,6 +7207,76 @@ macro_rules! metal_rung {
     ($module:ident) => {
         exception_list_rung!($module)
     };
+}
+
+/// three's own WebGL frame of `page` against its reference on the M2 Max, in
+/// pixels of 100000: its calibration row in `rung0/METAL-WEBGL.md`
+/// (`| `page` | <count> | … |`). A page with no row, or whose row is not
+/// under three's limit, cannot be graded here: no port could pass a
+/// reference three's own frame misses.
+fn webgl_calibration(page: &str) -> u64 {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("rung0/METAL-WEBGL.md");
+    let doc = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let row = doc
+        .lines()
+        .find(|line| line.starts_with(&format!("| `{page}` |")))
+        .unwrap_or_else(|| panic!("{page}: no calibration row in rung0/METAL-WEBGL.md"));
+    let count: u64 = row
+        .split('|')
+        .nth(2)
+        .and_then(|cell| cell.split_whitespace().next())
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| panic!("{page}: the calibration row has no count: {row}"));
+    assert!(
+        count < 100,
+        "{page}: three's own WebGL frame misses its reference on Metal by {count} of 100000; \
+         no port can be graded against it here"
+    );
+    count
+}
+
+/// A `webgl_*` page: a three.js page three draws with `WebGLRenderer` and has
+/// no WebGPU version of (TRS46, `docs/grader.md`, "WebGL pages graded on
+/// Metal"). The port draws it through the same route as every other rung and
+/// is graded the same way, the first frame against three's reference by
+/// three's comparator, threshold and limit, then the steady frame, and only
+/// where three's own WebGL frame passes that reference on the M2 Max (its
+/// calibration row, [`webgl_calibration`]). Its own column, never counted in
+/// the headline; `tools/metal-parity.mjs --webgl` runs it beside three's
+/// WebGL frame.
+macro_rules! webgl_rung {
+    ($module:ident) => {{
+        let calibration = webgl_calibration(stringify!($module));
+        println!(
+            "WEBGL-CALIBRATION {} {calibration} of 100000 (three's own WebGL frame on Metal)",
+            stringify!($module)
+        );
+        exception_list_rung!($module)
+    }};
+}
+
+/// `memorial.hdr`, a Radiance RGBE probe, unlit on a plane through an
+/// orthographic camera under Reinhard at exposure 2. The port's frame equals
+/// three's WebGL frame but for the plane's top and bottom rows: the plane is
+/// 375 pixels high, so both edges fall on pixel centres, and WebGL on Metal
+/// (ANGLE draws the canvas upside down) gives that tie to the bottom row where
+/// WebGPU gives it to the top. Ignored until the port draws a WebGL page with
+/// WebGL's raster convention; run by name for the frame.
+#[test]
+#[ignore = "fails its reference by 145 of 100000 on Metal: the plane's top and bottom rows, a pixel-centre tie WebGL's raster convention gives to the other edge"]
+fn webgl_loader_texture_hdr() {
+    webgl_rung!(webgl_loader_texture_hdr);
+}
+
+/// `DamagedHelmetGpuInstancing.gltf`: 64 helmets on an 8 x 8 grid from one
+/// node's `EXT_mesh_gpu_instancing`, one `InstancedMesh`, over the
+/// `royal_esplanade` UltraHDR sky and environment under ACES. The sky matches
+/// three's WebGL frame; the normal-mapped, image-lit helmets do not, cause not
+/// found yet. Run by name for the frame.
+#[test]
+#[ignore = "fails its reference by 968 of 100000 on Metal, all of it on the image-lit helmets; cause not found"]
+fn webgl_loader_gltf_instancing() {
+    webgl_rung!(webgl_loader_gltf_instancing);
 }
 
 /// The Venice mask under a low sun and `venice_sunset_1k.hdr` (environment

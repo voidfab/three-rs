@@ -228,5 +228,7 @@ examples! {
     viewer ComputeSortBitonic, webgpu_compute_sort_bitonic, "../../examples/webgpu_compute_sort_bitonic.rs";
     viewer Rendertarget2dArray3d, webgpu_rendertarget_2d_array_3d, "../../examples/webgpu_rendertarget_2d-array_3d.rs", "webgpu_rendertarget_2d-array_3d";
     viewer StorageBuffer, webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs";
+    viewer WebglLoaderGltfInstancing, webgl_loader_gltf_instancing, "../../examples/webgl_loader_gltf_instancing.rs";
+    viewer WebglLoaderTextureHdr, webgl_loader_texture_hdr, "../../examples/webgl_loader_texture_hdr.rs", film;
     viewer ComputeReduce, webgpu_compute_reduce, "../../examples/webgpu_compute_reduce.rs";
 }

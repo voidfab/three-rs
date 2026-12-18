@@ -21,6 +21,9 @@
 // - The beacon on the plinth glows (`emissiveFactor`) and turns glossier
 //   (`roughnessFactor`) at night.
 // - The shot pushes in at night: the camera's `yfov`.
+// - Stars come out at night, in two groups, the second twinkling once:
+//   `KHR_node_visibility` through `/nodes/<i>/extensions/KHR_node_visibility/visible`,
+//   UNSIGNED_BYTE keys on STEP samplers (TRS46).
 //
 // The clip is 8 s long, the gallery's play span, and its last keys are its
 // first, so it loops without a seam. The buffer and the banner's image are
@@ -87,6 +90,18 @@ function floatAccessor( values, type, target, withBounds = false ) {
 	}
 
 	accessors.push( a );
+	return accessors.length - 1;
+
+}
+
+function byteAccessor( values ) {
+
+	accessors.push( {
+		bufferView: view( new Uint8Array( values ).buffer ),
+		componentType: 5121,
+		count: values.length,
+		type: 'SCALAR',
+	} );
 	return accessors.length - 1;
 
 }
@@ -313,6 +328,11 @@ const mist = material( {
 	doubleSided: true,
 } );
 const beacon = lit( 'Beacon', [ 0.85, 0.36, 0.08 ], 0.7, { emissiveFactor: [ 0, 0, 0 ] } );
+const starlight = material( {
+	name: 'Star',
+	pbrMetallicRoughness: { baseColorFactor: [ 1, 0.95, 0.8, 1 ], metallicFactor: 0, roughnessFactor: 1 },
+	extensions: { KHR_materials_unlit: {} },
+} );
 
 const nodes = [];
 function node( def ) {
@@ -332,6 +352,27 @@ const sun = node( { name: 'Sun', rotation: sunHigh, extensions: { KHR_lights_pun
 const shotEye = [ 0.6, 2.2, 7.2 ];
 const shot = node( { name: 'Shot', camera: 0, translation: shotEye, rotation: lookAt( shotEye, target ) } );
 
+// The stars: small unlit boxes just inside the sky's far wall, scattered by
+// a fixed sequence (no Math.random), in two groups the clip shows and hides.
+const starMesh = mesh( 'Star', box( 0.16, 0.16, 0.16 ), starlight );
+function stars( name, count, seed ) {
+
+	const children = [];
+	let x = seed;
+	const next = () => ( x = ( x * 16807 ) % 2147483647 ) / 2147483647;
+	for ( let i = 0; i < count; i ++ ) {
+
+		children.push( node( { name: `${ name }.${ i }`, mesh: starMesh, translation: [ - 9 + 18 * next(), 1.2 + 3.2 * next(), - 19.4 ] } ) );
+
+	}
+
+	return node( { name, children } );
+
+}
+
+const starsA = stars( 'Stars.A', 12, 7 );
+const starsB = stars( 'Stars.B', 9, 1931 );
+
 const stage = [
 	node( { name: 'Sky', mesh: mesh( 'Sky', box( 40, 24, 40 ), sky ), translation: [ 0, 8, 0 ] } ),
 	node( { name: 'Ground', mesh: mesh( 'Ground', box( 14, 0.2, 10 ), moss ), translation: [ 0, - 0.1, 0 ] } ),
@@ -343,6 +384,8 @@ const stage = [
 		children: [ node( { name: 'Head.R', mesh: mesh( 'Head', box( 0.34, 0.42, 0.34 ), glass ), translation: [ 0, 1.35, 0 ], children: [ lampR ] } ) ] } ),
 	node( { name: 'Banner', mesh: mesh( 'Banner', quad( 3.2, 1.1 ), banner ), translation: [ 0, 2.35, - 2.2 ] } ),
 	node( { name: 'Mist', mesh: mesh( 'Mist', quad( 13, 9, true ), mist ), translation: [ 0, 0.25, 0 ] } ),
+	starsA,
+	starsB,
 	sun,
 	shot,
 ];
@@ -398,12 +441,27 @@ pointer( `/materials/${ beacon }/pbrMetallicRoughness/roughnessFactor`,
 pointer( '/cameras/0/perspective/yfov',
 	[ [ 0, 0.8 ], [ 2.4, 0.8 ], [ 3.6, 0.5 ], [ 4.4, 0.5 ], [ 5.6, 0.8 ], [ 8, 0.8 ] ], 'SCALAR' );
 
+// The stars: `KHR_node_visibility` keys, 1 shown and 0 hidden, held (STEP).
+// The first group comes out at 3 s and goes at 5 s; the second a little
+// later, and it blinks once.
+function visibility( nodeIndex, keys ) {
+
+	const input = floatAccessor( keys.map( ( k ) => k[ 0 ] ), 'SCALAR', undefined, true );
+	const output = byteAccessor( keys.map( ( k ) => k[ 1 ] ) );
+	samplers.push( { input, output, interpolation: 'STEP' } );
+	channels.push( { sampler: samplers.length - 1, target: { path: 'pointer', extensions: { KHR_animation_pointer: { pointer: `/nodes/${ nodeIndex }/extensions/KHR_node_visibility/visible` } } } } );
+
+}
+
+visibility( starsA, [ [ 0, 0 ], [ 3, 1 ], [ 5, 0 ], [ 8, 0 ] ] );
+visibility( starsB, [ [ 0, 0 ], [ 3.4, 1 ], [ 4, 0 ], [ 4.2, 1 ], [ 4.8, 0 ], [ 8, 0 ] ] );
+
 // --- the document -------------------------------------------------------
 
 align4();
 const gltf = {
 	asset: { version: '2.0', generator: 'three-rs tools/gltf_pointer_dusk.mjs' },
-	extensionsUsed: [ 'KHR_animation_pointer', 'KHR_lights_punctual', 'KHR_materials_unlit', 'KHR_materials_emissive_strength', 'KHR_texture_transform' ],
+	extensionsUsed: [ 'KHR_animation_pointer', 'KHR_lights_punctual', 'KHR_materials_unlit', 'KHR_materials_emissive_strength', 'KHR_node_visibility', 'KHR_texture_transform' ],
 	extensions: {
 		KHR_lights_punctual: {
 			lights: [

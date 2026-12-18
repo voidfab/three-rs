@@ -1028,9 +1028,22 @@ fn record(name: &str, init: fn()) -> Vec<String> {
                 three.display()
             )
         });
+        // A file named from another folder (`glTF-instancing/../glTF/…`, a
+        // glTF's buffer or image URI) is recorded by its plain path: `..`
+        // folded away, as a browser folds it in the URL it fetches.
+        let mut parts: Vec<String> = Vec::new();
+        for part in relative.components() {
+            match part {
+                std::path::Component::ParentDir => {
+                    parts.pop();
+                }
+                std::path::Component::CurDir => {}
+                other => parts.push(other.as_os_str().to_string_lossy().into_owned()),
+            }
+        }
         // Manifest paths are URL fragments on the other side, so `/` — which
         // is also what `Path` gives on every platform this builds on.
-        assets.insert(relative.to_string_lossy().replace('\\', "/"));
+        assets.insert(parts.join("/"));
     }
 
     assets.into_iter().collect()
