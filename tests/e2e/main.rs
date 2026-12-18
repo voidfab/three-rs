@@ -7375,7 +7375,7 @@ fn webgpu_loader_gltf_dispersion() {
 /// `ShaderBall.glb`, in six columns over a grid floor, under the San
 /// Giuseppe bridge HDR and `LinearToneMapping` at 0.5 (TRS47).
 #[test]
-#[ignore = "TRS47: not graded; run by `node tools/metal-parity.mjs webgpu_loader_materialx` with MATERIALX_DIR set"]
+#[ignore = "TRS47: 99 of 100000 off three's reference but 101 off three's own frame (two transmissive balls); see docs/parity.md's ignored table. Run by `node tools/metal-parity.mjs webgpu_loader_materialx` with MATERIALX_DIR set"]
 fn webgpu_loader_materialx() {
     metal_rung!(webgpu_loader_materialx);
 }
