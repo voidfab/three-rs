@@ -480,7 +480,8 @@ They are a second column and are not counted above: not in the headline, not
 in the graded table, not in the gallery. All of them are also in the native
 viewer (the last ten since TRS35;
 `webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37;
-`webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39).
+`webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39;
+the round's three since TRS42).
 A row whose third cell opens with **canvas only** is the column's
 canvas-only variant (TRS39): three's frame carries the page's DOM text,
 which the port does not draw, so the port's frame is held to three's WebGPU
@@ -526,6 +527,7 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_materialx_noise` | 154 of 100000 (the port's frame misses the reference by the same 154) | 0 of 100000 (pass; 5 at any RGB difference) |
 | `webgpu_tsl_vfx_linkedparticles` | 25246 of 100000 (the port's frame misses the reference by the same 25246) | 0 of 100000 (pass; 0 at any RGB difference; the graded frame is the lit shell alone, TRS42) |
 | `webgpu_lights_pointlights` | 208 of 100000 (the port's frame misses the reference by the same 208) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_compute_texture_pingpong` | 10693 of 100000 (the port's frame misses the reference by the same 10693) | 0 of 100000 (pass; 0 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,

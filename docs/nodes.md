@@ -3212,9 +3212,10 @@ way (`trunc` then `rem_euclid( 256 )`).
   precision, not something the port controls. Its seed is `Math.random()`,
   redrawn once a second from `performance.now()`. And it blurs between two
   `HalfFloatType` storage textures, alternating which one `material.map`
-  shows. The frame the grader sees is not a function of the page's source, so
-  there is no rung to grade. The pieces it needs (a read-only storage binding
-  through `.load()`, an `rgba16float` storage format) are in the port.
+  shows. So it has no rung against three's reference; since TRS42 the page is
+  ported and locally graded on Metal instead, against three's own frame on
+  the same GPU (0 of 100000, to the bit; three misses its reference by
+  10693), which needed a signed `textureStore()` coordinate converted whole.
 * **`webgpu_compute_texture_3d`.** It writes a `Storage3DTexture` from a
   kernel, which is here and tested (§31), but it also needs `CanvasTexture`
   for the sky's gradient and MaterialX's `mx_noise_vec3` with the time, which

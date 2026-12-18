@@ -34,6 +34,11 @@ have their own sections after the release they ship with. The format follows [Ke
   that also swells it near two orbiting point lights (three 208 of 100000
   against its reference, the port the same 208 and 0 against three's frame,
   to the bit). In the pages crate and the viewer.
+- **`webgpu_compute_texture_pingpong`** (TRS42), locally graded: hashed
+  noise in a half-float storage texture, blurred back and forth between two
+  storage textures by a compute kernel each frame and reseeded every second
+  (three 10693 of 100000 against its reference, the port the same 10693 and
+  0 against three's frame, to the bit). In the pages crate and the viewer.
 
 - **glTF cameras, `KHR_lights_punctual` and `CUBICSPLINE`** (TRS40, the
   episode gap list): `GltfLoader` loads `cameras` as three's `loadCamera`
