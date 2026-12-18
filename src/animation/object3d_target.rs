@@ -7,13 +7,15 @@
 //! `mixer.clipAction( clip, root ).play(); mixer.update( 0 )` writes into
 //! `position` / `quaternion` / `scale` / `morphTargetInfluences`.
 //!
-//! Only those four paths are implemented, because they are all glTF emits
-//! (`GLTFLoader`'s `PATH_PROPERTIES`), on the node itself or on one of its
-//! skeleton's bones (`.bones[ name ].quaternion`, which
-//! `SkeletonUtils.retargetClip` writes). Everything else is an explicit TODO
-//! in [`SceneResolver::resolve`]: three.js also binds `material.*` (via
-//! `objectName = 'material'`), `.morphTargetInfluences[ name ]` by
-//! morph-target name, and any `fromArray`-able property by index.
+//! Those four paths are what glTF emits (`GLTFLoader`'s `PATH_PROPERTIES`),
+//! on the node itself or on one of its skeleton's bones
+//! (`.bones[ name ].quaternion`, which `SkeletonUtils.retargetClip` writes);
+//! `visible` is the fifth (TRS46), a boolean track's, which
+//! `KHR_node_visibility` animates through `KHR_animation_pointer`. Everything
+//! else is an explicit TODO in [`SceneResolver::resolve`]: three.js also binds
+//! `material.*` (via `objectName = 'material'`),
+//! `.morphTargetInfluences[ name ]` by morph-target name, and any
+//! `fromArray`-able property by index.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -40,6 +42,10 @@ pub(crate) enum NodeProperty {
     /// `.morphTargetInfluences` — shared, because the influences live on the
     /// `SkinnedMesh`/`Mesh` beside the node, not on `Object3D` itself.
     MorphTargetInfluences(Rc<RefCell<Vec<f64>>>),
+    /// `.visible`, a `BooleanKeyframeTrack`'s: three's `BindingType.Direct`
+    /// with `Versioning.None` (a `bool` has no `fromArray`; nothing is
+    /// flagged). The buffer holds 1 and 0, and any value but 0 is `true`.
+    Visible,
 }
 
 /// One resolved `Object3D` property.
@@ -76,6 +82,7 @@ impl BindingTarget for NodeTarget {
                 }
                 write(buffer, offset, &influences.borrow())
             }
+            NodeProperty::Visible => buffer[offset] = if object.visible { 1.0 } else { 0.0 },
         }
     }
 
@@ -83,6 +90,11 @@ impl BindingTarget for NodeTarget {
         let mut object = self.node.borrow_mut();
 
         match &self.property {
+            // `Versioning.None`: no `matrixWorldNeedsUpdate`.
+            NodeProperty::Visible => {
+                object.visible = buffer[offset] != 0.0;
+                return;
+            }
             NodeProperty::Position => {
                 object.position.from_array(buffer, offset);
             }
@@ -120,6 +132,7 @@ impl BindingTarget for NodeTarget {
             NodeProperty::Position | NodeProperty::Scale => 3,
             NodeProperty::Quaternion => 4,
             NodeProperty::MorphTargetInfluences(influences) => influences.borrow().len(),
+            NodeProperty::Visible => 1,
         }
     }
 }
@@ -317,9 +330,10 @@ impl TargetResolver for SceneResolver {
             "morphTargetInfluences" => NodeProperty::MorphTargetInfluences(
                 self.morph_target_influences.get(&node.borrow().id)?.clone(),
             ),
+            "visible" => NodeProperty::Visible,
             // `THREE.PropertyBinding: Trying to update property for track: …
-            // but it wasn't found.` — TODO: `visible`, `material.*`, and the
-            // generic number/array/fromArray cases.
+            // but it wasn't found.` — TODO: `material.*`, and the generic
+            // number/array/fromArray cases.
             _ => return None,
         };
 

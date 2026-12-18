@@ -368,6 +368,58 @@ frame misses its reference by 9387; the port's frame is 1281 off three's
 full frame, every pixel of it the DOM, and 0 off three's canvas (0 at any
 RGB difference).
 
+## WebGL pages graded on Metal
+
+Three's `webgl_*` pages are drawn by its `WebGLRenderer`. Most have a
+`webgpu_*` twin and are graded through it; the loader pages that have none
+(TRS46, dk 2026-12-18) are graded in a class of their own. The class
+never loosens the grade: the port's frame against three's reference
+screenshot of the page, by three's `compare()` at threshold 0.1 and its limit
+(under 0.1%: 99 of 100000 passes, 100 of 100000 fails), as every rung; no
+existing rung, row or limit changes.
+
+- **Three's WebGL frame.** `tools/dump-webgpu.mjs --webgl <page>` serves the
+  page as for a WebGPU page, records every WebGL context the page creates
+  with the renderer Chrome reports for it (`WEBGL_debug_renderer_info`:
+  ANGLE's Metal renderer on the Apple GPU, never a software one) in
+  `dump.json`'s `webgl`, and refuses a page that creates none. A WebGL page
+  with no animation loop draws from its loaders' callbacks and never asks
+  for a frame; three's runner (`test/e2e/puppeteer.js`) waits out its render
+  timeout, 5 s, swallows it and screenshots what the page drew, and so does
+  this mode (`dump.json`'s `renderTimeout`). A WebGPU page that times out is
+  still an error.
+- **Calibration.** A page is graded only where three's own WebGL frame
+  passes its reference on the grading machine, as for every other page
+  ("Calibration on Metal" above). `node tools/metal-parity.mjs --webgl
+  --calibrate <page> ...` captures three's WebGL frames alone and compares
+  each with its reference (`jsVsReference`); `rung0/METAL-WEBGL.md` keeps one
+  row per page on the M2 Max.
+- **The rung.** `webgl_rung!( page )` in `tests/e2e/main.rs` refuses a page
+  whose calibration row is missing or not under three's limit, then grades
+  the port's first frame against the reference and the steady frame after
+  it, the body every `metal_rung!` runs. It is `#[ignore]`d off macOS, where
+  no calibration has been run.
+- **The column.** `node tools/metal-parity.mjs --webgl <page>` runs the rung
+  beside three's WebGL frame and reports the ordinary row's numbers
+  (`rustVsReference`, `jsVsReference`, `rustVsJs`) and its verdict (both
+  frames pass the reference and each other).
+- **What it is not.** The column is never counted: not in the README's
+  headline (which counts `webgpu_*` pages), not in the graded table, not in
+  the gallery, not in `docs/parity.md`'s graded count; a matrix row whose
+  only check is a WebGL page stays as it is. Its pages are in the README's and
+  `docs/parity.md`'s "WebGL pages graded on Metal" tables, held to the rungs
+  and the calibration by `tests/webgl_column.rs`.
+- **What it cannot hold yet.** The port draws as three's `WebGPURenderer`
+  does, and a WebGL page is graded against `WebGLRenderer`'s frame; where the
+  two differ the rung fails and is `#[ignore]`d with its count, run by name for
+  its frame, until the port draws the difference. TRS46's two:
+  `webgl_loader_texture_hdr` is 145 of 100000 off, all of it the plane's top
+  and bottom rows (its edges fall on pixel centres; WebGL on Metal, which ANGLE
+  draws upside down, gives that tie to the bottom row and WebGPU to the top),
+  and `webgl_loader_gltf_instancing` is 968 off, all on its normal-mapped,
+  image-lit helmets and none in the sky (cause not found yet).
+||||||| 60407fb0
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

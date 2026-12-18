@@ -62,6 +62,35 @@ have their own sections after the release they ship with. The format follows [Ke
   "webgpu_rendertarget_2d-array_3d", module, canvas_only, held_timers )`,
   the first to name a hyphenated page as a string. In the pages crate and
   the viewer.
+- **WebGL pages graded on Metal** (TRS46): a `webgl_*` page three.js has no
+  WebGPU version of is graded against three's reference where three's own
+  WebGL frame passes it on the M2 Max. `tools/dump-webgpu.mjs --webgl`
+  captures three's WebGL frame (the context recorded, a software context
+  refused, a page that draws once and stops caught after three's own
+  five-second render timeout); `tools/metal-parity.mjs --webgl --calibrate`
+  writes one calibration row per page into `rung0/METAL-WEBGL.md` (36 of the
+  47 `webgl_loader_*` pages pass), and `--webgl` grades the port by three's
+  `compare()` at its own threshold and limit. `webgl_rung!` refuses a page
+  without a passing row. The column is its own (`tests/webgl_column.rs`) and
+  never counted in the headline.
+- **`webgl_loader_texture_hdr` and `webgl_loader_gltf_instancing`** (TRS46),
+  ported, in the viewer and measured in the WebGL column, neither passing yet
+  (both rungs `#[ignore]`d with their counts). The Memorial Church probe from
+  its Radiance file is 145 of 100000 off its reference, all of it the plane's
+  top and bottom rows: the plane's edges fall on pixel centres, and WebGL on
+  Metal gives that tie to the other edge. The sixty-four instanced Damaged
+  Helmets are 968 off, all on the image-lit helmets; cause not found yet.
+- **`KHR_node_visibility` through `KHR_animation_pointer`** (TRS46): a
+  pointer channel on `/nodes/N/extensions/KHR_node_visibility/visible` is a
+  boolean `.visible` track, as Needle's plugin makes it from an unsigned-byte
+  accessor, and the scene resolver binds it to the node's `visible`, so the
+  node hides and shows. The plugin hands three the numbers 1 and 0, which
+  three's renderers, testing `visible === false`, never hide on; the port
+  hides, and `tests/gltf_animation_pointer.rs` holds both the tracks and the
+  plugin's meaning against three's loader under node. A node's own
+  `KHR_node_visibility` is not read, as three r187's loader does not read it.
+  `gltf_pointer_dusk`'s stars come out at night through it.
+||||||| 60407fb0
 
 - **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
   turns pointer channels into tracks on material, light, camera and node

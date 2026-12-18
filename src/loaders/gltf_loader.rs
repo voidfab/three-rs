@@ -3290,6 +3290,10 @@ impl GltfLoader {
                         .get("interpolation")
                         .and_then(Value::as_str)
                         .unwrap_or("LINEAR");
+                    // `outputAccessor.array` a `Uint8Array`: `UNSIGNED_BYTE`.
+                    let unsigned_byte = self.json["accessors"][output]["componentType"] == 5121;
+                    let boolean =
+                        gltf_animation_pointer::looks_like_bool(&mapped, item_size, unsigned_byte);
                     tracks.extend(gltf_animation_pointer::pointer_tracks(
                         &mapped,
                         &pointer_target,
@@ -3297,6 +3301,7 @@ impl GltfLoader {
                         &values,
                         item_size,
                         interpolation,
+                        boolean,
                     ));
                     continue;
                 }

@@ -91,7 +91,9 @@ too because it exercises two skins and a split mesh.
    from that. Not ported; each primitive gets its own geometry and its own child
    node named `<mesh>_<i>`.
 5. Not ported at all: extensions other than `SUPPORTED_EXTENSIONS` (AVIF
-   textures, `KHR_node_visibility`); cameras, `KHR_lights_punctual` and
+   textures; a node's own `KHR_node_visibility`, which three r187's loader does
+   not read either, while its animated `visible` is ported through
+   `KHR_animation_pointer`, TRS46); cameras, `KHR_lights_punctual` and
    `EXT_mesh_gpu_instancing` are ported (TRS40, `src/loaders/gltf_camera.rs`,
    `instanced_payload`; TRS43 carries the custom instance attributes beyond
    TRS and `_COLOR_0` onto a copy of the geometry), and

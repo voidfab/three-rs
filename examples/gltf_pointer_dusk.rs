@@ -23,6 +23,11 @@
 //! * **The lens** pushes in at night: the camera's `yfov`, which the page
 //!   reads through `Gltf::animated_camera` each frame (three leaves
 //!   `updateProjectionMatrix()` to the page as well).
+//! * **The stars** come out at night, two groups of small unlit boxes by the
+//!   sky's far wall, the second a little later and blinking once:
+//!   `KHR_node_visibility` through `KHR_animation_pointer`, byte keys on STEP
+//!   samplers (TRS46). The port hides and shows them; three with the plugin
+//!   sets `visible` to 1 and 0 and would show them all day.
 //!
 //! The page itself keys nothing: it adds a dim constant fill light, plays the
 //! clip and renders through the file's camera. Under the pinned clock (the

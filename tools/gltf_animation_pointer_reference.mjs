@@ -22,6 +22,14 @@
 // for by a 1x1 bitmap: textures then exist, as in a browser, which the
 // texture-transform pointers (`map.offset`) need. No number here depends on a
 // texel.
+//
+// A boolean track (`KHR_node_visibility`, TRS46) is sampled as numbers, 1 and
+// 0, and an object's `visible` is written as it is. The plugin makes its
+// boolean values with `Uint8Array.map( v => v > 0 )`, which keeps the array a
+// `Uint8Array`, so the track holds 1 and 0 and the mixer sets `visible` to
+// those numbers; three's renderers hide an object only when `visible ===
+// false`, so in three the animated node never hides. The Rust test reads a
+// number here as the boolean the plugin meant (`tests/gltf_animation_pointer.rs`).
 
 import * as fs from 'fs';
 import * as os from 'os';
@@ -90,6 +98,7 @@ function describe( object ) {
 		position: array( object.position ),
 		quaternion: array( object.quaternion ),
 		scale: array( object.scale ),
+		visible: object.visible,
 	};
 
 	if ( object.isPerspectiveCamera ) {
@@ -267,7 +276,7 @@ for ( const file of FILES ) {
 				type: track.ValueTypeName,
 				valueSize: track.getValueSize(),
 				times: Array.from( track.times ),
-				samples: times.map( ( t ) => [ t, Array.from( interpolant.evaluate( t ) ) ] ),
+				samples: times.map( ( t ) => [ t, Array.from( interpolant.evaluate( t ), Number ) ] ),
 			};
 
 		} );
@@ -294,7 +303,16 @@ for ( const file of FILES ) {
 
 	} );
 
-	result[ file ] = { materials: materials( gltf.scene ), animations };
+	// Every named object's `visible` once loaded: a node's own
+	// `KHR_node_visibility` is read by neither three's loader nor the plugin.
+	const visible = [];
+	gltf.scene.traverse( ( object ) => {
+
+		if ( object.name !== '' ) visible.push( [ object.name, object.visible ] );
+
+	} );
+
+	result[ file ] = { materials: materials( gltf.scene ), visible, animations };
 
 }
 

@@ -30,9 +30,16 @@
 //   tracks exist and change nothing.
 // - A `CUBICSPLINE` pointer beside the same sampler on a plain channel (see
 //   the `Cubic` clip below for why the two differ in three).
+// - `KHR_node_visibility` (TRS46): a `Visibility` clip of
+//   `/nodes/<i>/extensions/KHR_node_visibility/visible` pointers, booleans
+//   stored as `UNSIGNED_BYTE` (the plugin makes a `BooleanKeyframeTrack` of
+//   them, `v > 0`), one `STEP`, one `LINEAR` (a boolean track interpolates
+//   discretely whatever the sampler says) and one normalized; and a node
+//   whose own `KHR_node_visibility` says `visible: false`, which three r187's
+//   loader and the plugin leave visible.
 //
-// The buffer and the one image (a 2x2 PNG) are embedded as data URIs, so the
-// file stands alone.
+// The buffers and the one image (a 2x2 PNG) are embedded as data URIs, so the
+// file stands alone. Buffer 0 holds the floats, buffer 1 the bytes.
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -147,6 +154,17 @@ const input = accessor( times, 'SCALAR', { min: [ 0 ], max: [ 2 ] } );
 const stepTimes = [ 0, 0.4, 1.5 ];
 const stepInput = accessor( stepTimes, 'SCALAR', { min: [ 0 ], max: [ 1.5 ] } );
 
+// `UNSIGNED_BYTE` scalars, in buffer 1.
+const bytes1 = [];
+function byteScalar( values, extra = {} ) {
+
+	bufferViews.push( { buffer: 1, byteOffset: bytes1.length, byteLength: values.length } );
+	bytes1.push( ...values );
+	accessors.push( { bufferView: bufferViews.length - 1, componentType: 5121, count: values.length, type: 'SCALAR', ...extra } );
+	return accessors.length - 1;
+
+}
+
 const scalar = ( ...v ) => accessor( v, 'SCALAR' );
 const vec2 = ( ...v ) => accessor( v, 'VEC2' );
 const vec3 = ( ...v ) => accessor( v, 'VEC3' );
@@ -253,7 +271,14 @@ pointer( '/nodes/8/translation', cubicValues, 'CUBICSPLINE', cubicChannels, cubi
 cubicSamplers.push( { input, output: cubicValues, interpolation: 'CUBICSPLINE' } );
 cubicChannels.push( { sampler: cubicSamplers.length - 1, target: { node: 10, path: 'translation' } } );
 
+// KHR_node_visibility on Body (0), Window (2) and Morph (9).
+const visibilityChannels = [], visibilitySamplers = [];
+pointer( '/nodes/0/extensions/KHR_node_visibility/visible', byteScalar( [ 1, 0, 1, 0 ] ), 'STEP', visibilityChannels, visibilitySamplers );
+pointer( '/nodes/9/extensions/KHR_node_visibility/visible', byteScalar( [ 0, 1, 1, 0 ] ), 'LINEAR', visibilityChannels, visibilitySamplers );
+pointer( '/nodes/2/extensions/KHR_node_visibility/visible', byteScalar( [ 255, 0, 3, 0 ], { normalized: true } ), 'STEP', visibilityChannels, visibilitySamplers );
+
 const bytes = Buffer.from( new Float32Array( floats ).buffer );
+const byteBuffer = Buffer.from( bytes1 );
 const image = png();
 
 const transform = ( offset, scale ) => ( { extensions: { KHR_texture_transform: { offset, scale } } } );
@@ -263,7 +288,7 @@ const document = {
 	extensionsUsed: [
 		'KHR_animation_pointer', 'KHR_lights_punctual', 'KHR_texture_transform', 'KHR_materials_emissive_strength',
 		'KHR_materials_transmission', 'KHR_materials_ior', 'KHR_materials_volume', 'KHR_materials_clearcoat',
-		'KHR_materials_iridescence', 'KHR_materials_sheen', 'KHR_materials_specular',
+		'KHR_materials_iridescence', 'KHR_materials_sheen', 'KHR_materials_specular', 'KHR_node_visibility',
 	],
 	extensions: {
 		KHR_lights_punctual: {
@@ -322,7 +347,7 @@ const document = {
 	],
 	nodes: [
 		/* 0 */ { name: 'Body', mesh: 0, translation: [ - 1, 0, 0 ] },
-		/* 1 */ { name: 'Twin', mesh: 0, translation: [ 1, 0, 0 ] },
+		/* 1 */ { name: 'Twin', mesh: 0, translation: [ 1, 0, 0 ], extensions: { KHR_node_visibility: { visible: false } } },
 		/* 2 */ { name: 'Window', mesh: 1, translation: [ 0, 1, 0 ] },
 		/* 3 */ { name: 'Lamp', translation: [ 0, 2, 1 ], extensions: { KHR_lights_punctual: { light: 0 } } },
 		/* 4 */ { name: 'Spot', translation: [ 2, 3, 2 ], rotation: axisAngle( 1, 0, 0, - 0.8 ),
@@ -341,10 +366,14 @@ const document = {
 		{ name: 'Steps', samplers: stepSamplers, channels: stepChannels },
 		{ name: 'Unmapped', samplers: unmappedSamplers, channels: unmappedChannels },
 		{ name: 'Cubic', samplers: cubicSamplers, channels: cubicChannels },
+		{ name: 'Visibility', samplers: visibilitySamplers, channels: visibilityChannels },
 	],
 	accessors,
 	bufferViews,
-	buffers: [ { byteLength: bytes.length, uri: 'data:application/octet-stream;base64,' + bytes.toString( 'base64' ) } ],
+	buffers: [
+		{ byteLength: bytes.length, uri: 'data:application/octet-stream;base64,' + bytes.toString( 'base64' ) },
+		{ byteLength: byteBuffer.length, uri: 'data:application/octet-stream;base64,' + byteBuffer.toString( 'base64' ) },
+	],
 };
 
 fs.writeFileSync( output, JSON.stringify( document, null, '\t' ) + '\n' );
