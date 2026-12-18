@@ -89,13 +89,21 @@ fn a_probe_holds_the_coefficients_light_probe_generator_reads_off_the_same_cube(
 
     // Zero size: every probe of the 2 x 2 x 2 grid sits at the origin.
     let grid = LightProbeGrid::new(0.0, 0.0, 0.0, Some(2), Some(2), Some(2));
-    assert!(grid.probe_coefficients(0, 0, 0).is_none(), "not baked yet");
+    assert!(
+        grid.probe_coefficients(&mut renderer, 0, 0, 0)
+            .unwrap()
+            .is_none(),
+        "not baked yet"
+    );
     let bake = BakeOptions {
         sample_count: 4096,
         ..options()
     };
     grid.bake(&mut renderer, &mut scene, &bake).unwrap();
-    let probe = grid.probe_coefficients(1, 1, 1).unwrap();
+    let probe = grid
+        .probe_coefficients(&mut renderer, 1, 1, 1)
+        .unwrap()
+        .unwrap();
 
     let target = CubeRenderTarget::new(32, TextureType::HalfFloat).unwrap();
     let mut cube_camera = CubeCamera::new(0.05, 20.0, target);
@@ -134,8 +142,14 @@ fn each_probe_holds_the_light_around_it() {
     assert!((p.x + 0.8).abs() < 1e-12 && (p.y + 0.5).abs() < 1e-12 && (p.z + 0.5).abs() < 1e-12);
     for iy in 0..2 {
         for iz in 0..2 {
-            let left = grid.probe_coefficients(0, iy, iz).unwrap()[0];
-            let right = grid.probe_coefficients(1, iy, iz).unwrap()[0];
+            let left = grid
+                .probe_coefficients(&mut renderer, 0, iy, iz)
+                .unwrap()
+                .unwrap()[0];
+            let right = grid
+                .probe_coefficients(&mut renderer, 1, iy, iz)
+                .unwrap()
+                .unwrap()[0];
             assert!(left.x > 2.0 * left.y, "the -x probe is red: {left:?}");
             assert!(right.y > 2.0 * right.x, "the +x probe is green: {right:?}");
         }
@@ -167,8 +181,10 @@ fn a_ranged_bake_is_the_whole_bake() {
         for iy in 0..2 {
             for iz in 0..2 {
                 assert_eq!(
-                    whole.probe_coefficients(ix, iy, iz),
-                    ranged.probe_coefficients(ix, iy, iz),
+                    whole.probe_coefficients(&mut renderer, ix, iy, iz).unwrap(),
+                    ranged
+                        .probe_coefficients(&mut renderer, ix, iy, iz)
+                        .unwrap(),
                     "probe ( {ix}, {iy}, {iz} )"
                 );
             }
@@ -342,8 +358,14 @@ fn a_bounce_adds_the_grid_s_own_light() {
         .bake(&mut renderer, &mut scene, &one_bounce)
         .unwrap();
 
-    let d = direct.probe_coefficients(0, 0, 0).unwrap()[0];
-    let b = bounced.probe_coefficients(0, 0, 0).unwrap()[0];
+    let d = direct
+        .probe_coefficients(&mut renderer, 0, 0, 0)
+        .unwrap()
+        .unwrap()[0];
+    let b = bounced
+        .probe_coefficients(&mut renderer, 0, 0, 0)
+        .unwrap()
+        .unwrap()[0];
     assert!(
         b.x > d.x + 1e-3,
         "the bounce adds red: direct {d:?}, bounced {b:?}"
@@ -455,8 +477,14 @@ fn a_sun_is_baked_as_the_directional_light_three_fits_to_the_casters() {
     for ix in 0..3 {
         for iy in 0..2 {
             for iz in 0..3 {
-                let a = grid.probe_coefficients(ix, iy, iz).unwrap();
-                let b = reference.probe_coefficients(ix, iy, iz).unwrap();
+                let a = grid
+                    .probe_coefficients(&mut renderer, ix, iy, iz)
+                    .unwrap()
+                    .unwrap();
+                let b = reference
+                    .probe_coefficients(&mut renderer, ix, iy, iz)
+                    .unwrap()
+                    .unwrap();
                 lit = lit.max(b[0].x);
                 for (k, (a, b)) in a.iter().zip(b.iter()).enumerate() {
                     for (x, y) in [(a.x, b.x), (a.y, b.y), (a.z, b.z)] {

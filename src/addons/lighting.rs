@@ -10,19 +10,22 @@
 //!
 //! # What the port does differently
 //!
-//! Three's bake never leaves the GPU: the SH projection is a fullscreen quad
-//! into a `9 x probes` float target, and the repack renders seven quads into
-//! the slices of a `RenderTarget3D`. The port has no `RenderTarget3D`, so the
-//! six faces of each probe's cube are read back (as
-//! `LightProbeGenerator.fromCubeRenderTarget()` reads them) and projected on
-//! the CPU with the bake shader's own quadrature: `sampleCount` directions on
-//! an equal-area Fibonacci sphere, each a bilinear tap of level 0 of the cube
-//! (three's `cube.sample( dir ).level( 0 )`, `CubeTextureNode`'s `x` negation
-//! included), weighted by the L2 basis, times `4π / sampleCount`, in `f32`.
-//! The coefficients are packed into a [`Data3DTexture`] of three's atlas
-//! layout and format (`rgba16float`, `LinearFilter`, rounded to nearest as the
-//! GPU writes a half-float target). What reaches a material is three's atlas;
-//! the cost is a readback per probe.
+//! The bake never leaves the GPU, as three's does not (TRS47; it projected on
+//! the CPU over a read-back cube until the port had a `RenderTarget3D`): each
+//! probe's cube is projected by a fullscreen quad into one row of a
+//! `9 x probes` batch target (`projectSHNode`, a coefficient a fragment), and
+//! seven repack quads (`repackNode`) draw the batch into the slices of the
+//! atlas, a `RenderTarget3D` ([`RenderTarget::new_3d`]). Two differences, both
+//! in what is shared and neither in a texel:
+//!
+//! - The batch target is `HalfFloatType` where three's is `FloatType`: the
+//!   port's render targets have no `rgba32float` colour attachment. The
+//!   repack copies a batch texel into the half-float atlas unchanged, so
+//!   rounding the coefficient to half at the batch, as here, or at the atlas,
+//!   as three does, is the same rounding once.
+//! - Three pools the bake targets and materials across grids (module
+//!   `let`s); the port keeps them on the grid, so two grids compile the bake
+//!   shaders twice.
 //!
 //! Shadow-casting [`SunLight`](crate::addons::lights::SunLight)s are swapped
 //! for fitted directional lights for the bake, as three's
@@ -40,16 +43,18 @@ use crate::cameras::CubeCamera;
 use crate::core::{ObjectRef, WeakObjectRef};
 use crate::error::Error;
 use crate::lights::{probe_grid_node, DirectionalLight, ShadowCamera};
+use crate::materials::{Blending, MeshBasicNodeMaterial};
 use crate::math::{Box3, Vector3};
-use crate::nodes::node::LiveValue;
+use crate::nodes::node::{LiveValue, SettableValue};
 use crate::nodes::tsl::{
-    get_sh_irradiance_at_nodes, normal_world, position_world, texture_3d_sampled, uniform, vec3,
-    vec3_join,
+    block, cube_texture_level, float, get_sh_irradiance_at_nodes, int, ivec2, loop_n, normal_world,
+    position_world, screen_coordinate, texture_3d_sampled, texture_load, to_var, uniform,
+    uniform_settable, vec3, vec3_join, vec4_join,
 };
 use crate::nodes::{NodeRef, Type, UniformGroup, UniformSource};
-use crate::objects::Scene;
-use crate::renderer::{CubeRenderTarget, Renderer};
-use crate::textures::{Data3DTexture, MinFilter, TextureFilter, TextureType};
+use crate::objects::{QuadMesh, Scene};
+use crate::renderer::{CubeRenderTarget, RenderTarget, RenderTargetOptions, Renderer};
+use crate::textures::{Data3DTexture, TextureFilter, TextureType};
 
 /// `restoreSunLights( scene, replacements )` (`LightProbeGridUtils.js`) —
 /// the bake lights leave the scene and their suns are shown again.
@@ -122,17 +127,196 @@ struct GridState {
     resolution: [u32; 3],
     bounding_box: Box3,
     falloff: f64,
-    /// `this.texture` — the atlas, `None` until the first bake.
-    texture: Option<Data3DTexture>,
-    /// The atlas' texels as half-float bits, four a texel: what the texture
-    /// is uploaded from, and what a ranged bake updates in place.
-    atlas: Vec<u16>,
+    /// `this._renderTarget` — the atlas, a `RenderTarget3D` whose texture is
+    /// `this.texture`; `None` until the first bake.
+    render_target: Option<RenderTarget>,
+    /// The bake's cube camera, batch target and materials, kept between bakes
+    /// of this grid (three keeps them in module `let`s for every grid).
+    kit: Option<BakeKit>,
     /// `this._bounceGrid` / `this._bouncePass`.
     bounce_grid: Option<LightProbeGrid>,
     bounce_pass: i64,
     /// `LightProbeGridUtils.js`' `_bakeLights` `WeakMap`: one bake light per
     /// `SunLight`, kept across bakes.
     sun_bake_lights: Vec<(WeakObjectRef, ObjectRef)>,
+}
+
+/// `ensureBakeTargets()` + `ensureBakeMaterials()`'s pool: the cube camera
+/// and its half-float cube, the `9 x probes` batch target, the projection
+/// quad and the seven repack quads with their two uniforms.
+struct BakeKit {
+    /// `cubemapSize, near, far` and `sampleCount`: a change rebuilds the kit.
+    key: (u32, u64, u64, u32, usize),
+    cube_camera: CubeCamera,
+    batch: RenderTarget,
+    sh_quad: QuadMesh,
+    repack_quads: Vec<QuadMesh>,
+    /// `_resolutionUniform` (`vec3`) and `_sliceZUniform` (`int`).
+    resolution: SettableValue,
+    slice_z: SettableValue,
+}
+
+impl BakeKit {
+    fn key(options: &BakeOptions, total_probes: usize) -> (u32, u64, u64, u32, usize) {
+        (
+            options.cubemap_size,
+            options.near.to_bits(),
+            options.far.to_bits(),
+            options.sample_count,
+            total_probes,
+        )
+    }
+
+    fn new(options: &BakeOptions, total_probes: usize) -> Result<Self, Error> {
+        // `new CubeRenderTarget( cubemapSize, { type: HalfFloatType,
+        // generateMipmaps: false } )`.
+        let target = CubeRenderTarget::new(options.cubemap_size, TextureType::HalfFloat)?;
+        let cube_camera = CubeCamera::new(options.near, options.far, target);
+
+        // `new RenderTarget( 9, totalProbes, { type: FloatType, minFilter:
+        // NearestFilter, magFilter: NearestFilter, depthBuffer: false } )`,
+        // half float here (the module docs).
+        let batch = RenderTarget::new_with_options(
+            9,
+            total_probes as u32,
+            RenderTargetOptions {
+                texture_type: TextureType::HalfFloat,
+                samples: 0,
+                depth_buffer: false,
+                min_filter: TextureFilter::Nearest,
+                mag_filter: TextureFilter::Nearest,
+            },
+        )?;
+
+        let (resolution_node, resolution) = uniform_settable(Type::Vec3, vec![0.0; 3]);
+        let (slice_z_node, slice_z) = uniform_settable(Type::I32, vec![0.0]);
+
+        let sh_quad = QuadMesh::new(bake_material(project_sh_node(
+            &cube_camera.render_target.texture,
+            options.sample_count,
+        )));
+        let batch_texture = batch.texture();
+        let repack_quads = (0..7)
+            .map(|t| {
+                QuadMesh::new(bake_material(repack_node(
+                    &batch_texture,
+                    t,
+                    &resolution_node,
+                    &slice_z_node,
+                )))
+            })
+            .collect();
+
+        Ok(Self {
+            key: Self::key(options, total_probes),
+            cube_camera,
+            batch,
+            sh_quad,
+            repack_quads,
+            resolution,
+            slice_z,
+        })
+    }
+}
+
+/// A bake material: `new NodeMaterial()` with the pass as its output, no
+/// depth test or write. The port's fullscreen passes write their fragment
+/// node unblended.
+fn bake_material(output: NodeRef) -> MeshBasicNodeMaterial {
+    let mut material = MeshBasicNodeMaterial::new();
+    material.blending = Blending::No;
+    material.depth_test = false;
+    material.depth_write = false;
+    material.fragment_node = Some(output);
+    material
+}
+
+/// `projectSHNode( cube, sampleCount )` — the spherical-harmonic projection
+/// pass. Each fragment of the 9-wide batch row computes a single SH
+/// coefficient by integrating the captured cubemap over an equal-area
+/// Fibonacci sphere, selecting the basis function for its column. Sampling
+/// the cubemap by world direction keeps the projection independent of the
+/// cube face layout.
+///
+/// Three picks the basis with `array( [ … ] ).element( coefIndex )`; the
+/// port selects it from the same nine expressions, which is the same value.
+fn project_sh_node(cube: &crate::textures::CubeTexture, sample_count: u32) -> NodeRef {
+    let coef_index = to_var(None, screen_coordinate().x().to(Type::I32));
+    let accum = to_var(None, vec3(0.0, 0.0, 0.0));
+    let samples = f64::from(sample_count);
+
+    let integrate = loop_n("i", int(i64::from(sample_count)), |i| {
+        let fi = i.to(Type::F32);
+
+        // Equal-area Fibonacci sphere direction.
+        let z = float(1.0).sub(fi.mul(2.0).add(1.0).div(samples));
+        let r = z.mul(z.clone()).one_minus().max(0.0).sqrt();
+        let phi = fi.mul(GOLDEN_ANGLE);
+        let dir = to_var(None, vec3_join(vec![r.mul(phi.cos()), z, r.mul(phi.sin())]));
+
+        let radiance = cube_texture_level(cube, dir.clone(), float(0.0)).rgb();
+
+        // The L2 SH basis function for this fragment's coefficient.
+        let (x, y, zc) = (dir.x(), dir.y(), dir.z());
+        let bases = [
+            float(0.282095),
+            y.mul(0.488603),
+            zc.mul(0.488603),
+            x.mul(0.488603),
+            x.mul(y.clone()).mul(1.092548),
+            y.mul(zc.clone()).mul(1.092548),
+            zc.mul(zc.clone()).mul(3.0).sub(1.0).mul(0.315392),
+            x.mul(zc.clone()).mul(1.092548),
+            x.mul(x.clone()).sub(y.mul(y.clone())).mul(0.546274),
+        ];
+        let basis = bases
+            .into_iter()
+            .enumerate()
+            .rev()
+            .reduce(|(_, otherwise), (k, value)| {
+                (k, coef_index.equal(int(k as i64)).select(value, otherwise))
+            })
+            .map(|(_, basis)| basis)
+            .expect("nine bases");
+
+        vec![accum.add_assign(radiance.mul(basis))]
+    });
+
+    // Equal-area quadrature: each direction covers 4*PI / sampleCount.
+    let norm = 4.0 * PI / samples;
+    block(
+        vec![coef_index.clone(), accum.clone(), integrate],
+        vec4_join(vec![accum.mul(norm), float(1.0)]),
+    )
+}
+
+/// `repackNode( batch, textureIndex, resolution, sliceZ )` — one of the
+/// seven SH textures: the nine projected coefficients of the probe at the
+/// current texel, read from the batch, packed four floats a texel.
+fn repack_node(
+    batch: &crate::textures::Texture,
+    texture_index: usize,
+    resolution: &NodeRef,
+    slice_z: &NodeRef,
+) -> NodeRef {
+    let ix = screen_coordinate().x().to(Type::I32);
+    let iy = screen_coordinate().y().to(Type::I32);
+    let nx = resolution.x().to(Type::I32);
+    let ny = resolution.y().to(Type::I32);
+    let probe_index = ix.add(iy.mul(nx.clone())).add(slice_z.mul(nx).mul(ny));
+
+    let c = |k: i64| texture_load(batch, ivec2(int(k), probe_index.clone()));
+    let join = |parts: Vec<NodeRef>| vec4_join(parts);
+
+    match texture_index {
+        0 => join(vec![c(0).xyz(), c(1).x()]),
+        1 => join(vec![c(1).yz(), c(2).xy()]),
+        2 => join(vec![c(2).z(), c(3).xyz()]),
+        3 => join(vec![c(4).xyz(), c(5).x()]),
+        4 => join(vec![c(5).yz(), c(6).xy()]),
+        5 => join(vec![c(6).z(), c(7).xyz()]),
+        _ => join(vec![c(8).xyz(), float(0.0)]),
+    }
 }
 
 /// `class LightProbeGrid extends Light` — a 3D grid of L2 spherical-harmonic
@@ -160,7 +344,7 @@ impl std::fmt::Debug for LightProbeGrid {
             .field("depth", &state.depth)
             .field("resolution", &state.resolution)
             .field("falloff", &state.falloff)
-            .field("baked", &state.texture.is_some())
+            .field("baked", &state.render_target.is_some())
             .finish()
     }
 }
@@ -193,8 +377,8 @@ impl LightProbeGrid {
                 ],
                 bounding_box: Box3::default(),
                 falloff: 0.0,
-                texture: None,
-                atlas: Vec::new(),
+                render_target: None,
+                kit: None,
                 bounce_grid: None,
                 bounce_pass: -1,
                 sun_bake_lights: Vec::new(),
@@ -240,25 +424,48 @@ impl LightProbeGrid {
     /// `this.texture` — the RGBA atlas holding the seven packed SH
     /// sub-volumes stacked along Z, `None` before the first bake.
     pub fn texture(&self) -> Option<Data3DTexture> {
-        self.state.borrow().texture.clone()
+        self.state
+            .borrow()
+            .render_target
+            .as_ref()
+            .and_then(RenderTarget::texture_3d)
+    }
+
+    /// `this._renderTarget` — the `RenderTarget3D` the bake draws the atlas
+    /// into, `None` before the first bake.
+    pub fn render_target(&self) -> Option<RenderTarget> {
+        self.state.borrow().render_target.clone()
     }
 
     /// The nine coefficients of the probe at `( ix, iy, iz )` as the atlas
-    /// holds them (half floats, widened back), `None` before the first bake:
-    /// what the grid's node reads at that probe's texel centre.
-    pub fn probe_coefficients(&self, ix: u32, iy: u32, iz: u32) -> Option<[Vector3; 9]> {
-        let state = self.state.borrow();
-        state.texture.as_ref()?;
-        let [nx, ny, nz] = state.resolution;
-        let padded = nz + 2 * ATLAS_PADDING;
-        let texel = |t: u32| {
-            let z = t * padded + ATLAS_PADDING + iz;
-            let i = (((z * ny + iy) * nx + ix) * 4) as usize;
-            std::array::from_fn::<f32, 4, _>(|c| crate::extras::from_half_float(state.atlas[i + c]))
+    /// holds them (half floats, widened back), read back from the GPU: what
+    /// the grid's node reads at that probe's texel centre. `Ok( None )` before
+    /// the first bake.
+    ///
+    /// # Errors
+    ///
+    /// Whatever the slice readback fails with.
+    pub fn probe_coefficients(
+        &self,
+        renderer: &mut Renderer,
+        ix: u32,
+        iy: u32,
+        iz: u32,
+    ) -> Result<Option<[Vector3; 9]>, Error> {
+        let Some(atlas) = self.texture() else {
+            return Ok(None);
         };
-        let s: [[f32; 4]; 7] = std::array::from_fn(|t| texel(t as u32));
+        let [nx, _, nz] = self.resolution();
+        let padded = nz + 2 * ATLAS_PADDING;
+        let mut s = [[0.0_f32; 4]; 7];
+        for (t, texel) in s.iter_mut().enumerate() {
+            let z = t as u32 * padded + ATLAS_PADDING + iz;
+            let (_, _, pixels) = renderer.read_3d_slice_rgba16f(&atlas, z)?;
+            let i = ((iy * nx + ix) * 4) as usize;
+            texel.copy_from_slice(&pixels[i..i + 4]);
+        }
         let v = |x: f32, y: f32, z: f32| Vector3::new(x as f64, y as f64, z as f64);
-        Some([
+        Ok(Some([
             v(s[0][0], s[0][1], s[0][2]),
             v(s[0][3], s[1][0], s[1][1]),
             v(s[1][2], s[1][3], s[2][0]),
@@ -268,7 +475,7 @@ impl LightProbeGrid {
             v(s[4][2], s[4][3], s[5][0]),
             v(s[5][1], s[5][2], s[5][3]),
             v(s[6][0], s[6][1], s[6][2]),
-        ])
+        ]))
     }
 
     /// `getProbePosition( ix, iy, iz, target )` — the world-space position of
@@ -302,32 +509,15 @@ impl LightProbeGrid {
     }
 
     /// `bake( renderer, scene, options )` — renders a cube map at each probe
-    /// and projects it to L2 SH, then, with `bounces`, repeats the capture
-    /// with the previous pass lighting the scene, one bounce per pass.
-    /// Blocking, as every native readback is; see
-    /// [`bake_async`](Self::bake_async) for a browser.
+    /// and projects it to L2 SH on the GPU, then, with `bounces`, repeats the
+    /// capture with the previous pass lighting the scene, one bounce per pass.
+    /// Nothing is read back, so it never waits on the GPU.
     ///
     /// # Errors
     ///
     /// [`Error::LightProbeGrid`] with three's message for a range or pass
-    /// three refuses, and whatever the cube readback fails with.
-    #[cfg(not(target_arch = "wasm32"))]
+    /// three refuses, and whatever making the bake targets fails with.
     pub fn bake(
-        &self,
-        renderer: &mut Renderer,
-        scene: &mut Scene,
-        options: &BakeOptions,
-    ) -> Result<(), Error> {
-        pollster::block_on(self.bake_async(renderer, scene, options))
-    }
-
-    /// [`bake`](Self::bake) for a caller that cannot block: each probe's six
-    /// faces are awaited (issue #261's readback).
-    ///
-    /// # Errors
-    ///
-    /// As [`bake`](Self::bake).
-    pub async fn bake_async(
         &self,
         renderer: &mut Renderer,
         scene: &mut Scene,
@@ -365,12 +555,39 @@ impl LightProbeGrid {
             });
         }
 
-        self.ensure_texture();
+        self.ensure_texture()?;
         self.update_bounding_box();
 
-        // `ensureBakeTargets()`: a half-float cube without mipmaps.
-        let target = CubeRenderTarget::new(options.cubemap_size, TextureType::HalfFloat)?;
-        let mut cube_camera = CubeCamera::new(options.near, options.far, target);
+        // Bind the pooled bake resources to the current textures.
+        let key = BakeKit::key(options, total);
+        let stale = self
+            .state
+            .borrow()
+            .kit
+            .as_ref()
+            .is_none_or(|kit| kit.key != key);
+        if stale {
+            let kit = BakeKit::new(options, total)?;
+            self.state.borrow_mut().kit = Some(kit);
+        }
+        let mut kit = self
+            .state
+            .borrow_mut()
+            .kit
+            .take()
+            .expect("three-rs: the bake kit was just made");
+        kit.resolution
+            .set(vec![f64::from(nx), f64::from(ny), f64::from(nz)]);
+
+        // Save renderer / scene state to restore after the bake.
+        let current_render_target = renderer.render_target();
+        let current_active_cube_face = renderer.active_cube_face();
+        let current_active_mipmap_level = renderer.active_mipmap_level();
+        let current_auto_clear = renderer.auto_clear;
+        let atlas = self
+            .render_target()
+            .expect("three-rs: the atlas was just made");
+        let current_viewport = atlas.viewport();
 
         let visible = self.node.borrow().visible;
         self.node.borrow_mut().visible = false;
@@ -379,18 +596,25 @@ impl LightProbeGrid {
 
         let replaced_sun_lights = self.replace_sun_lights(scene);
 
-        let mut result = Ok(());
         for pass in first_pass..=first_pass + bounces {
-            self.update_bounce_grid(scene, pass, start);
-            result = self
-                .capture_probes(renderer, scene, &mut cube_camera, start, end, options)
-                .await;
-            if result.is_err() {
-                break;
-            }
-            self.upload_atlas();
+            self.update_bounce_grid(renderer, scene, pass, start);
+            self.capture_probes(renderer, scene, &mut kit, start, end);
+            self.repack_probes(renderer, &kit, start, end);
         }
 
+        // Restore renderer / scene state (pooled targets and materials kept).
+        atlas.set_viewport(
+            current_viewport.x,
+            current_viewport.y,
+            current_viewport.z,
+            current_viewport.w,
+        );
+        renderer.set_render_target_face(
+            current_render_target,
+            current_active_cube_face,
+            current_active_mipmap_level,
+        );
+        renderer.auto_clear = current_auto_clear;
         if let Some(replacements) = replaced_sun_lights {
             restore_sun_lights(scene, &replacements);
         }
@@ -398,7 +622,24 @@ impl LightProbeGrid {
         if let Some(bounce) = &self.state.borrow().bounce_grid {
             scene.remove(&bounce.node);
         }
-        result
+        self.state.borrow_mut().kit = Some(kit);
+        Ok(())
+    }
+
+    /// [`bake`](Self::bake) for a caller written against the readback bake
+    /// (the web shell awaits it): the bake no longer waits on anything, so
+    /// this is `bake` itself.
+    ///
+    /// # Errors
+    ///
+    /// As [`bake`](Self::bake).
+    pub async fn bake_async(
+        &self,
+        renderer: &mut Renderer,
+        scene: &mut Scene,
+        options: &BakeOptions,
+    ) -> Result<(), Error> {
+        self.bake(renderer, scene, options)
     }
 
     /// `replaceSunLights( scene )` (`LightProbeGridUtils.js`) — every visible,
@@ -517,7 +758,13 @@ impl LightProbeGrid {
     /// `_updateBounceGrid( renderer, scene, pass, start )` — before an
     /// indirect pass starts at probe 0, snapshot the atlas into a second grid
     /// that lights the captures while this one is rewritten.
-    fn update_bounce_grid(&self, scene: &mut Scene, pass: u32, start: usize) {
+    fn update_bounce_grid(
+        &self,
+        renderer: &mut Renderer,
+        scene: &mut Scene,
+        pass: u32,
+        start: usize,
+    ) {
         if pass == 0 {
             if start == 0 {
                 self.state.borrow_mut().bounce_pass = -1;
@@ -526,25 +773,31 @@ impl LightProbeGrid {
         }
 
         if start == 0 {
-            let (atlas, bounce) = {
-                let state = self.state.borrow();
-                (state.atlas.clone(), state.bounce_grid.clone())
+            let bounce = self.state.borrow().bounce_grid.clone();
+            let bounce = match bounce {
+                Some(bounce) => bounce,
+                None => {
+                    let bounce = {
+                        let state = self.state.borrow();
+                        let [rx, ry, rz] = state.resolution;
+                        LightProbeGrid::new(
+                            state.width,
+                            state.height,
+                            state.depth,
+                            Some(rx),
+                            Some(ry),
+                            Some(rz),
+                        )
+                    };
+                    bounce
+                        .ensure_texture()
+                        .expect("three-rs: the bounce atlas has this grid's own size");
+                    bounce
+                }
             };
-            let bounce = bounce.unwrap_or_else(|| {
-                let state = self.state.borrow();
-                let [rx, ry, rz] = state.resolution;
-                LightProbeGrid::new(
-                    state.width,
-                    state.height,
-                    state.depth,
-                    Some(rx),
-                    Some(ry),
-                    Some(rz),
-                )
-            });
-            bounce.ensure_texture();
-            bounce.state.borrow_mut().atlas = atlas;
-            bounce.upload_atlas();
+            let source = self.texture().expect("three-rs: the atlas exists");
+            let destination = bounce.texture().expect("three-rs: the bounce atlas exists");
+            renderer.copy_texture_3d_to_texture_3d(&source, &destination);
             let mut state = self.state.borrow_mut();
             state.bounce_grid = Some(bounce);
             state.bounce_pass = i64::from(pass);
@@ -572,22 +825,19 @@ impl LightProbeGrid {
         scene.add(&bounce.node);
     }
 
-    /// `_captureProbes()` + `_repackProbes()`: a cube at each probe in
-    /// `start..end` (X, then Z, then Y), projected and packed into the atlas,
-    /// the boundary padding slices included.
-    async fn capture_probes(
+    /// `_captureProbes( renderer, scene, start, end )` — a cube at each probe
+    /// in `start..end` (X, then Z, then Y), projected into its batch row.
+    fn capture_probes(
         &self,
         renderer: &mut Renderer,
         scene: &mut Scene,
-        cube_camera: &mut CubeCamera,
+        kit: &mut BakeKit,
         start: usize,
         end: usize,
-        options: &BakeOptions,
-    ) -> Result<(), Error> {
-        let [nx, _, nz] = self.resolution();
-        let (nx, nz) = (nx as usize, nz as usize);
+    ) {
+        let [nx, ny, nz] = self.resolution();
+        let (nx, ny, nz) = (nx as usize, ny as usize, nz as usize);
         let probes_per_layer = nx * nz;
-        let size = options.cubemap_size as usize;
 
         for probe_index in start..end {
             let ix = probe_index % nx;
@@ -595,99 +845,124 @@ impl LightProbeGrid {
             let iz = (probe_index / nx) % nz;
 
             let position = self.probe_position(ix as u32, iy as u32, iz as u32);
-            cube_camera.node.borrow_mut().position = position;
-            cube_camera.node.update_matrix_world(false);
-            cube_camera.update(renderer, scene);
+            kit.cube_camera.node.borrow_mut().position = position;
+            kit.cube_camera.node.update_matrix_world(false);
 
-            let mut faces: [Vec<f32>; 6] = Default::default();
-            for (layer, face) in faces.iter_mut().enumerate() {
-                let (_, _, pixels) = renderer
-                    .read_cube_pixels_rgba16f_async(
-                        &cube_camera.render_target.texture,
-                        layer as u32,
-                        0,
-                    )
-                    .await?;
-                *face = pixels;
-            }
+            // The cube faces must be cleared per face.
+            renderer.auto_clear = true;
+            kit.cube_camera.update(renderer, scene);
 
-            let coefficients = project_sh(&faces, size, options.sample_count);
-            self.pack(ix as u32, iy as u32, iz as u32, &coefficients);
+            // Keep batch rows in texture order (X, Y, Z).
+            let batch_row = ix + iy * nx + iz * nx * ny;
+
+            renderer.auto_clear = false;
+            kit.batch.set_viewport(0.0, batch_row as f64, 9.0, 1.0);
+            renderer.set_render_target(Some(kit.batch.clone()));
+            renderer.render_quad(&kit.sh_quad);
         }
-        Ok(())
     }
 
-    /// `repackNode()`'s seven texels for one probe, written at its slice of
-    /// every sub-volume and, at either end of the grid, into the padding slice
-    /// too.
-    fn pack(&self, ix: u32, iy: u32, iz: u32, c: &[[f32; 3]; 9]) {
-        let packed: [[f32; 4]; 7] = [
-            [c[0][0], c[0][1], c[0][2], c[1][0]],
-            [c[1][1], c[1][2], c[2][0], c[2][1]],
-            [c[2][2], c[3][0], c[3][1], c[3][2]],
-            [c[4][0], c[4][1], c[4][2], c[5][0]],
-            [c[5][1], c[5][2], c[6][0], c[6][1]],
-            [c[6][2], c[7][0], c[7][1], c[7][2]],
-            [c[8][0], c[8][1], c[8][2], 0.0],
-        ];
-        let mut state = self.state.borrow_mut();
-        let [nx, ny, nz] = state.resolution;
-        let padded = nz + 2 * ATLAS_PADDING;
-        for (t, texel) in packed.iter().enumerate() {
-            let base = t as u32 * padded;
-            let mut slices = vec![base + ATLAS_PADDING + iz];
-            if iz == 0 {
-                slices.push(base);
-            }
-            if iz == nz - 1 {
-                slices.push(base + ATLAS_PADDING + nz);
-            }
-            for z in slices {
-                let i = (((z * ny + iy) * nx + ix) * 4) as usize;
-                for (k, &value) in texel.iter().enumerate() {
-                    state.atlas[i + k] = half_rne(value);
+    /// `_repackProbes( renderer, start, end )` — packs a probe range into the
+    /// live atlas, including its boundary padding: each complete row run of a
+    /// Z slice is one viewport, drawn by the seven repack quads into their
+    /// sub-volume's slice (and, at either end of the grid, its padding
+    /// slice).
+    fn repack_probes(&self, renderer: &mut Renderer, kit: &BakeKit, start: usize, end: usize) {
+        let [nx, ny, nz] = self.resolution();
+        let (nx, ny, nz) = (nx as usize, ny as usize, nz as usize);
+        let probes_per_layer = nx * nz;
+        let start_y = start / probes_per_layer;
+        let end_y = end / probes_per_layer;
+        let padded_slices = (nz + 2 * ATLAS_PADDING as usize) as u32;
+        let padding = ATLAS_PADDING;
+        let render_target = self.render_target().expect("three-rs: the atlas exists");
+        let clamp = |v: i64| v.clamp(0, nx as i64) as usize;
+
+        // Map the horizontal bake range to contiguous rows in each Z slice.
+        for iz in 0..nz {
+            let slice_start =
+                start_y * nx + clamp((start % probes_per_layer) as i64 - (iz * nx) as i64);
+            let slice_end = end_y * nx + clamp((end % probes_per_layer) as i64 - (iz * nx) as i64);
+
+            let mut probe_index = slice_start;
+            while probe_index < slice_end {
+                let ix = probe_index % nx;
+                let iy = probe_index / nx;
+
+                // Coalesce complete rows within a slice into one rectangle.
+                let width = (nx - ix).min(slice_end - probe_index);
+                let mut height = 1;
+                if width == nx {
+                    height = (ny - iy).min((slice_end - probe_index) / nx);
                 }
+
+                render_target.set_viewport(ix as f64, iy as f64, width as f64, height as f64);
+                kit.slice_z.set(vec![iz as f64]);
+
+                for (t, quad) in kit.repack_quads.iter().enumerate() {
+                    let base = t as u32 * padded_slices;
+
+                    renderer.set_render_target_face(
+                        Some(render_target.clone()),
+                        base + padding + iz as u32,
+                        0,
+                    );
+                    renderer.render_quad(quad);
+
+                    if iz == 0 {
+                        renderer.set_render_target_face(Some(render_target.clone()), base, 0);
+                        renderer.render_quad(quad);
+                    }
+
+                    if iz == nz - 1 {
+                        renderer.set_render_target_face(
+                            Some(render_target.clone()),
+                            base + padding + nz as u32,
+                            0,
+                        );
+                        renderer.render_quad(quad);
+                    }
+                }
+
+                probe_index += width * height;
             }
         }
     }
 
-    /// `_ensureTextures()` — the atlas, `nx x ny x 7 ( nz + 2 )`, half float,
-    /// `LinearFilter` both ways and no mipmaps, made once.
-    fn ensure_texture(&self) {
-        let mut state = self.state.borrow_mut();
-        if state.texture.is_some() {
-            return;
+    /// `_ensureTextures()` — the atlas, a `RenderTarget3D` of `nx x ny x 7 (
+    /// nz + 2 )`, half float, `LinearFilter` both ways, no mipmaps and no
+    /// depth buffer, made once.
+    fn ensure_texture(&self) -> Result<(), Error> {
+        if self.state.borrow().render_target.is_some() {
+            return Ok(());
         }
-        let [nx, ny, nz] = state.resolution;
-        let depth = 7 * (nz + 2 * ATLAS_PADDING);
-        let texels = (nx * ny * depth) as usize;
-        state.atlas = vec![0; texels * 4];
-        let texture = Data3DTexture::new(
-            vec![0; texels * 8],
+        let [nx, ny, nz] = self.resolution();
+        // Atlas depth: 7 sub-volumes, each with ATLAS_PADDING slices at both ends.
+        let atlas_depth = 7 * (nz + 2 * ATLAS_PADDING);
+        let target = RenderTarget::new_3d(
             nx,
             ny,
-            depth,
-            wgpu::TextureFormat::Rgba16Float,
-        );
-        texture.set_min_filter(MinFilter::Linear);
-        texture.set_mag_filter(TextureFilter::Linear);
-        state.texture = Some(texture);
-        drop(state);
-        self.rebuild_node();
-    }
-
-    /// The atlas' CPU texels to the texture (`needsUpdate`).
-    fn upload_atlas(&self) {
-        let state = self.state.borrow();
-        if let Some(texture) = &state.texture {
-            texture.set_data(bytemuck::cast_slice(&state.atlas).to_vec());
+            atlas_depth,
+            RenderTargetOptions {
+                texture_type: TextureType::HalfFloat,
+                samples: 0,
+                depth_buffer: false,
+                min_filter: TextureFilter::Linear,
+                mag_filter: TextureFilter::Linear,
+            },
+        )?;
+        if let Some(volume) = target.texture_3d() {
+            volume.set_mag_filter(TextureFilter::Linear);
         }
+        self.state.borrow_mut().render_target = Some(target);
+        self.rebuild_node();
+        Ok(())
     }
 
     /// `LightProbeGridNode.setup()` again: the light's node from the current
     /// atlas and falloff, `None` before there is an atlas.
     fn rebuild_node(&self) {
-        let node = self.state.borrow().texture.clone().map(|atlas| {
+        let node = self.texture().map(|atlas| {
             let falloff = self.state.borrow().falloff > 0.0;
             light_probe_grid_node(&self.state, &self.node, &atlas, falloff)
         });
@@ -703,8 +978,8 @@ impl LightProbeGrid {
             let mut state = self.state.borrow_mut();
             state.bounce_grid = None;
             state.bounce_pass = -1;
-            state.texture = None;
-            state.atlas = Vec::new();
+            state.render_target = None;
+            state.kit = None;
         }
         self.rebuild_node();
     }
@@ -839,190 +1114,4 @@ pub(crate) fn unpack_sh(s: &[NodeRef; 7]) -> [NodeRef; 9] {
         s[5].swizzle("yzw"),
         s[6].swizzle("xyz"),
     ]
-}
-
-/// `projectSHNode( cube, sampleCount )`, on the CPU over a cube's six faces
-/// (`rgba` `f32`, `size x size`, top-down, px nx py ny pz nz): for each of
-/// `sample_count` equal-area Fibonacci directions, a bilinear tap of the cube
-/// by world direction times each L2 basis function, summed and scaled by
-/// `4π / sample_count`. Kept in `f32`, the shader's precision.
-#[doc(hidden)]
-pub fn project_sh(faces: &[Vec<f32>; 6], size: usize, sample_count: u32) -> [[f32; 3]; 9] {
-    let n = sample_count as f32;
-    let golden = GOLDEN_ANGLE as f32;
-    let mut accum = [[0.0f32; 3]; 9];
-    for i in 0..sample_count {
-        let fi = i as f32;
-
-        // Equal-area Fibonacci sphere direction.
-        let z = 1.0 - (fi * 2.0 + 1.0) / n;
-        let r = (1.0 - z * z).max(0.0).sqrt();
-        let phi = fi * golden;
-        let (x, y, zc) = (r * phi.cos(), z, r * phi.sin());
-
-        let radiance = sample_cube(faces, size, [x, y, zc]);
-
-        // The L2 SH basis functions.
-        let basis = [
-            0.282_095,
-            y * 0.488_603,
-            zc * 0.488_603,
-            x * 0.488_603,
-            x * y * 1.092_548,
-            y * zc * 1.092_548,
-            (zc * zc * 3.0 - 1.0) * 0.315_392,
-            x * zc * 1.092_548,
-            (x * x - y * y) * 0.546_274,
-        ];
-        for (sum, b) in accum.iter_mut().zip(basis) {
-            for c in 0..3 {
-                sum[c] += radiance[c] * b;
-            }
-        }
-    }
-
-    // Equal-area quadrature: each direction covers 4*PI / sampleCount.
-    let norm = (4.0 * PI / f64::from(sample_count)) as f32;
-    accum.map(|c| c.map(|v| v * norm))
-}
-
-/// `cubeTexture( cube ).sample( dir ).level( 0 )` on the CPU: the `x`
-/// negation `CubeTextureNode.setupUV()` applies under WebGPU, the cube face
-/// and face coordinates the WebGPU (Vulkan) cube table picks for the result,
-/// and a bilinear tap of that face with its edges clamped.
-fn sample_cube(faces: &[Vec<f32>; 6], size: usize, dir: [f32; 3]) -> [f32; 3] {
-    let (hx, hy, hz) = (-dir[0], dir[1], dir[2]);
-    let (ax, ay, az) = (hx.abs(), hy.abs(), hz.abs());
-    let (face, sc, tc, ma) = if ax >= ay && ax >= az {
-        if hx >= 0.0 {
-            (0, -hz, -hy, ax)
-        } else {
-            (1, hz, -hy, ax)
-        }
-    } else if ay >= az {
-        if hy >= 0.0 {
-            (2, hx, hz, ay)
-        } else {
-            (3, hx, -hz, ay)
-        }
-    } else if hz >= 0.0 {
-        (4, hx, -hy, az)
-    } else {
-        (5, -hx, -hy, az)
-    };
-    let s = 0.5 * (sc / ma + 1.0);
-    let t = 0.5 * (tc / ma + 1.0);
-
-    let pixels = &faces[face];
-    let last = size as isize - 1;
-    let fx = s * size as f32 - 0.5;
-    let fy = t * size as f32 - 0.5;
-    let x0 = fx.floor();
-    let y0 = fy.floor();
-    let (wx, wy) = (fx - x0, fy - y0);
-    let texel = |x: isize, y: isize| {
-        let (x, y) = (x.clamp(0, last) as usize, y.clamp(0, last) as usize);
-        let i = (y * size + x) * 4;
-        [pixels[i], pixels[i + 1], pixels[i + 2]]
-    };
-    let (x0, y0) = (x0 as isize, y0 as isize);
-    let (a, b) = (texel(x0, y0), texel(x0 + 1, y0));
-    let (c, d) = (texel(x0, y0 + 1), texel(x0 + 1, y0 + 1));
-    std::array::from_fn(|k| {
-        let top = a[k] + (b[k] - a[k]) * wx;
-        let bottom = c[k] + (d[k] - c[k]) * wx;
-        top + (bottom - top) * wy
-    })
-}
-
-/// `f32` to half-float bits, rounded to nearest even — how the GPU writes a
-/// half-float render target (three's repack). `DataUtils.toHalfFloat()`
-/// truncates instead, which is not what three's atlas holds.
-fn half_rne(value: f32) -> u16 {
-    let bits = value.to_bits();
-    let sign = ((bits >> 16) & 0x8000) as u16;
-    let exp = ((bits >> 23) & 0xff) as i32;
-    let mant = bits & 0x007f_ffff;
-    if exp == 0xff {
-        // Inf / NaN.
-        return sign | 0x7c00 | if mant != 0 { 0x200 } else { 0 };
-    }
-    let e = exp - 127 + 15;
-    if e >= 0x1f {
-        return sign | 0x7c00;
-    }
-    if e <= 0 {
-        // Subnormal half, or zero.
-        if e < -10 {
-            return sign;
-        }
-        let m = mant | 0x0080_0000;
-        let shift = (14 - e) as u32;
-        let half = m >> shift;
-        let rem = m & ((1 << shift) - 1);
-        let midpoint = 1 << (shift - 1);
-        let round = rem > midpoint || (rem == midpoint && (half & 1) == 1);
-        return sign | (half + u32::from(round)) as u16;
-    }
-    let half = ((e as u32) << 10) | (mant >> 13);
-    let rem = mant & 0x1fff;
-    let round = rem > 0x1000 || (rem == 0x1000 && (half & 1) == 1);
-    // A carry out of the mantissa rounds up into the exponent, as it should.
-    sign | (half + u32::from(round)) as u16
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn half_rne_rounds_to_nearest_even() {
-        for v in [0.0f32, 1.0, -2.5, 0.333_333, 65504.0, 1e-6, 6.1e-5] {
-            let h = half_rne(v);
-            let back = crate::extras::from_half_float(h);
-            let ulp = (back.abs() * 2f32.powi(-10)).max(2f32.powi(-24));
-            assert!(
-                (back - v).abs() <= ulp / 2.0 + f32::EPSILON,
-                "{v} -> {back}"
-            );
-        }
-        // 1 + 2^-11 is the midpoint between 1 and 1 + 2^-10: ties to even (1).
-        assert_eq!(half_rne(1.0 + 2f32.powi(-11)), 0x3c00);
-        // 1 + 3 * 2^-11 ties up to the even 1 + 2^-9.
-        assert_eq!(half_rne(1.0 + 3.0 * 2f32.powi(-11)), 0x3c02);
-        assert_eq!(half_rne(1e6), 0x7c00);
-    }
-
-    /// A constant cube projects to the constant times the band-0 basis'
-    /// integral, `c * sqrt( 4π )`, and nothing in the higher bands.
-    #[test]
-    fn a_constant_cube_projects_to_band_zero() {
-        let size = 4;
-        let face = vec![0.5f32; size * size * 4];
-        let faces: [Vec<f32>; 6] = std::array::from_fn(|_| face.clone());
-        let sh = project_sh(&faces, size, 512);
-        let expected = 0.5 * 0.282_095 * 4.0 * std::f32::consts::PI;
-        for c in 0..3 {
-            assert!((sh[0][c] - expected).abs() < 1e-4, "{:?}", sh[0]);
-        }
-        for coef in &sh[1..] {
-            for &v in coef {
-                assert!(v.abs() < 0.01, "{sh:?}");
-            }
-        }
-    }
-
-    /// Light from world +x only — the face three's `px` camera looks at is
-    /// `-x` (the WebGPU cube convention), so the bright face is `nx`, layer
-    /// 1 — gives a positive `x` (`L1,1`, index 3) coefficient and nothing
-    /// along `y` or `z`.
-    #[test]
-    fn the_x_basis_follows_the_world_x_of_the_light() {
-        let size = 8;
-        let mut faces: [Vec<f32>; 6] = std::array::from_fn(|_| vec![0.0f32; size * size * 4]);
-        faces[1] = vec![1.0f32; size * size * 4];
-        let sh = project_sh(&faces, size, 2048);
-        assert!(sh[3][0] > 0.5, "{sh:?}");
-        assert!(sh[1][0].abs() < 0.02 && sh[2][0].abs() < 0.02, "{sh:?}");
-    }
 }

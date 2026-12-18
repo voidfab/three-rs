@@ -6020,6 +6020,84 @@ impl Renderer {
         Ok((width, height, decode_rgba16f(&bytes)))
     }
 
+    /// One slice of a half-float [`Data3DTexture`] (a `RenderTarget3D`'s
+    /// texture, or a data texture the renderer has uploaded) decoded to
+    /// `f32`, four channels a texel, row `y = 0` first:
+    /// `readRenderTargetPixelsAsync( target3D, 0, 0, w, h, 0, slice )`.
+    #[doc(hidden)]
+    pub fn read_3d_slice_rgba16f(
+        &mut self,
+        texture: &Data3DTexture,
+        slice: u32,
+    ) -> Result<(u32, u32, Vec<f32>), Error> {
+        let (width, height, depth) = texture.size();
+        if slice >= depth {
+            return Err(Error::Readback {
+                reason: format!("slice {slice} is past the texture's {depth}"),
+            });
+        }
+        let gpu = self.ensure_data3d_texture(texture);
+        let format = gpu.format();
+        if format != wgpu::TextureFormat::Rgba16Float {
+            return Err(Error::Readback {
+                reason: format!("{format:?} is not rgba16float"),
+            });
+        }
+        let readback = self.submit_readback_at(&gpu, 0, slice, width, height)?;
+        readback
+            .buffer
+            .slice(..)
+            .map_async(wgpu::MapMode::Read, |_| {});
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map_err(|e| Error::Readback {
+                reason: e.to_string(),
+            })?;
+        let (width, height, bytes) = readback.finish()?;
+        Ok((width, height, decode_rgba16f(&bytes)))
+    }
+
+    /// `renderer.copyTextureToTexture( srcTexture, dstTexture, srcRegion )`
+    /// for two 3D textures of one size and format, the whole volume (the
+    /// `Box3` from the origin to the source's size that
+    /// `LightProbeGrid._updateBounceGrid()` copies with). Both are created on
+    /// the GPU first, as `initRenderTarget()` does.
+    pub fn copy_texture_3d_to_texture_3d(&mut self, src: &Data3DTexture, dst: &Data3DTexture) {
+        let (width, height, depth) = src.size();
+        assert_eq!(
+            (width, height, depth),
+            dst.size(),
+            "three-rs: copyTextureToTexture between 3D textures of one size"
+        );
+        let source = self.ensure_data3d_texture(src);
+        let destination = self.ensure_data3d_texture(dst);
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some(&format!("copyTextureToTexture3D_{}_{}", src.id(), dst.id())),
+            });
+        encoder.copy_texture_to_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &source,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyTextureInfo {
+                texture: &destination,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: depth,
+            },
+        );
+        self.queue.submit(Some(encoder.finish()));
+    }
+
     /// One face of one mip level of an `UnsignedByteType` [`CubeTexture`] as
     /// the RGBA8 bytes the GPU holds, top-down — what
     /// `readRenderTargetPixelsAsync( cubeTarget, 0, 0, w, w, 0, faceIndex )`
