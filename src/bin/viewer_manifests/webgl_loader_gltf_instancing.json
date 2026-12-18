@@ -1,13 +1,13 @@
 [
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/DamagedHelmet.bin",
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/Default_AO.jpg",
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/Default_albedo.jpg",
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/Default_emissive.jpg",
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/Default_metalRoughness.jpg",
-  "examples/models/gltf/DamagedHelmet/glTF-instancing/../glTF/Default_normal.jpg",
   "examples/models/gltf/DamagedHelmet/glTF-instancing/DamagedHelmetGpuInstancing.gltf",
   "examples/models/gltf/DamagedHelmet/glTF-instancing/GpuInstancingRotation.bin",
   "examples/models/gltf/DamagedHelmet/glTF-instancing/GpuInstancingScale.bin",
   "examples/models/gltf/DamagedHelmet/glTF-instancing/GpuInstancingTranslation.bin",
+  "examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.bin",
+  "examples/models/gltf/DamagedHelmet/glTF/Default_AO.jpg",
+  "examples/models/gltf/DamagedHelmet/glTF/Default_albedo.jpg",
+  "examples/models/gltf/DamagedHelmet/glTF/Default_emissive.jpg",
+  "examples/models/gltf/DamagedHelmet/glTF/Default_metalRoughness.jpg",
+  "examples/models/gltf/DamagedHelmet/glTF/Default_normal.jpg",
   "examples/textures/equirectangular/royal_esplanade_2k.hdr.jpg"
 ]
