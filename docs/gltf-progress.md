@@ -78,9 +78,11 @@ too because it exercises two skins and a split mesh.
    `Payload::InstancedMesh`, so the rung worker adds a `Payload::SkinnedMesh`
    variant and moves `SkinnedMesh`'s geometry/skeleton into it (see
    `docs/scene-graph.md`).
-2. **CUBICSPLINE**: currently reduced to LINEAR by dropping the in/out tangents
-   (keeping only the middle value of each triple). Correct only for one-keyframe
-   tracks; neither test asset uses it. Needs `GLTFCubicSplineInterpolant`.
+2. **CUBICSPLINE**: done (TRS40). The track keeps the in/out tangents and
+   carries `GltfCubicSplineInterpolant` (`src/math/interpolants/gltf_cubic_spline.rs`),
+   as three's `createInterpolant` override does; until then it was reduced to
+   LINEAR. `tests/gltf_extensions.rs` holds the tracks and a mixer's poses to
+   three's.
 3. **Images/textures**: decode PNG/JPEG through `TextureLoader` (its API takes a
    path, not bytes — that needs a `from_bytes` entry point). Today only the bytes
    and the mimeType come out.
@@ -89,7 +91,10 @@ too because it exercises two skins and a split mesh.
    from that. Not ported; each primitive gets its own geometry and its own child
    node named `<mesh>_<i>`.
 5. Not ported at all: extensions other than `SUPPORTED_EXTENSIONS` (AVIF
-   textures), cameras, lights,
+   textures, `KHR_animation_pointer`); cameras, `KHR_lights_punctual` and
+   `EXT_mesh_gpu_instancing` are ported (TRS40, `src/loaders/gltf_camera.rs`,
+   `instanced_payload`; instance attributes beyond TRS and `_COLOR_0` are
+   dropped);
    `GLTFMeshStandardSGMaterial`, `Mesh`/`Points`/`Line` modes (everything is
    treated as `TRIANGLES`).
 6. **meshopt** (`EXT_meshopt_compression`, issue #173): a compressed bufferView

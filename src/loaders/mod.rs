@@ -8,6 +8,7 @@ mod exr_loader;
 mod fbx_loader;
 mod font_loader;
 mod gif;
+mod gltf_camera;
 mod gltf_loader;
 mod hdr_cube_texture_loader;
 mod hdr_loader;
@@ -35,6 +36,7 @@ pub use fbx_loader::{
     is_fbx_format_binary, parse_fbx_tree, Fbx, FbxLoader, FbxObject, FbxTexture, FbxValue,
 };
 pub use font_loader::{Font, FontLoader, TextDirection};
+pub use gltf_camera::{GltfCamera, GltfOrthographicCamera};
 pub use gltf_loader::{Gltf, GltfImage, GltfLoader, GltfMaterial, GltfPrimitive, GltfTexture};
 pub use hdr_cube_texture_loader::HdrCubeTextureLoader;
 pub use hdr_loader::{HdrData, HdrLoader, HdrTexData};
