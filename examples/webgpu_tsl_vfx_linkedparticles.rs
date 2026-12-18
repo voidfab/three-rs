@@ -413,8 +413,7 @@ pub fn init() -> App {
     // the page's uniforms
     let (color_offset_node, color_offset) = uniform_settable(Type::F32, vec![0.0]);
     let (spawn_index_node, spawn_index) = uniform_settable(Type::F32, vec![0.0]);
-    let (spawn_position_node, spawn_position) =
-        uniform_settable(Type::Vec3, vec![0.0, 0.0, 0.0]);
+    let (spawn_position_node, spawn_position) = uniform_settable(Type::Vec3, vec![0.0, 0.0, 0.0]);
     let (previous_spawn_position_node, previous_spawn_position) =
         uniform_settable(Type::Vec3, vec![0.0, 0.0, 0.0]);
     let u = Uniforms {
@@ -461,8 +460,7 @@ pub fn init() -> App {
         u.particle_size.clone(),
     ]));
     let velocity_attribute = particles.velocities.to_attribute();
-    particle_material.rotation_node =
-        Some(velocity_attribute.y().atan2(velocity_attribute.x()));
+    particle_material.rotation_node = Some(velocity_attribute.y().atan2(velocity_attribute.x()));
 
     particle_material.color_node = Some({
         let life = particles.positions.to_attribute().w();
@@ -501,7 +499,14 @@ pub fn init() -> App {
         let base_index = i * 8;
         for j in 0..2 {
             let offset = base_index + j * 4;
-            links_indices.extend([offset, offset + 1, offset + 2, offset, offset + 2, offset + 3]);
+            links_indices.extend([
+                offset,
+                offset + 1,
+                offset + 2,
+                offset,
+                offset + 2,
+                offset + 3,
+            ]);
         }
     }
 
@@ -519,9 +524,13 @@ pub fn init() -> App {
     links_material.depth_test = false;
     links_material.blending = Blending::Additive;
     links_material.opacity_node = Some(
-        storage(&particles.links_colors, Type::Vec4, particles.links_colors.count())
-            .to_attribute()
-            .w(),
+        storage(
+            &particles.links_colors,
+            Type::Vec4,
+            particles.links_colors.count(),
+        )
+        .to_attribute()
+        .w(),
     );
 
     let links_mesh = Mesh::new(Rc::new(links_geom), links_material);
@@ -533,7 +542,8 @@ pub fn init() -> App {
     let mut flip = Matrix4::default();
     flip.make_scale(-1.0, 1.0, 1.0);
     background_geom.apply_matrix4(&flip);
-    let mut background_material = MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), 0.4, 0.9);
+    let mut background_material =
+        MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), 0.4, 0.9);
     background_material.flat_shading = true;
     background_material.color_node = Some(color(0x0));
 
@@ -619,9 +629,7 @@ pub fn animate(app: &mut App) {
 
     // update particle index for next spawn
     app.spawn_index = (app.spawn_index + NB_TO_SPAWN) % NB_PARTICLES;
-    app.particles
-        .spawn_index
-        .set(vec![app.spawn_index as f64]);
+    app.particles.spawn_index.set(vec![app.spawn_index as f64]);
 
     // update raycast plane to face camera
     let rotation = app.camera.borrow().node.borrow().rotation;

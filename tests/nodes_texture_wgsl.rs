@@ -362,7 +362,9 @@ fn an_ivec2_store_coordinate_is_converted_whole() {
     let kernel = NodeBuilder::new().build_compute(&ComputeFlow::new(vec![signed], 64));
     validate(&kernel.wgsl, "ivec2 store kernel");
     assert!(
-        kernel.wgsl.contains("textureStore( nodeUniform0, vec2<u32>( vec2<i32>( "),
+        kernel
+            .wgsl
+            .contains("textureStore( nodeUniform0, vec2<u32>( vec2<i32>( "),
         "{}",
         kernel.wgsl
     );
@@ -371,7 +373,9 @@ fn an_ivec2_store_coordinate_is_converted_whole() {
     let kernel = NodeBuilder::new().build_compute(&ComputeFlow::new(vec![unsigned], 64));
     validate(&kernel.wgsl, "uvec2 store kernel");
     assert!(
-        kernel.wgsl.contains("textureStore( nodeUniform0, vec2<u32>( ( instanceIndex % 8u ), "),
+        kernel
+            .wgsl
+            .contains("textureStore( nodeUniform0, vec2<u32>( ( instanceIndex % 8u ), "),
         "{}",
         kernel.wgsl
     );

@@ -9,8 +9,8 @@
 //! path bound only `time` and left both at 0, so the linked particles never
 //! moved from where they spawned and never aged (TRS42).
 
-use three_rs::nodes::tsl::{delta_time, frame_id, instance_index, instanced_array, time};
 use three_rs::nodes::tsl::vec4_join;
+use three_rs::nodes::tsl::{delta_time, frame_id, instance_index, instanced_array, time};
 use three_rs::nodes::{ComputeFlow, Type};
 use three_rs::{PerspectiveCamera, Renderer, RendererParameters, Scene};
 

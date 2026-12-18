@@ -33,21 +33,21 @@
 use std::rc::Rc;
 
 use three_rs::addons::controls::OrbitControls;
+use three_rs::core::BufferAttribute;
 use three_rs::geometries::sphere_geometry;
 use three_rs::loaders::ObjLoader;
 use three_rs::math::Plane;
 use three_rs::nodes::node::SettableValue;
 use three_rs::nodes::tsl::{
-    abs, attribute, distance, float, max, model_world_matrix_inverse, position_local, time,
-    to_var, uniform_settable, vec4_join,
+    abs, attribute, distance, float, max, model_world_matrix_inverse, position_local, time, to_var,
+    uniform_settable, vec4_join,
 };
 use three_rs::nodes::{NodeRef, Type};
-use three_rs::core::BufferAttribute;
 use three_rs::testing::DeterministicRandom;
 use three_rs::{
-    AmbientLight, Background, BufferGeometry, Color, Mesh,
-    MeshBasicNodeMaterial, MeshPhongNodeMaterial, ObjectRef, PerspectiveCamera, PointLight,
-    Renderer, RendererParameters, Scene, Timer, Vector3,
+    AmbientLight, Background, BufferGeometry, Color, Mesh, MeshBasicNodeMaterial,
+    MeshPhongNodeMaterial, ObjectRef, PerspectiveCamera, PointLight, Renderer, RendererParameters,
+    Scene, Timer, Vector3,
 };
 
 pub const INNER_WIDTH: f64 = 800.0;

@@ -432,10 +432,18 @@ mod tests {
             live.len(),
             lo,
             hi,
-            live.first().map(|&i| (&positions[i * 4..i * 4 + 4], &velocities[i * 4..i * 4 + 3]))
+            live.first()
+                .map(|&i| (&positions[i * 4..i * 4 + 4], &velocities[i * 4..i * 4 + 3]))
         );
-        assert_eq!(live.len(), 5 * 61, "five particles come alive a frame and none dies in two seconds");
-        assert!(fastest > 0.5, "the live particles stand still: fastest {fastest}");
+        assert_eq!(
+            live.len(),
+            5 * 61,
+            "five particles come alive a frame and none dies in two seconds"
+        );
+        assert!(
+            fastest > 0.5,
+            "the live particles stand still: fastest {fastest}"
+        );
         // The first five, two seconds old, have aged by `deltaTime`: a life
         // of 1 - 2 s * 0.1 / 0.5 = 0.6 (a kernel read `deltaTime` as 0
         // before TRS42, and they stayed at 1 where they spawned).
