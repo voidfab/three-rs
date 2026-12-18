@@ -5283,6 +5283,12 @@ impl Renderer {
         flow: &ComputeFlow,
         dispatch: Dispatch<'_>,
     ) -> Result<(), Error> {
+        // Three's animation loop opens the frame before the page's callback
+        // runs, so a kernel the callback dispatches before its render reads
+        // the new frame's `deltaTime`, `time` and `frameId`. The port opens
+        // frames on renders; a kernel at a later clock reading than the last
+        // frame's opens the next one here, and the render joins it (TRS44).
+        self.node_frame.open_for_compute(crate::utils::now_ms());
         let invalid_dispatch = || Error::ComputeDispatch {
             count: flow.count,
             workgroup_size: flow.workgroup_size,
