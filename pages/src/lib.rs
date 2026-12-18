@@ -269,6 +269,7 @@ pages! {
     webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false;
     webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs", true;
     webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
+    webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs", false;
 }
 
 #[cfg(test)]
@@ -277,7 +278,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 71);
+        assert_eq!(NAMES.len(), 72);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

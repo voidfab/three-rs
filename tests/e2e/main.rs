@@ -796,6 +796,10 @@ mod webgpu_instancing_morph;
 #[allow(dead_code)]
 mod webgpu_skinning_instancing_individual;
 
+#[path = "../../examples/webgpu_storage_buffer.rs"]
+#[allow(dead_code)]
+mod webgpu_storage_buffer;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6905,6 +6909,21 @@ fn webgpu_instancing_morph() {
 #[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_skinning_instancing_individual`"]
 fn webgpu_skinning_instancing_individual() {
     local_rung!(webgpu_skinning_instancing_individual);
+}
+
+/// `webgpu_storage_buffer`: four 32-element storage buffers (`float` to
+/// `vec4`) filled with their index and turned back to front by a kernel with
+/// a `workgroupBarrier()`, drawn as four bands of bars, the WebGPU canvas on
+/// the left and the WebGL one on the right; the frame after the first
+/// `stepAnimation()`. Not graded: the last bar of three's WebGPU half is
+/// decided by a race between out-of-range writes (the example's module
+/// docs), so three's frame on the Mac differs from its reference, which
+/// has the bar bright in every band (`docs/parity.md`, the ignored table).
+/// Run by name for the frame.
+#[test]
+#[ignore = "three.js's own frame misses its reference on Metal (709): its last bar is a race between out-of-range writes"]
+fn webgpu_storage_buffer() {
+    exception_list_rung!(webgpu_storage_buffer);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
