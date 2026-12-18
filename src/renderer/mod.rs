@@ -4682,6 +4682,7 @@ impl Renderer {
                 geometry: geometry_id,
                 material: item.key.id,
                 variant: item.key.variant,
+                program: program_key,
                 occurrence: 0,
             }));
             // `textureNode.value` as the reflectors left it for this item.
