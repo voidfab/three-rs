@@ -261,6 +261,59 @@ particles): three's frame misses its reference by 2093 of 100000 on the M2
 Max, the port's by the same 2093, and the port's frame matches three's, 0
 of 100000 (3 pixels off by any RGB step).
 
+## Locally graded on Metal, canvas only
+
+A variant of the column above for a page whose on-screen DOM text is what
+keeps the port's frame from three's (TRS39, dk 2026-12-17). Three's grader
+screenshots the whole page, so three's frame carries the page's headings,
+captions and card shadows over its canvas; the port draws the canvas and no
+DOM, and the plain local grade fails on that text, not on the 3D. The
+variant compares the WebGPU canvas region alone. It never loosens the grade:
+the comparator, its threshold 0.1 and its limit (fewer than 0.1%, 99 of
+100000 pass and 100 of 100000 fail) are the column's, and no existing rung,
+row or limit changes.
+
+- **Three's canvas alone.** `tools/dump-webgpu.mjs --canvas-only` marks
+  every canvas the page asks for a `webgpu` context and, after three's
+  `clean-page.js`, hides every other element of the page by `visibility`:
+  the layout, every rectangle the page reads from its DOM (the scissor
+  rectangles of `webgpu_loader_texture_ktx2`) and the canvas are unchanged,
+  and the body's own background stays behind it, as in three's frame.
+  `dump.json`'s `canvasOnly` records the request and the WebGPU canvases'
+  rectangles; a page with none is refused, and the rung refuses a capture
+  whose `dump.json` does not say `canvasOnly`.
+- **The numbers.** Beside the column's `rustVsReference`, `jsVsReference`
+  (three's full frame, DOM included, against its reference) and `rustVsJs`
+  (the port against three's full frame), `rustVsCanvas`: the port against
+  three's canvas alone, by the same `compare()` at threshold 0.1 on the
+  400 × 250 frames.
+- **The rule.** `local_rung!( page, canvas_only )` in `tests/e2e/main.rs`
+  passes only when `jsVsReference` fails (three misses its reference here),
+  `rustVsJs` fails too (a page whose full frame passes three's is an ordinary
+  `local_rung!( page )`, and the canvas variant would only hide that), and
+  `rustVsCanvas` passes, below 100 of 100000. It prints the column's
+  `LOCAL-GRADE` line for the full frame (whose verdict is `fail`) and a
+  `CANVAS-GRADE` line, which decides. The rule is
+  `three_rs::testing::CanvasComparison::canvas_graded`.
+- **How it runs.** `node tools/metal-parity.mjs --local <page>` sees the
+  rung's `canvas_only`, captures three's full frame into `<page>/` and its
+  canvas into `<page>/canvas/`, runs the rung with `THREE_RS_THREE_FRAMES`
+  naming both, and checks the `CANVAS-GRADE` line against its own
+  `rustVsCanvas`.
+- **What it is not.** Like the column, it is never counted: not in the
+  README's headline, not in the graded table, not in `docs/parity.md`'s
+  graded count, and a matrix row whose only check is such a page stays
+  Partial. Its rows sit in the "Locally graded on Metal" tables of the README
+  and `docs/parity.md`, labelled: the third cell opens with **canvas only**,
+  and `tests/local_frame_column.rs` holds those labels to the
+  `canvas_only` rungs in both directions.
+
+The first page is `webgpu_loader_texture_ktx2` (TRS32's port): three's full
+frame misses its reference by 651 of 100000 on the M2 Max; the port misses
+three's full frame by 4040, every pixel of it the DOM (three's own canvas
+against three's own full frame is the same 4040); the port against three's
+canvas alone is 0 of 100000.
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

@@ -19,8 +19,9 @@ by scenes written for the port.
 working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
-a few more are ported but ignored because Three fails its own reference on
-the grading machine (the same table lists them), and the `webgpu_*` examples
+a few more are ported and locally graded instead, because Three fails its own
+reference on the grading machine (never counted; "Locally graded on Metal"
+below lists them), and the `webgpu_*` examples
 in the gallery below pass the grader. The rest (and Three's 600-odd examples
 overall) have not been attempted. The API follows Three's object model but is
 not stable. It has been run on Vulkan (Linux, Intel Iris Xe) and on Metal
@@ -476,7 +477,13 @@ three's `compare()` at its own threshold and limit
 They are a second column and are not counted above: not in the headline, not
 in the graded table, not in the gallery. All of them are also in the native
 viewer (the last ten since TRS35;
-`webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37).
+`webgpu_volume_lighting_rectarea` and `webgpu_volume_lighting_traa` since TRS37;
+`webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39).
+A row whose third cell opens with **canvas only** is the column's
+canvas-only variant (TRS39): three's frame carries the page's DOM text,
+which the port does not draw, so the port's frame is held to three's WebGPU
+canvas alone, by the same comparator, threshold and limit
+([`docs/grader.md`](docs/grader.md), "Locally graded on Metal, canvas only").
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
@@ -508,6 +515,9 @@ viewer (the last ten since TRS35;
 | `webgpu_volume_lighting` | 1328 of 100000 with three's frame waiting for its Bayer texture (TRS37; 460 at three's own first-frame timing, which marches from offset 0) | 0 of 100000 (pass) |
 | `webgpu_volume_lighting_rectarea` | 910 of 100000 (three's frame waits for its Bayer texture, TRS37; the port's frame misses the reference by the same 910) | 0 of 100000 (pass) |
 | `webgpu_volume_lighting_traa` | 1184 of 100000 (three's frame waits for `colors.png`, TRS37; the port's frame misses the reference by 1188) | 0 of 100000 (pass) |
+| `webgpu_instancing_morph` | 2350 of 100000 (the port's frame misses the reference by the same 2350) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_skinning_instancing_individual` | 177 of 100000 (the port's frame misses the reference by the same 177) | 1 of 100000 (pass; 364 at any RGB difference; 0 and 20 at the round's first run) |
+| `webgpu_loader_texture_ktx2` | 651 of 100000 (three's frame carries the page's DOM: ten headings, descriptions and sixteen file labels over the canvas) | **canvas only**: 0 of 100000 against three's canvas alone, the page's other elements hidden by `visibility` (pass; 0 at any RGB difference); 4040 of 100000 against three's full frame, every pixel of it the DOM (TRS39) |
 | `webgpu_custom_fog` | 202 of 100000 (the port's frame misses the reference by the same 202) | 0 of 100000 (pass) |
 | `webgpu_materials_envmaps_bpcem` | 2698 of 100000 | 36 of 100000 (pass) |
 | `webgpu_compute_birds` | 508 of 100000 (the port's frame misses the reference by the same 508) | 0 of 100000 (pass; 0 at any RGB difference) |
@@ -601,7 +611,8 @@ example is there, and so are the ungraded `webgpu_postprocessing_traa`, `webgpu_
 `webgpu_upscaling_fsr1` and `webgpu_loader_texture_ktx2` (TRS32: sixteen KTX2
 samples, uncompressed, BCn / ETC / ASTC and Basis transcoded, whose canvas
 matches three's to the bit on Metal; three's frame is mostly the page's DOM,
-so it is not graded). Three itself fails the references of the five before
+so it is not graded, and since TRS39 it is locally graded on its canvas
+alone, never counted). Three itself fails the references of the five before
 it on this machine, so they are graded against three's own frame instead
 (the locally graded column, TRS33); their
 [smaa](https://github.com/oneilltomhq/three-rs/blob/main/docs/webgpu_postprocessing_smaa-progress.md),

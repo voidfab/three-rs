@@ -11,6 +11,7 @@ use crate::core::{AttributeId, BufferGeometry, Object3D, ObjectRef};
 use crate::materials::MeshBasicNodeMaterial;
 use crate::math::{Color, Matrix4, Sphere};
 use crate::objects::{Mesh, Payload};
+use crate::textures::DataTexture;
 
 /// `new InstancedBufferAttribute( new Float32Array( count * 16 ), 16 )`.
 ///
@@ -141,6 +142,11 @@ pub struct InstancedMesh {
     pub instance_matrix: InstancedBufferAttribute,
     /// `InstancedMesh.instanceColor`, `null` until `setColorAt()` is called.
     pub instance_color: Option<InstancedBufferAttribute>,
+    /// `InstancedMesh.morphTexture`, `null` until `setMorphAt()` is called: an
+    /// `r32float` `DataTexture` one row per instance, each row the base
+    /// influence then one influence per morph target, which `morphReference()`
+    /// reads at `( i + 1, instanceIndex )` when `count > 1`.
+    pub morph_texture: Option<DataTexture>,
     /// `InstancedMesh.boundingSphere` — the object's *own* bounding sphere, in
     /// object space, over all of its instances.
     ///
@@ -178,6 +184,7 @@ impl InstancedMesh {
             count,
             instance_matrix: InstancedBufferAttribute::new(vec![0.0; count * 16], 16),
             instance_color: None,
+            morph_texture: None,
             bounding_sphere: None,
         };
         // `for ( let i = 0; i < count; i ++ ) this.setMatrixAt( i, _identity );`
@@ -312,6 +319,47 @@ impl InstancedMesh {
             InstancedBufferAttribute::new(vec![1.0; self.instance_matrix.count() * 3], 3)
         });
         colors.write(index * 3, &[color.r as f32, color.g as f32, color.b as f32]);
+    }
+
+    /// `InstancedMesh.setMorphAt( index, object )`: `object`'s
+    /// `morphTargetInfluences` into row `index` of
+    /// [`morph_texture`](Self::morph_texture), after the base influence
+    /// (1 for relative morph targets, else 1 less their sum). The texture is
+    /// `len × count` texels, `len` the influences plus the base, made on the
+    /// first call.
+    ///
+    /// Bumps the texture's version, so the next render uploads it; three's
+    /// page sets `morphTexture.needsUpdate = true` after its writes, which
+    /// [`DataTexture::set_needs_update`] does too.
+    pub fn set_morph_at(&mut self, index: usize, object: &crate::core::Object3D) {
+        let object_influences = object.payload.morph_target_influences();
+
+        let len = object_influences.len() + 1; // morphBaseInfluence + all influences
+
+        let count = self.count;
+        let texture = self.morph_texture.get_or_insert_with(|| {
+            DataTexture::new_red_f32(vec![0.0; len * count], len as u32, count as u32)
+        });
+
+        let morph_influences_sum: f64 = object_influences.iter().sum();
+
+        let morph_base_influence = if self.mesh.geometry.morph_targets_relative {
+            1.0
+        } else {
+            1.0 - morph_influences_sum
+        };
+
+        let data_index = len * index;
+
+        texture.with_f32_mut(|array| {
+            array[data_index] = morph_base_influence as f32;
+            for (slot, &influence) in array[data_index + 1..data_index + len]
+                .iter_mut()
+                .zip(&object_influences)
+            {
+                *slot = influence as f32;
+            }
+        });
     }
 
     /// `InstancedMesh.setMatrixAt( index, matrix )` —

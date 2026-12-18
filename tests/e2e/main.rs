@@ -788,6 +788,14 @@ mod webgpu_compute_particles;
 #[allow(dead_code)]
 mod webgpu_tsl_compute_attractors_particles;
 
+#[path = "../../examples/webgpu_instancing_morph.rs"]
+#[allow(dead_code)]
+mod webgpu_instancing_morph;
+
+#[path = "../../examples/webgpu_skinning_instancing_individual.rs"]
+#[allow(dead_code)]
+mod webgpu_skinning_instancing_individual;
+
 #[path = "../../examples/webgpu_custom_fog.rs"]
 #[allow(dead_code)]
 mod webgpu_custom_fog;
@@ -906,6 +914,10 @@ fn local_frame(name: &str, actual: &Path, out: &Path) {
 /// page's own `body` colour (`page::PAGE_BACKGROUND`) first, for a page whose
 /// canvas is transparent somewhere, as its ordinary rung does and three's
 /// screenshot holds it (`webgpu_textures_anisotropy`).
+///
+/// `local_rung!( page, canvas_only )` is the canvas-only variant
+/// (`docs/grader.md`, "Locally graded on Metal, canvas only"; TRS39, dk
+/// 2026-12-17): [`canvas_grade!`].
 macro_rules! local_rung {
     ($module:ident) => {
         local_grade!($module, None)
@@ -913,6 +925,127 @@ macro_rules! local_rung {
     ($module:ident, over_page_background) => {
         local_grade!($module, Some($module::PAGE_BACKGROUND))
     };
+    ($module:ident, canvas_only) => {
+        canvas_grade!($module)
+    };
+}
+
+/// The canvas-only variant of [`local_rung!`], for a page whose on-screen DOM
+/// text is all that keeps the port's frame from three's
+/// (`webgpu_loader_texture_ktx2`: headings, descriptions, file labels and
+/// card shadows over the canvas). Three's canvas alone is the dumper's
+/// `actual_full.png` under `$THREE_RS_THREE_FRAMES/<page>/canvas/`, taken by
+/// `tools/dump-webgpu.mjs --canvas-only` (every other element hidden by
+/// `visibility`; its `dump.json` must say so), beside three's full frame
+/// under `<page>/`; `tools/metal-parity.mjs --local` takes both. Same
+/// comparator, threshold 0.1, limit 100 of 100000. The rung passes only
+/// when three's full frame fails its reference, the port's frame fails
+/// three's full frame (else the page is an ordinary `local_rung!`) and passes
+/// three's canvas ([`three_rs::testing::CanvasComparison::canvas_graded`]).
+/// It prints the plain `LOCAL-GRADE` line for the full frame and a
+/// `CANVAS-GRADE` line, and is never counted as graded.
+macro_rules! canvas_grade {
+    ($module:ident) => {{
+        let name = stringify!($module);
+        let out = out_dir(name);
+        let frames = std::env::var_os("THREE_RS_THREE_FRAMES")
+            .map(|dir| Path::new(&dir).join(name))
+            .unwrap_or_else(|| {
+                panic!(
+                    "{name} is locally graded on its canvas: set THREE_RS_THREE_FRAMES to three's \
+                     frames from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
+                )
+            });
+        let three_frame = frames.join("actual_full.png");
+        let three_canvas = frames.join("canvas");
+        let dump = std::fs::read_to_string(three_canvas.join("dump.json"))
+            .unwrap_or_else(|e| panic!("{name}: three's canvas-only dump.json: {e}"));
+        let dump: serde_json::Value =
+            serde_json::from_str(&dump).expect("three's canvas-only dump.json parses");
+        assert!(
+            dump["canvasOnly"]["requested"] == serde_json::Value::Bool(true)
+                && dump["canvasOnly"]["webgpuCanvases"]
+                    .as_array()
+                    .is_some_and(|canvases| !canvases.is_empty()),
+            "{name}: {} was not taken with `tools/dump-webgpu.mjs --canvas-only`",
+            three_canvas.display()
+        );
+        let _gpu = gpu();
+
+        let mut app = $module::init();
+        println!("adapter: {:?}", app.renderer.adapter_info());
+
+        $module::animate(&mut app);
+
+        let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
+        assert_eq!((width, height), (800, 500));
+
+        let actual = out.join("actual.png");
+        three_rs::testing::write_png(actual.to_str().unwrap(), width, height, &pixels);
+
+        let result = compare(name, &actual, &out);
+        let expected = three_js_dir()
+            .join("examples/screenshots")
+            .join(format!("{name}.jpg"));
+        let grade = three_rs::testing::CanvasComparison {
+            full: three_rs::testing::compare_local(
+                &actual,
+                &three_frame,
+                &expected,
+                &out.join("local"),
+            ),
+            canvas: three_rs::testing::compare_local(
+                &actual,
+                &three_canvas.join("actual_full.png"),
+                &expected,
+                &out.join("canvas"),
+            ),
+        };
+        println!("local: {grade:?}");
+        assert_eq!(
+            grade.full.rust_vs_reference, result.num_different_pixels,
+            "the local comparator and the grader disagree on the port's frame"
+        );
+        let full = &grade.full;
+        let verdict = if full.locally_graded() { "pass" } else { "fail" };
+        println!(
+            "LOCAL-GRADE {name} rustVsReference {} jsVsReference {} rustVsJs {} anyRgbDelta {} {verdict}",
+            full.rust_vs_reference, full.js_vs_reference, full.rust_vs_js, full.any_rgb_delta
+        );
+        let verdict = if grade.canvas_graded() { "pass" } else { "fail" };
+        println!(
+            "CANVAS-GRADE {name} rustVsCanvas {} anyRgbDelta {} {verdict}",
+            grade.rust_vs_canvas(),
+            grade.canvas.any_rgb_delta
+        );
+        println!("images: {}", out.display());
+        let info = app.renderer.info();
+        println!("{name}: info {info:?}");
+
+        assert!(
+            !full.passes(full.js_vs_reference),
+            "{name}: three's own frame passes its reference here ({} pixels): grade it against the \
+             reference with metal_rung!, not locally",
+            full.js_vs_reference
+        );
+        assert!(
+            !full.passes(full.rust_vs_js),
+            "{name}: the port's full frame passes three's ({} pixels): grade it with \
+             `local_rung!({name})`, not on the canvas alone",
+            full.rust_vs_js
+        );
+        assert!(
+            grade.canvas.passes(grade.rust_vs_canvas()),
+            "canvas wrong in {} of {} pixels against three's canvas alone; see {}",
+            grade.rust_vs_canvas(),
+            grade.canvas.width * grade.canvas.height,
+            out.join("canvas").display()
+        );
+        assert!(grade.canvas_graded());
+        steady_frame(name, &mut app, $module::animate, |app| {
+            app.renderer.device()
+        });
+    }};
 }
 
 /// [`local_rung!`]'s body: the page's frame, composited over `$background`
@@ -6763,6 +6896,31 @@ fn webgpu_tsl_compute_attractors_particles() {
     local_rung!(webgpu_tsl_compute_attractors_particles);
 }
 
+/// `webgpu_instancing_morph`: 1024 flat-shaded horses, one `InstancedMesh` of
+/// `Horse.glb`, each galloping at its own offset into the clip through
+/// `setMorphAt()`'s morph texture (read per instance by `morphReference()`,
+/// in the shadow pass as in the colour pass), under a `SunLight` with
+/// cascaded shadows, a `HemisphereLight` and fog. Three's own frame misses
+/// its reference on the Mac, so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_instancing_morph`"]
+fn webgpu_instancing_morph() {
+    local_rung!(webgpu_instancing_morph);
+}
+
+/// `webgpu_skinning_instancing_individual`: thirty Michelles in two rings,
+/// each posed on the CPU at her own time and with her own proportions, the
+/// bone and instance matrices written into storage buffers and skinned by one
+/// compute kernel into the `positionNode` / `normalNode` of a `Mesh` with
+/// `count = 30`; a `ShadowMaterial` floor, `RoomEnvironment` and
+/// `NeutralToneMapping`. Three's own frame misses its reference on the Mac,
+/// so the page is graded against three's own frame.
+#[test]
+#[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_skinning_instancing_individual`"]
+fn webgpu_skinning_instancing_individual() {
+    local_rung!(webgpu_skinning_instancing_individual);
+}
+
 /// The attractors' film drags their gizmos as a user's mouse would (TRS38):
 /// it finds the first attractor's X or Z ring by hovering out from its
 /// centre, presses, and drags for three seconds. The gizmo turns the
@@ -7784,14 +7942,15 @@ fn webgpu_reflection() {
 /// Sixteen KTX2 textures, one to a scene, each a `MeshBasicMaterial` map on
 /// a plane with flipped UVs drawn through the scissor into its `<div>` of
 /// the page's DOM; only the first line of three is wholly in the canvas.
-/// Not graded: three's own frame misses its reference on Metal (651 of
-/// 100000), and three's frame carries the page's DOM text, which the port's
-/// canvas does not draw (`docs/parity.md`). Run by name for the frame and for
-/// `tools/metal-parity.mjs`.
+/// Three's own frame misses its reference on Metal (651 of 100000), and it
+/// carries the page's DOM text, which the port's canvas does not draw
+/// (TRS32: the port against three's full frame 4040, every pixel the DOM's),
+/// so the page is graded on the canvas alone against three's canvas
+/// (TRS39), never counted.
 #[test]
-#[ignore = "three.js itself fails its own reference for this page on Metal (651), and its frame is mostly DOM"]
+#[ignore = "locally graded on Metal, canvas only (TRS39): three's own frame misses its reference and carries the page's DOM; run by `node tools/metal-parity.mjs --local webgpu_loader_texture_ktx2`"]
 fn webgpu_loader_texture_ktx2() {
-    exception_list_rung!(webgpu_loader_texture_ktx2);
+    local_rung!(webgpu_loader_texture_ktx2, canvas_only);
 }
 
 /// The scene `<div>`s' rectangles, which the page reads from the DOM with

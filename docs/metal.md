@@ -38,7 +38,13 @@ on Metal") for the pages it names, each a `local_rung!` in
 `tests/e2e/main.rs`: three's frame first, with
 `tools/dump-webgpu.mjs --hdr-display`, then the page's rung against it. A
 local row passes, and the script exits 0, when three's frame misses the
-reference and the port's frame matches three's.
+reference and the port's frame matches three's. For a
+`local_rung!( page, canvas_only )` (`docs/grader.md`, "Locally graded on
+Metal, canvas only") it also captures three's canvas alone into
+`<page>/canvas/` (`tools/dump-webgpu.mjs --canvas-only`) and adds the
+`rustVsCanvas`, `canvasAnyRgbDelta` and `canvasPass` columns; such a row
+passes when three misses its reference, the port misses three's full frame
+and matches three's canvas.
 
 ```sh
 node tools/metal-parity.mjs --local webgpu_hdr

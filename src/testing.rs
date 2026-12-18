@@ -316,6 +316,47 @@ impl LocalComparison {
     }
 }
 
+/// The canvas-only variant of the local grade (`docs/grader.md`, "Locally
+/// graded on Metal, canvas only"), for a page whose on-screen DOM text is
+/// what keeps the port's frame from three's: three's frame carries the
+/// page's headings and captions, which no port of the canvas draws. `full`
+/// is [`compare_local`] against three's own full frame, DOM included, as the
+/// plain local grade takes it; `canvas` the same against three's frame of the
+/// same page with every element but its WebGPU canvases hidden by
+/// `visibility` (`tools/dump-webgpu.mjs --canvas-only`), so the layout, and
+/// the canvas, are unchanged. Same comparator, same threshold 0.1, same
+/// limit, 100 of 100000.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasComparison {
+    /// The port against three's full frame: `rust_vs_js` is the plain local
+    /// grade's count, `js_vs_reference` three's full frame against its
+    /// reference.
+    pub full: LocalComparison,
+    /// The port against three's canvas alone: its `rust_vs_js` is
+    /// `rustVsCanvas`, the count that decides the canvas-only rung.
+    pub canvas: LocalComparison,
+}
+
+impl CanvasComparison {
+    /// The port's frame against three's canvas alone.
+    pub fn rust_vs_canvas(&self) -> u64 {
+        self.canvas.rust_vs_js
+    }
+
+    /// Whether the page is graded on its canvas alone. Stricter than
+    /// [`LocalComparison::locally_graded`], never looser: three's own full
+    /// frame fails its reference here (else the ordinary grade), the plain
+    /// local grade fails on the full frame (else the page is an ordinary
+    /// `local_rung!`, and the canvas variant would only hide that it
+    /// passes), and the port's frame passes against three's canvas by three's
+    /// own rule.
+    pub fn canvas_graded(&self) -> bool {
+        !self.full.passes(self.full.js_vs_reference)
+            && !self.full.passes(self.full.rust_vs_js)
+            && self.canvas.passes(self.rust_vs_canvas())
+    }
+}
+
 /// [`compare`] for the local frame: `actual` is the port's 800 × 500 PNG,
 /// `three_frame` three's own 800 × 500 frame from this machine (the dumper's
 /// `actual_full.png`), `expected` three's reference JPEG. `image.js`' own
@@ -380,7 +421,7 @@ const COMPARE_LOCAL_MJS: &str = include_str!("testing/compare_local.mjs");
 
 #[cfg(test)]
 mod local_frame_tests {
-    use super::LocalComparison;
+    use super::{CanvasComparison, LocalComparison};
 
     fn local(js_vs_reference: u64, rust_vs_js: u64) -> LocalComparison {
         LocalComparison {
@@ -402,6 +443,38 @@ mod local_frame_tests {
         assert!(
             !local(99, 0).locally_graded(),
             "three passes its reference: grade the page against the reference"
+        );
+    }
+
+    fn canvas(js_vs_reference: u64, rust_vs_full: u64, rust_vs_canvas: u64) -> CanvasComparison {
+        CanvasComparison {
+            full: local(js_vs_reference, rust_vs_full),
+            canvas: local(js_vs_reference, rust_vs_canvas),
+        }
+    }
+
+    /// The canvas-only variant keeps the same threshold and limit, and adds
+    /// a condition: the full-frame local grade must fail, so a page that
+    /// passes it stays an ordinary local page (TRS32's
+    /// `webgpu_loader_texture_ktx2`: three 651, the full frame 4040, all
+    /// DOM, the canvas 0).
+    #[test]
+    fn a_page_is_canvas_graded_only_where_three_fails_the_frame_differs_and_the_canvas_matches() {
+        let ktx2 = canvas(651, 4040, 0);
+        assert!(ktx2.canvas_graded());
+        assert_eq!(ktx2.rust_vs_canvas(), 0);
+        assert!(canvas(100, 100, 99).canvas_graded(), "99 of 100000 pass");
+        assert!(
+            !canvas(651, 4040, 100).canvas_graded(),
+            "100 of 100000 fails, on the canvas as on the frame"
+        );
+        assert!(
+            !canvas(99, 4040, 0).canvas_graded(),
+            "three passes its reference: grade the page against the reference"
+        );
+        assert!(
+            !canvas(651, 99, 0).canvas_graded(),
+            "the full frame passes three's: an ordinary local_rung!, not the canvas variant"
         );
     }
 }

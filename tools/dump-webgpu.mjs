@@ -4,7 +4,7 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
@@ -39,6 +39,17 @@
 // dump.json's `settle` records the loads and the frames drawn.
 // `--first-frame` keeps three's own timing: the first frame, loads or not.
 //
+// `--canvas-only` grabs three's WebGPU canvas alone: every element of the
+// page but the canvases the page asked for a `webgpu` context is hidden by
+// `visibility` (a style the page gets after three's clean-page.js), so the
+// layout, every rectangle the page reads from its DOM and the canvas itself
+// are unchanged, and the page's headings, captions and card shadows are not
+// in the screenshot. The body's own background stays, as it does behind the
+// canvas in three's frame. dump.json's `canvasOnly` records the request, the
+// WebGPU canvases found and their rectangles; a page with none is refused.
+// `tools/metal-parity.mjs --local` passes it for a `local_rung!( page,
+// canvas_only )` (docs/grader.md, "Locally graded on Metal, canvas only").
+//
 // Reads the three.js checkout at $THREE_JS_DIR (default ~/src/vendor/three.js,
 // matching src/testing.rs::vendor_dir) and Chrome + puppeteer-core from that
 // checkout's node_modules — nothing is installed or written there. Writes,
@@ -63,7 +74,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]');
 	process.exit(1);
 }
 
@@ -75,6 +86,7 @@ function parseArgs(argv) {
 	let html = null;
 	let hdrDisplay = false;
 	let firstFrame = false;
+	let canvasOnly = false;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -86,14 +98,16 @@ function parseArgs(argv) {
 			hdrDisplay = true;
 		} else if (args[i] === '--first-frame') {
 			firstFrame = true;
+		} else if (args[i] === '--canvas-only') {
+			canvasOnly = true;
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
-	return { example, out, html, hdrDisplay, firstFrame };
+	return { example, out, html, hdrDisplay, firstFrame, canvasOnly };
 }
 
-const { example, out, html, hdrDisplay, firstFrame } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay, firstFrame, canvasOnly } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -132,6 +146,20 @@ const HDR_DISPLAY_SCRIPT = `(() => {
 		});
 	};
 })();`;
+
+// `--canvas-only`: marks every canvas the page asks for a `webgpu` context, so
+// the style below can leave those visible and hide the rest of the page.
+const CANVAS_ONLY_MARK = 'data-dump-webgpu-canvas';
+const CANVAS_ONLY_SCRIPT = `(() => {
+	const getContext = HTMLCanvasElement.prototype.getContext;
+	HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+		const context = getContext.call(this, type, ...rest);
+		if (type === 'webgpu' && context) this.setAttribute('${CANVAS_ONLY_MARK}', '');
+		return context;
+	};
+})();`;
+const CANVAS_ONLY_STYLE = `body *:not([${CANVAS_ONLY_MARK}]) { visibility: hidden !important; }
+[${CANVAS_ONLY_MARK}] { visibility: visible !important; }`;
 
 // The frame's loads (see "The frame waits for the page's textures" above).
 // Counts every load the page begins and keeps the requestAnimationFrame
@@ -815,6 +843,7 @@ async function main() {
 		const client = await page.createCDPSession();
 		await client.send('Input.setIgnoreInputEvents', { ignore: true });
 		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
+		if (canvasOnly) await page.evaluateOnNewDocument(CANVAS_ONLY_SCRIPT);
 
 		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT + '\n' + SETTLE_SCRIPT);
 		await page.setRequestInterception(true);
@@ -852,6 +881,7 @@ async function main() {
 		});
 
 		await page.evaluate(cleanPage);
+		if (canvasOnly) await page.addStyleTag({ content: CANVAS_ONLY_STYLE });
 
 		await page.waitForNetworkIdle({ timeout: 5 * 60 * 1000, idleTime: 2000 });
 		await page.waitForFunction(() => window._videosReady(), { polling: 100, timeout: 5000 });
@@ -922,6 +952,14 @@ async function main() {
 		dump.browser = await browser.version();
 		dump.errors = errors;
 		dump.settle = settle;
+		dump.canvasOnly = { requested: canvasOnly };
+		if (canvasOnly) {
+			dump.canvasOnly.webgpuCanvases = await page.evaluate((mark) => [...document.querySelectorAll(`canvas[${mark}]`)]
+				.map((canvas) => { const r = canvas.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), CANVAS_ONLY_MARK);
+			if (!dump.canvasOnly.webgpuCanvases.length) {
+				throw new Error(`${example}: --canvas-only found no canvas with a webgpu context`);
+			}
+		}
 		dump.hdrDisplay = {
 			requested: hdrDisplay,
 			matches: await page.evaluate(() => window.matchMedia('(dynamic-range: high)').matches),

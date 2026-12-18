@@ -267,6 +267,8 @@ pages! {
     webgpu_materials_matcap, "../../examples/webgpu_materials_matcap.rs", true, film;
     webgpu_compute_particles, "../../examples/webgpu_compute_particles.rs", false, film;
     webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs", false, film;
+    webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs", true;
+    webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
     webgpu_custom_fog, "../../examples/webgpu_custom_fog.rs", false, film;
     webgpu_materials_envmaps_bpcem, "../../examples/webgpu_materials_envmaps_bpcem.rs", true;
     webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs", false;
@@ -279,7 +281,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 73);
+        assert_eq!(NAMES.len(), 75);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

@@ -209,6 +209,8 @@ examples! {
     viewer Refraction, webgpu_refraction, "../../examples/webgpu_refraction.rs";
     viewer TexturesAnisotropy, webgpu_textures_anisotropy, "../../examples/webgpu_textures_anisotropy.rs";
     viewer TslComputeAttractorsParticles, webgpu_tsl_compute_attractors_particles, "../../examples/webgpu_tsl_compute_attractors_particles.rs";
+    viewer InstancingMorph, webgpu_instancing_morph, "../../examples/webgpu_instancing_morph.rs";
+    viewer SkinningInstancingIndividual, webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs";
     viewer CustomFog, webgpu_custom_fog, "../../examples/webgpu_custom_fog.rs";
     viewer MaterialsEnvmapsBpcem, webgpu_materials_envmaps_bpcem, "../../examples/webgpu_materials_envmaps_bpcem.rs";
     viewer ComputeBirds, webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs";

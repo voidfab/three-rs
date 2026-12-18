@@ -51,6 +51,8 @@
 
 #[path = "viewer_cli.rs"]
 mod cli;
+#[path = "viewer_perf.rs"]
+mod perf;
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -930,6 +932,8 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
         pan,
         pinned,
         series,
+        perf,
+        pace,
         ..
     } = options;
     let path = shot.as_deref();
@@ -1003,15 +1007,27 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
     // number the e2e harness's steady-frame ceiling is compared against. The
     // clock runs, so the example animates exactly as it does in the window.
     let mut timer = FrameTimer::new();
+    let mut samples = Vec::with_capacity(frames as usize);
+    let run = Instant::now();
     for frame in 0..frames {
         let t0 = Instant::now();
         scene.animate();
+        let cpu = t0.elapsed();
         scene
             .renderer()
             .device()
             .poll(wgpu::PollType::wait_indefinitely())?;
         let elapsed = t0.elapsed();
         timer.record(elapsed);
+        samples.push(perf::Sample {
+            start: t0.duration_since(run),
+            cpu,
+            total: elapsed,
+        });
+        if let Some(hz) = pace {
+            let wait = perf::pace_sleep(hz, t0.duration_since(run), run.elapsed());
+            std::thread::sleep(wait);
+        }
         if std::env::var("VIEWER_TRACE").is_ok() {
             eprintln!("frame {frame}: {:.2} ms", elapsed.as_secs_f64() * 1e3);
         }
@@ -1023,6 +1039,18 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
         size.1,
         timer.report()
     );
+
+    if let Some(out) = perf.as_deref() {
+        let adapter = scene.renderer().adapter_info().name.clone();
+        let json = perf::report(which.name(), &adapter, size, pace, &samples);
+        std::fs::write(out, json).map_err(|e| format!("cannot write --perf {out:?}: {e}"))?;
+        println!(
+            "wrote {out} ({} frame(s) after {} warm-up)",
+            samples.len().saturating_sub(perf::WARMUP),
+            perf::WARMUP
+        );
+        return Ok(());
+    }
 
     // The diagnostic strip animates three more frames. Save the requested
     // frame and its presentation first, while they still show frame N.

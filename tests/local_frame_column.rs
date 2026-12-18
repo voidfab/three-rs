@@ -13,6 +13,10 @@ use std::path::Path;
 
 const HEADING: &str = "Locally graded on Metal";
 const HEADER: &str = "| page | three vs its reference (Metal) | port vs three's frame (Metal) |";
+/// The canvas-only variant's section in `docs/grader.md`, and the words that
+/// open its rows' third cell in both tables.
+const CANVAS_HEADING: &str = "Locally graded on Metal, canvas only";
+const CANVAS_LABEL: &str = "**canvas only**";
 
 fn read(path: &str) -> String {
     let full = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
@@ -30,9 +34,32 @@ fn local_rungs() -> BTreeSet<String> {
         .collect()
 }
 
+/// The pages `local_rung!( page, canvas_only )` grades on three's canvas
+/// alone (`docs/grader.md`, "Locally graded on Metal, canvas only").
+fn canvas_only_rungs() -> BTreeSet<String> {
+    read("tests/e2e/main.rs")
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("local_rung!("))
+        .filter_map(|rest| rest.split(')').next())
+        .filter(|args| {
+            args.split(',')
+                .skip(1)
+                .any(|arg| arg.trim() == "canvas_only")
+        })
+        .filter_map(|args| args.split(',').next())
+        .map(|page| page.trim().to_string())
+        .collect()
+}
+
 /// The first cell of every row of the table under `HEADER`, which must sit
 /// after a heading that names the column.
 fn column(doc: &str, path: &str) -> BTreeSet<String> {
+    rows(doc, path).into_iter().map(|(page, _)| page).collect()
+}
+
+/// Every row of the column's table: its page and its third cell (the port
+/// against three's frame).
+fn rows(doc: &str, path: &str) -> Vec<(String, String)> {
     let heading = doc
         .lines()
         .position(|line| line.starts_with('#') && line.contains(HEADING))
@@ -47,12 +74,15 @@ fn column(doc: &str, path: &str) -> BTreeSet<String> {
         .iter()
         .take_while(|line| line.starts_with('|'))
         .map(|row| {
-            row.split('|')
-                .nth(1)
-                .expect("a table row has a first cell")
-                .trim()
-                .trim_matches('`')
-                .to_string()
+            let cells: Vec<&str> = row.split('|').collect();
+            assert!(
+                cells.len() >= 4,
+                "{path}: a column row has three cells: {row}"
+            );
+            (
+                cells[1].trim().trim_matches('`').to_string(),
+                cells[3].trim().to_string(),
+            )
         })
         .collect()
 }
@@ -150,6 +180,56 @@ fn every_local_page_with_a_page_background_composites_over_it() {
             rung.contains("over_page_background"),
             "{page} declares PAGE_BACKGROUND, so its rung composites over it: \
              `local_rung!({page}, over_page_background)`, got `{rung}`"
+        );
+    }
+}
+
+/// The canvas-only variant is labelled where it is listed: a canvas-only
+/// rung's row in both tables opens its third cell with `**canvas only**`,
+/// and no other row does, so no reader takes a canvas grade for a full-frame
+/// one (TRS39, dk 2026-12-17).
+#[test]
+fn every_canvas_only_rung_is_labelled_in_both_tables() {
+    let rungs = canvas_only_rungs();
+    assert!(
+        !rungs.is_empty(),
+        "tests/e2e/main.rs has no `local_rung!( page, canvas_only )`"
+    );
+    for path in ["README.md", "docs/parity.md"] {
+        let labelled: BTreeSet<String> = rows(&read(path), path)
+            .into_iter()
+            .filter(|(_, port)| port.starts_with(CANVAS_LABEL))
+            .map(|(page, _)| page)
+            .collect();
+        assert_eq!(
+            labelled, rungs,
+            "{path}: the rows labelled `{CANVAS_LABEL}` and the canvas-only rungs differ"
+        );
+    }
+}
+
+#[test]
+fn the_grader_doc_states_the_canvas_only_rule() {
+    let grader = read("docs/grader.md");
+    let section = grader
+        .split("\n## ")
+        .find(|section| section.starts_with(CANVAS_HEADING))
+        .unwrap_or_else(|| panic!("docs/grader.md: no \"## {CANVAS_HEADING}\" section"));
+    for needle in [
+        "local_rung!( page, canvas_only )",
+        "tools/dump-webgpu.mjs --canvas-only",
+        "visibility",
+        "rustVsCanvas",
+        "jsVsReference",
+        "0.1",
+        "100 of 100000",
+        "never counted",
+        "never loosens",
+        "tools/metal-parity.mjs --local",
+    ] {
+        assert!(
+            section.contains(needle),
+            "docs/grader.md's \"{CANVAS_HEADING}\" section does not say `{needle}`"
         );
     }
 }

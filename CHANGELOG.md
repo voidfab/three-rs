@@ -8,6 +8,36 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **The locally graded column's canvas-only variant** (TRS39, dk
+  2026-12-17): `local_rung!( page, canvas_only )` holds the port's frame to
+  three's WebGPU canvas alone, for a page whose full frame differs from
+  three's only by the page's DOM text. `tools/dump-webgpu.mjs --canvas-only`
+  hides every element but the page's WebGPU canvases by `visibility`;
+  `tools/metal-parity.mjs --local` captures both of three's frames and
+  checks the rung's `CANVAS-GRADE` line; the rule is
+  `testing::CanvasComparison::canvas_graded`. Same comparator, threshold 0.1
+  and limit, never counted, and the rung passes only where three misses its
+  reference and the port misses three's full frame. Its rows are labelled
+  **canvas only** in both tables. `webgpu_loader_texture_ktx2` is its first
+  page: three 651 against its reference, the port 4040 against three's full
+  frame (all DOM) and 0 against three's canvas; no page is `#[ignore]`d now.
+
+- **`webgpu_instancing_morph`, locally graded** (TRS39): 1024 horses on one
+  `InstancedMesh`, each galloping at its own offset. Three 2350 of 100000
+  against its reference on the M2 Max, the port 0 against three's frame.
+  `InstancedMesh::set_morph_at()` and `morph_texture` (three's `setMorphAt()`
+  / `morphTexture`): an r32float `DataTexture` (`DataTexture::new_red_f32`,
+  `RedFormat` + `FloatType`) of influences + 1 texels by `count`, read per
+  instance by `morphReference()` in the colour and the shadow pass.
+
+- **`webgpu_skinning_instancing_individual`, locally graded** (TRS39):
+  thirty individually posed Michelles skinned by one compute kernel into a
+  `Mesh` with `count = 30`. Three 177 of 100000 against its reference, the
+  port 1 against three's frame (0 at the round's first run). `StorageBufferAttribute::data_mut()` and
+  `Renderer::update_storage_attribute()`: three's `needsUpdate` on a storage
+  attribute whose array the page rewrites, written into the buffer its
+  `storage()` node binds.
+
 - **`webgpu_volume_lighting`, `webgpu_volume_lighting_rectarea` and
   `webgpu_volume_lighting_traa`, locally graded** (TRS37): three 1328, 910
   and 1184 of 100000 against their references on the M2 Max, the port 0
@@ -41,6 +71,17 @@ have their own sections after the release they ship with. The format follows [Ke
   locally graded since TRS37 (above).
 - **The native viewer** (TRS35) carries the ten locally graded pages it
   lacked.
+- **A performance column beside the parity grade** (EP1): `tools/perf-parity.mjs`
+  runs one page in GPU Chrome (refusing any adapter but Apple Metal hardware)
+  and in the native viewer on the same Mac, both paced at 60 Hz, and reports
+  frame time (median, p95), its CPU part, the GPU wait, fps, whether the page
+  is still, and `top`'s power column summed over each side's processes. The
+  viewer gains `--perf PATH` and `--pace HZ` (headless) to write the same
+  figures. First numbers for six pages are in `docs/perf.md`: the native frame
+  is shorter at the median on all six and the native process uses a quarter to
+  a half of Chrome's CPU; its p95 is worse on shadowmap, bloom and ocean. On a MacBook Air (M4) the native frame is shorter at
+  the median and p95 on all six. A copied three.js checkout names its revision in `THREE_JS_REV`, and
+  `perf.json` is written after every page.
 
 - **The 18 ungradable pages, locally graded** (TRS33): the ported pages three
   fails on the grading machine (twelve on the Iris Xe, retro, taau, fsr1, and

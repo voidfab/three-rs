@@ -451,6 +451,23 @@ impl Object3D {
             .set_color_at(index, color);
     }
 
+    /// `InstancedMesh.setMorphAt( index, object )`, reached through the payload.
+    ///
+    /// Panics if this node is not an `InstancedMesh`, the way the JS would throw.
+    pub fn set_morph_at(&mut self, index: usize, object: &Object3D) {
+        self.payload
+            .instanced_mesh_mut()
+            .expect("three-rs: setMorphAt on an object that is not an InstancedMesh")
+            .set_morph_at(index, object);
+    }
+
+    /// `InstancedMesh.morphTexture`, `None` until `setMorphAt()` is called.
+    pub fn morph_texture(&self) -> Option<&crate::textures::DataTexture> {
+        self.payload
+            .instanced_mesh()
+            .and_then(|mesh| mesh.morph_texture.as_ref())
+    }
+
     /// `object.rotation.set( x, y, z )` — the Euler `onChange` callback then
     /// refreshes the quaternion, which is what `updateMatrix()` composes from.
     pub fn set_rotation(&mut self, x: f64, y: f64, z: f64) {
