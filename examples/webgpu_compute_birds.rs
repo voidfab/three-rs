@@ -34,6 +34,10 @@
 //!
 //! The inspector (`renderer.inspector`) and its GUI draw nothing into the
 //! frame and are left out.
+//!
+//! A host with a pointer delivers it through [`pointer_move`], the page's
+//! `pointermove` listener; a host's film sweeps one through the flock
+//! ([`film`]), so the ray scatters the birds as a user's would.
 
 use std::f64::consts::PI;
 use std::rc::Rc;
@@ -97,6 +101,8 @@ pub struct App {
     pub bird_mesh: ObjectRef,
     /// `last`, the previous frame's `performance.now()`, ms.
     pub last: f64,
+    /// The film's own clock, s; never read on the graded frame.
+    pub film_time: f64,
 }
 
 /// `new BirdGeometry()`: three triangles, a body and two wings, scaled by
@@ -558,6 +564,7 @@ pub fn init() -> App {
         raycaster,
         bird_mesh,
         last: three_rs::utils::now_ms(),
+        film_time: 0.0,
     }
 }
 
@@ -589,6 +596,33 @@ pub fn animate(app: &mut App) {
 
     // Move pointer away so we only affect birds when moving the mouse
     app.pointer.y = 10.0;
+}
+
+/// The page's `onPointerMove( event )` at a pointer's client position (a
+/// mouse is always `isPrimary`). The next `animate()` casts the ray through
+/// it, `computeVelocity` pushes the birds within 150 of the ray aside and
+/// lets them fly faster, and `animate()` then moves the pointer off the
+/// canvas (`pointer.y = 10`), so only a moving pointer scatters them. No
+/// pointer moves on the graded frame.
+pub fn pointer_move(app: &mut App, client_x: f64, client_y: f64) {
+    let (width, height) = app.renderer.size();
+    app.pointer.x = (client_x / width) * 2.0 - 1.0;
+    app.pointer.y = 1.0 - (client_y / height) * 2.0;
+}
+
+/// One step of `delta` seconds of the film's pointer: a pointer swept
+/// through the middle of the flock in a slow figure of eight, every frame,
+/// as a user's hand would, so the ray keeps cutting a lane through the
+/// birds. The camera stays where the page put it. Never called for the
+/// graded frame.
+pub fn film(app: &mut App, delta: f64) -> bool {
+    app.film_time += delta;
+    let (width, height) = app.renderer.size();
+    let t = app.film_time * 2.0 * PI;
+    let x = width * (0.5 + 0.22 * (t / 4.0).sin());
+    let y = height * (0.5 + 0.18 * (t / 2.0).sin());
+    pointer_move(app, x, y);
+    true
 }
 
 /// The page's `onWindowResize()`.

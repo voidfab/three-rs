@@ -271,8 +271,11 @@ pages! {
     webgpu_skinning_instancing_individual, "../../examples/webgpu_skinning_instancing_individual.rs", true;
     webgpu_custom_fog, "../../examples/webgpu_custom_fog.rs", false, film;
     webgpu_materials_envmaps_bpcem, "../../examples/webgpu_materials_envmaps_bpcem.rs", true;
-    webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs", false;
+    webgpu_compute_birds, "../../examples/webgpu_compute_birds.rs", false, film;
     webgpu_materialx_noise, "../../examples/webgpu_materialx_noise.rs", true;
+    webgpu_tsl_vfx_linkedparticles, "../../examples/webgpu_tsl_vfx_linkedparticles.rs", false, film;
+    webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs", true;
+    webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs", false;
 }
 
 #[cfg(test)]
@@ -281,7 +284,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 75);
+        assert_eq!(NAMES.len(), 78);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -339,6 +342,93 @@ mod tests {
             apart > 0.3,
             "the camera and the cloud drew {apart} rad apart in a second"
         );
+    }
+
+    /// compute_birds' film is the pointer's (TRS42): three's page scatters
+    /// the birds under a moving pointer (its `pointermove` listener, then a
+    /// ray in `computeVelocity`), so each film step puts the pointer on the
+    /// canvas through the page's own listener, and the camera stays where
+    /// the page put it. Before, the film orbited the camera and the pointer
+    /// stayed where `animate()` parks it, off the canvas at `y = 10`.
+    #[test]
+    fn the_birds_film_moves_the_pointer_not_the_camera() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut page = webgpu_compute_birds::App::init_page();
+        page.animate();
+        let before = page.app.camera.node.borrow().position;
+        let mut pointers = Vec::new();
+        for _ in 0..30 {
+            assert!(page.film(1.0 / 30.0), "no film path");
+            pointers.push((page.app.pointer.x, page.app.pointer.y));
+            page.animate();
+        }
+        let after = page.app.camera.node.borrow().position;
+        three_rs::testing::pin_time(None);
+        for (x, y) in &pointers {
+            assert!(
+                x.abs() <= 1.0 && y.abs() <= 1.0,
+                "the film left the pointer off the canvas at ({x}, {y})"
+            );
+        }
+        assert!(
+            pointers.windows(2).all(|w| w[0] != w[1]),
+            "the film's pointer stood still: {pointers:?}"
+        );
+        assert!(
+            (before.x, before.y, before.z) == (after.x, after.y, after.z),
+            "the film moved the camera from {before:?} to {after:?}"
+        );
+    }
+
+    /// tsl_vfx_linkedparticles' film moves the pointer (TRS42): the spawn
+    /// point follows its ray onto the page's plane, five particles a frame
+    /// come alive there, each flung out at 5 units a second along a hashed
+    /// direction and then carried by the turbulence, so after two seconds
+    /// the live particles are moving and spread off the pointer's path.
+    #[test]
+    fn the_linked_particles_film_spawns_particles_that_fly_apart() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut page = webgpu_tsl_vfx_linkedparticles::App::init_page();
+        page.animate();
+        for k in 1..=60 {
+            three_rs::testing::pin_time(Some(f64::from(k) * 1000.0 / 30.0));
+            assert!(page.film(1.0 / 30.0), "no film path");
+            page.animate();
+        }
+        let app = &mut page.app;
+        let positions = app
+            .renderer
+            .read_storage_buffer(&app.particles.positions)
+            .expect("the positions");
+        let velocities = app
+            .renderer
+            .read_storage_buffer(&app.particles.velocities)
+            .expect("the velocities");
+        three_rs::testing::pin_time(None);
+        let live: Vec<usize> = (0..positions.len() / 4)
+            .filter(|&i| positions[i * 4 + 3] > 0.0)
+            .collect();
+        let speed = |i: usize| {
+            let v = &velocities[i * 4..i * 4 + 3];
+            (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
+        };
+        let fastest = live.iter().map(|&i| speed(i)).fold(0.0f32, f32::max);
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for &i in &live {
+            for c in 0..3 {
+                lo[c] = lo[c].min(positions[i * 4 + c]);
+                hi[c] = hi[c].max(positions[i * 4 + c]);
+            }
+        }
+        eprintln!(
+            "linkedparticles: {} live, fastest {fastest}, extent {:?}..{:?}, first live {:?}",
+            live.len(),
+            lo,
+            hi,
+            live.first().map(|&i| (&positions[i * 4..i * 4 + 4], &velocities[i * 4..i * 4 + 3]))
+        );
+        assert_eq!(live.len(), 5 * 61, "five particles come alive a frame and none dies in two seconds");
+        assert!(fastest > 0.5, "the live particles stand still: fastest {fastest}");
     }
 
     fn frame(page: &mut dyn Page) -> Vec<u8> {

@@ -97,6 +97,7 @@ fn window_mode_does_not_discard_headless_options() {
         &["--orbit", "-1", "2"],
         &["--pan", "5", "-3"],
         &["--zoom", "-2"],
+        &["compute_birds", "--film"],
     ] {
         assert!(
             viewer(args, 2).contains("--headless or --screenshot"),

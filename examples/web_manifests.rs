@@ -961,7 +961,7 @@ macro_rules! viewer_only {
 }
 
 macro_rules! examples {
-    ( $( $kind:ident $variant:ident, $module:ident, $path:literal $(, $name:literal)? $(, $aw:ident)?; )* ) => {
+    ( $( $kind:ident $variant:ident, $module:ident, $path:literal $(, $name:literal)? $(, $flag:ident)*; )* ) => {
         $(viewer_only!($kind,
             #[path = $path]
             #[allow(dead_code)]
@@ -974,7 +974,7 @@ macro_rules! examples {
         pub(super) fn scenes() -> Vec<super::Scene> {
             let mut scenes: Vec<super::Scene> = Vec::new();
             $(viewer_only!($kind,
-                scenes.push((example_name!($module $( $name )?), || drop(example_init!($module $( $aw )?))));
+                scenes.push((example_name!($module $( $name )?), || drop(example_init!($module $( $flag )*))));
             );)*
             scenes
         }
