@@ -314,6 +314,49 @@ three's full frame by 4040, every pixel of it the DOM (three's own canvas
 against three's own full frame is the same 4040); the port against three's
 canvas alone is 0 of 100000.
 
+## Locally graded on Metal, timers held
+
+A variant of the column for a page that steps itself on `setTimeout` or
+`setInterval` (TRS44). Three's deterministic injection
+(`test/e2e/deterministic-injection.js`) freezes `performance.now()` and
+fires `requestAnimationFrame` once, but leaves the timers running, so three's
+frame of such a page shows however many timer steps the browser ran before
+the harness grabbed it, which no port can match and which three's own e2e
+list files under "Timing issues?". The variant takes three's frame with the
+page's own timers held to the frozen clock instead. It never loosens the
+grade: the comparator, threshold 0.1 and limit (99 of 100000 pass, 100
+fail) are the column's, and it changes when three's frame stands, never the
+comparison.
+
+- **Three's frame, timers held.** `tools/dump-webgpu.mjs --hold-timers`
+  replaces `setTimeout` and `setInterval` before the page runs: a timer the
+  page's own code (`/examples/`) asks for with a positive delay is recorded
+  and never fires, and every other timer (the harness's, a library's
+  zero-delay deferral) runs as before. On the frozen clock no positive delay
+  ever comes due, so the frame is the page at time 0: its `init()`, the
+  callbacks it runs at once, the loads the harness waits for, and one
+  animation frame. `dump.json`'s `holdTimers` records the request and every
+  timer held (its delay and the page line that set it).
+- **The port at time 0.** The port's page runs its timers on the page's
+  clock (the e2e pins it at 0), firing each one its `animate()` finds due,
+  so at time 0 it draws the same state; a film moves them on.
+- **The rule.** `local_rung!( page, held_timers )` in `tests/e2e/main.rs`
+  is the column's rung, and refuses three's frame unless its `dump.json`
+  says `holdTimers.requested`; `tools/metal-parity.mjs --local <page>` sees
+  the `held_timers` and captures three's frame with `--hold-timers`. A page
+  whose captions are DOM is graded on three's canvas alone as well
+  (`canvas_only`, above), the two captures both taken with the timers held.
+- **What it is not.** Like the column, it is never counted, and its rows
+  sit in the same "Locally graded on Metal" tables.
+
+The first page is `webgpu_compute_sort_bitonic` (TRS44): two canvases, each
+stepping a 16384-element sort on its own `setTimeout` (100 ms a step, a
+second on the sorted grid). With the timers running, three's frame is
+whichever step the browser reached; held, it is both sides' first step.
+Three's held frame misses its reference (a later step) by 16758 of 100000
+on the M2 Max, and the port's frame matches it, 0 of 100000 (0 at any RGB
+difference).
+
 ## What keeps a pass honest
 
 The rules are in `CONTRIBUTING.md` under *Things the grader assumes*: the

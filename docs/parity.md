@@ -143,6 +143,7 @@ TRS31, dk 2026-12-16. A rung that passes or fails, unlike the report-only column
 | `webgpu_tsl_vfx_linkedparticles` | 25246 of 100000 (the port's frame misses the reference by the same 25246) | 0 of 100000 (pass; 0 at any RGB difference; the graded frame is the lit shell alone, TRS42) |
 | `webgpu_lights_pointlights` | 208 of 100000 (the port's frame misses the reference by the same 208) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_compute_texture_pingpong` | 10693 of 100000 (the port's frame misses the reference by the same 10693) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_compute_sort_bitonic` | 16758 of 100000 with three's timers held (three's reference is a later step; with them running, three's frame is whichever step the browser reached, TRS44) | 0 of 100000 (pass; 0 at any RGB difference; three's frame taken with the page's timers held, `held_timers`) |
 
 ## math
 
