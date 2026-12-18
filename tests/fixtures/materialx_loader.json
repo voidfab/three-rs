@@ -1,0 +1,1217 @@
+{
+	"displacement.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "brick_displacement_material",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": "node",
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": "node",
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"gltf_pbr_glass_dispersion.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "PBR_Dispersion_Test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 2,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						1,
+						1,
+						1
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.02,
+					"metalnessNode": 0,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": 1.52,
+					"transmissionNode": 1,
+					"thicknessNode": 0.8,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": 0.35,
+					"attenuationDistanceNode": 0.75,
+					"attenuationColorNode": [
+						0.85,
+						0.95,
+						1
+					],
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"open_pbr_surface_honey.mtlx": {
+		"log": [
+			[
+				"ignored-surface-input",
+				"open_pbr_surface_surfaceshader"
+			]
+		],
+		"materials": [
+			{
+				"name": "Honey",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 2,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": 1.504,
+					"transmissionNode": 1,
+					"thicknessNode": 2,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": "node",
+					"dispersionNode": null,
+					"attenuationDistanceNode": 2,
+					"attenuationColorNode": [
+						0.83,
+						0.4,
+						0.04
+					],
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"open_pbr_surface_pearl.mtlx": {
+		"log": [
+			[
+				"ignored-surface-input",
+				"open_pbr_surface_surfaceshader"
+			],
+			[
+				"ignored-surface-input",
+				"open_pbr_surface_surfaceshader"
+			],
+			[
+				"ignored-surface-input",
+				"open_pbr_surface_surfaceshader"
+			]
+		],
+		"materials": [
+			{
+				"name": "Pearl",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.35,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": 1,
+					"iridescenceIORNode": 2,
+					"iridescenceThicknessNode": "node",
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": "node",
+					"clearcoatRoughnessNode": 0.15,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": "node",
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"open_pbr_surface_velvet.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "Velvet",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.8,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": "node",
+					"sheenRoughnessNode": "node",
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": "node",
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_color3_vec3_cm_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_color3_vec3_cm_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.8,
+						0.8,
+						0.8
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": "node",
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_combined_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_combined_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.6,
+						0.8,
+						0.4
+					],
+					"opacityNode": [
+						0.7,
+						0.7,
+						0.7
+					],
+					"roughnessNode": 0.1,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": 0.9,
+					"specularColorNode": [
+						0.8,
+						1,
+						0.8
+					],
+					"iorNode": 1.8,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_conditional_if_float.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_ifgreater_blue",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_heightnormal.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_heightnormal",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_heighttonormal_normal_input.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_heighttonormal_normal",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.8,
+						0.8,
+						0.8
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": "node",
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_image_transform.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_image_transform",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_ior_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_ior_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.9,
+						0.9,
+						0.9
+					],
+					"opacityNode": null,
+					"roughnessNode": 0,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": 2.4,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_opacity_only_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_opacity_only_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.2,
+						0.8,
+						0.2
+					],
+					"opacityNode": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_opacity_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_opacity_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.8,
+						0.2,
+						0.2
+					],
+					"opacityNode": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"roughnessNode": 0.1,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_rotate2d_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_rotate2d_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_rotate3d_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_rotate2d_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_roughness_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_roughness_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.8,
+						0.8,
+						0.8
+					],
+					"opacityNode": null,
+					"roughnessNode": "node",
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_sheen_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_sheen_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.2,
+						0.4,
+						0.8
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.8,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": "node",
+					"sheenRoughnessNode": 0.3,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_specular_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_specular_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.2,
+						0.2,
+						0.8
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.05,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": 0.8,
+					"specularColorNode": [
+						1,
+						0.8,
+						0.6
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_texture_opacity_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_texture_opacity_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.2,
+						0.6,
+						0.8
+					],
+					"opacityNode": "node",
+					"roughnessNode": 0.2,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_thin_film_ior_clamp_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_thin_film_ior_clamp_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.1,
+						0.1,
+						0.1
+					],
+					"opacityNode": null,
+					"roughnessNode": 0.1,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": 1,
+					"iridescenceIORNode": "node",
+					"iridescenceThicknessNode": 200,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_thin_film_rainbow_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_thin_film_rainbow_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": false,
+				"side": 0,
+				"thickness": 0,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": [
+						0.05,
+						0.05,
+						0.05
+					],
+					"opacityNode": null,
+					"roughnessNode": 0,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": null,
+					"thicknessNode": null,
+					"iridescenceNode": 1,
+					"iridescenceIORNode": "node",
+					"iridescenceThicknessNode": 100,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_transmission_only_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_transmission_only_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 2,
+				"thickness": 1,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.05,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": 1,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_transmission_rough.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_transmission_rough",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 2,
+				"thickness": 1,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.3,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": 0.95,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	},
+	"standard_surface_transmission_test.mtlx": {
+		"log": [],
+		"materials": [
+			{
+				"name": "mat_transmission_test",
+				"type": "MeshPhysicalNodeMaterial",
+				"transparent": true,
+				"side": 2,
+				"thickness": 1,
+				"alphaTest": 0,
+				"slots": {
+					"colorNode": "node",
+					"opacityNode": null,
+					"roughnessNode": 0.1,
+					"metalnessNode": null,
+					"normalNode": null,
+					"emissiveNode": null,
+					"positionNode": null,
+					"specularIntensityNode": null,
+					"specularColorNode": [
+						1,
+						1,
+						1
+					],
+					"iorNode": null,
+					"transmissionNode": 0.9,
+					"thicknessNode": null,
+					"iridescenceNode": null,
+					"iridescenceIORNode": null,
+					"iridescenceThicknessNode": null,
+					"sheenNode": null,
+					"sheenRoughnessNode": null,
+					"clearcoatNode": null,
+					"clearcoatRoughnessNode": null,
+					"clearcoatNormalNode": null,
+					"anisotropyNode": null,
+					"dispersionNode": null,
+					"attenuationDistanceNode": null,
+					"attenuationColorNode": null,
+					"aoNode": null,
+					"alphaTestNode": null
+				}
+			}
+		]
+	}
+}
