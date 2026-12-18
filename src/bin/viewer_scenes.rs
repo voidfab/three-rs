@@ -225,4 +225,5 @@ examples! {
     viewer TslVfxLinkedparticles, webgpu_tsl_vfx_linkedparticles, "../../examples/webgpu_tsl_vfx_linkedparticles.rs", film, pointer;
     viewer LightsPointlights, webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs";
     viewer ComputeTexturePingpong, webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs";
+    viewer StorageBuffer, webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs";
 }

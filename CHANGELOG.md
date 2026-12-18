@@ -65,6 +65,48 @@ have their own sections after the release they ship with. The format follows [Ke
   (three 10693 of 100000 against its reference, the port the same 10693 and
   0 against three's frame, to the bit). In the pages crate and the viewer.
 
+- **GPU timestamps** (TRS41): three's `trackTimestamp` and
+  `renderer.resolveTimestampsAsync()` on wgpu timestamp queries.
+  `RendererParameters::track_timestamp` (or
+  `Renderer::set_track_timestamp()`) asks for them; the renderer requests
+  `wgpu::Features::TIMESTAMP_QUERY` when the adapter has it
+  (`TIMESTAMP_FEATURES`). Each render context's pass and each compute
+  dispatch writes a begin and an end timestamp into a pool of 2048 queries
+  per kind, as three's `TimestampQueryPool` does;
+  `Renderer::resolve_timestamps( TimestampQuery::Render | Compute )` returns
+  the last frame's summed GPU time and stores it in
+  `info().timestamp` (`TimestampCounts`), and
+  `resolve_timestamps_all()` the time of every pass since the previous
+  resolve. A device without the feature returns `None` and says once that
+  tracking is disabled: never an estimate (`tests/renderer_timestamps.rs`).
+  The viewer's `--perf` report gains `gpu_ms` and `gpu_timestamps`
+  (`docs/perf.md`). `webgpu_lines_fat_raycasting` now tracks timestamps as
+  its page does.
+
+- **`webgpu_storage_buffer`, ported and ignored** (TRS41): four storage
+  buffers inverted by a kernel with a `workgroupBarrier()`, both of the page's
+  canvases in one (the WebGL half's transform feedback as a copy and a read
+  from the copy), its `#timestamps` panel's text from
+  `Renderer::resolve_timestamps()` ("unsupported" where the device cannot
+  measure). Not graded: the last bar of three's WebGPU half is a race between
+  out-of-range writes, bright in every band of the reference and in the green
+  band only of three's frame on the M2 Max (709 of 100000); the port, whose
+  wgpu drops those writes, is 155 off three's frame, that bar its one
+  visible difference. In the
+  viewer and the pages crate.
+
+- **`LoadingManager` and `GltfLoader::load_async`** (TRS41): three's
+  `LoadingManager` (`onStart`, `onProgress`, `onLoad`, `onError`,
+  `itemStart` / `itemEnd` / `itemError`, `setURLModifier`) and
+  `GLTFLoader.load( url, onLoad, onProgress, onError )` as a
+  `GltfRequest`: the model and its external buffers and images are read on a
+  worker thread (inline on wasm32), the request's `poll()` hands back
+  `GltfEvent::Progress` chunks of the model file, then one `Load` (or
+  `Error`), and the manager sees each file start and end in three's order,
+  the loader's own item last, so a host can draw a progress state instead of
+  a frozen first frame (`tests/gltf_loading_manager.rs`).
+  `webgpu_loader_gltf` loads its helmet this way and grades unchanged.
+
 - **glTF cameras, `KHR_lights_punctual` and `CUBICSPLINE`** (TRS40, the
   episode gap list): `GltfLoader` loads `cameras` as three's `loadCamera`
   does (`GltfCamera`: a perspective camera on its node, or an orthographic
@@ -846,6 +888,11 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Dependencies** (TRS41): basisu 0.1.0 to 0.1.1, draco-core 2.5.1 to
+  2.6.0, image-webp 0.2.4 to 0.2.5, in Cargo.lock only (upstream's
+  dependabot #386, #385, #387; the manifest's ranges already allow them).
+  Proof for basisu: `tests/ktx2_loader.rs` and `webgpu_loader_texture_ktx2`'s
+  canvas-only grade (0 of 100000), both on the M2 Max.
 - **`webgpu_reflection_blurred` grades 99 on Metal, three's own count**
   (TRS30): it scored 97 until TRS26's d8c1069 (the entry below), which
   negates the page's background `normalWorld` for its `BackSide` material

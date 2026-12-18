@@ -640,7 +640,10 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_postprocessing_ca", || {
         drop(webgpu_postprocessing_ca::init())
     }),
-    ("webgpu_loader_gltf", || drop(webgpu_loader_gltf::init())),
+    ("webgpu_loader_gltf", || {
+        let mut app = webgpu_loader_gltf::init();
+        webgpu_loader_gltf::wait_for_loads(&mut app);
+    }),
     ("webgpu_mrt", || drop(webgpu_mrt::init())),
     ("webgpu_custom_fog_background", || {
         drop(webgpu_custom_fog_background::init())
