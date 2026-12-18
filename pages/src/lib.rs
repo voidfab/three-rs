@@ -281,6 +281,7 @@ pages! {
     webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs", true;
     webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs", false;
     webgpu_compute_sort_bitonic, "../../examples/webgpu_compute_sort_bitonic.rs", false;
+    webgpu_rendertarget_2d_array_3d, "../../examples/webgpu_rendertarget_2d-array_3d.rs", true;
     // Not a three.js page: the authored glTF shot (cameras, KHR_lights_punctual and
     // CUBICSPLINE from the file), which three.js has no page for.
     gltf_authored_shot, "../../examples/gltf_authored_shot.rs", false, film;
@@ -292,7 +293,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 80);
+        assert_eq!(NAMES.len(), 81);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

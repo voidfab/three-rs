@@ -35,17 +35,30 @@ const three = path.resolve(process.env.THREE_JS_DIR || path.join(os.homedir(), '
 const env = { ...process.env, THREE_JS_DIR: three };
 const defaults = ['webgpu_layers', 'webgpu_lines_fat_raycasting', 'webgpu_materials_texture_manualmipmap'];
 
+// The arguments after the page of `name`'s `local_rung!` in `tests/e2e/main.rs`:
+// `local_rung!( name, … )`, or `local_rung!( "name-with-hyphen", module, … )` for a
+// page whose three.js name a Rust module cannot spell (TRS44).
+function rungArgs(name) {
+	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
+	// rustfmt breaks a call too long for a line over several: join them first.
+	const calls = e2e.replace(/^\s*local_rung!\(\n([^;]*?)^\s*\);/gm, (_, args) => 'local_rung!(' + args.split('\n').map(a => a.trim()).join('') + ');');
+	for (const line of calls.split('\n')) {
+		const rest = line.trim().match(/^local_rung!\((.*)\);?$/)?.[1];
+		if (!rest) continue;
+		const args = rest.split(',').map(arg => arg.trim().replace(/^"|"$/g, '')).filter(Boolean);
+		if (args[0] === name || args[0] === name.replaceAll('-', '_')) return args.slice(1);
+	}
+	return [];
+}
+
 // Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, canvas_only )`.
 function canvasOnlyRung(name) {
-	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
-	return new RegExp('^\\s*local_rung!\\(\\s*' + name + '\\s*,\\s*canvas_only\\s*\\)', 'm').test(e2e);
+	return rungArgs(name).includes('canvas_only');
 }
 
 // Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, held_timers )`.
 function heldTimersRung(name) {
-	const e2e = fs.readFileSync(path.join(root, 'tests/e2e/main.rs'), 'utf8');
-	const rung = name.replaceAll('-', '_');
-	return new RegExp('^\\s*local_rung!\\(\\s*' + rung + '\\s*,\\s*held_timers\\s*\\)', 'm').test(e2e);
+	return rungArgs(name).includes('held_timers');
 }
 
 function renderRust(name, out, local = null, canvasOnly = false) {
@@ -130,7 +143,7 @@ async function measure(name, out, Image, local) {
 	const canvasOnly = local && canvasOnlyRung(name);
 	const holdTimers = local && heldTimersRung(name);
 	const js = local ? renderThree(name, out, true, false, holdTimers) : null;
-	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true) : null;
+	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true, holdTimers) : null;
 	const rust = renderRust(name, out, local ? path.dirname(out) : null, canvasOnly);
 	const browserFrame = js ?? renderThree(name, out);
 	const read = async (file, w, h) => {
