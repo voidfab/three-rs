@@ -1008,6 +1008,12 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
     // clock runs, so the example animates exactly as it does in the window.
     let mut timer = FrameTimer::new();
     let mut samples = Vec::with_capacity(frames as usize);
+    // `--perf` reads the GPU's own time too: the page's renderer tracks
+    // timestamps (three's `trackTimestamp`), which a device without
+    // `TIMESTAMP_QUERY` refuses, and then the column says "unsupported".
+    if perf.is_some() {
+        scene.renderer().set_track_timestamp(true);
+    }
     let run = Instant::now();
     for frame in 0..frames {
         let t0 = Instant::now();
@@ -1019,10 +1025,23 @@ fn screenshot(options: cli::Options) -> Result<(), Box<dyn std::error::Error>> {
             .poll(wgpu::PollType::wait_indefinitely())?;
         let elapsed = t0.elapsed();
         timer.record(elapsed);
+        // After the spans: the resolve's own copy and map are not the frame's.
+        let gpu = if perf.is_some() {
+            let renderer = scene.renderer();
+            let render = renderer.resolve_timestamps_all(three_rs::TimestampQuery::Render);
+            let compute = renderer.resolve_timestamps_all(three_rs::TimestampQuery::Compute);
+            match (render, compute) {
+                (None, None) => None,
+                (render, compute) => Some(render.unwrap_or_default() + compute.unwrap_or_default()),
+            }
+        } else {
+            None
+        };
         samples.push(perf::Sample {
             start: t0.duration_since(run),
             cpu,
             total: elapsed,
+            gpu,
         });
         if let Some(hz) = pace {
             let wait = perf::pace_sleep(hz, t0.duration_since(run), run.elapsed());

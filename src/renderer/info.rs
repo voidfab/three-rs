@@ -40,6 +40,35 @@ pub struct Info {
     pub memory: MemoryCounts,
     /// Not reset: `info.compute`.
     pub compute: ComputeCounts,
+    /// Not reset: `info.render.timestamp` and `info.compute.timestamp`, the
+    /// last values [`Renderer::resolve_timestamps`] read.
+    ///
+    /// [`Renderer::resolve_timestamps`]: crate::Renderer::resolve_timestamps
+    pub timestamp: TimestampCounts,
+}
+
+/// `info.render.timestamp` / `info.compute.timestamp`: the GPU time of the
+/// last frame's render and compute passes as the last resolve read them
+/// (`backend.resolveTimestampsAsync()` stores its result there). `None`, not
+/// zero, until a resolve has read one, and always on a device without
+/// timestamp queries: three's `0` there is indistinguishable from a free
+/// frame, which this port will not print.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct TimestampCounts {
+    /// `info.render.timestamp`.
+    pub render: Option<std::time::Duration>,
+    /// `info.compute.timestamp`.
+    pub compute: Option<std::time::Duration>,
+}
+
+impl TimestampCounts {
+    pub(crate) fn set(&mut self, kind: super::TimestampQuery, value: std::time::Duration) {
+        match kind {
+            super::TimestampQuery::Render => self.render = Some(value),
+            super::TimestampQuery::Compute => self.compute = Some(value),
+        }
+    }
 }
 
 /// `info.compute`.

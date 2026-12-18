@@ -6,10 +6,19 @@
 //! `animate()`: once when `animate()` returns (the CPU half: the example's
 //! update, the render's encoding and its submit) and once when the device
 //! reports the GPU done (the whole frame). Their difference is the time spent
-//! waiting on the GPU, the only GPU figure read here: three-rs records no
-//! timestamp queries. The browser half measures the same two spans (the
+//! waiting on the GPU. The browser half measures the same two spans (the
 //! `requestAnimationFrame` callback, and that callback's start to
 //! `onSubmittedWorkDone()`), so the two columns are the same quantity.
+//!
+//! A third, `gpu_ms` (TRS41), is the GPU's own time: the page's renderer
+//! tracks timestamps (`trackTimestamp`) and after each frame the viewer
+//! resolves every render and compute pass that frame wrote
+//! (`Renderer::resolve_timestamps_all`) and sums them. It is the time the
+//! GPU spent inside the passes, not the wait: queueing, presentation and the
+//! gaps between passes are outside it. The resolve runs after the frame's
+//! spans are taken, so it never lengthens them. On a device without
+//! `TIMESTAMP_QUERY` the column is `null` and `gpu_timestamps` says
+//! `"unsupported"`: never a number made up from the other two.
 //!
 //! `--pace HZ` sleeps to the next tick of a HZ clock between frames, as a
 //! display's vsync paces a page's `requestAnimationFrame`, so a paced run's
@@ -31,6 +40,9 @@ pub(super) struct Sample {
     pub cpu: Duration,
     /// `animate()` to the GPU idle.
     pub total: Duration,
+    /// The GPU's time in the frame's render and compute passes, from
+    /// timestamp queries; `None` when the device has none.
+    pub gpu: Option<Duration>,
 }
 
 /// The value at `p` (0 to 1) of `values` by nearest rank, or 0 when empty
@@ -89,6 +101,10 @@ pub(super) fn report(
         .iter()
         .map(|s| ms(s.total.saturating_sub(s.cpu)))
         .collect();
+    // `gpu_ms` only when every steady frame has one: a column with holes
+    // would be a median of some frames presented as all of them.
+    let timestamps: Option<Vec<f64>> = steady.iter().map(|s| s.gpu.map(ms)).collect();
+    let timestamps = timestamps.filter(|values| !values.is_empty());
     let intervals: Vec<f64> = steady
         .windows(2)
         .map(|w| ms(w[1].start.saturating_sub(w[0].start)))
@@ -113,7 +129,8 @@ pub(super) fn report(
     format!(
         "{{\"page\":\"{}\",\"adapter\":\"{}\",\"width\":{},\"height\":{},\"pace_hz\":{},\
          \"warmup\":{WARMUP},\"frames\":{},\"fps\":{fps:.2},\"cpu_ms\":{},\"frame_ms\":{},\
-         \"gpu_wait_ms\":{},\"interval_ms\":{},\"samples\":{{\"cpu_ms\":[{}],\"frame_ms\":[{}]}}}}\n",
+         \"gpu_wait_ms\":{},\"gpu_ms\":{},\"gpu_timestamps\":\"{}\",\"interval_ms\":{},\
+         \"samples\":{{\"cpu_ms\":[{}],\"frame_ms\":[{}],\"gpu_ms\":{}}}}}\n",
         escape(page),
         escape(adapter),
         size.0,
@@ -123,9 +140,20 @@ pub(super) fn report(
         stats(&cpu),
         stats(&total),
         stats(&gpu),
+        timestamps
+            .as_deref()
+            .map_or("null".to_string(), stats),
+        match (&timestamps, steady.iter().any(|s| s.gpu.is_some())) {
+            (Some(_), _) => "supported",
+            (None, true) => "incomplete",
+            (None, false) => "unsupported",
+        },
         stats(&intervals),
         list(&cpu),
         list(&total),
+        timestamps
+            .as_deref()
+            .map_or("null".to_string(), |values| format!("[{}]", list(values))),
     )
 }
 
@@ -138,6 +166,7 @@ mod tests {
             start: Duration::from_millis(start_ms),
             cpu: Duration::from_millis(cpu_ms),
             total: Duration::from_millis(total_ms),
+            gpu: None,
         }
     }
 
@@ -185,5 +214,42 @@ mod tests {
         assert!(json.contains("\"fps\":50.00"), "{json}");
         assert!(json.contains("\"pace_hz\":50"), "{json}");
         assert!(!json.contains("100.0000"), "warm-up frames leaked: {json}");
+        assert!(json.contains("\"gpu_ms\":null"), "{json}");
+        assert!(
+            json.contains("\"gpu_timestamps\":\"unsupported\""),
+            "{json}"
+        );
+    }
+
+    /// The GPU's own time, from timestamp queries, is its own column: never
+    /// the wait (frame less cpu), and absent rather than zero when any steady
+    /// frame lacks one.
+    #[test]
+    fn the_report_carries_timestamps_only_when_every_frame_has_one() {
+        let mut samples: Vec<Sample> = (0..WARMUP as u64).map(|i| sample(i, 100, 200)).collect();
+        for i in 0..5u64 {
+            let mut s = sample(1000 + i * 20, 2, 5);
+            s.gpu = Some(Duration::from_micros(1500 + i * 100));
+            samples.push(s);
+        }
+        let json = report("webgpu_x", "Apple M2 Max", (800, 500), None, &samples);
+        assert!(json.contains("\"gpu_ms\":{\"median\":1.7000"), "{json}");
+        assert!(json.contains("\"gpu_timestamps\":\"supported\""), "{json}");
+        assert!(
+            json.contains("\"gpu_ms\":[1.5000,1.6000,1.7000,1.8000,1.9000]"),
+            "{json}"
+        );
+        assert!(
+            json.contains("\"gpu_wait_ms\":{\"median\":3.0000"),
+            "{json}"
+        );
+
+        samples.last_mut().unwrap().gpu = None;
+        let json = report("webgpu_x", "Apple M2 Max", (800, 500), None, &samples);
+        assert!(json.contains("\"gpu_ms\":null"), "{json}");
+        assert!(
+            json.contains("\"gpu_timestamps\":\"incomplete\""),
+            "{json}"
+        );
     }
 }

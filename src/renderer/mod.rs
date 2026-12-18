@@ -23,6 +23,7 @@ mod renderer_state;
 mod screen_reads;
 mod ssaa_pass;
 mod tile_shadow;
+mod timestamps;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
@@ -33,7 +34,7 @@ use bindings::{
 };
 pub use cube_render_target::CubeRenderTarget;
 pub use direct_render_pipeline::DirectRenderPipeline;
-pub use info::{BuildCounts, ComputeCounts, Info, MemoryCounts, RenderCounts};
+pub use info::{BuildCounts, ComputeCounts, Info, MemoryCounts, RenderCounts, TimestampCounts};
 use mipmap::{create_mipmap_pipeline, MipmapShader};
 pub use pass::{depth_pass, pass, CameraRef, PassNode, PassOptions, SceneRef, DEPTH_ATTACHMENT};
 pub use pmrem::PmremGenerator;
@@ -46,6 +47,7 @@ pub(crate) use render_list::{project_object, ProjectCamera, RenderItem, RenderLi
 pub use render_pipeline::RenderPipeline;
 pub use render_target::{RenderTarget, RenderTargetOptions, OUTPUT_ATTACHMENT};
 pub use ssaa_pass::SsaaPassNode;
+pub use timestamps::TimestampQuery;
 
 use crate::cameras::{OrthographicCamera, PerspectiveCamera, RenderCamera};
 use crate::core::BufferKey;
@@ -123,6 +125,14 @@ pub const COMPRESSION_FEATURES: wgpu::Features = wgpu::Features::TEXTURE_COMPRES
 /// `subgroups` (`FEATURES_MAPPING` in `wgpu/src/backend/webgpu.rs`), so a web
 /// build never sees or requests it.
 pub const SUBGROUP_FEATURES: wgpu::Features = wgpu::Features::SUBGROUP;
+
+/// WebGPU's `timestamp-query` feature, which `trackTimestamp` needs: the
+/// render and compute passes' `timestampWrites`. `WebGPUBackend` requests it
+/// whenever the adapter has it; a host that builds its own device
+/// (`with_device`, `adopt_device`) passes it in its `required_features` to get
+/// GPU times from [`Renderer::resolve_timestamps`], which otherwise answers
+/// `None` (unsupported), never a number.
+pub const TIMESTAMP_FEATURES: wgpu::Features = wgpu::Features::TIMESTAMP_QUERY;
 
 /// A cached GPU buffer that is filled exactly once — `range()`'s random draw,
 /// or one upload of an `InstancedBufferAttribute`'s array — with the same
@@ -1273,6 +1283,10 @@ pub struct Renderer {
     /// `renderer.info`: the frame's draw and build counts and the resident
     /// ones. Wired at the site of each piece of work; see [`Info`].
     info: Info,
+
+    /// `trackTimestamp`: the two timestamp query pools; see
+    /// [`Renderer::resolve_timestamps`].
+    timestamps: timestamps::Timestamps,
 }
 
 /// `new WebGPURenderer( parameters )`.
@@ -1305,6 +1319,13 @@ pub struct RendererParameters {
     /// ([`Renderer::surface_color_space`]). Three throws on any other type,
     /// and so does [`Renderer::with_device`].
     pub output_type: Option<crate::textures::TextureType>,
+    /// `parameters.trackTimestamp` — a pair of GPU timestamp queries around
+    /// every render and compute pass, read back by
+    /// [`Renderer::resolve_timestamps`]. Off by default, as in three.js.
+    /// Honoured only on a device with [`wgpu::Features::TIMESTAMP_QUERY`]
+    /// ([`Renderer::has_timestamp`]); without it three turns tracking off and
+    /// so does this.
+    pub track_timestamp: bool,
 }
 
 /// The wgpu backend every entry point in this crate asks an instance for, in
@@ -1493,11 +1514,16 @@ impl Renderer {
         // `CLIP_DISTANCES` is WebGPU's `clip-distances`, which
         // `NodeMaterial.setupHardwareClipping()` uses for a `ClippingGroup`'s
         // union planes. Without it the planes discard in the fragment stage.
+        //
+        // `TIMESTAMP_QUERY` is WebGPU's `timestamp-query`, which
+        // `trackTimestamp` needs (`WebGPUBackend.init()` turns tracking off
+        // without it). Requesting it costs nothing until a pass writes one.
         let wanted = wgpu::Features::FLOAT32_FILTERABLE
             | wgpu::Features::RG11B10UFLOAT_RENDERABLE
             | wgpu::Features::CLIP_DISTANCES
             | COMPRESSION_FEATURES
-            | SUBGROUP_FEATURES;
+            | SUBGROUP_FEATURES
+            | TIMESTAMP_FEATURES;
         let required_features = adapter.features() & wanted;
 
         let (device, queue) = adapter
@@ -1573,6 +1599,12 @@ impl Renderer {
 
         let mipmap_shader = MipmapShader::new(&device);
         let clip_distances = device.features().contains(wgpu::Features::CLIP_DISTANCES);
+        // `this.trackTimestamp = this.trackTimestamp && this.hasFeature(
+        // GPUFeatureName.TimestampQuery )`.
+        let timestamps = timestamps::Timestamps::new(
+            parameters.track_timestamp,
+            device.features().contains(TIMESTAMP_FEATURES),
+        );
 
         let mut renderer = Self {
             device,
@@ -1679,6 +1711,7 @@ impl Renderer {
             tile_shadow_colors: HashMap::new(),
             float32_filterable,
             info: Info::new(),
+            timestamps,
         };
         // `init()` ends in `this._animation.start()`, whose `update()` runs at
         // once, before any animation loop is set: `nodeFrame.update()` takes
@@ -1811,6 +1844,7 @@ impl Renderer {
                 antialias: self.samples > 0,
                 stencil: self.stencil,
                 output_type: self.output_type,
+                track_timestamp: self.timestamps.requested,
             },
             instance,
         )?;
@@ -4848,6 +4882,16 @@ impl Renderer {
 
         // The first segment: up to the first copy, or the whole pass — every
         // pass that reads nothing back, byte for byte what it always was.
+        // `initTimestampQuery( TimestampQuery.RENDER, uid, descriptor )`: one
+        // pair for the render context. A pass a framebuffer copy splits writes
+        // its beginning in the first segment and its end in the last.
+        let timestamp = self.timestamps.allocate(
+            &self.device,
+            &self.queue,
+            TimestampQuery::Render,
+            self.node_frame.frame_id,
+        );
+        let splits = first_copy < draws.len() && !copies.is_empty();
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -4859,6 +4903,7 @@ impl Renderer {
             target,
             clear,
             query_set.as_ref(),
+            timestamp.map(|base| (Some(base), (!splits).then_some(base + 1))),
         );
         if let (Some(key), Some(set)) = (occlusion_context, &query_set) {
             self.occlusion
@@ -4893,6 +4938,9 @@ impl Renderer {
                 target,
                 ClearOps::default(),
                 None,
+                timestamp
+                    .filter(|_| end == draws.len())
+                    .map(|base| (None, Some(base + 1))),
             );
             self.queue.submit(Some(encoder.finish()));
         }
@@ -4906,6 +4954,7 @@ impl Renderer {
         target: &PassTarget,
         clear: ClearOps,
         occlusion_query_set: Option<&wgpu::QuerySet>,
+        timestamp: Option<(Option<u32>, Option<u32>)>,
     ) {
         // One attachment per `renderTarget.textures` entry. They share the
         // pass's load op but not its clear *value*: `WebGPUBackend.beginRender()`
@@ -4985,7 +5034,13 @@ impl Renderer {
                 }
             }),
             occlusion_query_set,
-            timestamp_writes: None,
+            timestamp_writes: timestamp.and_then(|(beginning, end)| {
+                Some(wgpu::RenderPassTimestampWrites {
+                    query_set: self.timestamps.query_set(TimestampQuery::Render)?,
+                    beginning_of_pass_write_index: beginning,
+                    end_of_pass_write_index: end,
+                })
+            }),
             multiview_mask: None,
         });
 
@@ -5360,6 +5415,13 @@ impl Renderer {
             Dispatch::Count | Dispatch::Size(_) => None,
         };
 
+        // `initTimestampQuery( TimestampQuery.COMPUTE, uid, descriptor )`.
+        let timestamp = self.timestamps.allocate(
+            &self.device,
+            &self.queue,
+            TimestampQuery::Compute,
+            self.node_frame.frame_id,
+        );
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -5367,9 +5429,16 @@ impl Renderer {
             });
         {
             let gpu = &self.compute_pipelines[&program.cache_key].gpu;
+            let timestamp_writes = timestamp.and_then(|base| {
+                Some(wgpu::ComputePassTimestampWrites {
+                    query_set: self.timestamps.query_set(TimestampQuery::Compute)?,
+                    beginning_of_pass_write_index: Some(base),
+                    end_of_pass_write_index: Some(base + 1),
+                })
+            });
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("three-rs compute pass"),
-                timestamp_writes: None,
+                timestamp_writes,
             });
             pass.set_pipeline(&gpu.pipeline);
             for (index, group) in bind_groups.iter().enumerate() {
@@ -6207,6 +6276,49 @@ impl Renderer {
     /// frame that is several `render()` calls.
     pub fn info_mut(&mut self) -> &mut Info {
         &mut self.info
+    }
+
+    /// `backend.trackTimestamp` after `init()`: `trackTimestamp` was asked
+    /// for and the device has [`TIMESTAMP_FEATURES`].
+    pub fn has_timestamp(&self) -> bool {
+        self.timestamps.tracking()
+    }
+
+    /// Turns `trackTimestamp` on or off after construction (three's backend
+    /// property): a host that measures a page it did not write, as the
+    /// viewer's `--perf` does, without changing the page's parameters.
+    pub fn set_track_timestamp(&mut self, track: bool) {
+        self.timestamps.requested = track;
+    }
+
+    /// `await renderer.resolveTimestampsAsync( type )`: the GPU time of the
+    /// last frame's `type` passes, summed, which is also stored as
+    /// [`Info::timestamp`]. `None` when tracking is off or the device has no
+    /// timestamp queries (three warns and returns `undefined`), or before
+    /// any pass of that type wrote one: never a made-up number.
+    ///
+    /// Natively the queries are resolved, copied and mapped at once, so the
+    /// value is the passes submitted so far. On wasm32 the map completes
+    /// later: the call returns the last value and the next one reads it, as
+    /// three's pool does while a resolve is pending.
+    pub fn resolve_timestamps(&mut self, kind: TimestampQuery) -> Option<std::time::Duration> {
+        let resolved = self.timestamps.resolve(&self.device, &self.queue, kind)?;
+        self.info.timestamp.set(kind, resolved.last_frame);
+        Some(resolved.last_frame)
+    }
+
+    /// [`resolve_timestamps`](Self::resolve_timestamps), but the sum of every
+    /// pass of `kind` since the previous resolve, whatever frame wrote it: a
+    /// host that resolves once per frame gets that frame's GPU time even when
+    /// the frame is several `render()` calls. Not three API (three returns the
+    /// last frame only); [`Info::timestamp`] is set the same way.
+    pub fn resolve_timestamps_all(
+        &mut self,
+        kind: TimestampQuery,
+    ) -> Option<std::time::Duration> {
+        let resolved = self.timestamps.resolve(&self.device, &self.queue, kind)?;
+        self.info.timestamp.set(kind, resolved.last_frame);
+        Some(resolved.all)
     }
 
     fn bind_groups(
