@@ -64,6 +64,10 @@ pub(crate) struct Resolved {
     pub all: Duration,
 }
 
+/// A resolve whose copy is mapped and not read yet: the frames and query
+/// bases it covers, and the flag the map callback sets.
+type Pending = (Vec<(u64, u32)>, Arc<AtomicBool>);
+
 /// `WebGPUTimestampQueryPool`.
 pub(crate) struct TimestampPool {
     query_set: wgpu::QuerySet,
@@ -78,7 +82,7 @@ pub(crate) struct TimestampPool {
     last_value: Option<Resolved>,
     /// A copy mapped but not read yet (wasm32): its pairs and the flag the
     /// map callback sets.
-    pending: Option<(Vec<(u64, u32)>, Arc<AtomicBool>)>,
+    pending: Option<Pending>,
     /// Nanoseconds per tick, `Queue::get_timestamp_period()`.
     period: f32,
 }

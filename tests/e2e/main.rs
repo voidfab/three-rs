@@ -8156,7 +8156,13 @@ fn steady_frame_builds_nothing() {
     rung!(webgpu_compute_points);
     rung!(webgpu_lines_fat);
     rung!(webgpu_lines_fat_raycasting);
-    rung!(webgpu_loader_gltf);
+    // The helmet loads off the first frame since TRS41; the rung waits for
+    // it, as the page's own rung does, so frame 0 still builds the model.
+    rung!(webgpu_loader_gltf, 0, 1, {
+        let mut app = webgpu_loader_gltf::init();
+        webgpu_loader_gltf::wait_for_loads(&mut app);
+        app
+    });
     rung!(webgpu_loader_gltf_sheen);
     rung!(webgpu_mrt);
     rung!(webgpu_custom_fog_background);

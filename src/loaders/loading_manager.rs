@@ -25,6 +25,9 @@ type ItemFn = Box<dyn FnMut(&str, usize, usize)>;
 type UrlFn = Box<dyn FnMut(&str)>;
 type LoadFn = Box<dyn FnMut()>;
 
+/// `setURLModifier( callback )`'s callback.
+type UrlModifier = Rc<dyn Fn(&str) -> String>;
+
 #[derive(Default)]
 struct State {
     is_loading: bool,
@@ -34,7 +37,7 @@ struct State {
     on_progress: Option<ItemFn>,
     on_load: Option<LoadFn>,
     on_error: Option<UrlFn>,
-    url_modifier: Option<Rc<dyn Fn(&str) -> String>>,
+    url_modifier: Option<UrlModifier>,
 }
 
 /// `new THREE.LoadingManager( onLoad, onProgress, onError )`.
