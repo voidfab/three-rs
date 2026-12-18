@@ -227,4 +227,5 @@ examples! {
     viewer ComputeTexturePingpong, webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs";
     viewer ComputeSortBitonic, webgpu_compute_sort_bitonic, "../../examples/webgpu_compute_sort_bitonic.rs";
     viewer Rendertarget2dArray3d, webgpu_rendertarget_2d_array_3d, "../../examples/webgpu_rendertarget_2d-array_3d.rs", "webgpu_rendertarget_2d-array_3d";
+    viewer StorageBuffer, webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs";
 }

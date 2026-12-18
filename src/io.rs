@@ -35,6 +35,32 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+thread_local! {
+    /// Bytes a loader already fetched off the host's thread, by the path the
+    /// parse will ask for: [`with_fetched`] installs them for one parse so
+    /// that nothing is read twice (`GltfLoader::load_async`).
+    static FETCHED: std::cell::RefCell<Option<std::collections::HashMap<PathBuf, Vec<u8>>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `parse` with `files` standing in for the disk: a `read` of one of
+/// their paths takes the bytes from here (still recorded, so a manifest sees
+/// the read) and every other path reads as usual. Whatever `parse` did not
+/// read is dropped with the map.
+pub(crate) fn with_fetched<R>(
+    files: std::collections::HashMap<PathBuf, Vec<u8>>,
+    parse: impl FnOnce() -> R,
+) -> R {
+    let outer = FETCHED.with(|slot| slot.borrow_mut().replace(files));
+    let result = parse();
+    FETCHED.with(|slot| *slot.borrow_mut() = outer);
+    result
+}
+
+fn fetched(path: &Path) -> Option<Vec<u8>> {
+    FETCHED.with(|slot| slot.borrow_mut().as_mut()?.remove(path))
+}
+
 #[cfg(target_arch = "wasm32")]
 thread_local! {
     /// The bytes `preload` was given, keyed by the very path the loaders will
@@ -83,7 +109,7 @@ pub fn stop_recording() -> Vec<PathBuf> {
     RECORDING.with(|slot| slot.borrow_mut().take().unwrap_or_default())
 }
 
-fn record(path: &Path) {
+pub(crate) fn record(path: &Path) {
     RECORDING.with(|slot| {
         if let Some(paths) = slot.borrow_mut().as_mut() {
             paths.push(path.to_path_buf());
@@ -99,6 +125,9 @@ fn record(path: &Path) {
 /// the path for the browser shell's manifest and finds it preloaded on wasm32.
 pub fn read(path: &Path) -> Result<Vec<u8>, Error> {
     record(path);
+    if let Some(bytes) = fetched(path) {
+        return Ok(bytes);
+    }
     read_inner(path)
 }
 

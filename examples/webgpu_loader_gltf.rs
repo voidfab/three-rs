@@ -48,10 +48,24 @@
 //! beside the `.gltf` (checked by MD5 — `docs/webgpu_loader_gltf-progress.md`).
 //! This port loads the local copy, so the example needs no network.
 //!
+//! # The load
+//!
+//! The page's `loader.load( url, async function ( gltf ) { … } )` returns at
+//! once and the page draws its environment while the model streams in; the
+//! callback adds the model and fits the camera when it lands. The port does
+//! the same through `GltfLoader::load_async` and a `LoadingManager` (TRS41):
+//! [`init`] starts the load, [`animate`] polls it every frame and runs the
+//! callback's body when the model arrives, so a host (the viewer, a gallery)
+//! draws frames while it loads instead of freezing on the first one. Three's
+//! e2e harness waits for the network to go idle before its one frame;
+//! [`wait_for_loads`] is that wait, and the rung and `main` call it between
+//! `init()` and the first `animate()`, so the graded frame is the one it
+//! always was.
+//!
 //! [`Scene::environment`]: three_rs::Scene::environment
 
 use three_rs::addons::controls::OrbitControls;
-use three_rs::loaders::{GltfLoader, UltraHdrLoader};
+use three_rs::loaders::{GltfEvent, GltfLoader, GltfRequest, LoadingManager, UltraHdrLoader};
 use three_rs::materials::ToneMapping;
 use three_rs::math::Box3;
 use three_rs::nodes::pmrem_node::PmremEnvironment;
@@ -78,6 +92,11 @@ pub struct App {
     pub controls: OrbitControls,
     /// The page's module-level `timer`.
     pub timer: Timer,
+    /// The page's `loader.load( … )` for the model, until its callback has
+    /// run.
+    pub model: Option<GltfRequest>,
+    /// The page's loaders share `THREE.DefaultLoadingManager`; this is it.
+    pub manager: LoadingManager,
 }
 
 /// `fitCameraToSelection( camera, controls, selection, fitOffset = 1.3 )`,
@@ -179,21 +198,17 @@ pub fn init() -> App {
 
     // `loadModel( { name: 'DamagedHelmet', … } )` — the GLB from Khronos, which
     // is the checkout's own `DamagedHelmet.gltf` (module docs). Five external
-    // JPEG maps: albedo, metalRoughness, normal, emissive and AO.
-    let gltf =
-        GltfLoader::load(examples_dir().join("models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf"))
-            .expect("DamagedHelmet.gltf");
-
-    // `await renderer.compileAsync( currentModel, camera, scene )` before the
-    // add: it only warms the pipeline cache, and this port compiles on the
-    // first draw either way.
-    scene.add(&gltf.scene);
-
-    // `fitCameraToSelection( camera, controls, currentModel )`, from the
-    // loader's callback.
-    fit_camera_to_selection(&mut camera, &mut controls, &gltf.scene, 1.3);
+    // JPEG maps: albedo, metalRoughness, normal, emissive and AO. The load
+    // returns at once; `on_model` is its callback.
+    let manager = LoadingManager::new();
+    let model = GltfLoader::load_async(
+        examples_dir().join("models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf"),
+        &manager,
+    );
 
     App {
+        model: Some(model),
+        manager,
         // `const timer = new THREE.Timer();` — constructed in `init()`, as the
         // page does, so its `_startTime` is the moment the scene was built.
         timer: Timer::new(),
@@ -205,9 +220,49 @@ pub fn init() -> App {
     }
 }
 
+/// The loader's callback: `onLoad( gltf )` adds the model and fits the
+/// camera to it.
+fn on_model(app: &mut App, events: Vec<GltfEvent>) {
+    for event in events {
+        match event {
+            GltfEvent::Load(gltf) => {
+                // `await renderer.compileAsync( currentModel, camera, scene )`
+                // before the add: it only warms the pipeline cache, and this
+                // port compiles on the first draw either way.
+                app.scene.add(&gltf.scene);
+
+                // `fitCameraToSelection( camera, controls, currentModel )`.
+                fit_camera_to_selection(&mut app.camera, &mut app.controls, &gltf.scene, 1.3);
+            }
+            GltfEvent::Error(error) => panic!("DamagedHelmet.gltf: {error}"),
+            // The page draws no progress; a host reads it off the manager.
+            GltfEvent::Progress(_) => {}
+        }
+    }
+    if app.model.as_ref().is_some_and(GltfRequest::is_finished) {
+        app.model = None;
+    }
+}
+
+/// Waits for every load the page started and runs its callback: three's e2e
+/// harness waiting for the network to go idle before its one frame.
+pub fn wait_for_loads(app: &mut App) {
+    if let Some(request) = app.model.as_mut() {
+        let events = request.wait();
+        on_model(app, events);
+    }
+}
+
 /// The page's `render()`. `timer.update()` and `controls.update()` move
 /// nothing, and `mixer` is never created — DamagedHelmet has no animations.
+/// The model's load is polled first: until it lands, the frame is the
+/// environment alone.
 pub fn animate(app: &mut App) {
+    if let Some(request) = app.model.as_mut() {
+        let events = request.poll();
+        on_model(app, events);
+    }
+
     // `timer.update()`. DamagedHelmet has no animations, so the page never
     // builds the `AnimationMixer` this delta would drive and nothing reads it;
     // the call is here because the page makes it.
@@ -258,6 +313,7 @@ fn main() {
     three_rs::testing::pin_time(Some(0.0));
     let mut app = init();
     println!("adapter: {:?}", app.renderer.adapter_info());
+    wait_for_loads(&mut app);
     animate(&mut app);
 
     let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();

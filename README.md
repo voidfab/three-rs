@@ -148,7 +148,10 @@ clearcoat, sheen, transmission, volume, anisotropy, iridescence, diffuse
 roughness, emissive strength, unlit), cameras, `KHR_lights_punctual` and
 cubic-spline animation (TRS40, held to three's loader by
 `tests/gltf_extensions.rs`), `EXT_mesh_gpu_instancing` (translation,
-rotation, scale and `_COLOR_0`); not `KHR_animation_pointer` or AVIF. Textures from PNG, JPEG, GIF
+rotation, scale, `_COLOR_0` and custom instance attributes),
+`KHR_animation_pointer` (material, light, camera and node values, as three's
+page gets them from the `@needle-tools/three-animation-pointer` plugin; held
+to it by `tests/gltf_animation_pointer.rs`); not AVIF. Textures from PNG, JPEG, GIF
 and WebP (an AVIF image is refused with an error), cube textures, KTX2,
 `HdrLoader`, `HdrCubeTextureLoader`, `UltraHdrLoader`, `ExrLoader` (ZIP
 scanline files to half or float; other compressions refused),

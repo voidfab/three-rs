@@ -22,7 +22,9 @@
 //   first), and a node name with a `.` (sanitized).
 // - `EXT_mesh_gpu_instancing`: a node whose instances have TRANSLATION and
 //   `_COLOR_0`, and one with ROTATION and SCALE but no TRANSLATION, both of a
-//   mesh two nodes share (`_instance_<n>` names).
+//   mesh two nodes share (`_instance_<n>` names); each also carries a custom
+//   instance attribute (`_ID`, `_FEATURE_WEIGHT`), which three puts on a copy
+//   of the mesh's geometry.
 // - `CUBICSPLINE` channels on translation, rotation, scale and morph weights
 //   (the weights through the `Group`), with unequal key spacing, and a
 //   one-key `CUBICSPLINE` channel.
@@ -147,6 +149,9 @@ const tuftAt = accessor( [ - 1, 0, 2, 0, 0, 2.5, 1, 0, 2 ], 'VEC3' );
 const tuftColor = accessor( [ 0.2, 0.6, 0.1, 0.3, 0.7, 0.2, 0.25, 0.5, 0.1 ], 'VEC3' );
 const stoneTurn = accessor( [ ...axisAngle( 0, 1, 0, 0.7 ), ...axisAngle( 1, 0, 1, - 0.4 ) ], 'VEC4' );
 const stoneSize = accessor( [ 1, 0.5, 1, 2, 1, 1.5 ], 'VEC3' );
+// Custom instance attributes: a scalar per tuft, a pair per stone.
+const tuftId = accessor( [ 7, 3, 11 ], 'SCALAR' );
+const stoneWeight = accessor( [ 0.25, 0.75, 1, 0.5 ], 'VEC2' );
 
 const bytes = Buffer.from( new Float32Array( floats ).buffer );
 
@@ -201,9 +206,9 @@ const document = {
 		/* 13 */ { name: 'TwinA', translation: [ 3, 3, 0 ], extensions: { KHR_lights_punctual: { light: 5 } } },
 		/* 14 */ { translation: [ - 3, 3, 0 ], extensions: { KHR_lights_punctual: { light: 5 } } },
 		/* 15 */ { name: 'Tufts', mesh: 1, translation: [ 0, - 1, 0 ],
-			extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: tuftAt, _COLOR_0: tuftColor } } } },
+			extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: tuftAt, _COLOR_0: tuftColor, _ID: tuftId } } } },
 		/* 16 */ { mesh: 1, translation: [ 2, 0, - 2 ],
-			extensions: { EXT_mesh_gpu_instancing: { attributes: { ROTATION: stoneTurn, SCALE: stoneSize } } } },
+			extensions: { EXT_mesh_gpu_instancing: { attributes: { ROTATION: stoneTurn, SCALE: stoneSize, _FEATURE_WEIGHT: stoneWeight } } } },
 	],
 	scenes: [ { name: 'Stage', nodes: [ 0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16 ] } ],
 	scene: 0,

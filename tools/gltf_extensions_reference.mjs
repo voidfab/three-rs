@@ -137,6 +137,23 @@ function describe( object ) {
 		out.count = object.count;
 		out.instanceMatrix = Array.from( object.instanceMatrix.array );
 		out.instanceColor = object.instanceColor ? Array.from( object.instanceColor.array ) : null;
+		// The custom instance attributes `GLTFMeshGpuInstancing` sets on its
+		// copy of the geometry, by name: item size and every component.
+		out.instanceAttributes = {};
+		for ( const [ name, attribute ] of Object.entries( object.geometry.attributes ) ) {
+
+			if ( ! attribute.isInstancedBufferAttribute ) continue;
+			const values = [];
+			for ( let i = 0; i < attribute.count; i ++ ) {
+
+				for ( let c = 0; c < attribute.itemSize; c ++ ) values.push( attribute.getComponent( i, c ) );
+
+			}
+
+			out.instanceAttributes[ name ] = { itemSize: attribute.itemSize, values };
+
+		}
+
 
 	} else if ( object.isMesh && object.morphTargetInfluences ) {
 

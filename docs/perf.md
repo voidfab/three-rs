@@ -21,6 +21,18 @@ What it measures, per page, at 800 x 500:
 - **cpu ms**: the frame's CPU part: the callback's own time in the browser,
   the viewer's animate and encode natively.
 - **gpu wait ms**: frame ms less cpu ms, the time spent waiting on the GPU.
+- **gpu ms** (native only, TRS41): the GPU's own time on the frame's passes,
+  measured on the GPU by timestamp queries (three's `trackTimestamp` and
+  `renderer.resolveTimestampsAsync()`, `Renderer::resolve_timestamps_all`
+  here). Each render context's pass and each compute dispatch writes a begin
+  and an end timestamp; the frame's figure is the sum of those spans, render
+  and compute together. It is not gpu wait: gpu wait is what the CPU spent
+  waiting, gpu ms is what the GPU spent executing, without the queue's
+  scheduling, the presentation or the gaps between passes. The viewer asks for
+  it whenever `--perf` is given. A device without
+  `wgpu::Features::TIMESTAMP_QUERY` reports `"gpu_ms": null` and
+  `"gpu_timestamps": "unsupported"`, never an estimate; a run where some
+  steady frame had no resolved timestamp reports `"incomplete"` and no figure.
 - **fps** over the run. Both sides are paced at 60 Hz (the viewer's `--pace
   60`; Chrome's display link), so this is a check, not a score.
 - **still**: whether the page's frame changes between two screenshots 1 s
@@ -118,3 +130,17 @@ On the Air the native frame is shorter at the median and at p95 on all six pages
 fifth to a half of Chrome's CPU. The rain page is close (9.04 against 9.70 ms): both sides wait on the GPU for most
 of the frame, and the native side held 58.7 fps against its 60 Hz pace. The native CPU part is again longer than
 the browser callback's on every page, for the reason above.
+
+## The GPU column (TRS41, 2026-12-17)
+
+MacBook Pro, Apple M2 Max, the viewer alone (`--headless --frames 130 --pace 60`, 10 warm-up frames), the machine
+shared with other build lanes. `gpu_timestamps` read `supported` on both pages.
+
+| page | frame ms median / p95 | cpu ms median | gpu wait ms median | gpu ms median / p95 |
+| --- | --- | --- | --- | --- |
+| webgpu_loader_gltf | 2.42 / 4.63 | 1.30 | 1.03 | 0.19 / 0.32 |
+| webgpu_storage_buffer | 2.84 / 6.25 | 1.97 | 0.76 | 0.13 / 0.48 |
+
+The GPU itself spends a fifth of a millisecond on the helmet's frame: most of the gpu wait is the queue, the
+submission and the device going idle, not shading. The storage page's figure is its two half-canvas renders and,
+once a second, its invert kernels.

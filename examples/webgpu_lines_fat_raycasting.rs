@@ -26,7 +26,11 @@
 //!
 //! * `computeLineDistances()` — the material has `dashed: false` and nothing
 //!   reads `instanceDistanceStart`.
-//! * The `Inspector` panel and its GUI; `trackTimestamp`.
+//! * The `Inspector` panel and its GUI. `trackTimestamp: true` is ported
+//!   (TRS41): every frame resolves the render pass's GPU time into
+//!   [`App::gpu_time`], the number the Inspector's frame panel shows, `None`
+//!   on a device without `wgpu::Features::TIMESTAMP_QUERY`. Three's e2e turns
+//!   timestamp tracking off; the graded frame is the same either way.
 //! * `timer.connect( document )`; see [`three_rs::Timer`].
 
 use std::rc::Rc;
@@ -64,6 +68,10 @@ pub struct App {
     pub sphere_on_line: ObjectRef,
     /// `params.animate`.
     pub animate: bool,
+    /// The last frame's render GPU time, as the Inspector reads it with
+    /// `renderer.resolveTimestampsAsync( TimestampQuery.RENDER )`; `None`
+    /// before the first resolve and where the device cannot measure it.
+    pub gpu_time: Option<std::time::Duration>,
 }
 
 pub fn init() -> App {
@@ -92,10 +100,12 @@ pub fn init() -> App {
 
     let timer = Timer::new();
 
-    // `new THREE.WebGPURenderer( { antialias: true, alpha: true } )` — four
-    // samples, which is also what lets `alphaToCoverage` reach the pipeline.
+    // `new THREE.WebGPURenderer( { antialias: true, alpha: true, trackTimestamp: true } )`
+    // — four samples, which is also what lets `alphaToCoverage` reach the
+    // pipeline.
     let mut parameters = RendererParameters::default();
     parameters.antialias = true;
+    parameters.track_timestamp = true;
     let mut renderer = Renderer::new(parameters).unwrap();
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
@@ -193,6 +203,7 @@ pub fn init() -> App {
         sphere_inter,
         sphere_on_line,
         animate: true,
+        gpu_time: None,
     };
 
     // `switchLine( params[ 'line type' ] )` — 1, the segments.
@@ -274,6 +285,11 @@ pub fn animate(app: &mut App) {
     }
 
     app.renderer.render(&app.scene, &mut app.camera);
+
+    // The Inspector's per-frame `resolveTimestampsAsync( TimestampQuery.RENDER )`.
+    app.gpu_time = app
+        .renderer
+        .resolve_timestamps(three_rs::TimestampQuery::Render);
 }
 
 /// `threshold.position.copy( line.position ); threshold.quaternion.copy(

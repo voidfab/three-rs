@@ -831,6 +831,9 @@ mod webgpu_compute_sort_bitonic;
 #[path = "../../examples/webgpu_rendertarget_2d-array_3d.rs"]
 #[allow(dead_code)]
 mod webgpu_rendertarget_2d_array_3d;
+#[path = "../../examples/webgpu_storage_buffer.rs"]
+#[allow(dead_code)]
+mod webgpu_storage_buffer;
 
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
@@ -3109,6 +3112,8 @@ fn webgpu_loader_gltf() {
     let mut app = webgpu_loader_gltf::init();
     println!("adapter: {:?}", app.renderer.adapter_info());
 
+    // Three's harness waits for the network to go idle; so does the rung.
+    webgpu_loader_gltf::wait_for_loads(&mut app);
     webgpu_loader_gltf::animate(&mut app);
 
     let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
@@ -7153,6 +7158,21 @@ fn webgpu_rendertarget_2d_array_3d() {
     );
 }
 
+/// `webgpu_storage_buffer`: four 32-element storage buffers (`float` to
+/// `vec4`) filled with their index and turned back to front by a kernel with
+/// a `workgroupBarrier()`, drawn as four bands of bars, the WebGPU canvas on
+/// the left and the WebGL one on the right; the frame after the first
+/// `stepAnimation()`. Not graded: the last bar of three's WebGPU half is
+/// decided by a race between out-of-range writes (the example's module
+/// docs), so three's frame on the Mac differs from its reference, which
+/// has the bar bright in every band (`docs/parity.md`, the ignored table).
+/// Run by name for the frame.
+#[test]
+#[ignore = "three.js's own frame misses its reference on Metal (709): its last bar is a race between out-of-range writes"]
+fn webgpu_storage_buffer() {
+    exception_list_rung!(webgpu_storage_buffer);
+}
+
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on
 /// Metal, where three's own frame passes its reference
 /// (`rung0/METAL.md`). They are not yet run on the Vulkan grading machine,
@@ -8383,7 +8403,13 @@ fn steady_frame_builds_nothing() {
     rung!(webgpu_compute_points);
     rung!(webgpu_lines_fat);
     rung!(webgpu_lines_fat_raycasting);
-    rung!(webgpu_loader_gltf);
+    // The helmet loads off the first frame since TRS41; the rung waits for
+    // it, as the page's own rung does, so frame 0 still builds the model.
+    rung!(webgpu_loader_gltf, 0, 1, {
+        let mut app = webgpu_loader_gltf::init();
+        webgpu_loader_gltf::wait_for_loads(&mut app);
+        app
+    });
     rung!(webgpu_loader_gltf_sheen);
     rung!(webgpu_mrt);
     rung!(webgpu_custom_fog_background);

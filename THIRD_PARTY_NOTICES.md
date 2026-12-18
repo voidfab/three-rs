@@ -214,7 +214,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## The Khronos glTF sample assets in `tests/gltf/khronos`
 
-Four files under `tests/gltf/khronos/` come from the Khronos Group's
+Five files under `tests/gltf/khronos/` come from the Khronos Group's
 glTF-Sample-Assets (<https://github.com/KhronosGroup/glTF-Sample-Assets>,
 commit 6927e3f720516e33929f0361d564a2c075f4b3d2, `Models/<name>/`). Each
 model's `metadata.json` there states its licence:
@@ -225,12 +225,20 @@ model's `metadata.json` there states its licence:
 | `InterpolationTest.glb` | `InterpolationTest` (2017) | Khronos | CC0 1.0 Universal |
 | `SimpleInstancing.glb` | `SimpleInstancing` (2023) | Marco Hutter (<https://github.com/javagl/>) | CC0 1.0 Universal |
 | `LightsPunctualLamp-lights.gltf` | `LightsPunctualLamp` (2021) | DGG | CC BY 4.0 |
+| `PotOfCoalsAnimationPointer-animation.gltf` | `PotOfCoalsAnimationPointer` (2024) | Eric Chadwick; © 2024 Darmstadt Graphics Group GmbH | CC BY 4.0 |
 
 `LightsPunctualLamp-lights.gltf` is a derivative of "Lights Punctual Lamp"
 (© 2021 DGG), licensed under Creative Commons Attribution 4.0 International
 (<https://creativecommons.org/licenses/by/4.0/>): only its nodes, scene and
 `KHR_lights_punctual` lights are kept; its meshes, materials, textures and
-buffers were removed, and its `asset.copyright` says so. The other three
+buffers were removed, and its `asset.copyright` says so.
+`PotOfCoalsAnimationPointer-animation.gltf` is a derivative of "Pot of Coals
+Animation Pointer" (© 2024 Darmstadt Graphics Group GmbH, artist Eric
+Chadwick), under the same licence: its animation, its nodes and its
+materials' factors are kept; its meshes were replaced by stand-in triangles,
+its textures, images and samplers removed, and its `asset.generator` says so.
+The model's licence excludes the Khronos, glTF and DGG logos its textures
+show; the cut keeps no texture, so it carries none of them. The other three
 files are unchanged copies.
 
 `tests/gltf/extensions.gltf` is ours (written by
@@ -238,3 +246,40 @@ files are unchanged copies.
 `src/loaders/gltf_camera.rs` and the camera, light and CUBICSPLINE parts of
 `src/loaders/gltf_loader.rs` are translated from three.js r187's
 `examples/jsm/loaders/GLTFLoader.js` (MIT, `LICENSE-three.js`).
+
+## @needle-tools/three-animation-pointer 1.0.7
+
+`src/loaders/gltf_animation_pointer.rs` and the `KHR_animation_pointer`
+parts of `src/loaders/gltf_loader.rs` and `src/animation/object3d_target.rs`
+are translated from `src/GLTFLoaderAnimationPointer.js` of
+`@needle-tools/three-animation-pointer` 1.0.7
+(<https://github.com/needle-tools/three-animation-pointer>), the plugin
+three.js' `webgl_loader_gltf_animation_pointer` example registers with its
+`GLTFLoader`. `tools/vendor/three-animation-pointer/` holds that file
+unchanged, with its licence, for `tools/gltf_animation_pointer_reference.mjs`.
+`tests/gltf/animation_pointer.gltf` is ours (written by
+`tools/gltf_animation_pointer_fixture.mjs`).
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2025 Needle Tools GmbH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
