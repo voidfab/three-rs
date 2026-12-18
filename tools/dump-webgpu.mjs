@@ -4,7 +4,7 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--webgl]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
@@ -50,6 +50,19 @@
 // `tools/metal-parity.mjs --local` passes it for a `local_rung!( page,
 // canvas_only )` (docs/grader.md, "Locally graded on Metal, canvas only").
 //
+// `--webgl` grabs a `webgl_*` page, drawn by three's `WebGLRenderer` (TRS46,
+// docs/grader.md, "WebGL pages graded on Metal"). Nothing of WebGPU is
+// recorded (the page asks for no adapter); instead every WebGL context the
+// page creates is recorded with the renderer the browser reports for it
+// (`WEBGL_debug_renderer_info`, e.g. ANGLE's Metal renderer on the M2 Max),
+// in dump.json's `webgl`, and a page that creates none is refused. A WebGL
+// page without an animation loop draws from its loaders' callbacks and never
+// calls `requestAnimationFrame`, so three's runner waits out its render
+// timeout (5 s) and screenshots what the page drew (`test/e2e/puppeteer.js`
+// swallows that timeout); this mode does the same, records `renderTimeout`,
+// and grabs the frame then. Only in this mode: a WebGPU page whose frame
+// times out is still an error.
+//
 // Reads the three.js checkout at $THREE_JS_DIR (default ~/src/vendor/three.js,
 // matching src/testing.rs::vendor_dir) and Chrome + puppeteer-core from that
 // checkout's node_modules — nothing is installed or written there. Writes,
@@ -74,7 +87,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--webgl]');
 	process.exit(1);
 }
 
@@ -87,6 +100,7 @@ function parseArgs(argv) {
 	let hdrDisplay = false;
 	let firstFrame = false;
 	let canvasOnly = false;
+	let webgl = false;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -100,14 +114,18 @@ function parseArgs(argv) {
 			firstFrame = true;
 		} else if (args[i] === '--canvas-only') {
 			canvasOnly = true;
+		} else if (args[i] === '--webgl') {
+			webgl = true;
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
-	return { example, out, html, hdrDisplay, firstFrame, canvasOnly };
+	if (webgl && canvasOnly) usage('--webgl and --canvas-only do not combine');
+	if (webgl !== example.startsWith('webgl_')) usage('--webgl is for webgl_* pages, and every webgl_* page needs it');
+	return { example, out, html, hdrDisplay, firstFrame, canvasOnly, webgl };
 }
 
-const { example, out, html, hdrDisplay, firstFrame, canvasOnly } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay, firstFrame, canvasOnly, webgl } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -155,6 +173,21 @@ const CANVAS_ONLY_SCRIPT = `(() => {
 	HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
 		const context = getContext.call(this, type, ...rest);
 		if (type === 'webgpu' && context) this.setAttribute('${CANVAS_ONLY_MARK}', '');
+		return context;
+	};
+})();`;
+// `--webgl`: keeps every WebGL context the page creates, so the renderer the
+// browser drew it with can be read back once the frame is grabbed.
+const WEBGL_SCRIPT = `(() => {
+	if (typeof window === 'undefined' || window.__webglContexts) return;
+	const contexts = [];
+	window.__webglContexts = contexts;
+	const getContext = HTMLCanvasElement.prototype.getContext;
+	HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+		const context = getContext.call(this, type, ...rest);
+		if (/^(webgl2?|experimental-webgl)$/.test(type) && context && !contexts.some((c) => c.context === context)) {
+			contexts.push({ type, context });
+		}
 		return context;
 	};
 })();`;
@@ -844,6 +877,7 @@ async function main() {
 		await client.send('Input.setIgnoreInputEvents', { ignore: true });
 		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
 		if (canvasOnly) await page.evaluateOnNewDocument(CANVAS_ONLY_SCRIPT);
+		if (webgl) await page.evaluateOnNewDocument(WEBGL_SCRIPT);
 
 		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT + '\n' + SETTLE_SCRIPT);
 		await page.setRequestInterception(true);
@@ -889,21 +923,24 @@ async function main() {
 		// Same handshake as checkFile(): flip _renderStarted, wait for the
 		// (deterministic, single) RAF to fire and _renderFinished to flip back.
 		const begunBeforeFrame = await page.evaluate(() => window.__settle.begun);
-		await page.evaluate(async () => {
+		const renderTimeout = await page.evaluate(async (webgl) => {
 			window._renderStarted = true;
-			await new Promise((resolve, reject) => {
+			return await new Promise((resolve, reject) => {
 				const start = performance._now();
 				const loop = setInterval(() => {
 					if (performance._now() - start > 5000) {
 						clearInterval(loop);
-						reject(new Error('render timeout exceeded'));
+						// A WebGL page with no animation loop: three's runner
+						// waits this long and screenshots what the page drew.
+						if (webgl) resolve(true);
+						else reject(new Error('render timeout exceeded'));
 					} else if (window._renderFinished) {
 						clearInterval(loop);
-						resolve();
+						resolve(false);
 					}
 				}, 100);
 			});
-		});
+		}, webgl);
 
 		if (errors.length) {
 			console.error(`${example}: page reported error(s):\n${errors.join('\n')}`);
@@ -911,9 +948,10 @@ async function main() {
 
 		// The frame's loads: while the last frame began one, wait for every load
 		// to settle and draw the next frame from the callbacks it dropped.
-		const settle = { loadsDuringFrames: [], frames: 1, firstFrame };
+		const settle = { loadsDuringFrames: [], frames: renderTimeout ? 0 : 1, firstFrame };
 		let begun = begunBeforeFrame;
-		while (!firstFrame) {
+		// A page that never asked for a frame has none to settle.
+		while (!firstFrame && !renderTimeout) {
 			const now = await page.evaluate(() => window.__settle.begun);
 			settle.loadsDuringFrames.push(now - begun);
 			if (now === begun) break;
@@ -958,6 +996,26 @@ async function main() {
 				.map((canvas) => { const r = canvas.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), CANVAS_ONLY_MARK);
 			if (!dump.canvasOnly.webgpuCanvases.length) {
 				throw new Error(`${example}: --canvas-only found no canvas with a webgpu context`);
+			}
+		}
+		dump.renderTimeout = renderTimeout;
+		dump.webgl = { requested: webgl };
+		if (webgl) {
+			dump.webgl.contexts = await page.evaluate(() => window.__webglContexts.map(({ type, context }) => {
+				const info = context.getExtension('WEBGL_debug_renderer_info');
+				const attributes = context.getContextAttributes() || {};
+				return {
+					type,
+					renderer: info ? context.getParameter(info.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER),
+					vendor: info ? context.getParameter(info.UNMASKED_VENDOR_WEBGL) : context.getParameter(context.VENDOR),
+					version: context.getParameter(context.VERSION),
+					antialias: attributes.antialias ?? null,
+					width: context.drawingBufferWidth,
+					height: context.drawingBufferHeight,
+				};
+			}));
+			if (!dump.webgl.contexts.length) {
+				throw new Error(`${example}: --webgl found no WebGL context on the page`);
 			}
 		}
 		dump.hdrDisplay = {
