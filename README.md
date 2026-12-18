@@ -516,7 +516,7 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_volume_lighting_rectarea` | 910 of 100000 (three's frame waits for its Bayer texture, TRS37; the port's frame misses the reference by the same 910) | 0 of 100000 (pass) |
 | `webgpu_volume_lighting_traa` | 1184 of 100000 (three's frame waits for `colors.png`, TRS37; the port's frame misses the reference by 1188) | 0 of 100000 (pass) |
 | `webgpu_instancing_morph` | 2350 of 100000 (the port's frame misses the reference by the same 2350) | 0 of 100000 (pass; 0 at any RGB difference) |
-| `webgpu_skinning_instancing_individual` | 177 of 100000 (the port's frame misses the reference by the same 177) | 0 of 100000 (pass; 20 at any RGB difference) |
+| `webgpu_skinning_instancing_individual` | 177 of 100000 (the port's frame misses the reference by the same 177) | 1 of 100000 (pass; 364 at any RGB difference; 0 and 20 at the round's first run) |
 | `webgpu_loader_texture_ktx2` | 651 of 100000 (three's frame carries the page's DOM: ten headings, descriptions and sixteen file labels over the canvas) | **canvas only**: 0 of 100000 against three's canvas alone, the page's other elements hidden by `visibility` (pass; 0 at any RGB difference); 4040 of 100000 against three's full frame, every pixel of it the DOM (TRS39) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB

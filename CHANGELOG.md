@@ -33,7 +33,7 @@ have their own sections after the release they ship with. The format follows [Ke
 - **`webgpu_skinning_instancing_individual`, locally graded** (TRS39):
   thirty individually posed Michelles skinned by one compute kernel into a
   `Mesh` with `count = 30`. Three 177 of 100000 against its reference, the
-  port 0 against three's frame. `StorageBufferAttribute::data_mut()` and
+  port 1 against three's frame (0 at the round's first run). `StorageBufferAttribute::data_mut()` and
   `Renderer::update_storage_attribute()`: three's `needsUpdate` on a storage
   attribute whose array the page rewrites, written into the buffer its
   `storage()` node binds.
