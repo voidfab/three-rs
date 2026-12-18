@@ -43,6 +43,7 @@ pub mod simplex_noise;
 pub mod skeleton_utils;
 pub mod soft_particles;
 pub mod text_geometry;
+pub mod texture_helper;
 pub mod textures;
 pub mod tile_shadow;
 pub mod wood_node_material;
