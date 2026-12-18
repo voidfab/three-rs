@@ -211,3 +211,30 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+
+## The Khronos glTF sample assets in `tests/gltf/khronos`
+
+Four files under `tests/gltf/khronos/` come from the Khronos Group's
+glTF-Sample-Assets (<https://github.com/KhronosGroup/glTF-Sample-Assets>,
+commit 6927e3f720516e33929f0361d564a2c075f4b3d2, `Models/<name>/`). Each
+model's `metadata.json` there states its licence:
+
+| file | model | artist | licence |
+|---|---|---|---|
+| `Cameras.gltf` | `Cameras` (2017) | Marco Hutter (<https://github.com/javagl/>) | CC0 1.0 Universal |
+| `InterpolationTest.glb` | `InterpolationTest` (2017) | Khronos | CC0 1.0 Universal |
+| `SimpleInstancing.glb` | `SimpleInstancing` (2023) | Marco Hutter (<https://github.com/javagl/>) | CC0 1.0 Universal |
+| `LightsPunctualLamp-lights.gltf` | `LightsPunctualLamp` (2021) | DGG | CC BY 4.0 |
+
+`LightsPunctualLamp-lights.gltf` is a derivative of "Lights Punctual Lamp"
+(© 2021 DGG), licensed under Creative Commons Attribution 4.0 International
+(<https://creativecommons.org/licenses/by/4.0/>): only its nodes, scene and
+`KHR_lights_punctual` lights are kept; its meshes, materials, textures and
+buffers were removed, and its `asset.copyright` says so. The other three
+files are unchanged copies.
+
+`tests/gltf/extensions.gltf` is ours (written by
+`tools/gltf_extensions_fixture.mjs`), and `src/math/interpolants/gltf_cubic_spline.rs`,
+`src/loaders/gltf_camera.rs` and the camera, light and CUBICSPLINE parts of
+`src/loaders/gltf_loader.rs` are translated from three.js r187's
+`examples/jsm/loaders/GLTFLoader.js` (MIT, `LICENSE-three.js`).
