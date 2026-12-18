@@ -190,7 +190,8 @@ mod tests {
         });
         let l = log.clone();
         manager.set_on_progress(move |url, loaded, total| {
-            l.borrow_mut().push(format!("progress {url} {loaded}/{total}"))
+            l.borrow_mut()
+                .push(format!("progress {url} {loaded}/{total}"))
         });
         let l = log.clone();
         manager.set_on_load(move || l.borrow_mut().push("load".into()));

@@ -73,7 +73,10 @@ fn untracked_resolves_to_none() {
 #[test]
 fn tracked_passes_resolve_to_a_gpu_time() {
     let mut renderer = renderer(true);
-    if !renderer.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+    if !renderer
+        .features()
+        .contains(wgpu::Features::TIMESTAMP_QUERY)
+    {
         assert!(!renderer.has_timestamp());
         assert_eq!(renderer.resolve_timestamps(TimestampQuery::Render), None);
         eprintln!(
@@ -100,13 +103,19 @@ fn tracked_passes_resolve_to_a_gpu_time() {
         .expect("a compute time");
     eprintln!("renderer_timestamps: render {render:?}, compute {compute:?}");
     for time in [render, compute] {
-        assert!(time > Duration::ZERO && time < Duration::from_secs(1), "{time:?}");
+        assert!(
+            time > Duration::ZERO && time < Duration::from_secs(1),
+            "{time:?}"
+        );
     }
     assert_eq!(renderer.info().timestamp.render, Some(render));
     assert_eq!(renderer.info().timestamp.compute, Some(compute));
 
     // `if ( this.currentQueryIndex === 0 ) return this.lastValue;`
-    assert_eq!(renderer.resolve_timestamps(TimestampQuery::Render), Some(render));
+    assert_eq!(
+        renderer.resolve_timestamps(TimestampQuery::Render),
+        Some(render)
+    );
 
     // `resolve_timestamps_all` sums every pass since the last resolve: two
     // renders in one frame are at least the last frame's time.
@@ -124,7 +133,9 @@ fn tracked_passes_resolve_to_a_gpu_time() {
 #[test]
 fn tracking_can_start_after_construction() {
     let mut renderer = renderer(false);
-    let supported = renderer.features().contains(wgpu::Features::TIMESTAMP_QUERY);
+    let supported = renderer
+        .features()
+        .contains(wgpu::Features::TIMESTAMP_QUERY);
     renderer.set_track_timestamp(true);
     assert_eq!(renderer.has_timestamp(), supported);
     let (scene, mut camera) = scene();

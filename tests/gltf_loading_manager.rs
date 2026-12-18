@@ -20,12 +20,7 @@ fn fixture(dir: &Path) -> PathBuf {
     let positions: [f32; 9] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
     let bin: Vec<u8> = positions.iter().flat_map(|v| v.to_le_bytes()).collect();
     std::fs::write(dir.join("tri.bin"), &bin).unwrap();
-    three_rs::testing::write_png(
-        dir.join("tex.png").to_str().unwrap(),
-        2,
-        2,
-        &[255; 16],
-    );
+    three_rs::testing::write_png(dir.join("tex.png").to_str().unwrap(), 2, 2, &[255; 16]);
     let json = serde_json::json!({
         "asset": { "version": "2.0", "extras": { "padding": "x".repeat(150_000) } },
         "scene": 0,
@@ -61,11 +56,13 @@ fn logging_manager() -> (LoadingManager, Rc<RefCell<Vec<String>>>) {
     };
     let l = log.clone();
     manager.set_on_start(move |url, loaded, total| {
-        l.borrow_mut().push(format!("start {} {loaded}/{total}", name(url)))
+        l.borrow_mut()
+            .push(format!("start {} {loaded}/{total}", name(url)))
     });
     let l = log.clone();
     manager.set_on_progress(move |url, loaded, total| {
-        l.borrow_mut().push(format!("progress {} {loaded}/{total}", name(url)))
+        l.borrow_mut()
+            .push(format!("progress {} {loaded}/{total}", name(url)))
     });
     let l = log.clone();
     manager.set_on_error(move |url| l.borrow_mut().push(format!("error {}", name(url))));
@@ -102,9 +99,15 @@ fn progress_events_in_order_then_the_load() {
             _ => None,
         })
         .collect();
-    assert_eq!(progress.len(), size.div_ceil(65536) as usize, "{progress:?}");
+    assert_eq!(
+        progress.len(),
+        size.div_ceil(65536) as usize,
+        "{progress:?}"
+    );
     assert!(progress.windows(2).all(|w| w[0].loaded < w[1].loaded));
-    assert!(progress.iter().all(|p| p.total == size && p.length_computable));
+    assert!(progress
+        .iter()
+        .all(|p| p.total == size && p.length_computable));
     assert_eq!(progress.last().unwrap().loaded, size);
 
     // The model is the last event, after every progress report.
@@ -112,7 +115,10 @@ fn progress_events_in_order_then_the_load() {
         panic!("the last event is the load: {events:?}");
     };
     assert_eq!(
-        events.iter().filter(|e| matches!(e, GltfEvent::Load(_))).count(),
+        events
+            .iter()
+            .filter(|e| matches!(e, GltfEvent::Load(_)))
+            .count(),
         1
     );
     let mut meshes = 0;

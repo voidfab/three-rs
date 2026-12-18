@@ -6312,10 +6312,7 @@ impl Renderer {
     /// host that resolves once per frame gets that frame's GPU time even when
     /// the frame is several `render()` calls. Not three API (three returns the
     /// last frame only); [`Info::timestamp`] is set the same way.
-    pub fn resolve_timestamps_all(
-        &mut self,
-        kind: TimestampQuery,
-    ) -> Option<std::time::Duration> {
+    pub fn resolve_timestamps_all(&mut self, kind: TimestampQuery) -> Option<std::time::Duration> {
         let resolved = self.timestamps.resolve(&self.device, &self.queue, kind)?;
         self.info.timestamp.set(kind, resolved.last_frame);
         Some(resolved.all)

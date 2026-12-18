@@ -140,9 +140,7 @@ pub(super) fn report(
         stats(&cpu),
         stats(&total),
         stats(&gpu),
-        timestamps
-            .as_deref()
-            .map_or("null".to_string(), stats),
+        timestamps.as_deref().map_or("null".to_string(), stats),
         match (&timestamps, steady.iter().any(|s| s.gpu.is_some())) {
             (Some(_), _) => "supported",
             (None, true) => "incomplete",
@@ -247,9 +245,6 @@ mod tests {
         samples.last_mut().unwrap().gpu = None;
         let json = report("webgpu_x", "Apple M2 Max", (800, 500), None, &samples);
         assert!(json.contains("\"gpu_ms\":null"), "{json}");
-        assert!(
-            json.contains("\"gpu_timestamps\":\"incomplete\""),
-            "{json}"
-        );
+        assert!(json.contains("\"gpu_timestamps\":\"incomplete\""), "{json}");
     }
 }

@@ -144,7 +144,11 @@ impl TimestampPool {
     /// `resolveQueriesAsync()` / `_resolveQueries()`. A call that reads
     /// nothing new returns `lastValue` with [`Resolved::all`] zero: no pass
     /// ran since the last one.
-    pub(crate) fn resolve(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<Resolved> {
+    pub(crate) fn resolve(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+    ) -> Option<Resolved> {
         // A copy an earlier call mapped (wasm32), read first.
         let mut fresh = self.read_pending();
 
@@ -170,7 +174,9 @@ impl TimestampPool {
             .slice(..bytes)
             // Set on failure too: a failed map then reads as an unmappable
             // range below and is dropped, rather than pending forever.
-            .map_async(wgpu::MapMode::Read, move |_| flag.store(true, Ordering::Release));
+            .map_async(wgpu::MapMode::Read, move |_| {
+                flag.store(true, Ordering::Release)
+            });
         self.pending = Some((offsets, done));
 
         #[cfg(not(target_arch = "wasm32"))]

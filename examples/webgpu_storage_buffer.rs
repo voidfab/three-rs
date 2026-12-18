@@ -54,16 +54,16 @@
 use std::rc::Rc;
 
 use three_rs::addons::controls::OrbitControls;
+use three_rs::core::{ArrayKind, StorageBufferAttribute};
 use three_rs::materials::MeshBasicNodeMaterial;
 use three_rs::nodes::tsl::{
     block, float, if_then, instance_index, instanced_array, storage, to_var, uint, uv, vec3,
     vec3_join, workgroup_barrier, StorageArray,
 };
 use three_rs::nodes::{ComputeFlow, NodeRef, Type};
-use three_rs::core::{ArrayKind, StorageBufferAttribute};
 use three_rs::{
     plane_geometry, Color, Mesh, OrthographicCamera, PerspectiveCamera, Renderer,
-    RendererParameters, Scene, TimestampQuery, Timer,
+    RendererParameters, Scene, Timer, TimestampQuery,
 };
 
 pub const INNER_WIDTH: f64 = 800.0;
@@ -117,8 +117,11 @@ pub struct App {
 /// either way.
 fn array_buffer_node(ty: Type) -> StorageArray {
     let item_size = ty.components();
-    let attribute =
-        StorageBufferAttribute::new_instanced(vec![0.0_f32; SIZE * item_size], item_size, ArrayKind::F32);
+    let attribute = StorageBufferAttribute::new_instanced(
+        vec![0.0_f32; SIZE * item_size],
+        item_size,
+        ArrayKind::F32,
+    );
     storage(&attribute, ty, SIZE)
 }
 
@@ -164,7 +167,10 @@ pub fn compute_invert_webgl(buffers: &[StorageArray]) -> Vec<ComputeFlow> {
         buffers
             .iter()
             .zip(&copies)
-            .map(|(buffer, copy)| copy.element(instance_index()).assign(buffer.element(instance_index())))
+            .map(|(buffer, copy)| {
+                copy.element(instance_index())
+                    .assign(buffer.element(instance_index()))
+            })
             .collect(),
         SIZE,
     );

@@ -315,7 +315,9 @@ fn fetch(path: &Path, send: &mut dyn FnMut(Message)) {
         }
     };
     let base = path.parent().unwrap_or(Path::new("."));
-    let resources = json_of(&model).map(|json| resources(&json)).unwrap_or_default();
+    let resources = json_of(&model)
+        .map(|json| resources(&json))
+        .unwrap_or_default();
     send(Message::Done(path.to_path_buf(), model));
     // `Promise.all` starts every parser load before any ends.
     let paths: Vec<PathBuf> = resources.iter().map(|uri| base.join(uri)).collect();
@@ -374,7 +376,8 @@ fn read_whole(path: &Path) -> std::io::Result<Vec<u8>> {
 
 #[cfg(target_arch = "wasm32")]
 fn read_whole(path: &Path) -> std::io::Result<Vec<u8>> {
-    crate::io::read(path).map_err(|error| std::io::Error::new(std::io::ErrorKind::NotFound, error.to_string()))
+    crate::io::read(path)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::NotFound, error.to_string()))
 }
 
 /// The JSON of a `.gltf` or of a `.glb`'s first chunk; `None` when it is
@@ -396,7 +399,12 @@ fn json_of(model: &[u8]) -> Option<Value> {
 fn resources(json: &Value) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for key in ["buffers", "images"] {
-        for entry in json.get(key).and_then(Value::as_array).into_iter().flatten() {
+        for entry in json
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
             if let Some(uri) = entry.get("uri").and_then(Value::as_str) {
                 if !uri.starts_with("data:") && !out.iter().any(|seen| seen == uri) {
                     out.push(uri.to_string());
