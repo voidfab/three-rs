@@ -436,6 +436,16 @@ mod tests {
         );
         assert_eq!(live.len(), 5 * 61, "five particles come alive a frame and none dies in two seconds");
         assert!(fastest > 0.5, "the live particles stand still: fastest {fastest}");
+        // The first five, two seconds old, have aged by `deltaTime`: a life
+        // of 1 - 2 s * 0.1 / 0.5 = 0.6 (a kernel read `deltaTime` as 0
+        // before TRS42, and they stayed at 1 where they spawned).
+        let oldest = positions[3];
+        assert!(
+            (oldest - 0.6).abs() < 0.05,
+            "the first particle's life after two seconds is {oldest}"
+        );
+    }
+
     /// gltf_authored_shot draws through the file's camera and the clip moves
     /// it: at 2 s three's own `GLTFLoader` and `AnimationMixer` put `Shot` at
     /// (-3.300, 2.050, 5.875) (the shot's file in `tests/fixtures/gltf_extensions.json`, which
