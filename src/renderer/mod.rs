@@ -10029,6 +10029,35 @@ fn scene_env_rotation(scene: &Scene) -> Matrix4 {
     m
 }
 
+/// A `Data3DTexture`'s GPU texture: one level, `D3`, and the usages its kind
+/// needs — `COPY_DST` for the bytes a data texture uploads, `STORAGE_BINDING`
+/// for a storage texture, `RENDER_ATTACHMENT` for a `RenderTarget3D`'s.
+fn data3d_gpu_texture(device: &wgpu::Device, texture: &Data3DTexture) -> wgpu::Texture {
+    let (width, height, depth) = texture.size();
+    let inner = texture.borrow();
+    let mut usage = wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING;
+    if inner.is_storage {
+        usage |= wgpu::TextureUsages::STORAGE_BINDING;
+    }
+    if inner.is_render_target {
+        usage |= wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
+    }
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("three-rs data 3d texture"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: depth,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D3,
+        format: inner.format,
+        usage,
+        view_formats: &[],
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -10110,33 +10139,4 @@ mod tests {
             expected_spot_matrix(Vector3::new(3.0, 4.0, 5.0), angle, 0.0)
         );
     }
-}
-
-/// A `Data3DTexture`'s GPU texture: one level, `D3`, and the usages its kind
-/// needs — `COPY_DST` for the bytes a data texture uploads, `STORAGE_BINDING`
-/// for a storage texture, `RENDER_ATTACHMENT` for a `RenderTarget3D`'s.
-fn data3d_gpu_texture(device: &wgpu::Device, texture: &Data3DTexture) -> wgpu::Texture {
-    let (width, height, depth) = texture.size();
-    let inner = texture.borrow();
-    let mut usage = wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING;
-    if inner.is_storage {
-        usage |= wgpu::TextureUsages::STORAGE_BINDING;
-    }
-    if inner.is_render_target {
-        usage |= wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC;
-    }
-    device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("three-rs data 3d texture"),
-        size: wgpu::Extent3d {
-            width,
-            height,
-            depth_or_array_layers: depth,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D3,
-        format: inner.format,
-        usage,
-        view_formats: &[],
-    })
 }
