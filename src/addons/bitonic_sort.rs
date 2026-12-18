@@ -213,13 +213,13 @@ impl BitonicSort {
         let log_elements = self.count.trailing_zeros() as usize;
         let log_swap_span = (self.workgroup_size as usize * 2).trailing_zeros() as usize;
         let global_flips = log_elements.saturating_sub(log_swap_span);
+        // Three's loop: each flip, then the disperses before it (one fewer
+        // than the flips so far), then a local disperse.
         let mut steps = 1;
-        let mut global_disperses = 0;
-        for _ in 1..=global_flips {
+        for global_disperses in 0..global_flips {
             steps += 1;
             steps += global_disperses;
             steps += 1;
-            global_disperses += 1;
         }
         steps
     }
