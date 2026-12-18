@@ -27,6 +27,8 @@ use crate::math::{Color, ColorSpace, Matrix4};
 /// camera that [`GltfOrthographicCamera::sync_from_node`] brings up to the
 /// node's world transform.
 #[derive(Clone)]
+// Matched by value (`GltfCamera::Perspective(camera)`); a file holds a handful.
+#[allow(clippy::large_enum_variant)]
 pub enum GltfCamera {
     /// `cameraDef.type === 'perspective'`.
     Perspective(PerspectiveCamera),

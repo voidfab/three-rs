@@ -1446,7 +1446,7 @@ impl GltfLoader {
         nodes: &[ObjectRef],
         joints: &[bool],
         names: &ReservedNames,
-    ) -> Result<(Vec<GltfCamera>, Vec<GltfCamera>, Vec<ObjectRef>), Error> {
+    ) -> Result<CamerasAndLights, Error> {
         let camera_defs: Vec<Option<CameraDef>> = self
             .json
             .get("cameras")
@@ -3235,6 +3235,10 @@ impl GltfLoader {
         Ok(clips)
     }
 }
+
+/// `gltf.cameras`, the cameras in the scene graph and the light nodes, as
+/// [`GltfLoader::load_cameras_and_lights`] builds them.
+type CamerasAndLights = (Vec<GltfCamera>, Vec<GltfCamera>, Vec<ObjectRef>);
 
 /// What [`GltfLoader::reserve_names`] settles: every name `createUniqueName`
 /// hands out, by node, scene and mesh use.
