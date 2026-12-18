@@ -3221,8 +3221,11 @@ way (`trunc` then `rem_euclid( 256 )`).
   for the sky's gradient and MaterialX's `mx_noise_vec3` with the time, which
   are other issues. The storage-3D path has a WGSL and naga test but no
   graded frame until that rung lands.
-* **The unfilterable 3-D sample** (§31.3) and **`RenderTarget3D`** and
-  **KTX2** volumes, the last two out of the issue's scope.
+* **The unfilterable 3-D sample** (§31.3) and **KTX2** volumes, the last
+  out of the issue's scope. **`RenderTarget3D`** is here since TRS44
+  (`RenderTarget::new_3d`, drawn a slice at a time with
+  `set_render_target_face`; `tests/renderer_layered_targets.rs`,
+  `webgpu_rendertarget_2d-array_3d`).
 
 ## 32. Shadow filters, `filterNode` / `shadowNode`, and VSM (`webgpu_shadowmap_vsm`, `webgpu_shadowmap_pointlight`)
 
@@ -9835,9 +9838,10 @@ body is scoped as a `for` body is, and the condition is formatted as `bool`.
 index as it stands (`j <<= subgroupSizeLog`), where a node `update` is
 `j += <node>`. Reduce 4's subgroup tree walks
 `for ( var j : u32 = subgroupSize; j <= alignedSize; j <<= subgroupSizeLog )`.
-`Node::Loop` carries the text in `update_text`, which wins over `update`;
-`tsl::loop_shift_update` builds the whole options form. The text is WGSL the
-caller writes, so a name it reads must be a var the kernel declares by name.
+TRS44 ported the same branch for `BitonicSort` (`Node::Loop::update_op`,
+`tsl::loop_update`), and the page uses it; its text here names a var the
+kernel declares by name (`toVar( 'subgroupSizeLog' )`), which the string
+reads as WGSL.
 
 ### 97.3 `Renderer::limits()`
 

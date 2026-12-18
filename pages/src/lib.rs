@@ -282,6 +282,8 @@ pages! {
     webgpu_tsl_vfx_linkedparticles, "../../examples/webgpu_tsl_vfx_linkedparticles.rs", false, film;
     webgpu_lights_pointlights, "../../examples/webgpu_lights_pointlights.rs", true;
     webgpu_compute_texture_pingpong, "../../examples/webgpu_compute_texture_pingpong.rs", false;
+    webgpu_compute_sort_bitonic, "../../examples/webgpu_compute_sort_bitonic.rs", false;
+    webgpu_rendertarget_2d_array_3d, "../../examples/webgpu_rendertarget_2d-array_3d.rs", true;
     webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs", false;
     webgpu_compute_reduce, "../../examples/webgpu_compute_reduce.rs", false;
     // Not a three.js page: the authored glTF shot (cameras, KHR_lights_punctual and
@@ -298,7 +300,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 82);
+        assert_eq!(NAMES.len(), 84);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

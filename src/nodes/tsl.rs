@@ -6587,7 +6587,7 @@ pub fn loop_statement(count: usize, index: NodeRef, body: Vec<NodeRef>) -> NodeR
         count,
         condition: "<",
         update: None,
-        update_text: None,
+        update_op: None,
         body,
     })
 }
@@ -7341,7 +7341,7 @@ pub fn loop_n(
         index,
         condition: "<",
         update: None,
-        update_text: None,
+        update_op: None,
         body,
     })
 }
@@ -7369,7 +7369,7 @@ pub fn loop_range(
         count: end,
         condition: "<",
         update: None,
-        update_text: None,
+        update_op: None,
         index,
         body,
     })
@@ -7398,7 +7398,7 @@ pub fn loop_options(
         index,
         condition,
         update: None,
-        update_text: None,
+        update_op: None,
         body,
     })
 }
@@ -7424,7 +7424,7 @@ pub fn loop_float(
         index,
         condition: "<",
         update: Some(update),
-        update_text: None,
+        update_op: None,
         body,
     })
 }
@@ -7437,13 +7437,12 @@ pub fn loop_while(cond: NodeRef, body: Vec<NodeRef>) -> NodeRef {
     NodeRef::new(Node::While { cond, body })
 }
 
-/// `Loop( { start, end, type, condition, name, update: '<<= x' }, … )` — the
-/// full options object with a string `update`, which three writes after the
-/// index as it stands (`for ( var j : u32 = subgroupSize; j <= alignedSize; j
-/// <<= subgroupSizeLog )` in `webgpu_compute_reduce`). The text is the
-/// caller's WGSL, so any name in it must be one the kernel declares by name
-/// ([`to_var`] with `Some( name )`).
-pub fn loop_shift_update(
+/// `Loop( { start, end, type, condition, update }, () => { … } )` with a
+/// string `update` (`'<<= 1'`, `'>>= 1'`), which three's `LoopNode` writes
+/// after the index as it stands: `for ( var i : u32 = 2u; i <= 128u; i <<= 1 )`.
+/// `BitonicSort`'s local swaps are the users, and `webgpu_compute_reduce`'s
+/// subgroup spine (`j <<= subgroupSizeLog`, a var the kernel names).
+pub fn loop_update(
     name: &'static str,
     ty: Type,
     start: NodeRef,
@@ -7460,7 +7459,7 @@ pub fn loop_shift_update(
         index,
         condition,
         update: None,
-        update_text: Some(update),
+        update_op: Some(update),
         body,
     })
 }

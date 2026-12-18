@@ -4,7 +4,7 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
@@ -50,6 +50,24 @@
 // `tools/metal-parity.mjs --local` passes it for a `local_rung!( page,
 // canvas_only )` (docs/grader.md, "Locally graded on Metal, canvas only").
 //
+// `--hold-timers` keeps the page's own timers to three's frozen clock.
+// Three's deterministic-injection.js pins `performance.now()` and
+// `Date.now()` at 0 and draws one frame, but leaves `setTimeout` and
+// `setInterval` on the wall clock, so a page that steps itself on a timer
+// (`webgpu_compute_sort_bitonic`'s `setTimeout( stepAnimation, 100 )`,
+// `webgpu_rendertarget_2d-array_3d`'s `setInterval( loop, 50 )`) is grabbed
+// after however many steps the browser ran before the frame: three's e2e
+// harness lists both under "Timing issues?". With the clock at 0 no timer
+// with a positive delay is due, so the flag holds every such timer the
+// page's own code (a script under `examples/`, the direct caller) sets, and
+// the frame shows the page at time 0: everything it ran up to its first
+// timer. A delay of 0 runs as before, and so do the harness's own timers
+// (the deterministic `requestAnimationFrame`'s `setInterval`, whose caller
+// is the injection). dump.json's `holdTimers` records the request and the
+// timers held. `tools/metal-parity.mjs --local` passes it for a
+// `local_rung!( page, held_timers )` (docs/grader.md, "Locally graded on
+// Metal, timers held").
+//
 // Reads the three.js checkout at $THREE_JS_DIR (default ~/src/vendor/three.js,
 // matching src/testing.rs::vendor_dir) and Chrome + puppeteer-core from that
 // checkout's node_modules — nothing is installed or written there. Writes,
@@ -74,7 +92,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers]');
 	process.exit(1);
 }
 
@@ -87,6 +105,7 @@ function parseArgs(argv) {
 	let hdrDisplay = false;
 	let firstFrame = false;
 	let canvasOnly = false;
+	let holdTimers = false;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -100,14 +119,16 @@ function parseArgs(argv) {
 			firstFrame = true;
 		} else if (args[i] === '--canvas-only') {
 			canvasOnly = true;
+		} else if (args[i] === '--hold-timers') {
+			holdTimers = true;
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
-	return { example, out, html, hdrDisplay, firstFrame, canvasOnly };
+	return { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers };
 }
 
-const { example, out, html, hdrDisplay, firstFrame, canvasOnly } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -160,6 +181,27 @@ const CANVAS_ONLY_SCRIPT = `(() => {
 })();`;
 const CANVAS_ONLY_STYLE = `body *:not([${CANVAS_ONLY_MARK}]) { visibility: hidden !important; }
 [${CANVAS_ONLY_MARK}] { visibility: visible !important; }`;
+
+// `--hold-timers`: a timer with a positive delay set directly by the page's
+// own code (its direct caller's script is under `examples/`) is held, never
+// scheduled, since three's clock never reaches it. Stack line 0 is `Error`,
+// line 1 this wrapper, line 2 its caller.
+const HOLD_TIMERS_SCRIPT = `(() => {
+	if (typeof window === 'undefined' || window.__heldTimers) return;
+	const held = [];
+	window.__heldTimers = held;
+	for (const name of ['setTimeout', 'setInterval']) {
+		const real = window[name];
+		window[name] = function (callback, delay, ...rest) {
+			const caller = (new Error().stack || '').split('\\n')[2] || '';
+			if (Number(delay) > 0 && /\\/examples\\//.test(caller)) {
+				held.push({ timer: name, delay: Number(delay), caller: caller.trim() });
+				return 0;
+			}
+			return real.call(window, callback, delay, ...rest);
+		};
+	}
+})();`;
 
 // The frame's loads (see "The frame waits for the page's textures" above).
 // Counts every load the page begins and keeps the requestAnimationFrame
@@ -844,6 +886,7 @@ async function main() {
 		await client.send('Input.setIgnoreInputEvents', { ignore: true });
 		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
 		if (canvasOnly) await page.evaluateOnNewDocument(CANVAS_ONLY_SCRIPT);
+		if (holdTimers) await page.evaluateOnNewDocument(HOLD_TIMERS_SCRIPT);
 
 		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT + '\n' + SETTLE_SCRIPT);
 		await page.setRequestInterception(true);
@@ -953,6 +996,10 @@ async function main() {
 		dump.errors = errors;
 		dump.settle = settle;
 		dump.canvasOnly = { requested: canvasOnly };
+		dump.holdTimers = {
+			requested: holdTimers,
+			held: holdTimers ? await page.evaluate(() => window.__heldTimers) : [],
+		};
 		if (canvasOnly) {
 			dump.canvasOnly.webgpuCanvases = await page.evaluate((mark) => [...document.querySelectorAll(`canvas[${mark}]`)]
 				.map((canvas) => { const r = canvas.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }), CANVAS_ONLY_MARK);

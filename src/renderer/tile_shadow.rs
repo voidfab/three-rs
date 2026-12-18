@@ -216,6 +216,7 @@ impl Renderer {
                 // Each tile's camera draws its whole layer.
                 viewport: Rect::full(width, height),
                 scissor: None,
+                depth_slice: None,
             };
 
             self.draw(

@@ -824,6 +824,13 @@ mod webgpu_lights_pointlights;
 #[allow(dead_code)]
 mod webgpu_compute_texture_pingpong;
 
+#[path = "../../examples/webgpu_compute_sort_bitonic.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_sort_bitonic;
+
+#[path = "../../examples/webgpu_rendertarget_2d-array_3d.rs"]
+#[allow(dead_code)]
+mod webgpu_rendertarget_2d_array_3d;
 #[path = "../../examples/webgpu_storage_buffer.rs"]
 #[allow(dead_code)]
 mod webgpu_storage_buffer;
@@ -938,6 +945,11 @@ fn local_frame(name: &str, actual: &Path, out: &Path) {
 /// `local_rung!( page, canvas_only )` is the canvas-only variant
 /// (`docs/grader.md`, "Locally graded on Metal, canvas only"; TRS39, dk
 /// 2026-12-17): [`canvas_grade!`].
+///
+/// `local_rung!( page, held_timers )` grades against three's frame taken
+/// with the page's timers held ([`held_timers_capture`]; TRS44), and
+/// `local_rung!( "page-name", module, canvas_only, held_timers )` both, for
+/// a page whose three.js name has a hyphen.
 macro_rules! local_rung {
     ($module:ident) => {
         local_grade!($module, None)
@@ -946,8 +958,39 @@ macro_rules! local_rung {
         local_grade!($module, Some($module::PAGE_BACKGROUND))
     };
     ($module:ident, canvas_only) => {
-        canvas_grade!($module)
+        canvas_grade!(stringify!($module), $module)
     };
+    ($name:literal, $module:ident, canvas_only, held_timers) => {{
+        held_timers_capture($name);
+        held_timers_capture(&format!("{}/canvas", $name));
+        canvas_grade!($name, $module)
+    }};
+    ($module:ident, held_timers) => {{
+        held_timers_capture(stringify!($module));
+        local_grade!($module, None)
+    }};
+}
+
+/// A `local_rung!( page, held_timers )` grades against three's frame taken
+/// with the page's own timers held to three's frozen clock
+/// (`tools/dump-webgpu.mjs --hold-timers`; `docs/grader.md`, "Locally graded
+/// on Metal, timers held"): the capture's `dump.json` must say so, or the
+/// frame is three's after however many timer steps the browser ran.
+fn held_timers_capture(name: &str) {
+    let frames = std::env::var_os("THREE_RS_THREE_FRAMES").unwrap_or_else(|| {
+        panic!(
+            "{name} is locally graded with its timers held: set THREE_RS_THREE_FRAMES to three's \
+             frames from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
+        )
+    });
+    let dump = std::fs::read_to_string(Path::new(&frames).join(name).join("dump.json"))
+        .unwrap_or_else(|e| panic!("{name}: three's dump.json beside its frame: {e}"));
+    let dump: serde_json::Value = serde_json::from_str(&dump).expect("three's dump.json");
+    assert_eq!(
+        dump["holdTimers"]["requested"],
+        serde_json::Value::Bool(true),
+        "{name}: three's frame was not taken with its timers held (tools/dump-webgpu.mjs --hold-timers)"
+    );
 }
 
 /// The canvas-only variant of [`local_rung!`], for a page whose on-screen DOM
@@ -965,8 +1008,8 @@ macro_rules! local_rung {
 /// It prints the plain `LOCAL-GRADE` line for the full frame and a
 /// `CANVAS-GRADE` line, and is never counted as graded.
 macro_rules! canvas_grade {
-    ($module:ident) => {{
-        let name = stringify!($module);
+    ($name:expr, $module:ident) => {{
+        let name: &str = $name;
         let out = out_dir(name);
         let frames = std::env::var_os("THREE_RS_THREE_FRAMES")
             .map(|dir| Path::new(&dir).join(name))
@@ -7087,6 +7130,36 @@ fn webgpu_lights_pointlights() {
 #[ignore = "locally graded on Metal (TRS42): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_texture_pingpong`"]
 fn webgpu_compute_texture_pingpong() {
     local_rung!(webgpu_compute_texture_pingpong);
+}
+
+/// `webgpu_compute_sort_bitonic`: 16384 shuffled numbers sorted one step at a
+/// time on two canvases, the left with `BitonicSort` (its first step sorts
+/// every block of 128 in workgroup memory), the right in storage buffers
+/// only, each shown as a 128 x 128 grid with the compared halves of each
+/// block tinted. The steps run on `setTimeout`, which three's harness leaves
+/// on the wall clock, so three's frame is taken with the page's timers held
+/// to its frozen clock: each side's first step.
+#[test]
+#[ignore = "locally graded on Metal (TRS44): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_sort_bitonic`"]
+fn webgpu_compute_sort_bitonic() {
+    local_rung!(webgpu_compute_sort_bitonic, held_timers);
+}
+
+/// `webgpu_rendertarget_2d-array_3d`: a head volume (256 x 256 x 109) drawn
+/// a slice at a time into an array render target and a 3D render target,
+/// each shown through a `TextureHelperGPU` and its own view of four. The
+/// page's captions are DOM over the canvas and its copy loop runs on a
+/// `setInterval`, so three's frame is taken canvas only with that timer held
+/// to its frozen clock.
+#[test]
+#[ignore = "locally graded on Metal, canvas only, timers held (TRS44): three's own frame misses its reference and carries the page's DOM; run by `node tools/metal-parity.mjs --local webgpu_rendertarget_2d-array_3d`"]
+fn webgpu_rendertarget_2d_array_3d() {
+    local_rung!(
+        "webgpu_rendertarget_2d-array_3d",
+        webgpu_rendertarget_2d_array_3d,
+        canvas_only,
+        held_timers
+    );
 }
 
 /// `webgpu_storage_buffer`: four 32-element storage buffers (`float` to

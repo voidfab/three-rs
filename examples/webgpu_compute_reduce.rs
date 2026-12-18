@@ -68,10 +68,10 @@ use three_rs::materials::MeshBasicNodeMaterial;
 use three_rs::nodes::node::SettableValue;
 use three_rs::nodes::tsl::{
     block, call, dot, float, if_else, if_then, instance_index, instanced_array,
-    invocation_local_index, invocation_subgroup_index, join, loop_options, loop_shift_update,
-    loop_while, return_statement, shader_fn, storage, subgroup_add, subgroup_size, to_var,
-    to_var_intent, uint, uniform_settable, uv, uvec4, vec2, vec3, vec3_join, workgroup_array,
-    workgroup_barrier, workgroup_id, StorageArray, WorkgroupArray,
+    invocation_local_index, invocation_subgroup_index, join, loop_options, loop_update, loop_while,
+    return_statement, shader_fn, storage, subgroup_add, subgroup_size, to_var, to_var_intent, uint,
+    uniform_settable, uv, uvec4, vec2, vec3, vec3_join, workgroup_array, workgroup_barrier,
+    workgroup_id, StorageArray, WorkgroupArray,
 };
 use three_rs::nodes::{ComputeFlow, NodeRef, Type};
 use three_rs::{
@@ -536,7 +536,7 @@ pub fn create_reduce4(
     let array = per_subgroup_reduction_array.clone();
     let size_log = subgroup_size_log.clone();
     let off = offset.clone();
-    statements.push(loop_shift_update(
+    statements.push(loop_update(
         "j",
         Type::U32,
         subgroup_size(),

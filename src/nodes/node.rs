@@ -1990,11 +1990,11 @@ pub enum Node {
         condition: &'static str,
         /// `Loop( { update } )` — `i += update` in place of the default step.
         update: Option<NodeRef>,
-        /// `Loop( { update: '<<= x' } )`, the string form: `LoopNode.generate()`
-        /// writes `name + ' ' + update` as it stands, so the text may name a
-        /// var three declared by name (`webgpu_compute_reduce`'s `j <<=
-        /// subgroupSizeLog`). Wins over `update`.
-        update_text: Option<&'static str>,
+        /// `Loop( { update: '<<= 1' } )` — a string update, which three's
+        /// `LoopNode` writes after the index as it stands (`i <<= 1`);
+        /// `BitonicSort`'s local swaps step their block heights so. Wins over
+        /// `update`.
+        update_op: Option<&'static str>,
         /// The loop body's statements.
         body: Vec<NodeRef>,
     },

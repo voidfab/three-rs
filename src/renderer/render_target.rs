@@ -5,7 +5,9 @@ use std::rc::Rc;
 
 use crate::error::Error;
 use crate::math::Vector4;
-use crate::textures::{DepthTexture, MinFilter, Texture, TextureFilter, TextureType};
+use crate::textures::{
+    Data3DTexture, DepthTexture, MinFilter, Texture, TextureFilter, TextureType,
+};
 
 /// `getTextureType( texture )` (`src/nodes/core/NodeUtils.js`), which
 /// `NodeBuilder.getOutputType( index )` returns for a target's attachment:
@@ -163,6 +165,13 @@ pub(crate) struct RenderTargetInner {
     /// The colour texture's mip level count — see
     /// [`RenderTarget::set_mip_level_count`].
     pub mip_level_count: u32,
+    /// `renderTarget.depth` — the colour texture's array layers
+    /// ([`RenderTarget::new_with_depth`]), or a 3D target's slices. 1 for
+    /// every other target.
+    pub layers: u32,
+    /// `RenderTarget3D`'s colour attachment: a `Data3DTexture`
+    /// ([`RenderTarget::new_3d`]). `None` for every other target.
+    pub volume: Option<Data3DTexture>,
 }
 
 /// Cloning is a handle copy, matching JS object identity.
@@ -228,7 +237,102 @@ impl RenderTarget {
             depth_initialized: false,
             copy_destination: false,
             mip_level_count: 1,
+            layers: 1,
+            volume: None,
         }))))
+    }
+
+    /// `new RenderTarget( width, height, { ...options, depth } )`: a colour
+    /// texture of `depth` array layers (`texture.image.depth`), drawn into a
+    /// layer at a time through
+    /// [`Renderer::set_render_target_face`](super::Renderer::set_render_target_face)
+    /// and sampled as a `texture_2d_array` ([`texture_array`]).
+    ///
+    /// Only the colour attachment is layered: three's `useArrayDepthTexture`
+    /// and `multiview` are not ported, so a layered target is drawn with no
+    /// depth buffer (`depthBuffer: false`, which is what
+    /// `webgpu_rendertarget_2d-array_3d` asks for) and one sample.
+    ///
+    /// [`texture_array`]: crate::nodes::tsl::texture_array
+    pub fn new_with_depth(
+        width: u32,
+        height: u32,
+        depth: u32,
+        options: RenderTargetOptions,
+    ) -> Result<Self, Error> {
+        Self::assert_layerable(depth, &options);
+        let target = Self::new_with_options(width, height, options)?;
+        {
+            let mut inner = target.0.borrow_mut();
+            inner.layers = depth;
+            if depth > 1 {
+                inner.texture.borrow_mut_inner().depth = depth;
+            }
+        }
+        Ok(target)
+    }
+
+    /// `new RenderTarget3D( width, height, depth, options )`: the colour
+    /// attachment is a `Data3DTexture` of `depth` slices
+    /// ([`texture_3d`](Self::texture_3d)), drawn into a slice at a time through
+    /// [`Renderer::set_render_target_face`](super::Renderer::set_render_target_face)
+    /// and sampled with [`texture_3d_sampled`].
+    ///
+    /// `RenderTarget._setTextureOptions()` gives it `minFilter = LinearFilter`
+    /// over `Data3DTexture`'s `NearestFilter` mag filter, `flipY = false` and
+    /// no mipmaps; the format is the options' type in `RGBAFormat`. The same
+    /// limits as [`new_with_depth`](Self::new_with_depth): no depth buffer, one
+    /// sample.
+    ///
+    /// [`texture_3d_sampled`]: crate::nodes::tsl::texture_3d_sampled
+    pub fn new_3d(
+        width: u32,
+        height: u32,
+        depth: u32,
+        options: RenderTargetOptions,
+    ) -> Result<Self, Error> {
+        Self::assert_layerable(depth, &options);
+        let target = Self::new_with_options(width, height, options)?;
+        {
+            let mut inner = target.0.borrow_mut();
+            let volume = Data3DTexture::render_target(
+                width,
+                height,
+                depth,
+                options.texture_type.color_gpu_format(),
+            );
+            volume.set_min_filter(match options.min_filter {
+                TextureFilter::Nearest => MinFilter::Nearest,
+                TextureFilter::Linear => MinFilter::Linear,
+            });
+            inner.layers = depth;
+            inner.volume = Some(volume);
+        }
+        Ok(target)
+    }
+
+    fn assert_layerable(depth: u32, options: &RenderTargetOptions) {
+        assert!(
+            depth >= 1,
+            "three-rs: a render target has at least one layer"
+        );
+        assert!(
+            !options.depth_buffer && options.samples <= 1,
+            "three-rs: a layered or 3D render target is ported colour-only and single-sampled \
+             (depthBuffer: false, samples <= 1); three's useArrayDepthTexture and multiview are not"
+        );
+    }
+
+    /// `renderTarget.depth` — the colour texture's layers, or a 3D target's
+    /// slices; 1 for a plain target.
+    pub fn depth(&self) -> u32 {
+        self.0.borrow().layers
+    }
+
+    /// `renderTarget.texture` of a `RenderTarget3D`: the `Data3DTexture` its
+    /// slices are drawn into. `None` for every other target.
+    pub fn texture_3d(&self) -> Option<Data3DTexture> {
+        self.0.borrow().volume.clone()
     }
 
     /// `renderTarget.clone()` — a second target with the same descriptor and
