@@ -14,7 +14,8 @@
 		"KHR_materials_clearcoat",
 		"KHR_materials_iridescence",
 		"KHR_materials_sheen",
-		"KHR_materials_specular"
+		"KHR_materials_specular",
+		"KHR_node_visibility"
 	],
 	"extensions": {
 		"KHR_lights_punctual": {
@@ -272,7 +273,12 @@
 				1,
 				0,
 				0
-			]
+			],
+			"extensions": {
+				"KHR_node_visibility": {
+					"visible": false
+				}
+			}
 		},
 		{
 			"name": "Window",
@@ -1266,6 +1272,61 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "Visibility",
+			"samplers": [
+				{
+					"input": 7,
+					"output": 61,
+					"interpolation": "STEP"
+				},
+				{
+					"input": 7,
+					"output": 62,
+					"interpolation": "LINEAR"
+				},
+				{
+					"input": 7,
+					"output": 63,
+					"interpolation": "STEP"
+				}
+			],
+			"channels": [
+				{
+					"sampler": 0,
+					"target": {
+						"path": "pointer",
+						"extensions": {
+							"KHR_animation_pointer": {
+								"pointer": "/nodes/0/extensions/KHR_node_visibility/visible"
+							}
+						}
+					}
+				},
+				{
+					"sampler": 1,
+					"target": {
+						"path": "pointer",
+						"extensions": {
+							"KHR_animation_pointer": {
+								"pointer": "/nodes/9/extensions/KHR_node_visibility/visible"
+							}
+						}
+					}
+				},
+				{
+					"sampler": 2,
+					"target": {
+						"path": "pointer",
+						"extensions": {
+							"KHR_animation_pointer": {
+								"pointer": "/nodes/2/extensions/KHR_node_visibility/visible"
+							}
+						}
+					}
+				}
+			]
 		}
 	],
 	"accessors": [
@@ -1686,6 +1747,25 @@
 			"componentType": 5126,
 			"count": 12,
 			"type": "VEC3"
+		},
+		{
+			"bufferView": 61,
+			"componentType": 5121,
+			"count": 4,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 62,
+			"componentType": 5121,
+			"count": 4,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 63,
+			"componentType": 5121,
+			"count": 4,
+			"type": "SCALAR",
+			"normalized": true
 		}
 	],
 	"bufferViews": [
@@ -1993,12 +2073,31 @@
 			"buffer": 0,
 			"byteOffset": 1652,
 			"byteLength": 144
+		},
+		{
+			"buffer": 1,
+			"byteOffset": 0,
+			"byteLength": 4
+		},
+		{
+			"buffer": 1,
+			"byteOffset": 4,
+			"byteLength": 4
+		},
+		{
+			"buffer": 1,
+			"byteOffset": 8,
+			"byteLength": 4
 		}
 	],
 	"buffers": [
 		{
 			"byteLength": 1796,
 			"uri": "data:application/octet-stream;base64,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"
+		},
+		{
+			"byteLength": 12,
+			"uri": "data:application/octet-stream;base64,AQABAAABAQD/AAMA"
 		}
 	]
 }

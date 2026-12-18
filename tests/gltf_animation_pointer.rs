@@ -30,12 +30,24 @@
 //! `src/loaders/gltf_animation_pointer.rs`), and the port plays it through
 //! `GLTFCubicSplineInterpolant`, so its pointer track is held to three's
 //! plain channel over the same sampler.
+//!
+//! One clip, `Visibility` (`KHR_node_visibility`, TRS46), is held to what the
+//! plugin means rather than what three draws: the plugin makes each pointer a
+//! `BooleanKeyframeTrack` (an `UNSIGNED_BYTE` output, `v > 0`), but through
+//! `Uint8Array.map` its values stay the numbers 1 and 0, the mixer sets
+//! `visible` to those numbers, and three's renderers hide an object only when
+//! `visible === false`, so in three the node never hides. The tracks are held
+//! to three's as they are; an object's `visible` that three left a number is
+//! read as the boolean it stands for (`plugin_meant`), and the port hides the
+//! node. A node's own `KHR_node_visibility` (`visible: false` on the node) is
+//! read by neither three's loader nor the plugin, nor the port: `Twin` stays
+//! visible.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::{json, Map, Value};
-use three_rs::animation::AnimationMixer;
+use three_rs::animation::{AnimationMixer, LoopMode};
 use three_rs::core::ObjectRef;
 use three_rs::lights::LightKind;
 use three_rs::loaders::{Gltf, GltfCamera, GltfLoader};
@@ -78,6 +90,7 @@ fn describe(gltf: &Gltf, node: &ObjectRef) -> Value {
         out.insert("position".into(), xyz(object.position));
         out.insert("quaternion".into(), json!([q.x, q.y, q.z, q.w]));
         out.insert("scale".into(), xyz(object.scale));
+        out.insert("visible".into(), json!(object.visible));
     }
 
     let is_camera = node.borrow().is_camera;
@@ -310,7 +323,35 @@ fn port(file: &str) -> Value {
         }));
     }
 
-    json!({ "materials": materials(&gltf), "animations": animations })
+    // The script's `visible`: every named object's, once loaded.
+    let mut visible = Vec::new();
+    gltf.scene.traverse(&mut |object| {
+        let object = object.borrow();
+        if !object.name.is_empty() {
+            visible.push(json!([object.name, object.visible]));
+        }
+    });
+
+    json!({ "materials": materials(&gltf), "visible": visible, "animations": animations })
+}
+
+/// `visible` as the plugin means it: a number the mixer wrote (the plugin's
+/// boolean track holds 1 and 0, module docs) is the boolean it stands for.
+fn plugin_meant(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            for (key, field) in fields.iter_mut() {
+                match (key.as_str(), &*field) {
+                    ("visible", Value::Number(n)) => {
+                        *field = Value::Bool(n.as_f64() != Some(0.0));
+                    }
+                    _ => plugin_meant(field),
+                }
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(plugin_meant),
+        _ => {}
+    }
 }
 
 fn assert_same(at: &str, actual: &Value, expected: &Value) {
@@ -350,9 +391,11 @@ fn assert_same(at: &str, actual: &Value, expected: &Value) {
 
 /// What the port is held to for one file: three's description, with the
 /// `Cubic` clip's pointer track and its target's pose taken from three's
-/// plain channel over the same sampler (`Slider`).
+/// plain channel over the same sampler (`Slider`), and every `visible` the
+/// plugin left a number read as the boolean it means ([`plugin_meant`]).
 fn expected_for(file: &str, three: &Value) -> Value {
     let mut expected = three.clone();
+    plugin_meant(&mut expected);
     let Some(clips) = expected["animations"].as_array_mut() else {
         return expected;
     };
@@ -455,7 +498,103 @@ fn a_file_requiring_animation_pointer_loads() {
     json["extensionsRequired"] = json!(["KHR_animation_pointer"]);
     let gltf = GltfLoader::parse(&serde_json::to_vec(&json).unwrap(), root().to_path_buf())
         .expect("a file requiring KHR_animation_pointer loads");
-    assert_eq!(gltf.animations.len(), 4);
+    assert_eq!(gltf.animations.len(), 5);
+}
+
+/// `KHR_node_visibility` through `KHR_animation_pointer` (TRS46): an
+/// `UNSIGNED_BYTE` pointer on `/nodes/<i>/extensions/KHR_node_visibility/visible`
+/// is a boolean track on the node's `visible`, played discretely whatever the
+/// sampler says, and it hides and shows the node.
+#[test]
+fn a_visibility_pointer_hides_and_shows_its_node() {
+    let gltf = GltfLoader::load(root().join("tests/gltf/animation_pointer.gltf")).unwrap();
+    let clip = gltf
+        .animations
+        .iter()
+        .find(|clip| clip.name == "Visibility")
+        .unwrap();
+    let names: Vec<(&str, &str)> = clip
+        .tracks
+        .iter()
+        .map(|t| (t.name.as_str(), t.value_type().value_type_name()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (".nodes.Body.visible", "bool"),
+            (".nodes.Morph.visible", "bool"),
+            (".nodes.Window.visible", "bool"),
+        ]
+    );
+    let mut mixer = AnimationMixer::new(Box::new(gltf.scene_resolver()));
+    let action = mixer.clip_action(clip, None, None);
+    mixer.play(action);
+    let visible = |name: &str| gltf.scene.get_object_by_name(name).unwrap().borrow().visible;
+    // Keys at 0, 0.5, 1.25 and 2: Body 1 0 1 0 (STEP), Morph 0 1 1 0
+    // (LINEAR, played discretely), Window 255 0 3 0 normalized.
+    for (t, body, morph, window) in [
+        (0.0, true, false, true),
+        (0.49, true, false, true),
+        (0.5, false, true, false),
+        (1.0, false, true, false),
+        (1.3, true, true, true),
+        (1.99, true, true, true),
+        // The last keys (all 0) sit at the clip's end, 2 s, where three's
+        // `LoopRepeat` wraps to 0: a clip held at its end shows them.
+    ] {
+        mixer.set_time(t);
+        assert_eq!(
+            (visible("Body"), visible("Morph"), visible("Window")),
+            (body, morph, window),
+            "at {t} s"
+        );
+    }
+    // `action.setLoop( THREE.LoopOnce ); action.clampWhenFinished = true;`
+    mixer.set_loop(action, LoopMode::Once, 1.0);
+    mixer.action_mut(action).clamp_when_finished = true;
+    mixer.set_time(2.0);
+    assert_eq!(
+        (visible("Body"), visible("Morph"), visible("Window")),
+        (false, false, false),
+        "held at its end"
+    );
+}
+
+/// A plain `BooleanKeyframeTrack` on `<node>.visible` binds, as three's
+/// `PropertyBinding` binds any property: no pointer needed.
+#[test]
+fn a_boolean_track_binds_to_visible() {
+    use three_rs::animation::{AnimationBlendMode, AnimationClip, KeyframeTrack};
+    let gltf = GltfLoader::load(root().join("tests/gltf/animation_pointer.gltf")).unwrap();
+    // The clip runs 0 to 2 s, so 1.5 s is inside it, not wrapped.
+    let track =
+        KeyframeTrack::boolean("Slider.visible", vec![0.0, 1.0, 2.0], &[false, true, true])
+            .unwrap();
+    let clip = AnimationClip::new("blink", -1.0, vec![track], AnimationBlendMode::Normal);
+    let mut mixer = AnimationMixer::new(Box::new(gltf.scene_resolver()));
+    let action = mixer.clip_action(&clip, None, None);
+    mixer.play(action);
+    let slider = gltf.scene.get_object_by_name("Slider").unwrap();
+    mixer.set_time(0.5);
+    assert!(!slider.borrow().visible);
+    mixer.set_time(1.5);
+    assert!(slider.borrow().visible);
+}
+
+/// A node's own `KHR_node_visibility` (`Twin`'s `visible: false`) is read by
+/// neither three r187's `GLTFLoader` nor the plugin, and the port leaves it
+/// too: the node loads visible, as `visible` in the fixture says.
+#[test]
+fn a_nodes_own_visibility_is_left_as_three_leaves_it() {
+    let gltf = GltfLoader::load(root().join("tests/gltf/animation_pointer.gltf")).unwrap();
+    let twin = gltf.scene.get_object_by_name("Twin").unwrap();
+    assert!(twin.borrow().visible);
+    let three = &fixture()["tests/gltf/animation_pointer.gltf"]["visible"];
+    assert!(three
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry == &json!(["Twin", true])));
 }
 
 /// Under `CI` a missing checkout or node is a failure; locally it is a skip.

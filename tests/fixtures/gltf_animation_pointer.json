@@ -142,6 +142,56 @@
 				}
 			]
 		],
+		"visible": [
+			[
+				"Stage",
+				true
+			],
+			[
+				"Body",
+				true
+			],
+			[
+				"Twin",
+				true
+			],
+			[
+				"Window",
+				true
+			],
+			[
+				"Lamp",
+				true
+			],
+			[
+				"Spot",
+				true
+			],
+			[
+				"Sun",
+				true
+			],
+			[
+				"Eye",
+				true
+			],
+			[
+				"Top",
+				true
+			],
+			[
+				"Mover",
+				true
+			],
+			[
+				"Morph",
+				true
+			],
+			[
+				"Slider",
+				true
+			]
+		],
 		"animations": [
 			{
 				"name": "Pointers",
@@ -5343,7 +5393,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -5364,6 +5415,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0,
 									1
@@ -5388,6 +5440,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.800000011920929,
@@ -5416,6 +5469,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -5446,6 +5500,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -5472,6 +5527,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.5,
 								"near": 0.10000000149011612,
@@ -5497,6 +5553,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -5523,7 +5580,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -5690,7 +5748,8 @@
 									1.25,
 									1,
 									0.875
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -5711,6 +5770,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.1875,
 									0.8125
@@ -5735,6 +5795,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8000000007450581,
 									0.7000000104308128,
@@ -5763,6 +5824,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -5793,6 +5855,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.9000000059604645,
@@ -5819,6 +5882,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 40.107046127319336,
 								"aspect": 1.5,
 								"near": 0.2000000011175871,
@@ -5844,6 +5908,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -5870,7 +5935,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -6037,7 +6103,8 @@
 									1.5,
 									1,
 									0.75
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -6058,6 +6125,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.375,
 									0.625
@@ -6082,6 +6150,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6000000014901161,
 									0.6000000089406967,
@@ -6110,6 +6179,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -6140,6 +6210,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.800000011920929,
@@ -6166,6 +6237,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 34.37746810913086,
 								"aspect": 1.5,
 								"near": 0.30000000074505806,
@@ -6191,6 +6263,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -6217,7 +6290,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -6384,7 +6458,8 @@
 									1.75,
 									1,
 									0.625
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -6405,6 +6480,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.5625,
 									0.4375
@@ -6429,6 +6505,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4000000022351742,
 									0.5000000074505806,
@@ -6457,6 +6534,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -6487,6 +6565,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.7000000178813934,
@@ -6513,6 +6592,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.40000000037252903,
@@ -6538,6 +6618,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -6564,7 +6645,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -6731,7 +6813,8 @@
 									2,
 									1,
 									0.5
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -6752,6 +6835,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.75,
 									0.25
@@ -6776,6 +6860,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.20000000298023224,
 									0.4000000059604645,
@@ -6804,6 +6889,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -6834,6 +6920,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.6000000238418579,
@@ -6860,6 +6947,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 22.918312072753906,
 								"aspect": 1.5,
 								"near": 0.5,
@@ -6885,6 +6973,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -6911,7 +7000,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -7078,7 +7168,8 @@
 									1.625,
 									0.875,
 									0.5
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -7099,6 +7190,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.6125000007450581,
 									0.4124999940395355
@@ -7123,6 +7215,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4000000022351742,
 									0.30000000447034836,
@@ -7151,6 +7244,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -7181,6 +7275,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8250000029802322,
 									0.5750000178813934,
@@ -7207,6 +7302,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 34.37746810913086,
 								"aspect": 1.5,
 								"near": 0.3875000001862645,
@@ -7232,6 +7328,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -7258,7 +7355,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -7425,7 +7523,8 @@
 									1.25,
 									0.75,
 									0.5
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -7446,6 +7545,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.4750000014901161,
 									0.574999988079071
@@ -7470,6 +7570,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6000000014901161,
 									0.20000000298023224,
@@ -7498,6 +7599,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -7528,6 +7630,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6500000059604645,
 									0.550000011920929,
@@ -7554,6 +7657,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.5,
 								"near": 0.27500000037252903,
@@ -7579,6 +7683,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -7605,7 +7710,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -7772,7 +7878,8 @@
 									0.875,
 									0.625,
 									0.5
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -7793,6 +7900,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.3375000022351742,
 									0.7374999821186066
@@ -7817,6 +7925,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8000000007450581,
 									0.10000000149011612,
@@ -7845,6 +7954,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -7875,6 +7985,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4750000089406967,
 									0.5250000059604645,
@@ -7901,6 +8012,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 57.295780181884766,
 								"aspect": 1.5,
 								"near": 0.16250000055879354,
@@ -7926,6 +8038,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -7952,7 +8065,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -8119,7 +8233,8 @@
 									0.5,
 									0.5,
 									0.5
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -8140,6 +8255,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.20000000298023224,
 									0.8999999761581421
@@ -8164,6 +8280,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0,
@@ -8192,6 +8309,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -8222,6 +8340,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.5,
@@ -8248,6 +8367,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 68.75493621826172,
 								"aspect": 1.5,
 								"near": 0.05000000074505806,
@@ -8273,6 +8393,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -8299,7 +8420,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -8466,7 +8588,8 @@
 									0.625,
 									0.875,
 									0.625
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -8487,6 +8610,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.4000000022351742,
 									0.6749999821186066
@@ -8511,6 +8635,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.25,
@@ -8539,6 +8664,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -8569,6 +8695,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4750000089406967,
 									0.625,
@@ -8595,6 +8722,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 61.592963218688965,
 								"aspect": 1.5,
 								"near": 0.28750000055879354,
@@ -8620,6 +8748,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -8646,7 +8775,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -8813,7 +8943,8 @@
 									0.75,
 									1.25,
 									0.75
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -8834,6 +8965,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.6000000014901161,
 									0.44999998807907104
@@ -8858,6 +8990,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.5,
@@ -8886,6 +9019,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -8916,6 +9050,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6500000059604645,
 									0.75,
@@ -8942,6 +9077,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 54.43099021911621,
 								"aspect": 1.5,
 								"near": 0.525000000372529,
@@ -8967,6 +9103,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -8993,7 +9130,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -9160,7 +9298,8 @@
 									0.875,
 									1.625,
 									0.875
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -9181,6 +9320,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.8000000007450581,
 									0.22499999403953552
@@ -9205,6 +9345,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.75,
@@ -9233,6 +9374,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -9263,6 +9405,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8250000029802322,
 									0.875,
@@ -9289,6 +9432,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 47.26901721954346,
 								"aspect": 1.5,
 								"near": 0.7625000001862645,
@@ -9314,6 +9458,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -9340,7 +9485,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -9507,7 +9653,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -9528,6 +9675,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0,
 									1
@@ -9552,6 +9700,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.800000011920929,
@@ -9580,6 +9729,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -9610,6 +9760,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -9636,6 +9787,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.5,
 								"near": 0.10000000149011612,
@@ -9661,6 +9813,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -9687,7 +9840,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -9854,7 +10008,8 @@
 									1.5999999999999996,
 									1,
 									0.7000000000000002
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Morph",
@@ -9875,6 +10030,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"morphTargetInfluences": [
 									0.44999999999999973,
 									0.5500000000000003
@@ -9899,6 +10055,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.5200000017881397,
 									0.5600000083446504,
@@ -9927,6 +10084,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									1,
@@ -9957,6 +10115,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.7600000143051149,
@@ -9983,6 +10142,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 32.08563690185548,
 								"aspect": 1.5,
 								"near": 0.3400000005960463,
@@ -10008,6 +10168,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"left": -2,
 								"right": 2,
 								"top": 1.5,
@@ -10034,7 +10195,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -10544,6 +10706,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -10572,6 +10735,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -10596,7 +10760,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -10764,6 +10929,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -10792,6 +10958,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -10816,7 +10983,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -10984,6 +11152,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -11012,6 +11181,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -11036,7 +11206,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -11204,6 +11375,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -11232,6 +11404,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -11256,7 +11429,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -11424,6 +11598,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -11452,6 +11627,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 57.295780181884766,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -11476,7 +11652,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -11644,6 +11821,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -11672,6 +11850,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 57.295780181884766,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -11696,7 +11875,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -11864,6 +12044,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -11892,6 +12073,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 57.295780181884766,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -11916,7 +12098,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -12084,6 +12267,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -12112,6 +12296,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 57.295780181884766,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -12136,7 +12321,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -12304,6 +12490,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -12332,6 +12519,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -12356,7 +12544,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -12524,6 +12713,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8,
@@ -12552,6 +12742,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -12576,7 +12767,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -12958,6 +13150,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13130,6 +13323,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13302,6 +13496,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13474,6 +13669,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13646,6 +13842,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13818,6 +14015,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -13990,6 +14188,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -14162,6 +14361,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -14334,6 +14534,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -14506,6 +14707,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -14678,6 +14880,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -14850,6 +15053,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -15022,6 +15226,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -15194,6 +15399,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.836623610465864,
 								"aspect": 1.5,
 								"near": 0.1,
@@ -15729,7 +15935,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -15749,7 +15956,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -15916,7 +16124,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -15936,7 +16145,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -16103,7 +16313,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -16123,7 +16334,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -16290,7 +16502,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -16310,7 +16523,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -16477,7 +16691,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -16497,7 +16712,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -16664,7 +16880,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -16684,7 +16901,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -16851,7 +17069,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -16871,7 +17090,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17038,7 +17258,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17058,7 +17279,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17225,7 +17447,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17245,7 +17468,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17412,7 +17636,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17432,7 +17657,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17599,7 +17825,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17619,7 +17846,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17786,7 +18014,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17806,7 +18035,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -17973,7 +18203,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -17993,7 +18224,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							}
 						],
 						"materials": [
@@ -18160,7 +18392,8 @@
 									1,
 									1,
 									1
-								]
+								],
+								"visible": true
 							},
 							{
 								"name": "Slider",
@@ -18180,7 +18413,3321 @@
 									1,
 									1,
 									1
+								],
+								"visible": true
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					}
+				]
+			},
+			{
+				"name": "Visibility",
+				"duration": 2,
+				"tracks": [
+					{
+						"name": ".nodes.Body.visible",
+						"type": "bool",
+						"valueSize": 1,
+						"times": [
+							0,
+							0.5,
+							1.25,
+							2
+						],
+						"samples": [
+							[
+								-0.25,
+								[
+									1
 								]
+							],
+							[
+								0,
+								[
+									1
+								]
+							],
+							[
+								0.125,
+								[
+									1
+								]
+							],
+							[
+								0.25,
+								[
+									1
+								]
+							],
+							[
+								0.375,
+								[
+									1
+								]
+							],
+							[
+								0.5,
+								[
+									0
+								]
+							],
+							[
+								0.6875,
+								[
+									0
+								]
+							],
+							[
+								0.875,
+								[
+									0
+								]
+							],
+							[
+								1.0625,
+								[
+									0
+								]
+							],
+							[
+								1.25,
+								[
+									1
+								]
+							],
+							[
+								1.4375,
+								[
+									1
+								]
+							],
+							[
+								1.625,
+								[
+									1
+								]
+							],
+							[
+								1.8125,
+								[
+									1
+								]
+							],
+							[
+								2,
+								[
+									0
+								]
+							],
+							[
+								2.3,
+								[
+									0
+								]
+							]
+						]
+					},
+					{
+						"name": ".nodes.Morph.visible",
+						"type": "bool",
+						"valueSize": 1,
+						"times": [
+							0,
+							0.5,
+							1.25,
+							2
+						],
+						"samples": [
+							[
+								-0.25,
+								[
+									0
+								]
+							],
+							[
+								0,
+								[
+									0
+								]
+							],
+							[
+								0.125,
+								[
+									0
+								]
+							],
+							[
+								0.25,
+								[
+									0
+								]
+							],
+							[
+								0.375,
+								[
+									0
+								]
+							],
+							[
+								0.5,
+								[
+									1
+								]
+							],
+							[
+								0.6875,
+								[
+									1
+								]
+							],
+							[
+								0.875,
+								[
+									1
+								]
+							],
+							[
+								1.0625,
+								[
+									1
+								]
+							],
+							[
+								1.25,
+								[
+									1
+								]
+							],
+							[
+								1.4375,
+								[
+									1
+								]
+							],
+							[
+								1.625,
+								[
+									1
+								]
+							],
+							[
+								1.8125,
+								[
+									1
+								]
+							],
+							[
+								2,
+								[
+									0
+								]
+							],
+							[
+								2.3,
+								[
+									0
+								]
+							]
+						]
+					},
+					{
+						"name": ".nodes.Window.visible",
+						"type": "bool",
+						"valueSize": 1,
+						"times": [
+							0,
+							0.5,
+							1.25,
+							2
+						],
+						"samples": [
+							[
+								-0.25,
+								[
+									1
+								]
+							],
+							[
+								0,
+								[
+									1
+								]
+							],
+							[
+								0.125,
+								[
+									1
+								]
+							],
+							[
+								0.25,
+								[
+									1
+								]
+							],
+							[
+								0.375,
+								[
+									1
+								]
+							],
+							[
+								0.5,
+								[
+									0
+								]
+							],
+							[
+								0.6875,
+								[
+									0
+								]
+							],
+							[
+								0.875,
+								[
+									0
+								]
+							],
+							[
+								1.0625,
+								[
+									0
+								]
+							],
+							[
+								1.25,
+								[
+									1
+								]
+							],
+							[
+								1.4375,
+								[
+									1
+								]
+							],
+							[
+								1.625,
+								[
+									1
+								]
+							],
+							[
+								1.8125,
+								[
+									1
+								]
+							],
+							[
+								2,
+								[
+									0
+								]
+							],
+							[
+								2.3,
+								[
+									0
+								]
+							]
+						]
+					}
+				],
+				"mixed": [
+					{
+						"time": 0,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.125,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.25,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.375,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.5,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.6875,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 0.875,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 1.0625,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 1.25,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 1.4375,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 1.625,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 1.8125,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 2,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							}
+						],
+						"materials": [
+							[
+								"Body",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Twin",
+								{
+									"name": "Paint",
+									"type": "MeshStandardMaterial",
+									"color": [
+										0.8,
+										0.2,
+										0.1
+									],
+									"opacity": 1,
+									"alphaTest": 0.4,
+									"aoMapIntensity": 0.7,
+									"map": {
+										"offset": [
+											0.1,
+											0.2
+										],
+										"repeat": [
+											2,
+											2
+										]
+									},
+									"roughness": 0.6,
+									"metalness": 0.3,
+									"emissive": [
+										0.1,
+										0.05,
+										0
+									],
+									"emissiveIntensity": 2,
+									"emissiveMap": {
+										"offset": [
+											0,
+											0
+										],
+										"repeat": [
+											1,
+											1
+										]
+									}
+								}
+							],
+							[
+								"Window",
+								{
+									"name": "Glass",
+									"type": "MeshPhysicalMaterial",
+									"color": [
+										0.9,
+										0.95,
+										1
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null,
+									"roughness": 0.1,
+									"metalness": 0,
+									"emissive": [
+										0,
+										0,
+										0
+									],
+									"emissiveIntensity": 1,
+									"emissiveMap": null,
+									"transmission": 0.5,
+									"ior": 1.4,
+									"thickness": 0.3,
+									"attenuationColor": [
+										0.9,
+										0.8,
+										0.7
+									],
+									"attenuationDistance": 2,
+									"iridescence": 0.4,
+									"iridescenceIOR": 1.3,
+									"iridescenceThicknessRange": [
+										100,
+										400
+									],
+									"clearcoat": 0.2,
+									"clearcoatRoughness": 0.3,
+									"sheenColor": [
+										0.2,
+										0.3,
+										0.4
+									],
+									"sheenRoughness": 0.5,
+									"specularIntensity": 0.8,
+									"specularColor": [
+										1,
+										0.9,
+										0.8
+									]
+								}
+							]
+						]
+					},
+					{
+						"time": 2.3,
+						"objects": [
+							{
+								"name": "Body",
+								"type": "Mesh",
+								"position": [
+									-1,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "Morph",
+								"type": "Mesh",
+								"position": [
+									0,
+									-1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0,
+								"morphTargetInfluences": [
+									0,
+									0
+								]
+							},
+							{
+								"name": "Window",
+								"type": "Mesh",
+								"position": [
+									0,
+									1,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
 							}
 						],
 						"materials": [
@@ -18464,6 +22011,20 @@
 						0
 					]
 				}
+			]
+		],
+		"visible": [
+			[
+				"HotCoals",
+				true
+			],
+			[
+				"CopperPot",
+				true
+			],
+			[
+				"HeatDome",
+				true
 			]
 		],
 		"animations": [
@@ -20249,6 +23810,68 @@
 					"emissiveIntensity": 1,
 					"emissiveMap": null
 				}
+			]
+		],
+		"visible": [
+			[
+				"Stage",
+				true
+			],
+			[
+				"Sky",
+				true
+			],
+			[
+				"Ground",
+				true
+			],
+			[
+				"Plinth",
+				true
+			],
+			[
+				"Beacon",
+				true
+			],
+			[
+				"PostL",
+				true
+			],
+			[
+				"HeadL",
+				true
+			],
+			[
+				"LampL",
+				true
+			],
+			[
+				"PostR",
+				true
+			],
+			[
+				"HeadR",
+				true
+			],
+			[
+				"LampR",
+				true
+			],
+			[
+				"Banner",
+				true
+			],
+			[
+				"Mist",
+				true
+			],
+			[
+				"Sun",
+				true
+			],
+			[
+				"Shot",
+				true
 			]
 		],
 		"animations": [
@@ -22504,6 +26127,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.9599999785423279,
@@ -22530,6 +26154,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -22558,6 +26183,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -22586,6 +26212,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -22868,6 +26495,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8574999868869781,
@@ -22894,6 +26522,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -22922,6 +26551,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -22950,6 +26580,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -23232,6 +26863,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.7549999952316284,
@@ -23258,6 +26890,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -23286,6 +26919,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -23314,6 +26948,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -23596,6 +27231,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.6525000035762787,
@@ -23622,6 +27258,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -23650,6 +27287,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -23678,6 +27316,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -23960,6 +27599,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.550000011920929,
@@ -23986,6 +27626,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24014,6 +27655,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24042,6 +27684,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -24324,6 +27967,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8250000029802322,
 									0.5000000074505806,
@@ -24350,6 +27994,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24378,6 +28023,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24406,6 +28052,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -24688,6 +28335,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6500000059604645,
 									0.45000000298023224,
@@ -24714,6 +28362,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24742,6 +28391,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -24770,6 +28420,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 42.971835705596106,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -25052,6 +28703,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4750000089406967,
 									0.3999999985098839,
@@ -25078,6 +28730,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25106,6 +28759,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25134,6 +28788,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 38.67465133818095,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -25416,6 +29071,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.3499999940395355,
@@ -25442,6 +29098,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25470,6 +29127,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25498,6 +29156,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 34.3774669707658,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -25780,6 +29439,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.3499999940395355,
@@ -25806,6 +29466,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25834,6 +29495,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -25862,6 +29524,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -26144,6 +29807,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.3499999940395355,
@@ -26170,6 +29834,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26198,6 +29863,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26226,6 +29892,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890090942383,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -26508,6 +30175,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.3499999940395355,
@@ -26534,6 +30202,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26562,6 +30231,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26590,6 +30260,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 28.647890944716174,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -26872,6 +30543,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.30000001192092896,
 									0.3499999940395355,
@@ -26898,6 +30570,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26926,6 +30599,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -26954,6 +30628,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 34.377470385860974,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -27236,6 +30911,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.4750000089406967,
 									0.4374999925494194,
@@ -27262,6 +30938,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -27290,6 +30967,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -27318,6 +30996,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 38.674653899502324,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -27600,6 +31279,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.6500000059604645,
 									0.5249999910593033,
@@ -27626,6 +31306,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -27654,6 +31335,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -27682,6 +31364,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 42.97183741314369,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -27964,6 +31647,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									0.8250000029802322,
 									0.6124999895691872,
@@ -27990,6 +31674,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28018,6 +31703,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28046,6 +31732,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -28328,6 +32015,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.699999988079071,
@@ -28354,6 +32042,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28382,6 +32071,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28410,6 +32100,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -28692,6 +32383,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.7649999856948853,
@@ -28718,6 +32410,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28746,6 +32439,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -28774,6 +32468,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -29056,6 +32751,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8299999833106995,
@@ -29082,6 +32778,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29110,6 +32807,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29138,6 +32836,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -29420,6 +33119,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8949999809265137,
@@ -29446,6 +33146,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29474,6 +33175,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29502,6 +33204,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -29784,6 +33487,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.9599999785423279,
@@ -29810,6 +33514,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29838,6 +33543,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -29866,6 +33572,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
@@ -30148,6 +33855,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.8984999835491179,
@@ -30174,6 +33882,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -30202,6 +33911,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"color": [
 									1,
 									0.62,
@@ -30230,6 +33940,7 @@
 									1,
 									1
 								],
+								"visible": true,
 								"fov": 45.83662414550781,
 								"aspect": 1.6,
 								"near": 0.1,
