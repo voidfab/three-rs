@@ -922,6 +922,7 @@ pub fn tri_noise_3d(
                         index,
                         condition: "<=",
                         update: None,
+                        update_op: None,
                         body,
                     });
                     block(vec![p, z, rz.clone(), bp, looped], rz)

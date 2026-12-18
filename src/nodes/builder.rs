@@ -2664,17 +2664,19 @@ impl NodeBuilder {
             index,
             condition,
             update,
+            update_op,
             body,
         } = node.node()
         else {
             unreachable!()
         };
-        let (start, count, index, condition, update, body) = (
+        let (start, count, index, condition, update, update_op, body) = (
             start.clone(),
             count.clone(),
             index.clone(),
             *condition,
             update.clone(),
+            *update_op,
             body.clone(),
         );
         // The start is generated before the end, which is the order
@@ -2702,9 +2704,10 @@ impl NodeBuilder {
         };
         // `Loop( { update } )` — `i += update` in place of the
         // default, `RaymarchingBox`'s float march.
-        let step = match &update {
-            Some(update) => format!("{name} += {}", self.generate(update)),
-            None => format!("{name} {default_update}"),
+        let step = match (update_op, &update) {
+            (Some(op), _) => format!("{name} {op}"),
+            (None, Some(update)) => format!("{name} += {}", self.generate(update)),
+            (None, None) => format!("{name} {default_update}"),
         };
         self.emit(String::new());
         self.emit(format!(

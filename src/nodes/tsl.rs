@@ -6587,6 +6587,7 @@ pub fn loop_statement(count: usize, index: NodeRef, body: Vec<NodeRef>) -> NodeR
         count,
         condition: "<",
         update: None,
+        update_op: None,
         body,
     })
 }
@@ -7340,6 +7341,7 @@ pub fn loop_n(
         index,
         condition: "<",
         update: None,
+        update_op: None,
         body,
     })
 }
@@ -7367,6 +7369,7 @@ pub fn loop_range(
         count: end,
         condition: "<",
         update: None,
+        update_op: None,
         index,
         body,
     })
@@ -7395,6 +7398,7 @@ pub fn loop_options(
         index,
         condition,
         update: None,
+        update_op: None,
         body,
     })
 }
@@ -7420,6 +7424,33 @@ pub fn loop_float(
         index,
         condition: "<",
         update: Some(update),
+        update_op: None,
+        body,
+    })
+}
+
+/// `Loop( { start, end, type, condition, update }, () => { … } )` with a
+/// string `update` (`'<<= 1'`, `'>>= 1'`), which three's `LoopNode` writes
+/// after the index as it stands: `for ( var i : u32 = 2u; i <= 128u; i <<= 1 )`.
+/// `BitonicSort`'s local swaps are the users.
+pub fn loop_update(
+    name: &'static str,
+    ty: Type,
+    start: NodeRef,
+    end: NodeRef,
+    condition: &'static str,
+    update: &'static str,
+    body: impl FnOnce(&NodeRef) -> Vec<NodeRef>,
+) -> NodeRef {
+    let index = NodeRef::new(Node::Param { name, ty });
+    let body = body(&index);
+    NodeRef::new(Node::Loop {
+        start: Some(start),
+        count: end,
+        index,
+        condition,
+        update: None,
+        update_op: Some(update),
         body,
     })
 }
