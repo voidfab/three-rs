@@ -8,6 +8,32 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
+  turns pointer channels into tracks on material, light, camera and node
+  values, a port of the `@needle-tools/three-animation-pointer` 1.0.7 plugin
+  (MIT) that three's `webgl_loader_gltf_animation_pointer` page registers:
+  its pointer table (base colour with an `opacity` track from the alpha,
+  roughness, metalness, emissive and its strength, alpha cutoff, occlusion
+  strength, the base colour and emissive texture transforms' offset and
+  scale, transmission, ior, volume, iridescence, clearcoat, sheen and
+  specular; light colour, intensity, range and cones; camera fov, aspect,
+  near, far and the orthographic magnification as `zoom`; node transforms and
+  weights) and its track names (`.materials.<name>.color`). `Gltf::scene_resolver`
+  binds them: a material track writes every mesh that shares three's material
+  object and bumps its version; `Gltf::animated_camera(node)` reads a camera
+  with its animated values and projection matrix. A `CUBICSPLINE` pointer
+  sampler plays as a cubic spline, where the plugin plays its tangents
+  linearly. `tests/gltf_animation_pointer.rs` holds every track and a mixer's
+  results to three's loader with the plugin under node within 1e-6, over a
+  file of our own and the Khronos `PotOfCoalsAnimationPointer` (cut to its
+  animation, CC BY 4.0). Retires the pilot's stage tweens in code.
+
+- **Custom instance attributes** (TRS43): an `EXT_mesh_gpu_instancing`
+  attribute other than `TRANSLATION`, `ROTATION`, `SCALE` and `_COLOR_0`
+  (`_ID`, `_FEATURE_ID_0`, ...) becomes an instanced attribute of that name
+  on a copy of the mesh's geometry, as three's `GLTFMeshGpuInstancing` makes
+  it; held to three by `tests/gltf_extensions.rs`.
+
 - **glTF cameras, `KHR_lights_punctual` and `CUBICSPLINE`** (TRS40, the
   episode gap list): `GltfLoader` loads `cameras` as three's `loadCamera`
   does (`GltfCamera`: a perspective camera on its node, or an orthographic
@@ -29,7 +55,7 @@ have their own sections after the release they ship with. The format follows [Ke
   `InstancedMesh`es, as three's `GLTFMeshGpuInstancing` makes them: one
   matrix per instance composed from `TRANSLATION`, `ROTATION` and `SCALE`
   (a missing one keeps its default), `_COLOR_0` as `instanceColor`, a triangle
-  mode required. Other custom instance attributes are not carried yet.
+  mode required. Custom instance attributes followed in TRS43 (above).
   `tests/gltf_extensions.rs` holds the counts, matrices and colours to three's
   over our file and the Khronos `SimpleInstancing` (CC0). The extension and
   `KHR_lights_punctual` no longer refuse a file that requires them.

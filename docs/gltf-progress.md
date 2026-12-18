@@ -91,10 +91,13 @@ too because it exercises two skins and a split mesh.
    from that. Not ported; each primitive gets its own geometry and its own child
    node named `<mesh>_<i>`.
 5. Not ported at all: extensions other than `SUPPORTED_EXTENSIONS` (AVIF
-   textures, `KHR_animation_pointer`); cameras, `KHR_lights_punctual` and
+   textures, `KHR_node_visibility`); cameras, `KHR_lights_punctual` and
    `EXT_mesh_gpu_instancing` are ported (TRS40, `src/loaders/gltf_camera.rs`,
-   `instanced_payload`; instance attributes beyond TRS and `_COLOR_0` are
-   dropped);
+   `instanced_payload`; TRS43 carries the custom instance attributes beyond
+   TRS and `_COLOR_0` onto a copy of the geometry), and
+   `KHR_animation_pointer` as three's page gets it from the
+   `@needle-tools/three-animation-pointer` plugin (TRS43,
+   `src/loaders/gltf_animation_pointer.rs`, `tests/gltf_animation_pointer.rs`);
    `GLTFMeshStandardSGMaterial`, `Mesh`/`Points`/`Line` modes (everything is
    treated as `TRIANGLES`).
 6. **meshopt** (`EXT_meshopt_compression`, issue #173): a compressed bufferView
