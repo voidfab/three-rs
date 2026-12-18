@@ -796,6 +796,22 @@ mod webgpu_instancing_morph;
 #[allow(dead_code)]
 mod webgpu_skinning_instancing_individual;
 
+#[path = "../../examples/webgpu_custom_fog.rs"]
+#[allow(dead_code)]
+mod webgpu_custom_fog;
+
+#[path = "../../examples/webgpu_materials_envmaps_bpcem.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_envmaps_bpcem;
+
+#[path = "../../examples/webgpu_compute_birds.rs"]
+#[allow(dead_code)]
+mod webgpu_compute_birds;
+
+#[path = "../../examples/webgpu_materialx_noise.rs"]
+#[allow(dead_code)]
+mod webgpu_materialx_noise;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -6903,6 +6919,115 @@ fn webgpu_instancing_morph() {
 #[ignore = "locally graded on Metal (TRS39): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_skinning_instancing_individual`"]
 fn webgpu_skinning_instancing_individual() {
     local_rung!(webgpu_skinning_instancing_individual);
+}
+
+/// The attractors' film drags their gizmos as a user's mouse would (TRS38):
+/// it finds the first attractor's X or Z ring by hovering out from its
+/// centre, presses, and drags for three seconds. The gizmo turns the
+/// attractor, its `dragging-changed` listener holds the orbit controls off
+/// for the drag, and its `change` listener writes the attractor's new axis,
+/// `( 0, 1, 0 )` through its quaternion, into `attractorsRotationAxes`; the
+/// position is the page's, since a rotate gizmo turns and never moves.
+#[test]
+fn webgpu_tsl_compute_attractors_particles_film_drags_an_attractor() {
+    use webgpu_tsl_compute_attractors_particles as page;
+    let _gpu = gpu();
+    let step = 1.0 / 30.0;
+    let mut app = page::init();
+    page::animate(&mut app);
+    let axis_before = app.particles.attractors_rotation_axes.get(0);
+    let position_before = app.particles.attractors_positions.get(0);
+
+    let mut held = 0;
+    for _ in 0..105 {
+        page::film(&mut app, step);
+        if app.film_drag.is_some() {
+            held += 1;
+            assert!(
+                !app.controls.enabled,
+                "the orbit controls are off for the drag"
+            );
+        }
+        page::animate(&mut app);
+    }
+    assert!(
+        held >= 85,
+        "the film held the gizmo for {held} frames of 105"
+    );
+    assert!(
+        app.film_drag.is_none() && app.controls.enabled,
+        "released by 3.5 s"
+    );
+
+    let quaternion = app.attractors[0].reference.borrow().quaternion;
+    let mut up = three_rs::Vector3::new(0.0, 1.0, 0.0);
+    up.apply_quaternion(&quaternion);
+    let axis = app.particles.attractors_rotation_axes.get(0);
+    for (got, want) in axis.iter().zip([up.x, up.y, up.z]) {
+        assert!((f64::from(*got) - want).abs() < 1e-6, "{axis:?} vs {up:?}");
+    }
+    let turned: f32 = axis
+        .iter()
+        .zip(axis_before)
+        .map(|(a, b)| (a - b).abs())
+        .sum();
+    assert!(
+        turned > 0.2,
+        "the drag tilted the axis by {turned}: {axis_before:?} to {axis:?}"
+    );
+    assert_eq!(app.particles.attractors_positions.get(0), position_before);
+}
+
+/// `webgpu_custom_fog`: a [`TerrainGenerator`](three_rs::addons::generators::TerrainGenerator)
+/// mountain range carpeted by a half-million-tree
+/// [`ForestGenerator`](three_rs::addons::generators::ForestGenerator) forest,
+/// a `triNoise3D` cloud band lying in the valley as the page's own `fogNode`,
+/// lit by a 4096² shadowed sun and a baked `SkyMesh` environment. Three's own
+/// frame misses its reference on Metal (202 of 100000), so the page is graded
+/// against three's frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS38): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_custom_fog`"]
+fn webgpu_custom_fog() {
+    local_rung!(webgpu_custom_fog);
+}
+
+/// `webgpu_materials_envmaps_bpcem`: a brick room lit by a blue and a red
+/// `RectAreaLight`, its polished lava-tile floor reflecting a `CubeCamera`
+/// capture of the room through a material `envNode` that reads the PMREM
+/// along `getParallaxCorrectNormal( reflectVector, … )`, so the reflected
+/// walls sit where they are. Three's own frame misses its reference on Metal
+/// (2698 of 100000), so the page is graded against three's frame from the
+/// same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS38): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materials_envmaps_bpcem`"]
+fn webgpu_materials_envmaps_bpcem() {
+    local_rung!(webgpu_materials_envmaps_bpcem);
+}
+
+/// `webgpu_compute_birds`: 8192 birds steered by the boids rules in a compute
+/// kernel that loops over the whole flock per bird, drawn as one instanced
+/// three-triangle bird whose material is a `vertexNode` alone (the wings flap
+/// on the stored phase, the bird turns to its velocity), black in a white
+/// fog over a height-coloured sky. Three's own frame misses its reference on
+/// Metal (508 of 100000), so the page is graded against three's frame from
+/// the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS38): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_compute_birds`"]
+fn webgpu_compute_birds() {
+    local_rung!(webgpu_compute_birds);
+}
+
+/// `webgpu_materialx_noise`: 21 physical spheres coloured by MaterialX
+/// noises as their `colorNode` (Perlin, cell, Worley in both styles, fractal
+/// and the four `mx_unifiednoise` kinds, in 2D over `uv()` and in 3D over
+/// `normalWorld`, and a checkerboard hex-tiled by `MaterialXHextile`), each
+/// labelled in `TextGeometry`, in front of the Pisa HDR cube. Three's own
+/// frame misses its reference on Metal (154 of 100000), so the page is
+/// graded against three's frame from the same Mac.
+#[test]
+#[ignore = "locally graded on Metal (TRS38): three's own frame misses its reference; run by `node tools/metal-parity.mjs --local webgpu_materialx_noise`"]
+fn webgpu_materialx_noise() {
+    local_rung!(webgpu_materialx_noise);
 }
 
 /// Pages first graded in round TRS2 (FOX9-9e0511), on the Apple M2 Max on

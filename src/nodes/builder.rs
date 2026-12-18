@@ -621,6 +621,11 @@ pub(crate) struct BuildContext {
     /// `SpriteNodeMaterial` and `PointsNodeMaterial` override. `None` is the
     /// base class' `modelViewMatrix.mul( positionLocal ).xyz`.
     pub(crate) setup_position_view: Option<NodeRef>,
+    /// `builder.material.vertexNode` is set: `positionView` in the fragment
+    /// stage is then rebuilt from the interpolated clip-space position
+    /// (`Position.js`), since `positionLocal` says nothing of where a custom
+    /// vertex node put the vertex.
+    pub(crate) material_vertex_node: bool,
     /// `setupClearcoatNormal`: `MeshPhysicalNodeMaterial.setup()`'s clearcoat
     /// lobe normal, the clearcoat twin of `setup_normal`.
     pub(crate) setup_clearcoat_normal: Option<NodeRef>,

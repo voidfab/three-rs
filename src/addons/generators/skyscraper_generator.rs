@@ -1682,7 +1682,7 @@ fn js_or_one(x: f64) -> f64 {
 /// `Math.hypot( ...values )` as V8 computes it: every value scaled by the
 /// largest magnitude, the squares summed with Kahan compensation, the square
 /// root scaled back — not libm's `hypot`, which can land an ulp away.
-fn js_hypot(values: &[f64]) -> f64 {
+pub(super) fn js_hypot(values: &[f64]) -> f64 {
     let mut max = 0.0f64;
     for &value in values {
         let a = value.abs();

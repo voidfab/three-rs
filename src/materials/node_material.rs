@@ -641,7 +641,14 @@ fn setup_overridden(
     with_material_normal(normal, material.flat_shading, material.side, || {
         with_clearcoat_normal(clearcoat_normal, || {
             with_material_values(metalness_value, roughness_value, || {
-                with_material_position_view(position_view, || setup_inner(material, ctx, fog))
+                with_material_position_view(position_view, || {
+                    // `builder.material.vertexNode`, what `positionView`
+                    // branches on in the fragment stage.
+                    let _vertex_node = crate::nodes::builder::push_context(|cx| {
+                        cx.material_vertex_node = material.vertex_node.is_some();
+                    });
+                    setup_inner(material, ctx, fog)
+                })
             })
         })
     })
@@ -1928,10 +1935,17 @@ fn setup_standard(
     // lightsNode.getScope().hasLights ) )`. With neither, `setupOutgoingLight()`
     // stands as it is: `DiffuseColor.rgb`.
     let scene_lighting = material.lights && !ctx.lighting_disabled;
+    // `this.envNode || ( this.envMap ? pmremTexture( this.envMap ) : null )`.
     let material_environment = material
-        .pmrem_env
+        .env_node
         .clone()
-        .map(environment::Environment::Pmrem);
+        .map(environment::Environment::Node)
+        .or_else(|| {
+            material
+                .pmrem_env
+                .clone()
+                .map(environment::Environment::Pmrem)
+        });
     let environment = material_environment
         .as_ref()
         .or(ctx.environment.as_ref())

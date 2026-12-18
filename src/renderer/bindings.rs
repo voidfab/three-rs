@@ -31,6 +31,14 @@ use crate::textures::{MinFilter, TextureFilter, Wrapping};
 /// n-th such draw gets the n-th buffer. Across passes sharing is safe — each
 /// pass is its own submit, and the queue applies the next pass's writes after
 /// the previous pass has read its own.
+///
+/// `program` keeps one draw's buffers apart under two programs, as a kernel's
+/// are (`SlotOwner::Compute`): three keys a render object by its pass's render
+/// context, so the scene background an MRT pass draws (whose `positionView`
+/// member reads `cameraProjectionMatrixInverse`, `webgpu_deferred`) and the
+/// one a plain pass draws never share a binding. Sharing one slot, the larger
+/// group regrew the buffer on the first frame and the smaller one's bind group
+/// was made again on the second (TRS38).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct DrawKey {
     /// `Object3D.id`; `None` for the renderer's own draws (quad, background,
@@ -41,6 +49,8 @@ pub(super) struct DrawKey {
     /// stable across frames where the per-frame clone's is not.
     pub material: usize,
     pub variant: u64,
+    /// The program's cache key (`NodeProgram::cache_key`).
+    pub program: u64,
     pub occurrence: u32,
 }
 
@@ -393,6 +403,7 @@ mod tests {
             geometry: 7,
             material,
             variant: 0,
+            program: 0,
             occurrence: 0,
         }
     }
@@ -412,6 +423,23 @@ mod tests {
         let mut next = Occurrences::default();
         assert_eq!(next.next(draw(1, 2)), first);
         assert_eq!(next.next(draw(1, 2)), second);
+    }
+
+    #[test]
+    fn one_draw_under_two_programs_gets_two_slots() {
+        // `webgpu_deferred`'s background: the opaque pass draws it with an MRT
+        // program, a later pass with a plain one, each pass counting from
+        // zero.
+        let mrt = Occurrences::default().next(DrawKey {
+            program: 11,
+            ..draw(1, 2)
+        });
+        let plain = Occurrences::default().next(DrawKey {
+            program: 12,
+            ..draw(1, 2)
+        });
+        assert_eq!((mrt.occurrence, plain.occurrence), (0, 0));
+        assert_ne!(mrt, plain);
     }
 
     #[test]

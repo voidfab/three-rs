@@ -173,6 +173,48 @@ have their own sections after the release they ship with. The format follows [Ke
   `TransformControls` rotate gizmo, the first page that draws the gizmo
   (three 2093 of 100000 against its reference, the port the same 2093 and
   0 against three's frame). In the pages crate and the viewer.
+- **A settable `uniformArray`** (TRS38): `UniformArray::set( i, value )`
+  writes element `i` as a page's `array[ i ].copy( value )` does, and the
+  next render or compute that binds the array reads it (`get( i )`, `len()`
+  beside it). `webgpu_tsl_compute_attractors_particles` wires its gizmos'
+  `change` and `dragging-changed` listeners with it (`pointer_down`,
+  `pointer_move`, `pointer_up` for a host with a pointer); its film drags
+  the attractors. `BufferSource::UniformArray` holds `UniformArrayValues`
+  in place of an `Rc<Vec<f32>>`.
+- **`TerrainGenerator` and `ForestGenerator`** (TRS38): three's terrain
+  addon (seeded value noise, erosion, valley bias, the slope and height
+  colour ramp) and the forest scatter that plants instanced trees on it,
+  ported with three's float rounding; `tests/addons_terrain_generator.rs`
+  checks positions, colours, slopes and the forest's matrices against
+  `tools/terrain_reference.mjs` (a committed fixture, and three live when
+  `THREE_JS_DIR` is set). `BufferGeometryUtils.mergeVertices` came with
+  them (`merge_vertices`).
+- **A material's `envNode`** (TRS38): `Material::env_node` lights a
+  material from its own `EnvironmentNode` in place of the scene's
+  environment, as three's `material.envNode` does (a box-projected cube
+  camera reflection, say); `tests/renderer_material_env_node.rs`.
+- **`MaterialXHextile`** (TRS38): `mx_hextile_coord()` and
+  `mx_hextile_compute_blend_weights()`, three's MaterialX hex tiling as a
+  node graph (three tiles around each coordinate, each rotated, scaled and
+  offset by a hash, blended by luminance), node for node.
+- **`webgpu_custom_fog`** (TRS38), locally graded: a generated mountain
+  range under half a million instanced trees, a `triNoise3D` cloud band as
+  the page's own `fogNode` (three 202 of 100000 against its reference, the
+  port the same 202 and 0 against three's frame). In the pages crate (film:
+  the first-person glide) and the viewer.
+- **`webgpu_materials_envmaps_bpcem`** (TRS38), locally graded: a brick room
+  lit by two `RectAreaLight`s, its floor reflecting a `CubeCamera` capture
+  through a box-projected material `envNode` (three 2698 of 100000 against
+  its reference, the port 36 against three's frame). In the pages crate and
+  the viewer.
+- **`webgpu_compute_birds`** (TRS38), locally graded: 8192 boids flocking in
+  a compute kernel, each bird placed by its material's `vertexNode` (three
+  508 of 100000 against its reference, the port the same 508 and 0 against
+  three's frame, to the bit). In the pages crate and the viewer.
+- **`webgpu_materialx_noise`** (TRS38), locally graded: 21 spheres coloured
+  by MaterialX noises and a hex-tiled checkerboard, labelled in
+  `TextGeometry` (three 154 of 100000 against its reference, the port the
+  same 154 and 0 against three's frame). In the pages crate and the viewer.
 - The KTX2 oracle's Apple profile (TRS32): `tests/ktx2_loader.rs` and
   `tools/ktx2_reference.mjs` also run the device that presents BC, ETC2 and
   ASTC at once, as Apple silicon does on Metal, where three's worker ranks
@@ -806,7 +848,18 @@ have their own sections after the release they ship with. The format follows [Ke
   held; the port held a fresh shadow there. It now holds it in a
   private var assigned inside the frustum (`webgpu_volume_lighting`'s
   apex, 474 pixels).
-
+- **The fog over a material with a `vertexNode`** (TRS38): in the fragment
+  stage `positionView` is rebuilt from the interpolated clip-space position,
+  as three's `Position.js` does when `material.vertexNode` is set, so the fog
+  reads where the vertex node put the surface rather than where
+  `positionLocal` is (`webgpu_compute_birds`' birds were all one grey);
+  `tests/renderer_vertex_node_fog.rs`.
+- **One draw under two programs keeps two sets of buffers** (TRS38): a draw's
+  per-draw buffers are keyed by its program too, as a kernel's are, so the
+  scene background an MRT pass draws and the one a plain pass draws no longer
+  share a slot whose group sizes differ (`webgpu_deferred` made a bind group
+  on its second frame once the MRT background read
+  `cameraProjectionMatrixInverse`).
 - **`VolumeNodeMaterial`** (TRS35): the ray's point overrides
   `positionWorld` as well as `positionView`, so a spot light's `map` or an
   IES profile inside the volume is projected from the ray, not from the

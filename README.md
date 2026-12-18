@@ -520,6 +520,10 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_instancing_morph` | 2350 of 100000 (the port's frame misses the reference by the same 2350) | 0 of 100000 (pass; 0 at any RGB difference) |
 | `webgpu_skinning_instancing_individual` | 177 of 100000 (the port's frame misses the reference by the same 177) | 1 of 100000 (pass; 364 at any RGB difference; 0 and 20 at the round's first run) |
 | `webgpu_loader_texture_ktx2` | 651 of 100000 (three's frame carries the page's DOM: ten headings, descriptions and sixteen file labels over the canvas) | **canvas only**: 0 of 100000 against three's canvas alone, the page's other elements hidden by `visibility` (pass; 0 at any RGB difference); 4040 of 100000 against three's full frame, every pixel of it the DOM (TRS39) |
+| `webgpu_custom_fog` | 202 of 100000 (the port's frame misses the reference by the same 202) | 0 of 100000 (pass) |
+| `webgpu_materials_envmaps_bpcem` | 2698 of 100000 | 36 of 100000 (pass) |
+| `webgpu_compute_birds` | 508 of 100000 (the port's frame misses the reference by the same 508) | 0 of 100000 (pass; 0 at any RGB difference) |
+| `webgpu_materialx_noise` | 154 of 100000 (the port's frame misses the reference by the same 154) | 0 of 100000 (pass; 5 at any RGB difference) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,
