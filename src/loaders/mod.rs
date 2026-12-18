@@ -8,6 +8,7 @@ mod exr_loader;
 mod fbx_loader;
 mod font_loader;
 mod gif;
+mod gltf_animation_pointer;
 mod gltf_camera;
 mod gltf_loader;
 mod hdr_cube_texture_loader;

@@ -157,6 +157,29 @@ fn write(buffer: &mut [f64], offset: usize, values: &[f64]) {
     buffer[offset..offset + values.len()].copy_from_slice(values);
 }
 
+/// The tracks `KHR_animation_pointer` names (`.materials.<name>.color`,
+/// `.lights.<name>.intensity`, `.cameras.<name>.fov`, `.nodes.<name>.position`)
+/// resolve through this: the `PropertyBinding.findNode` patch three's pointer
+/// plugin installs, with the binding beyond it. A [`SceneResolver`] a glTF
+/// hands out carries one (`Gltf::scene_resolver`); see
+/// `loaders::gltf_animation_pointer`.
+pub(crate) trait PointerResolver {
+    /// The binding for a parsed pointer track name, or `None` where three's
+    /// binding fails (a target or property it cannot find).
+    fn resolve(
+        &self,
+        scene: &SceneResolver,
+        parsed: &ParsedTrackName,
+    ) -> Option<Box<dyn BindingTarget>>;
+}
+
+/// The node names the patched `findNode` takes over.
+fn is_pointer_path(node_name: &str) -> bool {
+    [".materials.", ".nodes.", ".lights.", ".cameras."]
+        .iter()
+        .any(|prefix| node_name.starts_with(prefix))
+}
+
 /// `PropertyBinding`'s tree side: an `Object3D` root plus the side table of
 /// `morphTargetInfluences`, which this crate keeps beside the node rather than
 /// on it.
@@ -166,6 +189,8 @@ pub struct SceneResolver {
     skeleton: Option<Rc<RefCell<Skeleton>>>,
     /// `node.id` to that node's `morphTargetInfluences`.
     morph_target_influences: HashMap<u32, Rc<RefCell<Vec<f64>>>>,
+    /// The `KHR_animation_pointer` targets of the glTF this resolver is for.
+    pointer: Option<Rc<dyn PointerResolver>>,
 }
 
 impl SceneResolver {
@@ -175,7 +200,27 @@ impl SceneResolver {
             root,
             skeleton: None,
             morph_target_influences: HashMap::new(),
+            pointer: None,
         }
+    }
+
+    /// Resolve `KHR_animation_pointer` track names through `pointer`.
+    pub(crate) fn with_pointer(mut self, pointer: Rc<dyn PointerResolver>) -> Self {
+        self.pointer = Some(pointer);
+        self
+    }
+
+    /// The mixer's root.
+    pub(crate) fn root(&self) -> &ObjectRef {
+        &self.root
+    }
+
+    /// The `morphTargetInfluences` registered for `node`.
+    pub(crate) fn morph_target_influences(
+        &self,
+        node: &ObjectRef,
+    ) -> Option<Rc<RefCell<Vec<f64>>>> {
+        self.morph_target_influences.get(&node.borrow().id).cloned()
     }
 
     /// `root.skeleton`, so `findNode` can reach a bone that is not under the
@@ -240,6 +285,12 @@ fn search_node_subtree(children: &[ObjectRef], name: &str) -> Option<ObjectRef> 
 
 impl TargetResolver for SceneResolver {
     fn resolve(&mut self, parsed: &ParsedTrackName) -> Option<Box<dyn BindingTarget>> {
+        if let (Some(pointer), Some(name)) = (&self.pointer, parsed.node_name.as_deref()) {
+            if is_pointer_path(name) {
+                return pointer.clone().resolve(self, parsed);
+            }
+        }
+
         let mut node = self.find_node(parsed.node_name.as_deref())?;
 
         // `objectName`: three's `material`, `materials`, `bones` and `map`

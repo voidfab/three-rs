@@ -57,8 +57,16 @@
 //! `_COLOR_0` as its `instanceColor`; other custom instance attributes are
 //! not carried, and a skinned node stays a `SkinnedMesh`.
 //!
+//! `KHR_animation_pointer` channels become tracks on materials, lights,
+//! cameras and nodes, as three's `webgl_loader_gltf_animation_pointer` page
+//! gets them from the `@needle-tools/three-animation-pointer` plugin it
+//! registers; [`Gltf::scene_resolver`] binds them and
+//! [`Gltf::animated_camera`] reads an animated camera. See
+//! `gltf_animation_pointer.rs` for what the plugin does and where the port
+//! differs.
+//!
 //! Not ported (explicit TODOs): every other extension (among them
-//! `EXT_texture_avif` and `KHR_animation_pointer`), primitive-key geometry
+//! `EXT_texture_avif` and `KHR_node_visibility`), primitive-key geometry
 //! deduplication and the `groups` it implies, and
 //! `GLTFMeshStandardSGMaterial`.
 
@@ -75,6 +83,7 @@ use crate::error::{Error, GltfError};
 use crate::loaders::draco::{
     self, DracoArray, DracoArrayType, DracoAttribute, DracoPrimitive, Request as DracoRequest,
 };
+use crate::loaders::gltf_animation_pointer::{self, GltfPointerTargets, MaterialUse, PointerNames};
 use crate::loaders::gltf_camera::{self, CameraDef, GltfCamera};
 use crate::loaders::meshopt::{self, Filter as MeshoptFilter, Mode as MeshoptMode};
 use crate::loaders::{Ktx2Loader, TextureLoader};
@@ -507,6 +516,11 @@ pub struct Gltf {
     pub asset: Value,
     /// The parsed JSON, for anything not yet ported.
     pub json: Value,
+    /// One cell per camera node ([`scene_cameras`](Self::scene_cameras) and
+    /// [`cameras`](Self::cameras)), which `KHR_animation_pointer` tracks write
+    /// (`fov`, `near`, ...); [`animated_camera`](Self::animated_camera) reads
+    /// it.
+    camera_cells: Vec<(ObjectRef, Rc<RefCell<GltfCamera>>)>,
 }
 
 impl Gltf {
@@ -532,7 +546,49 @@ impl Gltf {
             );
         }
 
-        resolver
+        // `KHR_animation_pointer`: which meshes hold which material (shared
+        // in three by every mesh with the same glTF material and
+        // `assignFinalMaterial` variant), and the camera cells.
+        let materials = self
+            .primitives
+            .iter()
+            .filter_map(|primitive| {
+                let index = primitive.material?;
+                let geometry = &primitive.geometry;
+                Some(MaterialUse {
+                    node: primitive.node.clone(),
+                    name: self.materials.get(index)?.name.clone(),
+                    key: (
+                        index,
+                        !geometry.has_attribute("tangent"),
+                        geometry.has_attribute("color"),
+                        !geometry.has_attribute("normal"),
+                    ),
+                })
+            })
+            .collect();
+        resolver.with_pointer(Rc::new(GltfPointerTargets {
+            materials,
+            cameras: self.camera_cells.clone(),
+        }))
+    }
+
+    /// The camera at a scene-graph node with the values its
+    /// `KHR_animation_pointer` tracks last wrote (`fov`, `near`, `far`,
+    /// `zoom`, ...), its projection matrix brought up to date: three leaves
+    /// `updateProjectionMatrix()` to the page after `mixer.update()`, and
+    /// this is that call. Without such tracks it is [`camera`](Self::camera)'s.
+    pub fn animated_camera(&self, node: &ObjectRef) -> Option<GltfCamera> {
+        let (_, cell) = self
+            .camera_cells
+            .iter()
+            .find(|(camera_node, _)| ObjectRef::ptr_eq(camera_node, node))?;
+        let mut camera = cell.borrow().clone();
+        match &mut camera {
+            GltfCamera::Perspective(camera) => camera.update_projection_matrix(),
+            GltfCamera::Orthographic(ortho) => ortho.camera.update_projection_matrix(),
+        }
+        Some(camera)
     }
 
     /// The camera at a scene-graph node: the [`GltfCamera`] whose node it is,
@@ -1176,7 +1232,7 @@ impl GltfLoader {
             }
         }
 
-        let (cameras, scene_cameras, lights) =
+        let (cameras, scene_cameras, lights, light_objects) =
             self.load_cameras_and_lights(&node_defs, &nodes, &joints, &names)?;
 
         // parent/child wiring, after the meshes: `loadMesh` puts a
@@ -1279,7 +1335,38 @@ impl GltfLoader {
             skinned_meshes.push(node);
         }
 
-        let animations = self.load_animations(&nodes, &primitives)?;
+        // `KHR_animation_pointer` names a track after its target as the
+        // plugin finds it: a node, the glTF material's name, the light object
+        // `getDependency( 'light' )` gives (the node it became, for a light one
+        // node uses), the camera `getDependency( 'camera' )` gives.
+        let pointer_names = PointerNames {
+            nodes: &nodes,
+            materials: materials.iter().map(|m| m.name.clone()).collect(),
+            lights: light_objects
+                .iter()
+                .enumerate()
+                .map(|(index, object)| match object {
+                    Some(object) => object.borrow().name.clone(),
+                    None => names
+                        .lights
+                        .get(index)
+                        .cloned()
+                        .unwrap_or_else(|| format!("light_{index}")),
+                })
+                .collect(),
+            cameras: cameras.iter().map(GltfCamera::name).collect(),
+        };
+        let animations = self.load_animations(&nodes, &primitives, &pointer_names)?;
+
+        let mut camera_cells: Vec<(ObjectRef, Rc<RefCell<GltfCamera>>)> = Vec::new();
+        for camera in scene_cameras.iter().chain(&cameras) {
+            if !camera_cells
+                .iter()
+                .any(|(node, _)| ObjectRef::ptr_eq(node, camera.node()))
+            {
+                camera_cells.push((camera.node().clone(), Rc::new(RefCell::new(camera.clone()))));
+            }
+        }
 
         let scene_index = json_usize(&self.json, "scene").unwrap_or(0);
         let scene = scenes
@@ -1303,6 +1390,7 @@ impl GltfLoader {
             lights,
             asset: self.json.get("asset").cloned().unwrap_or(Value::Null),
             json: self.json.clone(),
+            camera_cells,
         })
     }
 
@@ -1470,6 +1558,9 @@ impl GltfLoader {
 
         let mut cameras: Vec<Option<GltfCamera>> = vec![None; camera_defs.len()];
         let mut originals: Vec<Option<ObjectRef>> = vec![None; light_defs.len()];
+        // The light `getDependency( 'light', i )` resolves to when one node
+        // uses it: that node's light object.
+        let mut light_objects: Vec<Option<ObjectRef>> = vec![None; light_defs.len()];
         let mut scene_cameras = Vec::new();
         let mut lights = Vec::new();
 
@@ -1521,6 +1612,7 @@ impl GltfLoader {
             }
 
             if let Some(light_index) = light {
+                let instance = names.light_instance[index].is_some();
                 let made = match names.light_instance[index] {
                     None => load_light(light_index)?,
                     Some(k) => {
@@ -1538,16 +1630,20 @@ impl GltfLoader {
                         clone
                     }
                 };
-                if alone {
+                let object = if alone {
                     gltf_camera::adopt(node, &made);
                     if !node_named {
                         node.borrow_mut().name = made.borrow().name.clone();
                     }
-                    lights.push(node.clone());
+                    node.clone()
                 } else {
                     node.add(&made);
-                    lights.push(made);
+                    made
+                };
+                if !instance {
+                    light_objects[light_index] = Some(object.clone());
                 }
+                lights.push(object);
             }
         }
 
@@ -1567,7 +1663,7 @@ impl GltfLoader {
             })
             .collect();
 
-        Ok((cameras, scene_cameras, lights))
+        Ok((cameras, scene_cameras, lights, light_objects))
     }
 
     /// `GLTFParser.createUniqueName`.
@@ -3085,6 +3181,7 @@ impl GltfLoader {
         &self,
         nodes: &[ObjectRef],
         primitives: &[GltfPrimitive],
+        pointer_names: &PointerNames<'_>,
     ) -> Result<Vec<AnimationClip>, Error> {
         // `object.morphTargetInfluences`: set on a mesh whose geometry has
         // morph attributes, which here is a primitive node with influences.
@@ -3133,6 +3230,44 @@ impl GltfLoader {
                 let Some(target) = channel.get("target") else {
                     continue;
                 };
+
+                // `GLTFAnimationPointerExtension.loadAnimation`: a channel whose
+                // target is a `KHR_animation_pointer` makes its tracks there.
+                if let Some(pointer) = gltf_animation_pointer::channel_pointer(target) {
+                    let Some(mapped) = gltf_animation_pointer::map_pointer(pointer) else {
+                        continue;
+                    };
+                    let Some(pointer_target) = pointer_names.target(&mapped) else {
+                        continue;
+                    };
+                    let input = json_usize(sampler, "input").ok_or(GltfError::MissingField {
+                        what: "sampler input",
+                    })?;
+                    let output = json_usize(sampler, "output").ok_or(GltfError::MissingField {
+                        what: "sampler output",
+                    })?;
+                    let (times, _) = self.accessor(input)?;
+                    let (mut values, item_size) = self.accessor(output)?;
+                    if self.json["accessors"][output]["normalized"] == true {
+                        for value in &mut values {
+                            *value = f64::from(*value as f32);
+                        }
+                    }
+                    let interpolation = sampler
+                        .get("interpolation")
+                        .and_then(Value::as_str)
+                        .unwrap_or("LINEAR");
+                    tracks.extend(gltf_animation_pointer::pointer_tracks(
+                        &mapped,
+                        &pointer_target,
+                        &times,
+                        &values,
+                        item_size,
+                        interpolation,
+                    ));
+                    continue;
+                }
+
                 let Some(node_index) = json_usize(target, "node") else {
                     continue;
                 };
@@ -3236,9 +3371,15 @@ impl GltfLoader {
     }
 }
 
-/// `gltf.cameras`, the cameras in the scene graph and the light nodes, as
+/// `gltf.cameras`, the cameras in the scene graph, the light nodes and, per
+/// light definition, the light object one node's use made, as
 /// [`GltfLoader::load_cameras_and_lights`] builds them.
-type CamerasAndLights = (Vec<GltfCamera>, Vec<GltfCamera>, Vec<ObjectRef>);
+type CamerasAndLights = (
+    Vec<GltfCamera>,
+    Vec<GltfCamera>,
+    Vec<ObjectRef>,
+    Vec<Option<ObjectRef>>,
+);
 
 /// What [`GltfLoader::reserve_names`] settles: every name `createUniqueName`
 /// hands out, by node, scene and mesh use.
@@ -3477,6 +3618,7 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
     "EXT_meshopt_compression",
     "EXT_texture_webp",
     "EXT_mesh_gpu_instancing",
+    "KHR_animation_pointer",
     "KHR_draco_mesh_compression",
     "KHR_lights_punctual",
     "KHR_materials_anisotropy",
