@@ -1,0 +1,333 @@
+{
+	"asset": {
+		"version": "2.0",
+		"copyright": "Asset \u00a9 2024 Darmstadt Graphics Group GmbH, CC BY 4.0 International, created by Eric Chadwick. Khronos logo \u00a9 2015, Khronos Group. glTF logo \u00a9 2017, Khronos Group. DGG logo \u00a9 2020, Darmstadt Graphics Group GmbH.",
+		"generator": "three-rs: Khronos glTF-Sample-Assets 6927e3f7 PotOfCoalsAnimationPointer, cut to its animation, materials and nodes (meshes are stand-in triangles; textures dropped)"
+	},
+	"extensionsUsed": [
+		"KHR_animation_pointer",
+		"KHR_materials_clearcoat",
+		"KHR_materials_specular",
+		"KHR_materials_transmission",
+		"KHR_materials_volume",
+		"KHR_texture_transform"
+	],
+	"extensionsRequired": [
+		"KHR_materials_specular",
+		"KHR_materials_transmission",
+		"KHR_materials_volume",
+		"KHR_texture_transform"
+	],
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0,
+				1,
+				2
+			]
+		}
+	],
+	"nodes": [
+		{
+			"matrix": [
+				1.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				-1.0,
+				0.0,
+				0.0,
+				1.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				1.0
+			],
+			"mesh": 0,
+			"name": "HotCoals"
+		},
+		{
+			"matrix": [
+				1.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				-1.0,
+				0.0,
+				0.0,
+				1.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				1.0
+			],
+			"mesh": 1,
+			"name": "CopperPot"
+		},
+		{
+			"matrix": [
+				-1.0,
+				0.0,
+				8.742277657347586e-08,
+				0.0,
+				8.742277657347586e-08,
+				0.0,
+				1.0,
+				0.0,
+				0.0,
+				1.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				1.0
+			],
+			"mesh": 2,
+			"name": "HeatDome"
+		}
+	],
+	"meshes": [
+		{
+			"name": "HotCoals",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1
+					},
+					"material": 0
+				}
+			]
+		},
+		{
+			"name": "CopperPot",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1
+					},
+					"material": 1
+				}
+			]
+		},
+		{
+			"name": "HeatDome",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1
+					},
+					"material": 2
+				}
+			]
+		}
+	],
+	"materials": [
+		{
+			"emissiveFactor": [
+				1.0,
+				1.0,
+				1.0
+			],
+			"name": "HotCoals",
+			"pbrMetallicRoughness": {
+				"metallicFactor": 0.0,
+				"roughnessFactor": 0.89999
+			}
+		},
+		{
+			"extensions": {
+				"KHR_materials_clearcoat": {
+					"clearcoatFactor": 1.0
+				}
+			},
+			"name": "CopperPot",
+			"pbrMetallicRoughness": {}
+		},
+		{
+			"extensions": {
+				"KHR_materials_specular": {
+					"specularColorFactor": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"specularFactor": 0.0
+				},
+				"KHR_materials_transmission": {
+					"transmissionFactor": 1.0
+				},
+				"KHR_materials_volume": {
+					"thicknessFactor": 0.01999
+				}
+			},
+			"name": "HeatDome",
+			"pbrMetallicRoughness": {
+				"metallicFactor": 0.0,
+				"roughnessFactor": 0.0
+			}
+		}
+	],
+	"animations": [
+		{
+			"channels": [
+				{
+					"sampler": 0,
+					"target": {
+						"extensions": {
+							"KHR_animation_pointer": {
+								"pointer": "/materials/2/normalTexture/extensions/KHR_texture_transform/rotation"
+							}
+						},
+						"path": "pointer"
+					}
+				},
+				{
+					"sampler": 1,
+					"target": {
+						"extensions": {
+							"KHR_animation_pointer": {
+								"pointer": "/materials/2/extensions/KHR_materials_volume/thicknessTexture/extensions/KHR_texture_transform/rotation"
+							}
+						},
+						"path": "pointer"
+					}
+				}
+			],
+			"samplers": [
+				{
+					"input": 2,
+					"interpolation": "LINEAR",
+					"output": 3
+				},
+				{
+					"input": 4,
+					"interpolation": "LINEAR",
+					"output": 5
+				}
+			]
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3",
+			"min": [
+				0,
+				0,
+				0
+			],
+			"max": [
+				0.1,
+				0.1,
+				0
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 3,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 3,
+			"type": "SCALAR",
+			"min": [
+				0.0
+			],
+			"max": [
+				4.0
+			]
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5126,
+			"count": 3,
+			"type": "SCALAR",
+			"min": [
+				0.0
+			],
+			"max": [
+				6.2831854820251465
+			]
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5126,
+			"count": 2,
+			"type": "SCALAR",
+			"min": [
+				0.0
+			],
+			"max": [
+				4.0
+			]
+		},
+		{
+			"bufferView": 5,
+			"componentType": 5126,
+			"count": 2,
+			"type": "SCALAR",
+			"min": [
+				0.0
+			],
+			"max": [
+				6.2831854820251465
+			]
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteOffset": 0,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 36,
+			"byteLength": 36
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 72,
+			"byteLength": 12
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 84,
+			"byteLength": 12
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 96,
+			"byteLength": 8
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 104,
+			"byteLength": 8
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 112,
+			"uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAzczMPQAAAAAAAAAAAAAAAM3MzD0AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAEAAAIBAAAAAANsPSUDbD8lAAAAAAAAAgEDbD8lAAAAAAA=="
+		}
+	]
+}

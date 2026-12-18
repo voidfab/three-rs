@@ -137,6 +137,22 @@ fn describe(gltf: &Gltf, node: &ObjectRef) -> Value {
                 .as_ref()
                 .map_or(Value::Null, |color| json!(color.array().to_vec())),
         );
+        // The custom instance attributes on the geometry's copy.
+        let mut attributes = Map::new();
+        for (name, attribute) in instanced.mesh.geometry.attributes() {
+            if !attribute.is_instanced() {
+                continue;
+            }
+            let values: Vec<f64> = (0..attribute.count())
+                .flat_map(|i| (0..attribute.item_size).map(move |c| (i, c)))
+                .map(|(i, c)| attribute.get_component(i, c))
+                .collect();
+            attributes.insert(
+                name.to_string(),
+                json!({ "itemSize": attribute.item_size, "values": values }),
+            );
+        }
+        out.insert("instanceAttributes".into(), Value::Object(attributes));
     } else if let Some(primitive) = gltf.primitive(node) {
         let influences = primitive.morph_target_influences.borrow();
         if !influences.is_empty() {
@@ -339,6 +355,34 @@ fn a_blender_shot_and_lamp_load_as_a_camera_and_a_light() {
     assert_eq!((light.light.intensity, light.distance), (40.0, 12.0));
     assert!((light.penumbra - (1.0 - 0.2 / 0.5)).abs() < 1e-12);
     assert_eq!(gltf.lights.len(), 10, "every light node in the graph");
+}
+
+/// `EXT_mesh_gpu_instancing`'s custom attributes land on a copy of the
+/// geometry, one element per instance: the mesh two nodes share keeps its own
+/// geometry clean, and `_COLOR_0` stays `instanceColor`.
+#[test]
+fn custom_instance_attributes_go_on_a_copy_of_the_geometry() {
+    let gltf = GltfLoader::load(root().join("tests/gltf/extensions.gltf")).unwrap();
+    let tufts = gltf.scene.get_object_by_name("Tufts").unwrap();
+    let object = tufts.borrow();
+    let instanced = object.payload.instanced_mesh().expect("an InstancedMesh");
+    let id = instanced
+        .mesh
+        .geometry
+        .get_attribute("_ID")
+        .expect("the _ID attribute");
+    assert!(id.is_instanced());
+    assert_eq!((id.count(), id.item_size), (3, 1));
+    assert_eq!(id.get_component(2, 0), 11.0);
+    assert!(instanced.instance_color.is_some());
+    assert!(instanced.mesh.geometry.get_attribute("_COLOR_0").is_none());
+    assert!(instanced.mesh.geometry.get_attribute("position").is_some());
+
+    let source = &gltf.primitive(&tufts).expect("the primitive").geometry;
+    assert!(
+        source.get_attribute("_ID").is_none(),
+        "the shared geometry is untouched"
+    );
 }
 
 /// A file that lists `KHR_lights_punctual` in `extensionsRequired` loads, as

@@ -880,7 +880,17 @@
 						0.25,
 						0.5,
 						0.10000000149011612
-					]
+					],
+					"instanceAttributes": {
+						"_ID": {
+							"itemSize": 1,
+							"values": [
+								7,
+								3,
+								11
+							]
+						}
+					}
 				},
 				{
 					"name": "Blade_instance_1",
@@ -937,7 +947,18 @@
 						0,
 						1
 					],
-					"instanceColor": null
+					"instanceColor": null,
+					"instanceAttributes": {
+						"_FEATURE_WEIGHT": {
+							"itemSize": 2,
+							"values": [
+								0.25,
+								0.75,
+								1,
+								0.5
+							]
+						}
+					}
 				}
 			]
 		],
@@ -11964,7 +11985,8 @@
 						0.1850563883781433,
 						0.5462105870246887,
 						0.12412412464618683
-					]
+					],
+					"instanceAttributes": {}
 				},
 				{
 					"name": "Hopper",
@@ -15302,7 +15324,8 @@
 						10,
 						1
 					],
-					"instanceColor": null
+					"instanceColor": null,
+					"instanceAttributes": {}
 				}
 			]
 		],
