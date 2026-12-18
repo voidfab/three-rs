@@ -23810,6 +23810,342 @@
 					"emissiveIntensity": 1,
 					"emissiveMap": null
 				}
+			],
+			[
+				"StarsA0",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA1",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA2",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA3",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA4",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA5",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA6",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA7",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA8",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA9",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA10",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsA11",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB0",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB1",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB2",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB3",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB4",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB5",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB6",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB7",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
+			],
+			[
+				"StarsB8",
+				{
+					"name": "Star",
+					"type": "MeshBasicMaterial",
+					"color": [
+						1,
+						0.95,
+						0.8
+					],
+					"opacity": 1,
+					"alphaTest": 0,
+					"aoMapIntensity": 1,
+					"map": null
+				}
 			]
 		],
 		"visible": [
@@ -23863,6 +24199,98 @@
 			],
 			[
 				"Mist",
+				true
+			],
+			[
+				"StarsA",
+				true
+			],
+			[
+				"StarsA0",
+				true
+			],
+			[
+				"StarsA1",
+				true
+			],
+			[
+				"StarsA2",
+				true
+			],
+			[
+				"StarsA3",
+				true
+			],
+			[
+				"StarsA4",
+				true
+			],
+			[
+				"StarsA5",
+				true
+			],
+			[
+				"StarsA6",
+				true
+			],
+			[
+				"StarsA7",
+				true
+			],
+			[
+				"StarsA8",
+				true
+			],
+			[
+				"StarsA9",
+				true
+			],
+			[
+				"StarsA10",
+				true
+			],
+			[
+				"StarsA11",
+				true
+			],
+			[
+				"StarsB",
+				true
+			],
+			[
+				"StarsB0",
+				true
+			],
+			[
+				"StarsB1",
+				true
+			],
+			[
+				"StarsB2",
+				true
+			],
+			[
+				"StarsB3",
+				true
+			],
+			[
+				"StarsB4",
+				true
+			],
+			[
+				"StarsB5",
+				true
+			],
+			[
+				"StarsB6",
+				true
+			],
+			[
+				"StarsB7",
+				true
+			],
+			[
+				"StarsB8",
 				true
 			],
 			[
@@ -26102,6 +26530,262 @@
 								]
 							]
 						]
+					},
+					{
+						"name": ".nodes.StarsA.visible",
+						"type": "bool",
+						"valueSize": 1,
+						"times": [
+							0,
+							3,
+							5,
+							8
+						],
+						"samples": [
+							[
+								-0.25,
+								[
+									0
+								]
+							],
+							[
+								0,
+								[
+									0
+								]
+							],
+							[
+								0.75,
+								[
+									0
+								]
+							],
+							[
+								1.5,
+								[
+									0
+								]
+							],
+							[
+								2.25,
+								[
+									0
+								]
+							],
+							[
+								3,
+								[
+									1
+								]
+							],
+							[
+								3.5,
+								[
+									1
+								]
+							],
+							[
+								4,
+								[
+									1
+								]
+							],
+							[
+								4.5,
+								[
+									1
+								]
+							],
+							[
+								5,
+								[
+									0
+								]
+							],
+							[
+								5.75,
+								[
+									0
+								]
+							],
+							[
+								6.5,
+								[
+									0
+								]
+							],
+							[
+								7.25,
+								[
+									0
+								]
+							],
+							[
+								8,
+								[
+									0
+								]
+							],
+							[
+								8.3,
+								[
+									0
+								]
+							]
+						]
+					},
+					{
+						"name": ".nodes.StarsB.visible",
+						"type": "bool",
+						"valueSize": 1,
+						"times": [
+							0,
+							3.4000000953674316,
+							4,
+							4.199999809265137,
+							4.800000190734863,
+							8
+						],
+						"samples": [
+							[
+								-0.25,
+								[
+									0
+								]
+							],
+							[
+								0,
+								[
+									0
+								]
+							],
+							[
+								0.8500000238418579,
+								[
+									0
+								]
+							],
+							[
+								1.7000000476837158,
+								[
+									0
+								]
+							],
+							[
+								2.5500000715255737,
+								[
+									0
+								]
+							],
+							[
+								3.4000000953674316,
+								[
+									1
+								]
+							],
+							[
+								3.5500000715255737,
+								[
+									1
+								]
+							],
+							[
+								3.700000047683716,
+								[
+									1
+								]
+							],
+							[
+								3.850000023841858,
+								[
+									1
+								]
+							],
+							[
+								4,
+								[
+									0
+								]
+							],
+							[
+								4.049999952316284,
+								[
+									0
+								]
+							],
+							[
+								4.099999904632568,
+								[
+									0
+								]
+							],
+							[
+								4.1499998569488525,
+								[
+									0
+								]
+							],
+							[
+								4.199999809265137,
+								[
+									1
+								]
+							],
+							[
+								4.349999904632568,
+								[
+									1
+								]
+							],
+							[
+								4.5,
+								[
+									1
+								]
+							],
+							[
+								4.650000095367432,
+								[
+									1
+								]
+							],
+							[
+								4.800000190734863,
+								[
+									0
+								]
+							],
+							[
+								5.6000001430511475,
+								[
+									0
+								]
+							],
+							[
+								6.400000095367432,
+								[
+									0
+								]
+							],
+							[
+								7.200000047683716,
+								[
+									0
+								]
+							],
+							[
+								8,
+								[
+									0
+								]
+							],
+							[
+								8.3,
+								[
+									0
+								]
+							]
+						]
 					}
 				],
 				"mixed": [
@@ -26218,6 +26902,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -26470,6 +27196,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -26586,6 +27648,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -26838,6 +27942,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -26954,6 +28394,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -27206,6 +28688,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -27322,6 +29140,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -27574,6 +29434,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -27690,6 +29886,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -27942,6 +30180,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -28058,6 +30632,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -28310,6 +30926,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -28426,6 +31378,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -28678,6 +31672,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -28794,6 +32124,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -29046,6 +32418,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -29162,6 +32870,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -29414,6 +33164,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -29530,6 +33616,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
 							}
 						],
 						"materials": [
@@ -29782,6 +33910,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -29898,6 +34362,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -30150,6 +34656,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -30266,6 +35108,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
 							}
 						],
 						"materials": [
@@ -30518,6 +35402,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -30634,6 +35854,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 1
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -30886,6 +36148,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -31002,6 +36600,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -31254,6 +36894,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -31370,6 +37346,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -31622,6 +37640,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -31738,6 +38092,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -31990,6 +38386,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -32106,6 +38838,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -32358,6 +39132,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -32474,6 +39584,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -32726,6 +39878,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -32842,6 +40330,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -33094,6 +40624,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -33210,6 +41076,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -33462,6 +41370,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -33578,6 +41822,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -33830,6 +42116,342 @@
 									"emissiveIntensity": 1,
 									"emissiveMap": null
 								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
 							]
 						]
 					},
@@ -33946,6 +42568,48 @@
 								"near": 0.1,
 								"far": 100,
 								"zoom": 1
+							},
+							{
+								"name": "StarsA",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
+							},
+							{
+								"name": "StarsB",
+								"type": "Object3D",
+								"position": [
+									0,
+									0,
+									0
+								],
+								"quaternion": [
+									0,
+									0,
+									0,
+									1
+								],
+								"scale": [
+									1,
+									1,
+									1
+								],
+								"visible": 0
 							}
 						],
 						"materials": [
@@ -34197,6 +42861,342 @@
 									],
 									"emissiveIntensity": 1,
 									"emissiveMap": null
+								}
+							],
+							[
+								"StarsA0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA9",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA10",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsA11",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB0",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB1",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB2",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB3",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB4",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB5",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB6",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB7",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
+								}
+							],
+							[
+								"StarsB8",
+								{
+									"name": "Star",
+									"type": "MeshBasicMaterial",
+									"color": [
+										1,
+										0.95,
+										0.8
+									],
+									"opacity": 1,
+									"alphaTest": 0,
+									"aoMapIntensity": 1,
+									"map": null
 								}
 							]
 						]
