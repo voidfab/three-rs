@@ -175,7 +175,9 @@ fn lit_materials_with_no_light_draw_three_s_frame() {
     let scene = Rc::new(RefCell::new(scene));
     let camera = Rc::new(RefCell::new(camera));
     let mut pipeline = RenderPipeline::new();
-    pipeline.output_node = Some(three_rs::pass(scene, camera).texture_node("output"));
+    // The pass is kept alive for the render: its texture node does not own it.
+    let scene_pass = three_rs::pass(scene, camera);
+    pipeline.output_node = Some(scene_pass.texture_node("output"));
     pipeline.render(&mut renderer);
     let (_, _, pixels) = renderer.read_canvas_pixels().expect("canvas readback");
 
