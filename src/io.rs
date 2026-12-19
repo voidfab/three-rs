@@ -64,9 +64,11 @@ fn fetched(path: &Path) -> Option<Vec<u8>> {
 #[cfg(target_arch = "wasm32")]
 thread_local! {
     /// The bytes `preload` was given, keyed by the very path the loaders will
-    /// ask for. There is no normalisation: the shell builds its keys as
-    /// `three_js_dir().join(relative)`, which is how every example builds the
-    /// paths it hands a loader.
+    /// ask for: the shell builds its keys as `three_js_dir().join(relative)`,
+    /// which is how every example builds the paths it hands a loader. A path
+    /// a loader builds across folders (a MaterialX `fileprefix` of
+    /// `../../../Images/`) misses that key and is looked up again folded, the
+    /// way the manifest records it and a browser folds the URL it fetches.
     // Not a `const` initialiser: `HashMap::new()` is not a const fn, because
     // `RandomState` is not. One lazy initialisation per page is nothing.
     static PRELOADED: std::cell::RefCell<std::collections::HashMap<PathBuf, Vec<u8>>> =
@@ -154,7 +156,10 @@ fn read_inner(path: &Path) -> Result<Vec<u8>, Error> {
 #[cfg(target_arch = "wasm32")]
 fn read_inner(path: &Path) -> Result<Vec<u8>, Error> {
     PRELOADED
-        .with(|map| map.borrow().get(path).cloned())
+        .with(|map| {
+            let map = map.borrow();
+            map.get(path).or_else(|| map.get(&folded(path))).cloned()
+        })
         .ok_or_else(|| {
             Error::io(
                 path,
@@ -166,9 +171,39 @@ fn read_inner(path: &Path) -> Result<Vec<u8>, Error> {
         })
 }
 
+/// `path` with `.` dropped and each `..` folded into the folder before it,
+/// lexically (nothing is read), as the manifest generator records a path.
+#[cfg(any(target_arch = "wasm32", test))]
+fn folded(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            std::path::Component::CurDir => {}
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A MaterialX image named across folders folds to the path the manifest
+    /// records and the shell preloads.
+    #[test]
+    fn folds_parent_folders_lexically() {
+        assert_eq!(
+            folded(Path::new(
+                "/vendor/MaterialX/resources/Materials/Examples/StandardSurface/../../../Images/brass_color.jpg"
+            )),
+            PathBuf::from("/vendor/MaterialX/resources/Images/brass_color.jpg")
+        );
+        assert_eq!(folded(Path::new("a/./b/c")), PathBuf::from("a/b/c"));
+    }
 
     /// Recording is off by default, so an ordinary run allocates nothing.
     #[test]
