@@ -10,7 +10,10 @@
 //! whose channels a BGRA source fills in RGBA order by itself, alpha 1 as the
 //! copy path's. 8-bit unorm in, 8-bit unorm out: the texel's value comes
 //! back exactly, so the target holds what the copy path's upload would have
-//! put there (`tests/video_zero_copy.rs`).
+//! put there (`tests/video_zero_copy.rs`). A target tagged sRGB
+//! (`rgba8unorm-srgb`, a page's `colorSpace = SRGBColorSpace`) is written
+//! through an `rgba8unorm` view of it, so no transfer function touches the
+//! bytes; the renderer creates such a texture with that view format.
 //!
 //! It is a copy on the GPU, of a frame already in its memory: what replaces
 //! the copy on the CPU and the upload over the bus.
@@ -40,8 +43,9 @@ fn fs_keep(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
 }
 ";
 
-/// The format the pass writes: a `Texture`'s own (`Texture::new`).
-const TARGET: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+/// The format the pass writes: a `Texture`'s own (`Texture::new`), or the
+/// view of it without the sRGB tag.
+pub(crate) const TARGET: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 /// The pass's pipelines, made once per device.
 pub(crate) struct SurfacePass {
@@ -110,10 +114,16 @@ impl SurfacePass {
 
     /// Whether the pass can fill `target` from `frame`: a single-plane
     /// `bgra8unorm` frame (`PixelLayout::Rgba8`), an `rgba8unorm` target of
-    /// its size that can be rendered into.
-    pub(crate) fn fits(frame: &wgpu::Texture, target: &wgpu::Texture) -> bool {
+    /// its size that can be rendered into, or an `rgba8unorm-srgb` one
+    /// created with the `rgba8unorm` view format.
+    pub(crate) fn fits(
+        frame: &wgpu::Texture,
+        target: &wgpu::Texture,
+        view_formats: &[wgpu::TextureFormat],
+    ) -> bool {
         frame.format() == wgpu::TextureFormat::Bgra8Unorm
-            && target.format() == TARGET
+            && (target.format() == TARGET
+                || (target.format() == TARGET.add_srgb_suffix() && view_formats.contains(&TARGET)))
             && target
                 .usage()
                 .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
@@ -141,6 +151,7 @@ impl SurfacePass {
             }],
         });
         let view = target.create_view(&wgpu::TextureViewDescriptor {
+            format: Some(TARGET),
             base_mip_level: 0,
             mip_level_count: Some(1),
             ..Default::default()

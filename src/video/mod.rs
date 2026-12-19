@@ -49,7 +49,7 @@ mod avfoundation;
 mod blit;
 mod element;
 
-pub(crate) use blit::SurfacePass;
+pub(crate) use blit::{SurfacePass, TARGET as SURFACE_TARGET};
 pub use element::Video;
 
 /// How a decoded frame's pixels are laid out in [`VideoFrame::data`].

@@ -7733,6 +7733,15 @@ impl Renderer {
             usage |= wgpu::TextureUsages::STORAGE_BINDING;
         }
 
+        // A texture fed video frames shared with the GPU
+        // (`Texture::set_surface`) is written by a pass through an untagged
+        // view when it is tagged sRGB, which wgpu allows only when the
+        // texture names that view format at creation.
+        let view_formats = if texture.borrow().surface.is_some() {
+            surface_view_formats(format)
+        } else {
+            Vec::new()
+        };
         let gpu = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("three-rs texture"),
             size: wgpu::Extent3d {
@@ -7745,7 +7754,7 @@ impl Renderer {
             dimension: wgpu::TextureDimension::D2,
             format,
             usage,
-            view_formats: &[],
+            view_formats: &view_formats,
         });
 
         if !storage {
@@ -7797,7 +7806,9 @@ impl Renderer {
             let frame = surface
                 .textures(&self.device)
                 .and_then(|planes| planes.into_iter().next())
-                .filter(|frame| crate::video::SurfacePass::fits(frame, gpu));
+                .filter(|frame| {
+                    crate::video::SurfacePass::fits(frame, gpu, &surface_view_formats(gpu.format()))
+                });
             if let Some(frame) = frame {
                 let pass = self
                     .surface_pass
@@ -10358,6 +10369,18 @@ fn data3d_gpu_texture(device: &wgpu::Device, texture: &Data3DTexture) -> wgpu::T
         usage,
         view_formats: &[],
     })
+}
+
+/// The view formats a texture of `format` fed shared video frames is
+/// created with: its untagged twin when it is tagged sRGB, so the surface
+/// pass (`crate::video::SurfacePass`) writes its bytes through no transfer
+/// function.
+fn surface_view_formats(format: wgpu::TextureFormat) -> Vec<wgpu::TextureFormat> {
+    if format == crate::video::SURFACE_TARGET.add_srgb_suffix() {
+        vec![crate::video::SURFACE_TARGET]
+    } else {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]

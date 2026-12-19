@@ -805,7 +805,10 @@ impl Texture {
     ///
     /// The surface must be an RGBA frame ([`PixelLayout::Rgba8`]) of the
     /// texture's size, and the texture one the renderer owns, with the
-    /// default `rgba8unorm` format.
+    /// default `rgba8unorm` format or its sRGB twin (`colorSpace =
+    /// SRGBColorSpace`). A texture that held no surface when the renderer
+    /// first uploaded it and is tagged sRGB has no untagged view to write
+    /// through, so its surfaces are copied out instead.
     ///
     /// [`set_data`]: Self::set_data
     /// [`PixelLayout::Rgba8`]: crate::video::PixelLayout::Rgba8
@@ -826,9 +829,9 @@ impl Texture {
             "three-rs: set_surface on a texture the renderer does not own"
         );
         assert_eq!(
-            inner.format,
+            inner.format.remove_srgb_suffix(),
             wgpu::TextureFormat::Rgba8Unorm,
-            "three-rs: set_surface on a texture that is not rgba8unorm"
+            "three-rs: set_surface on a texture that is not rgba8unorm (or -srgb)"
         );
         inner.data = None;
         inner.surface = Some(surface);

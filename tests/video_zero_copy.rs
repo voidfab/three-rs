@@ -18,7 +18,9 @@
 //!   against `Texture::set_data` (TRS50's path: the rows flipped on the CPU
 //!   and written): the two GPU textures read back equal, frame after frame,
 //!   and the renderer counts each surface as shared, not copied, so a silent
-//!   fallback to the copy cannot pass for the new path.
+//!   fallback to the copy cannot pass for the new path. The textures are
+//!   tagged sRGB, as the video pages' are (`rgba8unorm-srgb`): the pass
+//!   writes through an untagged view, so the bytes are not converted.
 //!
 //! The last test (ignored; `THREE_RS_VIDEO_BENCH_CLIP` names a clip, TRS53
 //! used a 1080p `testsrc2`) times one frame's way from the decoder into the
@@ -32,6 +34,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use three_rs::geometries::plane_geometry;
+use three_rs::math::ColorSpace;
 use three_rs::nodes::tsl::texture;
 use three_rs::video::{self, PixelLayout, VideoDecoder, VideoFrame};
 use three_rs::{
@@ -251,6 +254,10 @@ fn a_texture_fed_surfaces_holds_the_texels_a_texture_fed_bytes_holds() {
     let by_bytes = Texture::new(width, height, Some(first.0.data.clone()));
     let by_surface = Texture::new(width, height, None);
     by_surface.set_surface(first.1.surface.clone().unwrap());
+    // as the video pages do (`colorSpace = SRGBColorSpace`): the texture is
+    // `rgba8unorm-srgb`, and the shared frame must still go in unconverted
+    by_bytes.set_color_space(ColorSpace::Srgb);
+    by_surface.set_color_space(ColorSpace::Srgb);
     let scenes = [
         scene_with(&by_bytes, width, height),
         scene_with(&by_surface, width, height),
