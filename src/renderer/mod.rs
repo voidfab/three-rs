@@ -2453,6 +2453,7 @@ impl Renderer {
             if material.transmission > 0.0 {
                 transmits = true;
                 transmits_back |= material.side == Side::Back
+                    || material.needs_double_pass()
                     || (material.transparent
                         && material.side == Side::Double
                         && !material.force_single_pass);
@@ -2466,18 +2467,50 @@ impl Renderer {
             texture: self.opaque_frame_texture(true, width, height),
         });
 
-        // `Renderer._renderScene()`'s two gated calls, plus
-        // `_renderObjectDirect()`'s split of a transparent `DoubleSide`
-        // material into a `BackSide` draw (pass id `'backSide'`) and a
-        // `FrontSide` one, per object and in list order. Note this is *not*
-        // `RenderList.transparentDoublePass`, which needs `transmission > 0`
-        // and draws the whole back-side list before the whole front-side one.
-        let mut draws: Vec<(&RenderItem, Option<Side>)> = Vec::new();
+        // `Renderer._renderScene()`'s two gated calls, then
+        // `_renderTransparents()`: when the list holds a transmissive
+        // `DoubleSide` material (`RenderList.transparentDoublePass`), every
+        // such item is drawn `BackSide` first (pass id `'backSide'`, the list
+        // in the transparent list's order, which is the double-pass list's
+        // own reverse-painter order), and only then the whole transparent
+        // list, those items now `FrontSide`. So the front-side copy of the
+        // frame, taken before the first front side that transmits, holds
+        // every back side. Any other transparent `DoubleSide` material is
+        // split by `renderObject()`: a `BackSide` draw then a `FrontSide` one,
+        // per object and in list order.
+        //
+        // The third field is whether the draw is a `renderObject()` call of
+        // its own, which runs the object's `onBeforeRender` (the second half
+        // of `renderObject()`'s split is not).
+        let mut draws: Vec<(&RenderItem, Option<Side>, bool)> = Vec::new();
         if self.opaque {
-            draws.extend(render_list.opaque.iter().map(|item| (item, None)));
+            draws.extend(render_list.opaque.iter().map(|item| (item, None, true)));
         }
         if self.transparent {
-            for item in &render_list.transparent {
+            // `needsDoublePass()` reads the item's own material, as
+            // `RenderList.push()` does, not the scene's override.
+            let double_pass: Vec<&RenderItem> = render_list
+                .transparent
+                .iter()
+                .filter(|item| {
+                    let object = item.node.borrow();
+                    item.material(&object).is_some_and(|m| m.needs_double_pass())
+                })
+                .collect();
+            let in_double_pass =
+                |item: &RenderItem| double_pass.iter().any(|d| std::ptr::eq(*d, item));
+            // `renderObject()` for one item, whose own material
+            // `_renderTransparents()` may have set to `pass_side`. With an
+            // override (or an outline pass's material) that side is the
+            // source's alone: the material drawn keeps its own side and
+            // splits by it.
+            let overridden = self.outline_selection.is_some() || scene.override_material.is_some();
+            let back_sides = double_pass.iter().map(|item| (*item, Some(Side::Back)));
+            let list = render_list
+                .transparent
+                .iter()
+                .map(|item| (item, in_double_pass(item).then_some(Side::Front)));
+            for (item, pass_side) in back_sides.chain(list) {
                 let object = item.node.borrow();
                 let material = match &self.outline_selection {
                     Some(selection) => match selection.material_for(&object) {
@@ -2490,6 +2523,11 @@ impl Renderer {
                         .or(item.material(&object))
                         .unwrap_or(&self.default_material),
                 };
+                if let (Some(side), false) = (pass_side, overridden) {
+                    drop(object);
+                    draws.push((item, Some(side), true));
+                    continue;
+                }
                 // `material.transparent === true && material.side ===
                 // DoubleSide && material.forceSinglePass === false`, after
                 // the override's `transparent` was set from the source's.
@@ -2504,10 +2542,10 @@ impl Renderer {
                     transparent && material.side == Side::Double && !material.force_single_pass;
                 drop(object);
                 if split {
-                    draws.push((item, Some(Side::Back)));
-                    draws.push((item, Some(Side::Front)));
+                    draws.push((item, Some(Side::Back), true));
+                    draws.push((item, Some(Side::Front), false));
                 } else {
-                    draws.push((item, None));
+                    draws.push((item, None, true));
                 }
             }
         }
@@ -2516,7 +2554,7 @@ impl Renderer {
         // render item *before* `renderObject()` splits a `DoubleSide`
         // material in two — so both halves go, or neither.
         if let Some(oit) = self.oit {
-            draws.retain(|(item, _)| {
+            draws.retain(|(item, _, _)| {
                 let object = item.node.borrow();
                 let material = scene
                     .override_material
@@ -2534,7 +2572,7 @@ impl Renderer {
         let hooked = self.hooked_items(&draws);
         self.call_object_hooks(&hooked, scene, camera, false);
 
-        for (item, side) in draws {
+        for (item, side, _) in draws {
             let object = item.node.borrow();
             // `renderItem.geometry` / `renderItem.material` — a `Mesh`, an
             // `InstancedMesh` or a `Line`, all of which `_projectObject()`
@@ -3057,17 +3095,19 @@ impl Renderer {
     }
 
     /// The items of this pass whose object has an `on_before_render` or
-    /// `on_after_render`, once each (a split `DoubleSide` item is two draws
-    /// but one `renderObject()` call), with the group the draw uses. Skips
-    /// what the outline pass's render-object function does not draw.
+    /// `on_after_render`, once per `renderObject()` call (a split
+    /// `DoubleSide` item is two draws but one call; a transmissive
+    /// `DoubleSide` one is two calls, one per half of the double pass), with
+    /// the group the draw uses. Skips what the outline pass's render-object
+    /// function does not draw.
     #[inline(never)]
     fn hooked_items(
         &self,
-        draws: &[(&RenderItem, Option<Side>)],
+        draws: &[(&RenderItem, Option<Side>, bool)],
     ) -> Vec<(ObjectRef, Option<Group>)> {
         let mut hooked = Vec::new();
-        for (item, side) in draws {
-            if *side == Some(Side::Front) {
+        for (item, _, call) in draws {
+            if !call {
                 continue;
             }
             let object = item.node.borrow();
