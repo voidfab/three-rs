@@ -28,6 +28,7 @@ use crate::textures::{
 
 pub use super::node::{Interpolation, TextureSource};
 
+mod curl_noise;
 mod depth_aware_blur;
 mod gpgpu;
 mod lighting;
@@ -36,6 +37,7 @@ mod specular_helpers;
 mod utils;
 mod voronoi_noise;
 mod wrappers;
+pub use curl_noise::{curl_noise, permute, snoise, snoise_vec3};
 pub use depth_aware_blur::depth_aware_blur;
 pub use gpgpu::*;
 pub use lighting::*;
@@ -2101,9 +2103,13 @@ pub fn tone_mapping_exposure() -> NodeRef {
     )
 }
 
-/// `inverseSqrt( x )`.
+/// `inverseSqrt( x )`, componentwise: typed as `x` (`MathNode` keeps a
+/// one-input method's input type), so `inverseSqrt( vec4( … ) )` is a `vec4`
+/// (curlNoise.js's `norm`).
 pub fn inverse_sqrt(x: impl Into<NodeRef>) -> NodeRef {
-    math("inverseSqrt", vec![x.into()], Type::F32)
+    let x = x.into();
+    let ty = x.ty();
+    math("inverseSqrt", vec![x], ty)
 }
 
 /// `AccessorsUtils.js`' `TBNViewMatrix` — `mat3( tangentView, bitangentView,
