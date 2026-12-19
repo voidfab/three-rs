@@ -64,6 +64,14 @@ pub(crate) struct RenderState {
     /// `_getPrimitiveState()`: set only for an indexed `Line` that is not a
     /// `LineSegments`, from the index array's type.
     pub strip_index_format: Option<wgpu::IndexFormat>,
+    /// WebGL's raster convention ([`Renderer::set_webgl_raster`]): the
+    /// vertex stage negates its clip-space `y` and the front face flips with
+    /// it, so the pass is drawn upside down, as ANGLE draws a WebGL canvas
+    /// on Metal, and a triangle edge through a pixel centre covers the pixel
+    /// WebGL's does. Part of the key because the vertex module differs.
+    ///
+    /// [`Renderer::set_webgl_raster`]: super::Renderer::set_webgl_raster
+    pub y_flip: bool,
 }
 
 /// How many colour attachments past the first a pass may have here.
@@ -95,6 +103,11 @@ pub struct PipelineKey {
 /// live with the material that owns them, in `Renderer::node_builder_states`.
 pub struct Program {
     vertex_module: wgpu::ShaderModule,
+    /// The vertex stage's source, kept for [`Self::flipped_vertex_module`].
+    vertex_wgsl: String,
+    /// The vertex stage with its clip-space `y` negated, made the first time
+    /// a [`RenderState::y_flip`] pipeline asks for it.
+    flipped_vertex_module: std::sync::OnceLock<wgpu::ShaderModule>,
     fragment_module: wgpu::ShaderModule,
     pub layouts: Vec<wgpu::BindGroupLayout>,
     pipeline_layout: wgpu::PipelineLayout,
@@ -190,11 +203,25 @@ impl Program {
 
         Self {
             vertex_module,
+            vertex_wgsl: node.vertex_wgsl.clone(),
+            flipped_vertex_module: std::sync::OnceLock::new(),
             fragment_module,
             layouts,
             pipeline_layout,
             vertex_layouts,
         }
+    }
+
+    /// The vertex module with `builtinClipSpace.y` negated just before it
+    /// is returned ([`crate::nodes::flip_clip_space_y`]).
+    fn flipped_vertex_module(&self, device: &wgpu::Device) -> &wgpu::ShaderModule {
+        self.flipped_vertex_module.get_or_init(|| {
+            let flipped = crate::nodes::flip_clip_space_y(&self.vertex_wgsl);
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("three-rs vertex (y flipped)"),
+                source: wgsl_source(&flipped),
+            })
+        })
     }
 
     /// `WebGPUPipelineUtils.createRenderPipeline()`.
@@ -243,7 +270,11 @@ impl Program {
             label: Some("three-rs pipeline"),
             layout: Some(&self.pipeline_layout),
             vertex: wgpu::VertexState {
-                module: &self.vertex_module,
+                module: if state.y_flip {
+                    self.flipped_vertex_module(device)
+                } else {
+                    &self.vertex_module
+                },
                 entry_point: Some("main"),
                 compilation_options: Default::default(),
                 buffers: &buffers,
@@ -263,10 +294,15 @@ impl Program {
                 topology: state.topology,
                 strip_index_format: state.strip_index_format,
                 // `_getPrimitiveState()`: `FrontSide` → CCW front faces,
-                // `BackSide` → CW, both culling the back face.
-                front_face: match state.side {
-                    Side::Front | Side::Double => wgpu::FrontFace::Ccw,
-                    Side::Back => wgpu::FrontFace::Cw,
+                // `BackSide` → CW, both culling the back face. A y-flipped
+                // pass mirrors every triangle, so its winding flips too.
+                front_face: match (state.side, state.y_flip) {
+                    (Side::Front | Side::Double, false) | (Side::Back, true) => {
+                        wgpu::FrontFace::Ccw
+                    }
+                    (Side::Front | Side::Double, true) | (Side::Back, false) => {
+                        wgpu::FrontFace::Cw
+                    }
                 },
                 // `DoubleSide` → `cullMode: 'none'`.
                 cull_mode: match state.side {

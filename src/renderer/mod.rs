@@ -799,6 +799,12 @@ struct PassTarget {
     /// The slice of a 3D colour attachment the pass draws into
     /// (`depthSlice: renderContext.activeCubeFace`); `None` for a 2D one.
     depth_slice: Option<u32>,
+    /// Whether the pass is drawn under WebGL's raster convention
+    /// ([`Renderer::set_webgl_raster`]): upside down, with its viewport and
+    /// scissor mirrored to match. Set only on the frame buffer target's
+    /// scene pass and the output pass that blits it to the canvas, so the
+    /// two flips cancel and the canvas reads the right way up.
+    y_flip: bool,
 }
 
 /// What a pass clears before its first draw — `RenderContext.clearColor` /
@@ -1051,6 +1057,8 @@ pub struct Renderer {
     /// mapping, keyed in three.js by the canvas target — the port has exactly
     /// one canvas, so one entry.
     frame_buffer_target: Option<RenderTarget>,
+    /// [`Renderer::set_webgl_raster`].
+    webgl_raster: bool,
     /// `viewportOpaqueMipTexture()` — the mipped copy of the colour attachment
     /// as it stood after the last opaque draw. One per renderer, resized with
     /// the drawing buffer, and only ever created when something transmits.
@@ -1654,6 +1662,7 @@ impl Renderer {
             active_cube_face: 0,
             mrt: None,
             frame_buffer_target: None,
+            webgl_raster: false,
             opaque_frame: None,
             back_side_frame: None,
             screen_reads: None,
@@ -4295,6 +4304,7 @@ impl Renderer {
                 viewport: Rect::full(size, size),
                 scissor: None,
                 depth_slice: None,
+                y_flip: false,
             };
 
             let uniforms = UniformContext {
@@ -4489,10 +4499,11 @@ impl Renderer {
             self.render_target.clone()
         };
 
-        let pass_target = match &target {
+        let mut pass_target = match &target {
             Some(render_target) => self.render_target_pass(render_target),
             None => self.canvas_pass(true),
         };
+        pass_target.y_flip = use_frame_buffer_target && self.webgl_raster;
 
         self.draw(items, camera_uniforms, &pass_target, clear);
 
@@ -4645,6 +4656,7 @@ impl Renderer {
                     .unwrap_or_else(|| item.material.blend_state()),
                 topology: item.primitive.topology,
                 strip_index_format: item.primitive.strip_index_format,
+                y_flip: target.y_flip,
             };
             let pipeline = PipelineKey {
                 program: program_key,
@@ -5094,17 +5106,26 @@ impl Renderer {
         // set once, on the fresh pass, before any draw. wgpu's defaults are
         // the whole attachment, which is what the full-target rectangle
         // resolves to, so every existing caller is bit-identical.
+        // Under `y_flip` both rectangles are mirrored top to bottom, so the
+        // upside-down pass covers the rows the upright one would.
+        let mirror = |y: u32, height: u32| {
+            if target.y_flip {
+                target.height.saturating_sub(y + height)
+            } else {
+                y
+            }
+        };
         let vp = target.viewport;
         pass.set_viewport(
             vp.x as f32,
-            vp.y as f32,
+            mirror(vp.y, vp.height) as f32,
             vp.width as f32,
             vp.height as f32,
             0.0,
             1.0,
         );
         if let Some(sc) = target.scissor {
-            pass.set_scissor_rect(sc.x, sc.y, sc.width, sc.height);
+            pass.set_scissor_rect(sc.x, mirror(sc.y, sc.height), sc.width, sc.height);
         }
 
         // `renderContextData.lastOcclusionObject` / `occlusionQueryIndex`,
@@ -5151,6 +5172,11 @@ impl Renderer {
             // viewport stays set, as it does in three.js.
             for sub in &draw.sub_cameras {
                 let [x, y, width, height] = sub.viewport;
+                let y = if target.y_flip {
+                    target.height as f32 - y - height
+                } else {
+                    y
+                };
                 pass.set_viewport(x, y, width, height, 0.0, 1.0);
                 if let Some((index, group)) = &sub.camera_index {
                     pass.set_bind_group(*index, group, &[]);
@@ -5263,7 +5289,12 @@ impl Renderer {
         }];
 
         let camera_uniforms = self.quad_camera_uniforms();
-        let pass_target = self.canvas_pass(true);
+        let mut pass_target = self.canvas_pass(true);
+        // The scene pass drew the frame buffer target upside down under
+        // `webgl_raster`; the blit is drawn upside down too, which turns it
+        // the right way up on the canvas (the quad covers every pixel, so
+        // its own edges tie nowhere).
+        pass_target.y_flip = self.webgl_raster;
         self.draw(&items, camera_uniforms, &pass_target, ClearOps::default());
     }
 
@@ -8856,6 +8887,32 @@ impl Renderer {
         self.output_color_space = color_space;
     }
 
+    /// Draws the canvas the way a `webgl_*` page's `WebGLRenderer` is drawn
+    /// on the grading machine: ANGLE's Metal back end renders a WebGL canvas
+    /// upside down (`gl_Position.y` negated, the front face flipped) into a
+    /// y-down texture, so a triangle edge that passes exactly through a row
+    /// of pixel centres covers the row WebGL covers, which under WebGPU's
+    /// own convention is the row on its other side.
+    /// `webgl_loader_texture_hdr`'s plane is the case: both of its edges sit
+    /// on pixel centres and WebGPU's convention drew it one row higher.
+    ///
+    /// With the flag set, the scene pass into the frame buffer target is
+    /// drawn y-flipped (viewport and scissor mirrored with it) and the output
+    /// pass flips it back, so the canvas and [`Self::read_canvas_pixels`]
+    /// read the right way up and only the ties change. Render targets a page
+    /// draws into itself, shadow maps and a canvas drawn without the frame
+    /// buffer target (a linear output with no tone mapping) are not flipped,
+    /// and screen-space reads in the scene pass (`screenUV`, viewport
+    /// textures) see the flipped frame. A port of a WebGPU page never sets it.
+    pub fn set_webgl_raster(&mut self, webgl_raster: bool) {
+        self.webgl_raster = webgl_raster;
+    }
+
+    /// [`Self::set_webgl_raster`]'s flag.
+    pub fn webgl_raster(&self) -> bool {
+        self.webgl_raster
+    }
+
     /// `RenderPipeline.render()`'s save/set/restore of `renderer.toneMapping`
     /// and `renderer.outputColorSpace`: with both neutral,
     /// `needsFrameBufferTarget` is false, so the quad renders into the canvas
@@ -9212,6 +9269,7 @@ impl Renderer {
                 )
             }),
             depth_slice,
+            y_flip: false,
         }
     }
 
@@ -9261,6 +9319,7 @@ impl Renderer {
             scissor: scissor_test
                 .then(|| Rect::of(scissor, pixel_ratio, canvas.width, canvas.height)),
             depth_slice: None,
+            y_flip: false,
         }
     }
 

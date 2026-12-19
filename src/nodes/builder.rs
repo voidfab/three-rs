@@ -5086,9 +5086,33 @@ fn interpolation_attribute(mode: Interpolation, flat: bool) -> &'static str {
     }
 }
 
+/// The vertex stage of a program drawn under WebGL's raster convention
+/// (`Renderer::set_webgl_raster`): the clip-space position's `y` negated just
+/// before `main` returns, which is what ANGLE's Metal back end does to
+/// `gl_Position` so that a WebGL canvas is drawn upside down in Metal's
+/// y-down framebuffer. Every other line is the builder's own.
+///
+/// # Panics
+///
+/// If `vertex` is not a vertex stage this builder wrote: its entry ends in
+/// `varyings.builtinClipSpace = …;` and `return varyings;`.
+pub fn flip_clip_space_y(vertex: &str) -> String {
+    const RETURN: &str = "\n\treturn varyings;\n\n}\n";
+    let at = vertex
+        .rfind(RETURN)
+        .expect("three-rs: a vertex stage the node builder wrote ends in `return varyings;`");
+    format!(
+        "{}\n\tvaryings.builtinClipSpace.y = - varyings.builtinClipSpace.y;\n{}",
+        &vertex[..at],
+        &vertex[at..]
+    )
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{current_context, push_context, NodeBuilder, NodeProgram, NodeRef};
+    use super::{
+        current_context, flip_clip_space_y, push_context, NodeBuilder, NodeProgram, NodeRef,
+    };
     use crate::materials::{setup, MeshBasicNodeMaterial, SetupContext};
     use crate::nodes::tsl::{
         float, to_varying, to_varying_with_interpolation, uint, uv, vec4_join, Interpolation,
@@ -5154,6 +5178,15 @@ mod tests {
     #[should_panic(expected = "perspective interpolation requires float")]
     fn integer_varying_rejects_perspective_interpolation() {
         let _ = to_varying_with_interpolation(None, uint(5), Interpolation::PerspectiveCentroid);
+    }
+
+    #[test]
+    fn a_flipped_vertex_stage_negates_clip_y_before_it_returns() {
+        let vertex = "@vertex\nfn main() -> VaryingsStruct {\n\n\t// result\n\n\tvaryings.builtinClipSpace = p;\n\n\treturn varyings;\n\n}\n";
+        assert_eq!(
+            flip_clip_space_y(vertex),
+            "@vertex\nfn main() -> VaryingsStruct {\n\n\t// result\n\n\tvaryings.builtinClipSpace = p;\n\n\tvaryings.builtinClipSpace.y = - varyings.builtinClipSpace.y;\n\n\treturn varyings;\n\n}\n"
+        );
     }
 
     #[test]
