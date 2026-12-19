@@ -4772,6 +4772,7 @@ pub fn storage_texture_3d(texture: &crate::textures::Data3DTexture) -> StorageTe
         source: Rc::new(TextureSource::Storage3D(
             texture.clone(),
             crate::nodes::node::StorageAccess::WriteOnly,
+            None,
         )),
     }
 }
@@ -4781,8 +4782,32 @@ impl StorageTextureNode {
     pub fn set_access(self, access: crate::nodes::node::StorageAccess) -> Self {
         let source = match &*self.source {
             TextureSource::Storage(t, _) => TextureSource::Storage(t.clone(), access),
-            TextureSource::Storage3D(t, _) => TextureSource::Storage3D(t.clone(), access),
+            TextureSource::Storage3D(t, _, level) => TextureSource::Storage3D(t.clone(), access, *level),
             _ => unreachable!("three-rs: a StorageTextureNode holds a storage source"),
+        };
+        Self {
+            source: Rc::new(source),
+        }
+    }
+
+    /// `.setMipLevel( level )` on a `storageTexture3D()` node, keyed as
+    /// `webgpu_vxgi`'s `MipStorageTexture3DNode` keys it (texture, access
+    /// and level): the binding views that one level of the texture's mip
+    /// chain ([`Data3DTexture::set_generate_mipmaps`]), so a kernel can read
+    /// level `n - 1` through one node and write level `n` through another.
+    ///
+    /// [`Data3DTexture::set_generate_mipmaps`]: crate::textures::Data3DTexture::set_generate_mipmaps
+    pub fn set_mip_level(self, level: u32) -> Self {
+        let source = match &*self.source {
+            TextureSource::Storage3D(t, access, _) => {
+                assert!(
+                    level < t.mip_level_count(),
+                    "three-rs: setMipLevel( {level} ) on a texture of {} levels",
+                    t.mip_level_count()
+                );
+                TextureSource::Storage3D(t.clone(), *access, Some(level))
+            }
+            _ => panic!("three-rs: setMipLevel() is ported for a storageTexture3D() node only"),
         };
         Self {
             source: Rc::new(source),

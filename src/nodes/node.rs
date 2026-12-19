@@ -1201,8 +1201,13 @@ pub enum TextureSource {
     /// `storageTexture( StorageTexture )` — a `texture_storage_2d<format,
     /// access>`, what `textureStore()` writes and `.load()` reads.
     Storage(Texture, StorageAccess),
-    /// `storageTexture( Storage3DTexture )` — `texture_storage_3d`.
-    Storage3D(Data3DTexture, StorageAccess),
+    /// `storageTexture( Storage3DTexture )` — `texture_storage_3d`. The
+    /// third field is `setMipLevel( level )`'s level when the node was given
+    /// one: the binding then views that level alone and is keyed by texture,
+    /// access and level (`webgpu_vxgi`'s `MipStorageTexture3DNode`), so one
+    /// kernel can read one level of a texture and write another. `None` binds
+    /// level 0, keyed by the texture alone, as a plain `StorageTexture3DNode`.
+    Storage3D(Data3DTexture, StorageAccess, Option<u32>),
 }
 
 impl TextureSource {
@@ -1215,7 +1220,7 @@ impl TextureSource {
             TextureSource::DataArray(t) => t.id(),
             TextureSource::Data(t) => t.id(),
             TextureSource::CubeDepth(t) => t.id(),
-            TextureSource::Texture3D(t) | TextureSource::Storage3D(t, _) => t.id(),
+            TextureSource::Texture3D(t) | TextureSource::Storage3D(t, ..) => t.id(),
         }
     }
 
@@ -1229,7 +1234,35 @@ impl TextureSource {
             TextureSource::Storage(..) | TextureSource::Storage3D(..)
         )
     }
+
+    /// The mip level a storage binding views: `setMipLevel( level )`'s, or
+    /// 0. `None` for a sampled binding, which views every level.
+    pub(crate) fn storage_mip_level(&self) -> Option<u32> {
+        match self {
+            TextureSource::Storage(..) => Some(0),
+            TextureSource::Storage3D(_, _, mip_level) => Some(mip_level.unwrap_or(0)),
+            _ => None,
+        }
+    }
+
+    /// What the builder keys a texture's binding name on: the texture's id
+    /// and whether it is bound for storage (three's `getUniformHash()`, the
+    /// texture's uuid, with the sampled and the storage binding of one
+    /// texture kept apart), and for a storage node given a mip level, its
+    /// access and level too (`MipStorageTexture3DNode.getUniformHash()`:
+    /// `` `${ uuid }:${ access }:${ mipLevel }` ``).
+    pub(crate) fn binding_key(&self) -> TextureBindingKey {
+        let level = match self {
+            TextureSource::Storage3D(_, access, Some(level)) => Some((*access, *level)),
+            _ => None,
+        };
+        (self.id(), self.is_storage_binding(), level)
+    }
 }
+
+/// [`TextureSource::binding_key`]: the texture's id, storage or sampled, and
+/// a mip-level storage node's access and level.
+pub(crate) type TextureBindingKey = (usize, bool, Option<(StorageAccess, u32)>);
 
 /// `NodeAccess` for a `StorageTextureNode` — the `access` of its
 /// `texture_storage_*` declaration.
@@ -1279,7 +1312,7 @@ impl TextureSource {
             TextureSource::DataArray(data) => data.owner(),
             TextureSource::Data(data) => data.owner(),
             TextureSource::CubeDepth(cube) => cube.owner(),
-            TextureSource::Texture3D(data) | TextureSource::Storage3D(data, _) => data.owner(),
+            TextureSource::Texture3D(data) | TextureSource::Storage3D(data, ..) => data.owner(),
             TextureSource::Storage(texture, _) => texture.owner(),
         }
     }
@@ -2550,9 +2583,10 @@ impl std::hash::Hash for TextureSource {
                 texture.id().hash(state);
                 access.hash(state);
             }
-            TextureSource::Storage3D(texture, access) => {
+            TextureSource::Storage3D(texture, access, mip_level) => {
                 texture.id().hash(state);
                 access.hash(state);
+                mip_level.hash(state);
             }
         }
     }
