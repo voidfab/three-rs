@@ -16,12 +16,13 @@
 //! `webgpu_loader_materialx` one pixel over the grader's limit against three's
 //! frame (the honey ball and the clear one, TRS47).
 //!
-//! The scene below holds one tinted ball, alone, and then the same ball with
-//! a second one beside it, further away, so that the second one sorts first
-//! (`reversePainterSortStable`). The two do not overlap on screen and the
+//! The scene below draws two tinted balls, each alone and then both together,
+//! one further away than the other. The two do not overlap on screen and the
 //! balls are smooth (the transmission samples mip 0), so whatever order three
-//! draws them in, the near ball's pixels are the same in both frames. Nothing
-//! here comes from an image.
+//! draws them in, each ball's pixels are the same together as alone. In the
+//! split order the ball drawn second loses its own back side from its copy,
+//! whichever of the two the sort puts second. Nothing here comes from an
+//! image.
 
 use std::rc::Rc;
 
@@ -95,26 +96,31 @@ fn rgb(pixels: &[u8], column: u32, row: u32) -> [u8; 3] {
 #[test]
 fn every_back_side_is_drawn_before_any_front_side() {
     let near = || glass_ball(0.75, 0.0);
-    let alone = frame(&[near()]);
-    let beside = frame(&[glass_ball(-0.75, -2.0), near()]);
+    let far = || glass_ball(-0.75, -2.0);
+    let near_alone = frame(&[near()]);
+    let far_alone = frame(&[far()]);
+    let together = frame(&[far(), near()]);
 
     let background = [0xff, 0x80, 0x20];
-    for (column, row) in [(72, 32), (68, 30), (76, 34)] {
-        let want = rgb(&alone, column, row);
-        // The ball is there, and tinted: not the background.
-        assert_ne!(want, background, "the near ball at ( {column}, {row} )");
-        let got = rgb(&beside, column, row);
-        let off = want
-            .iter()
-            .zip(got)
-            .map(|(a, b)| (i32::from(*a) - i32::from(b)).abs())
-            .max()
-            .unwrap();
-        assert!(
-            off <= 1,
-            "the near ball at ( {column}, {row} ) is {got:?} beside a farther glass ball and \
-             {want:?} alone: its front side must see its own back side whatever transmits \
-             before it (three draws every back side first)"
-        );
+    for (ball, alone, centre) in [("near", &near_alone, 72), ("far", &far_alone, 24)] {
+        for (column, row) in [(centre, 32), (centre - 4, 30), (centre + 4, 34)] {
+            let want = rgb(alone, column, row);
+            // The ball is there, and tinted: not the background.
+            assert_ne!(want, background, "the {ball} ball at ( {column}, {row} )");
+            let got = rgb(&together, column, row);
+            println!("{ball} ball ( {column}, {row} ): alone {want:?}, together {got:?}");
+            let off = want
+                .iter()
+                .zip(got)
+                .map(|(a, b)| (i32::from(*a) - i32::from(b)).abs())
+                .max()
+                .unwrap();
+            assert!(
+                off <= 1,
+                "the {ball} ball at ( {column}, {row} ) is {got:?} beside the other glass ball and \
+                 {want:?} alone: its front side must see its own back side whatever transmits \
+                 before it (three draws every back side first)"
+            );
+        }
     }
 }
