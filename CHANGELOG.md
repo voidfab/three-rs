@@ -8,6 +8,33 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **WebGL's raster convention** (TRS48): `Renderer::set_webgl_raster( true )`
+  draws a `webgl_*` page the way ANGLE draws a WebGL canvas on Metal, upside
+  down, so a triangle edge through a row of pixel centres covers the row
+  WebGL covers. The scene pass into the frame buffer target is drawn
+  y-flipped (the vertex stage's clip-space y negated in a second module the
+  program keeps, the front face, viewport and scissor flipped with it) and
+  the output pass reads the target at `( x, 1 - y )`, so the canvas reads
+  upright (`tests/renderer_webgl_raster.rs`). The WebGL column goes from none
+  passing to three: `webgl_loader_texture_hdr` 0 of 100000 (145 before, all
+  of it the plane's top and bottom rows), `webgl_loader_texture_exr` 0 and
+  `webgl_loader_texture_ultrahdr` 27, each 0 off three's WebGL frame at
+  three's threshold. `webgl_loader_gltf_instancing` is 584 (968 before) and
+  stays ignored: three's own `WebGPURenderer` misses its reference by 591.
+- **PIZ in `EXRLoader`** (TRS48): `uncompressPIZ()` and what it calls (the
+  range bitmap and reverse lookup table, the canonical Huffman decoder with
+  its run-length code, the Haar wavelet inverse), and `HALF` channels read
+  raw for half-float output. All three of the checkout's EXR files, half and
+  float, equal three's loader byte for byte (`tests/exr_loader.rs`).
+- **`webgl_loader_texture_exr` and `webgl_loader_texture_ultrahdr`**
+  (TRS48), ported, in the viewer and the pages crate with
+  `webgl_loader_texture_hdr`, and passing in the WebGL column.
+- **`curlNoise.js`** (TRS48): `permute`, `snoise`, `snoiseVec3` and
+  `curlNoise`, each a layout `fn`, held statement by statement to three's
+  WGSL of `tools/dump-pages/curl_noise.html`
+  (`tests/nodes_curl_noise_wgsl.rs`), the first piece of
+  `webgpu_volume_fire`.
+
 - **`webgpu_compute_reduce`** (TRS45): three's six ways to sum 262144
   `u32`s on the GPU (a log-step global reduction, two workgroup-memory ones,
   two subgroup ones after betann's and b0nes164's kernels, and the racy
@@ -1023,6 +1050,9 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`inverseSqrt` of a vector** (TRS48): it was typed `f32` whatever its
+  input, so `inverseSqrt( vec4( … ) )` declared an `f32` and dropped the
+  swizzle after it; it is typed as its input now.
 - **`deltaTime` and `frameId` in a compute kernel** (TRS42): three's
   render-group clock uniforms update from the `NodeFrame` on each render
   id, `compute()` included, so a kernel reads the frame's own values. The

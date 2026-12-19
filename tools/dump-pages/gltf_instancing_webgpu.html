@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - webgl_loader_gltf_instancing drawn by WebGPURenderer</title>
+		<meta charset="utf-8">
+		<link type="text/css" rel="stylesheet" href="main.css">
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a page for tools/dump-webgpu.mjs --html (TRS48), to
+			split webgl_loader_gltf_instancing's 968 of 100000 into what three's own
+			renderers disagree on and what the port gets wrong. The scene is the page's
+			own lines, verbatim (three.js, MIT): the camera, the royal_esplanade UltraHDR
+			sky and environment, the sixty-four DamagedHelmet instances, ACES at
+			exposure 1, antialias. Two lines differ: the renderer is three's
+			WebGPURenderer (from three/webgpu) in place of WebGLRenderer, and it draws
+			from setAnimationLoop( render ) rather than from the loaders' callbacks, since
+			a WebGPURenderer must be initialised before its first render. The page's
+			info box is left out, as clean-page.js hides it in three's e2e run.
+
+			Its frame against three's WebGL frame is three's own WebGL-vs-WebGPU gap
+			on this scene; the port's frame against this one is the port's own.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
+
+			let camera, scene, renderer;
+
+			init();
+
+			function init() {
+
+				const container = document.createElement( 'div' );
+				document.body.appendChild( container );
+
+				camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 0.25, 20 );
+				camera.position.set( - 0.90, 0.41, - 0.89 );
+
+				scene = new THREE.Scene();
+
+				new UltraHDRLoader()
+					.setPath( 'textures/equirectangular/' )
+					.load( 'royal_esplanade_2k.hdr.jpg', function ( texture ) {
+
+						texture.mapping = THREE.EquirectangularReflectionMapping;
+
+						scene.background = texture;
+						scene.environment = texture;
+
+						// model
+
+						const loader = new GLTFLoader().setPath( 'models/gltf/DamagedHelmet/glTF-instancing/' );
+						loader.load( 'DamagedHelmetGpuInstancing.gltf', function ( gltf ) {
+
+							scene.add( gltf.scene );
+
+						} );
+
+					} );
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMappingExposure = 1;
+				renderer.setAnimationLoop( render );
+				container.appendChild( renderer.domElement );
+
+				const controls = new OrbitControls( camera, renderer.domElement );
+				controls.minDistance = 0.2;
+				controls.maxDistance = 10;
+				controls.target.set( 0, 0.25, 0 );
+				controls.update();
+
+			}
+
+			function render() {
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

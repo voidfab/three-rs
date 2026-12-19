@@ -311,9 +311,15 @@ mod webgpu_loader_gltf_sheen;
 #[path = "../../examples/webgl_loader_gltf_instancing.rs"]
 #[allow(dead_code)]
 mod webgl_loader_gltf_instancing;
+#[path = "../../examples/webgl_loader_texture_exr.rs"]
+#[allow(dead_code)]
+mod webgl_loader_texture_exr;
 #[path = "../../examples/webgl_loader_texture_hdr.rs"]
 #[allow(dead_code)]
 mod webgl_loader_texture_hdr;
+#[path = "../../examples/webgl_loader_texture_ultrahdr.rs"]
+#[allow(dead_code)]
+mod webgl_loader_texture_ultrahdr;
 
 #[path = "../../examples/webgpu_custom_fog_background.rs"]
 #[allow(dead_code)]
@@ -7256,25 +7262,58 @@ macro_rules! webgl_rung {
 }
 
 /// `memorial.hdr`, a Radiance RGBE probe, unlit on a plane through an
-/// orthographic camera under Reinhard at exposure 2. The port's frame equals
-/// three's WebGL frame but for the plane's top and bottom rows: the plane is
-/// 375 pixels high, so both edges fall on pixel centres, and WebGL on Metal
-/// (ANGLE draws the canvas upside down) gives that tie to the bottom row where
-/// WebGPU gives it to the top. Ignored until the port draws a WebGL page with
-/// WebGL's raster convention; run by name for the frame.
+/// orthographic camera under Reinhard at exposure 2. The plane is 375 pixels
+/// high, so both edges fall on pixel centres; WebGL on Metal (ANGLE draws the
+/// canvas upside down) gives that tie to the bottom row, and so does the port
+/// under `Renderer::set_webgl_raster` (TRS48). Without it the port was 145 of
+/// 100000 off (TRS46), every pixel of it the plane's top and bottom rows.
 #[test]
-#[ignore = "fails its reference by 145 of 100000 on Metal: the plane's top and bottom rows, a pixel-centre tie WebGL's raster convention gives to the other edge"]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "a WebGL page, calibrated on Metal only (rung0/METAL-WEBGL.md)"
+)]
 fn webgl_loader_texture_hdr() {
     webgl_rung!(webgl_loader_texture_hdr);
 }
 
+/// `memorial.exr`: the same probe as a PIZ-compressed OpenEXR of `HALF`
+/// channels, read by `ExrLoader` (TRS48), on the same plane, camera and
+/// Reinhard exposure as `webgl_loader_texture_hdr`, under WebGL's raster
+/// convention.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "a WebGL page, calibrated on Metal only (rung0/METAL-WEBGL.md)"
+)]
+fn webgl_loader_texture_exr() {
+    webgl_rung!(webgl_loader_texture_exr);
+}
+
+/// `spruit_sunrise_2k.hdr.jpg`, an UltraHDR JPEG read by `UltraHdrLoader` as
+/// a half-float equirectangular map, is the background (through a cube, as
+/// `WebGLBackground` converts it) and the PMREM environment of a mirror torus
+/// knot (metalness 1, roughness 0) under ACES, 4x multisampled, under WebGL's
+/// raster convention (TRS48).
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "a WebGL page, calibrated on Metal only (rung0/METAL-WEBGL.md)"
+)]
+fn webgl_loader_texture_ultrahdr() {
+    webgl_rung!(webgl_loader_texture_ultrahdr);
+}
+
 /// `DamagedHelmetGpuInstancing.gltf`: 64 helmets on an 8 x 8 grid from one
 /// node's `EXT_mesh_gpu_instancing`, one `InstancedMesh`, over the
-/// `royal_esplanade` UltraHDR sky and environment under ACES. The sky matches
-/// three's WebGL frame; the normal-mapped, image-lit helmets do not, cause not
-/// found yet. Run by name for the frame.
+/// `royal_esplanade` UltraHDR sky and environment under ACES, under WebGL's
+/// raster convention (968 before it, TRS46). The sky matches three's WebGL
+/// frame; the normal-mapped, image-lit helmets do not. Three's own
+/// `WebGPURenderer` on the same scene misses the reference by 591 and three's
+/// WebGL frame by 509, and the port misses that WebGPU frame by 327
+/// (`tools/dump-pages/gltf_instancing_webgpu.html`, TRS48): most of the gap is
+/// how WebGL and WebGPU draw the helmets. Run by name for the frame.
 #[test]
-#[ignore = "fails its reference by 968 of 100000 on Metal, all of it on the image-lit helmets; cause not found"]
+#[ignore = "fails its reference by 584 of 100000 on Metal, all of it on the image-lit helmets; three's own WebGPURenderer misses it by 591"]
 fn webgl_loader_gltf_instancing() {
     webgl_rung!(webgl_loader_gltf_instancing);
 }

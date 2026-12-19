@@ -409,15 +409,28 @@ existing rung, row or limit changes.
   only check is a WebGL page stays as it is. Its pages are in the README's and
   `docs/parity.md`'s "WebGL pages graded on Metal" tables, held to the rungs
   and the calibration by `tests/webgl_column.rs`.
+- **WebGL's raster convention.** ANGLE's Metal back end draws a WebGL
+  canvas upside down (`gl_Position.y` negated, the front face flipped), so a
+  triangle edge that runs exactly through a row of pixel centres covers the
+  row on the other side of the edge from WebGPU's top-left rule. A port of a
+  WebGL page calls `Renderer::set_webgl_raster( true )` (TRS48): the scene
+  pass into the frame buffer target is drawn y-flipped (the clip-space y
+  negated in the vertex stage, the front face and the viewport and scissor
+  mirrored with it) and the output pass reads the target back at `( x, 1 - y
+  )`, so the canvas reads the right way up and only the ties change
+  (`tests/renderer_webgl_raster.rs`). It flips only through the frame buffer
+  target; a port of a WebGPU page never sets it. `webgl_loader_texture_hdr`'s
+  145 of 100000 (TRS46), all of them the plane's top and bottom rows, went to
+  0 under it.
 - **What it cannot hold yet.** The port draws as three's `WebGPURenderer`
   does, and a WebGL page is graded against `WebGLRenderer`'s frame; where the
-  two differ the rung fails and is `#[ignore]`d with its count, run by name for
-  its frame, until the port draws the difference. TRS46's two:
-  `webgl_loader_texture_hdr` is 145 of 100000 off, all of it the plane's top
-  and bottom rows (its edges fall on pixel centres; WebGL on Metal, which ANGLE
-  draws upside down, gives that tie to the bottom row and WebGPU to the top),
-  and `webgl_loader_gltf_instancing` is 968 off, all on its normal-mapped,
-  image-lit helmets and none in the sky (cause not found yet).
+  two still differ the rung fails and is `#[ignore]`d with its count, run by
+  name for its frame, until the port draws the difference.
+  `webgl_loader_gltf_instancing` is 584 off (TRS48), all on its normal-mapped,
+  image-lit helmets; three's own `WebGPURenderer` drawing the same scene
+  (`tools/dump-pages/gltf_instancing_webgpu.html`) misses the reference by
+  591 and three's WebGL frame by 509, and the port misses that WebGPU frame
+  by 327, so most of the gap is how the two of three's renderers draw it.
 
 ## What keeps a pass honest
 
