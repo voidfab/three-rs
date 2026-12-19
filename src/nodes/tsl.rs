@@ -7429,10 +7429,19 @@ pub fn loop_float(
     })
 }
 
+/// `Loop( cond, () => { … } )` with a `bool` node — `while ( cond ) { … }`,
+/// `LoopNode.generate()`'s `isWhile` branch. The condition is re-evaluated
+/// each pass, so it reads vars the body assigns: `webgpu_compute_reduce`'s
+/// `Loop( k.lessThan( uint( numElements ) ), () => { …; k.addAssign( … ); } )`.
+pub fn loop_while(cond: NodeRef, body: Vec<NodeRef>) -> NodeRef {
+    NodeRef::new(Node::While { cond, body })
+}
+
 /// `Loop( { start, end, type, condition, update }, () => { … } )` with a
 /// string `update` (`'<<= 1'`, `'>>= 1'`), which three's `LoopNode` writes
 /// after the index as it stands: `for ( var i : u32 = 2u; i <= 128u; i <<= 1 )`.
-/// `BitonicSort`'s local swaps are the users.
+/// `BitonicSort`'s local swaps are the users, and `webgpu_compute_reduce`'s
+/// subgroup spine (`j <<= subgroupSizeLog`, a var the kernel names).
 pub fn loop_update(
     name: &'static str,
     ty: Type,

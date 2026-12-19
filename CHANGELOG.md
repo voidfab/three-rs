@@ -26,6 +26,19 @@ have their own sections after the release they ship with. The format follows [Ke
 - **`Renderer::copy_texture_3d_to_texture_3d`** (TRS47): one 3D texture
   copied into another of its size, on the GPU.
 
+- **`webgpu_compute_reduce`** (TRS45): three's six ways to sum 262144
+  `u32`s on the GPU (a log-step global reduction, two workgroup-memory ones,
+  two subgroup ones after betann's and b0nes164's kernels, and the racy
+  baseline) with its four display modes on two half-canvases and TRS41's
+  compute timestamps in its panel. `Loop( cond, … )` with a `bool` node is
+  `while ( cond )` (`Node::While`, `tsl::loop_while`), a string `update`
+  is TRS44's `tsl::loop_update`, and
+  `Renderer::limits()` hands back the device's limits.
+  `tests/nodes_compute_reduce_wgsl.rs` holds every kernel and display node
+  to three's WGSL (fixtures from the page and from
+  `tools/dump-pages/compute_reduce_kernels.html`);
+  `tests/renderer_compute_reduce.rs` checks every algorithm's sum on the GPU.
+  Locally graded on Metal, canvas only (`docs/nodes.md` §97).
 - **`webgpu_compute_sort_bitonic`** (TRS44), locally graded with three's
   timers held: 16384 shuffled numbers sorted on the GPU a step every 100 ms,
   side by side, by `BitonicSort` (its first step sorting every block of 128

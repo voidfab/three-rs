@@ -1998,6 +1998,16 @@ pub enum Node {
         /// The loop body's statements.
         body: Vec<NodeRef>,
     },
+    /// `Loop( cond, () => { … } )` with a `bool` node: `LoopNode.generate()`'s
+    /// `isWhile` branch, `while ( cond ) { … }`, the condition built as a
+    /// `bool` and re-evaluated each pass (`webgpu_compute_reduce`'s strided
+    /// sums).
+    While {
+        /// The loop's condition.
+        cond: NodeRef,
+        /// The loop body's statements.
+        body: Vec<NodeRef>,
+    },
     /// `Break()` — a bare `break;` out of the innermost `Loop`.
     Break,
     /// `Continue()` — a bare `continue;` to the next iteration of the
@@ -2262,6 +2272,7 @@ impl NodeRef {
             Node::Select { ty, .. } => *ty,
             Node::Block { result, .. } => result.ty(),
             Node::Loop { .. }
+            | Node::While { .. }
             | Node::If { .. }
             | Node::Discard
             | Node::Break
