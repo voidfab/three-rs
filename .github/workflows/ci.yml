@@ -86,7 +86,7 @@ jobs:
       # web/build.sh refuses anything else.
       - name: wasm-bindgen version
         id: wasm-bindgen
-        run: echo "version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;q}' Cargo.lock)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;q;}' Cargo.lock)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         id: wasm-bindgen-cache
         with:
