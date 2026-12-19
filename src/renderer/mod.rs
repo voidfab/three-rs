@@ -21,6 +21,7 @@ mod render_pipeline;
 mod render_target;
 mod renderer_state;
 mod screen_reads;
+mod slices;
 mod ssaa_pass;
 mod tile_shadow;
 mod timestamps;
@@ -805,6 +806,10 @@ struct PassTarget {
     /// scene pass; the output pass that blits it to the canvas reads it at
     /// `( x, 1 - y )`, so the canvas reads the right way up.
     y_flip: bool,
+    /// The 3D colour texture that slice belongs to and the mip level drawn,
+    /// for a backend that draws the slice through a 2D texture
+    /// (`slices.rs`); `None` for a 2D attachment.
+    volume: Option<(wgpu::Texture, u32)>,
 }
 
 /// What a pass clears before its first draw — `RenderContext.clearColor` /
@@ -1126,6 +1131,10 @@ pub struct Renderer {
     /// queries and `isOccluded()` read it. The shadow passes and the output
     /// blit are other draws and never see it.
     occlusion_context: Option<occlusion::ContextKey>,
+    /// Draw every pass into a slice of a 3D target through a 2D texture
+    /// (`slices.rs`), as the browser backend must, on any backend: what
+    /// [`Renderer::set_slice_copies`] sets, for tests on native.
+    slice_copies: bool,
     /// The draw being bound's reflector textures; see
     /// [`Renderable::texture_overrides`]. Empty outside `draw()`'s binding
     /// build.
@@ -1676,6 +1685,7 @@ impl Renderer {
             call_depth: 0,
             occlusion: occlusion::Occlusion::default(),
             occlusion_context: None,
+            slice_copies: false,
             texture_overrides: Vec::new(),
             in_reflector: false,
             default_material: MeshBasicNodeMaterial::new(),
@@ -1745,6 +1755,16 @@ impl Renderer {
     /// The adapter the renderer's device was created on.
     pub fn adapter_info(&self) -> &wgpu::AdapterInfo {
         &self.adapter_info
+    }
+
+    /// Draw a pass into a slice of a `RenderTarget3D` through a 2D texture
+    /// copied in before the pass and back out after it, as the browser
+    /// backend does (wgpu 30 drops `depthSlice` there; `slices.rs`), on this
+    /// backend too: for tests on native that hold that path to the direct
+    /// one. Retired with `slices.rs` in the wgpu 31 round.
+    #[doc(hidden)]
+    pub fn set_slice_copies(&mut self, on: bool) {
+        self.slice_copies = on;
     }
 
     /// `renderer.getMaxAnisotropy()` — `WebGPUCapabilities.getMaxAnisotropy()`
@@ -4305,6 +4325,7 @@ impl Renderer {
                 scissor: None,
                 depth_slice: None,
                 y_flip: false,
+                volume: None,
             };
 
             let uniforms = UniformContext {
@@ -5040,9 +5061,36 @@ impl Renderer {
             None => wgpu::LoadOp::Load,
         };
         let load = load_for(0, clear.color.unwrap_or_default());
+        // A slice of a 3D attachment on a backend that cannot name it is
+        // drawn through a 2D texture copied in before the pass and back out
+        // after it (`slices.rs`).
+        let scratch = match (&target.volume, target.depth_slice) {
+            (Some((volume, level)), Some(slice))
+                if target.resolve.is_none()
+                    && (self.slice_copies
+                        || !slices::depth_slice_supported(self.adapter_info.backend)) =>
+            {
+                let scratch = slices::SliceScratch::new(
+                    &self.device,
+                    volume,
+                    slice,
+                    *level,
+                    target.width,
+                    target.height,
+                    target.color_format,
+                );
+                scratch.copy_in(encoder);
+                Some(scratch)
+            }
+            _ => None,
+        };
+        let (color_view, depth_slice) = match &scratch {
+            Some(scratch) => (scratch.view(), None),
+            None => (&target.color, target.depth_slice),
+        };
         let mut color_attachments = vec![Some(wgpu::RenderPassColorAttachment {
-            view: &target.color,
-            depth_slice: target.depth_slice,
+            view: color_view,
+            depth_slice,
             resolve_target: target.resolve.as_ref(),
             ops: wgpu::Operations {
                 load,
@@ -5189,6 +5237,10 @@ impl Renderer {
         // open.
         if let Some((_, true)) = last_object {
             pass.end_occlusion_query();
+        }
+        drop(pass);
+        if let Some(scratch) = &scratch {
+            scratch.copy_out(encoder);
         }
     }
 
@@ -6065,6 +6117,84 @@ impl Renderer {
         })?;
         let (width, height, bytes) = self.await_readback(readback).await?;
         Ok((width, height, decode_rgba16f(&bytes)))
+    }
+
+    /// One slice of a half-float [`Data3DTexture`] (a `RenderTarget3D`'s
+    /// texture, or a data texture the renderer has uploaded) decoded to
+    /// `f32`, four channels a texel, row `y = 0` first:
+    /// `readRenderTargetPixelsAsync( target3D, 0, 0, w, h, 0, slice )`.
+    #[doc(hidden)]
+    pub fn read_3d_slice_rgba16f(
+        &mut self,
+        texture: &Data3DTexture,
+        slice: u32,
+    ) -> Result<(u32, u32, Vec<f32>), Error> {
+        let (width, height, depth) = texture.size();
+        if slice >= depth {
+            return Err(Error::Readback {
+                reason: format!("slice {slice} is past the texture's {depth}"),
+            });
+        }
+        let gpu = self.ensure_data3d_texture(texture);
+        let format = gpu.format();
+        if format != wgpu::TextureFormat::Rgba16Float {
+            return Err(Error::Readback {
+                reason: format!("{format:?} is not rgba16float"),
+            });
+        }
+        let readback = self.submit_readback_at(&gpu, 0, slice, width, height)?;
+        readback
+            .buffer
+            .slice(..)
+            .map_async(wgpu::MapMode::Read, |_| {});
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map_err(|e| Error::Readback {
+                reason: e.to_string(),
+            })?;
+        let (width, height, bytes) = readback.finish()?;
+        Ok((width, height, decode_rgba16f(&bytes)))
+    }
+
+    /// `renderer.copyTextureToTexture( srcTexture, dstTexture, srcRegion )`
+    /// for two 3D textures of one size and format, the whole volume (the
+    /// `Box3` from the origin to the source's size that
+    /// `LightProbeGrid._updateBounceGrid()` copies with). Both are created on
+    /// the GPU first, as `initRenderTarget()` does.
+    pub fn copy_texture_3d_to_texture_3d(&mut self, src: &Data3DTexture, dst: &Data3DTexture) {
+        let (width, height, depth) = src.size();
+        assert_eq!(
+            (width, height, depth),
+            dst.size(),
+            "three-rs: copyTextureToTexture between 3D textures of one size"
+        );
+        let source = self.ensure_data3d_texture(src);
+        let destination = self.ensure_data3d_texture(dst);
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some(&format!("copyTextureToTexture3D_{}_{}", src.id(), dst.id())),
+            });
+        encoder.copy_texture_to_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &source,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyTextureInfo {
+                texture: &destination,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: depth,
+            },
+        );
+        self.queue.submit(Some(encoder.finish()));
     }
 
     /// One face of one mip level of an `UnsignedByteType` [`CubeTexture`] as
@@ -9136,6 +9266,10 @@ impl Renderer {
             "three-rs: active cube face {face} is past the render target's {} layer(s)",
             inner.layers,
         );
+        let volume = inner
+            .volume
+            .as_ref()
+            .map(|volume| (volume.with_gpu(|gpu| gpu.clone()), level));
         let (single, depth_slice) = match &inner.volume {
             Some(volume) => (
                 volume.with_gpu(|gpu| {
@@ -9277,6 +9411,7 @@ impl Renderer {
             }),
             depth_slice,
             y_flip: false,
+            volume,
         }
     }
 
@@ -9327,6 +9462,7 @@ impl Renderer {
                 .then(|| Rect::of(scissor, pixel_ratio, canvas.width, canvas.height)),
             depth_slice: None,
             y_flip: false,
+            volume: None,
         }
     }
 

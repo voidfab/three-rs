@@ -190,6 +190,13 @@ pub enum Error {
         /// Three's message.
         reason: &'static str,
     },
+    /// A MaterialX document `MaterialXLoader` could not read, or whose
+    /// translation logged errors with `throwOnErrors` on. `reason` is three's
+    /// message, less its `THREE.MaterialXLoader: ` prefix.
+    MaterialX {
+        /// The loader's message.
+        reason: String,
+    },
 }
 
 /// What went wrong inside a glTF asset, as far as the loader reads it.
@@ -283,6 +290,7 @@ impl fmt::Display for Error {
             Self::Exr { reason } => write!(f, "THREE.EXRLoader: {reason}"),
             Self::Lut { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
             Self::Splat { loader, reason } => write!(f, "THREE.{loader}: {reason}"),
+            Self::MaterialX { reason } => write!(f, "THREE.MaterialXLoader: {reason}"),
             Self::UnsupportedFormat { what, value } => {
                 write!(f, "unsupported {what}: {value}")
             }

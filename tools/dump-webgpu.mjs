@@ -575,11 +575,16 @@ const SPY_SCRIPT = String.raw`
 		function wrapCreateRenderPipeline(name, async) {
 			const orig = device[name].bind(device);
 			device[name] = function (descriptor) {
+				// Read the descriptor before handing it on: three reuses one descriptor
+				// and resets it as soon as the create call returns, so a read
+				// in the promise's callback finds its stages gone and fails the pipeline.
+				const label = descriptor.label ?? null;
+				const desc = sanitizeRenderDescriptor(descriptor);
 				const result = orig(descriptor);
 				const record = (pipeline) => {
-					const id = assignId(pipeline, descriptor.label ?? null);
-					dump.renderPipelines.push({ id, label: descriptor.label ?? null, async, desc: sanitizeRenderDescriptor(descriptor) });
-					logOrder(name, { id, label: descriptor.label ?? null });
+					const id = assignId(pipeline, label);
+					dump.renderPipelines.push({ id, label, async, desc });
+					logOrder(name, { id, label });
 					return pipeline;
 				};
 				return async ? result.then(record) : record(result);
@@ -591,11 +596,16 @@ const SPY_SCRIPT = String.raw`
 		function wrapCreateComputePipeline(name, async) {
 			const orig = device[name].bind(device);
 			device[name] = function (descriptor) {
+				// Read the descriptor before handing it on: three reuses one descriptor
+				// and resets it as soon as the create call returns, so a read
+				// in the promise's callback finds its stages gone and fails the pipeline.
+				const label = descriptor.label ?? null;
+				const desc = sanitizeComputeDescriptor(descriptor);
 				const result = orig(descriptor);
 				const record = (pipeline) => {
-					const id = assignId(pipeline, descriptor.label ?? null);
-					dump.computePipelines.push({ id, label: descriptor.label ?? null, async, desc: sanitizeComputeDescriptor(descriptor) });
-					logOrder(name, { id, label: descriptor.label ?? null });
+					const id = assignId(pipeline, label);
+					dump.computePipelines.push({ id, label, async, desc });
+					logOrder(name, { id, label });
 					return pipeline;
 				};
 				return async ? result.then(record) : record(result);

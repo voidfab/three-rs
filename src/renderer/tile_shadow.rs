@@ -218,6 +218,7 @@ impl Renderer {
                 scissor: None,
                 depth_slice: None,
                 y_flip: false,
+                volume: None,
             };
 
             self.draw(

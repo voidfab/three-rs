@@ -841,6 +841,9 @@ mod webgpu_compute_texture_pingpong;
 #[allow(dead_code)]
 mod webgpu_compute_sort_bitonic;
 
+#[path = "../../examples/webgpu_loader_materialx.rs"]
+#[allow(dead_code)]
+mod webgpu_loader_materialx;
 #[path = "../../examples/webgpu_rendertarget_2d-array_3d.rs"]
 #[allow(dead_code)]
 mod webgpu_rendertarget_2d_array_3d;
@@ -7423,6 +7426,15 @@ fn webgpu_reflection_roughness() {
 )]
 fn webgpu_loader_gltf_dispersion() {
     metal_rung!(webgpu_loader_gltf_dispersion);
+}
+
+/// Thirty-seven MaterialX documents through `MaterialXLoader`, each on a
+/// `ShaderBall.glb`, in six columns over a grid floor, under the San
+/// Giuseppe bridge HDR and `LinearToneMapping` at 0.5 (TRS47).
+#[test]
+#[ignore = "TRS47: 99 of 100000 off three's reference but 101 off three's own frame (two transmissive balls); see docs/parity.md's ignored table. Run by `node tools/metal-parity.mjs webgpu_loader_materialx` with MATERIALX_DIR set"]
+fn webgpu_loader_materialx() {
+    metal_rung!(webgpu_loader_materialx);
 }
 
 /// A mirror ball whose environment is a `CubeCamera` render of the scene,

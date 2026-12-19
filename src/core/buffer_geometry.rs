@@ -791,6 +791,115 @@ impl BufferGeometry {
         }
     }
 
+    /// `BufferGeometry.computeTangents()`: a `tangent` attribute (`itemSize`
+    /// 4, the handedness in `w`) from Lengyel's per-vertex sums
+    /// (<http://www.terathon.com/code/tangent.html>), over the groups' index
+    /// ranges or the whole index. Each vertex's summed `s` direction is
+    /// Gram-Schmidt orthogonalized against its normal; `w` is -1 where the
+    /// normal crossed with the unnormalized sum points away from the summed
+    /// `t` direction. A triangle whose uvs are coincident or colinear adds
+    /// nothing, and a vertex no triangle uses keeps its old tangent (zero in
+    /// a new attribute).
+    ///
+    /// Refuses, with three's message, a geometry without an index or a
+    /// `position`, `normal` or `uv`. An existing `tangent` of the right count
+    /// is written in place and marked for re-upload; otherwise a new one is
+    /// set.
+    pub fn compute_tangents(&mut self) {
+        let count = match (&self.index, self.position(), self.normal(), self.uv()) {
+            (Some(_), Some(position), Some(_), Some(_)) => position.count(),
+            _ => {
+                eprintln!(
+                    "three-rs: BufferGeometry: .computeTangents() failed. Missing required attributes (index, position, normal or uv)"
+                );
+                return;
+            }
+        };
+        if self.get_attribute("tangent").map(BufferAttribute::count) != Some(count) {
+            self.set_attribute("tangent", BufferAttribute::new(vec![0.0; count * 4], 4));
+        }
+        let index = self.index.as_ref().expect("three-rs: checked above");
+        let get = |i: usize| -> usize {
+            match index {
+                Index::U16(v) => v[i] as usize,
+                Index::U32(v) => v[i] as usize,
+            }
+        };
+        let position = self.position().expect("three-rs: checked above");
+        let normal = self.normal().expect("three-rs: checked above");
+        let uv = self.uv().expect("three-rs: checked above");
+        let mut tan1 = vec![Vector3::ZERO; count];
+        let mut tan2 = vec![Vector3::ZERO; count];
+        let mut used = vec![false; count];
+
+        let mut handle_triangle = |a: usize, b: usize, c: usize| {
+            used[a] = true;
+            used[b] = true;
+            used[c] = true;
+            let v_a = position.get_vector3(a);
+            let mut v_b = position.get_vector3(b);
+            let mut v_c = position.get_vector3(c);
+            let (uv_a, uv_b, uv_c) = (
+                (uv.get_x(a), uv.get_y(a)),
+                (uv.get_x(b), uv.get_y(b)),
+                (uv.get_x(c), uv.get_y(c)),
+            );
+            v_b.sub(&v_a);
+            v_c.sub(&v_a);
+            let (bx, by) = (uv_b.0 - uv_a.0, uv_b.1 - uv_a.1);
+            let (cx, cy) = (uv_c.0 - uv_a.0, uv_c.1 - uv_a.1);
+            let r = 1.0 / (bx * cy - cx * by);
+            if !r.is_finite() {
+                return;
+            }
+            let mut sdir = v_b;
+            sdir.multiply_scalar(cy)
+                .add_scaled_vector(&v_c, -by)
+                .multiply_scalar(r);
+            let mut tdir = v_c;
+            tdir.multiply_scalar(bx)
+                .add_scaled_vector(&v_b, -cx)
+                .multiply_scalar(r);
+            for v in [a, b, c] {
+                tan1[v].add(&sdir);
+                tan2[v].add(&tdir);
+            }
+        };
+        let ranges: Vec<(usize, usize)> = if self.groups.is_empty() {
+            vec![(0, index.count())]
+        } else {
+            self.groups.iter().map(|g| (g.start, g.count)).collect()
+        };
+        for (start, group_count) in ranges {
+            let end = (start + group_count).min(index.count());
+            let mut j = start;
+            while j + 2 < end {
+                handle_triangle(get(j), get(j + 1), get(j + 2));
+                j += 3;
+            }
+        }
+
+        let tangent = self.get_attribute("tangent").expect("three-rs: set above");
+        for v in (0..count).filter(|&v| used[v]) {
+            let n = normal.get_vector3(v);
+            let t = tan1[v];
+            // Gram-Schmidt orthogonalize.
+            let mut tmp = t;
+            let mut projected = n;
+            projected.multiply_scalar(n.dot(&t));
+            tmp.sub(&projected).normalize();
+            // Handedness.
+            let mut tmp2 = Vector3::ZERO;
+            tmp2.cross_vectors(&n, &t);
+            let w = if tmp2.dot(&tan2[v]) < 0.0 { -1.0 } else { 1.0 };
+            tangent.store(v, 0, tmp.x);
+            tangent.store(v, 1, tmp.y);
+            tangent.store(v, 2, tmp.z);
+            tangent.store(v, 3, w);
+        }
+        tangent.set_needs_update();
+    }
+
     /// `BufferGeometry.normalizeNormals()`.
     pub fn normalize_normals(&mut self) {
         let Some(normal) = self.get_attribute_mut("normal") else {

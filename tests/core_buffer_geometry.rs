@@ -675,3 +675,51 @@ fn compute_bounding_sphere_morph() {
     );
     assert_eq!(bs.radius, 20.0, "the morph target sets the radius");
 }
+
+/// `computeTangents()` over `SphereGeometry( 1, 6, 4 )` and
+/// `TorusKnotGeometry( 1, 0.3, 8, 3 )`, against three's own under node
+/// (`tests/fixtures/compute_tangents.json`, `tools/compute_tangents_reference.mjs`;
+/// TRS47, for the MaterialX page's tangent frame).
+#[test]
+fn compute_tangents_matches_three() {
+    let fixture: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string("tests/fixtures/compute_tangents.json").expect("fixture"),
+    )
+    .expect("json");
+    for (name, mut geometry) in [
+        ("sphere", three_rs::geometries::sphere_geometry(1.0, 6, 4)),
+        (
+            "knot",
+            three_rs::geometries::torus_knot_geometry(1.0, 0.3, 8, 3, 2.0, 3.0),
+        ),
+    ] {
+        geometry.compute_tangents();
+        let tangent = geometry
+            .get_attribute("tangent")
+            .expect("a tangent attribute");
+        assert_eq!(tangent.item_size, 4, "{name}");
+        let expected: Vec<f64> = fixture[name]
+            .as_array()
+            .expect(name)
+            .iter()
+            .map(|v| v.as_f64().unwrap())
+            .collect();
+        let actual = tangent.array().to_vec();
+        assert_eq!(actual.len(), expected.len(), "{name}");
+        for (i, (a, e)) in actual.iter().zip(&expected).enumerate() {
+            assert!(
+                (f64::from(*a) - e).abs() < 1e-6,
+                "{name}[{i}]: the port {a}, three {e}"
+            );
+        }
+    }
+}
+
+/// Without an index (or a `position`, `normal` or `uv`) three logs and adds
+/// no tangent.
+#[test]
+fn compute_tangents_refuses_what_three_refuses() {
+    let mut geometry = three_rs::geometries::sphere_geometry(1.0, 6, 4).to_non_indexed();
+    geometry.compute_tangents();
+    assert!(!geometry.has_attribute("tangent"));
+}
