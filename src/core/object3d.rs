@@ -99,11 +99,21 @@ pub struct Object3D {
     pub is_scene: bool,
     /// `Object3D.position`.
     pub position: Vector3,
-    /// Kept in sync with `quaternion` by [`Object3D::set_rotation`], the same way
-    /// three.js' `Euler`/`Quaternion` `onChange` callbacks keep them in sync.
+    /// `Object3D.rotation`. three.js keeps it and `quaternion` in step through
+    /// their `onChange` callbacks; the port's fields are plain, so a direct
+    /// write (`rotation.set()`, `rotation.y = …`, `rotation.copy()`,
+    /// `rotation.order = …`) reaches the quaternion at the next
+    /// [`sync_rotation_and_quaternion`](Self::sync_rotation_and_quaternion):
+    /// `updateMatrix()`, `updateMatrixWorld()` and every method here that reads
+    /// either field run it first.
     pub rotation: Euler,
-    /// `Object3D.quaternion`.
+    /// `Object3D.quaternion`, what [`update_matrix`](Self::update_matrix)
+    /// composes from. A direct write reaches `rotation` the same way.
     pub quaternion: Quaternion,
+    /// `rotation` and `quaternion` as they stood at the last sync, so
+    /// [`sync_rotation_and_quaternion`](Self::sync_rotation_and_quaternion) can
+    /// tell which of them was written since.
+    pub(crate) synced: (Euler, Quaternion),
     /// `Object3D.scale`.
     pub scale: Vector3,
     /// `Object3D.up`.
@@ -210,6 +220,7 @@ impl Default for Object3D {
             position: Vector3::ZERO,
             rotation: Euler::default(),
             quaternion: Quaternion::default(),
+            synced: (Euler::default(), Quaternion::default()),
             scale: Vector3::new(1.0, 1.0, 1.0),
             // `Object3D.DEFAULT_UP`
             up: Vector3::new(0.0, 1.0, 0.0),
@@ -258,6 +269,7 @@ impl Clone for Object3D {
             position: self.position,
             rotation: self.rotation,
             quaternion: self.quaternion,
+            synced: self.synced,
             scale: self.scale,
             up: self.up,
             matrix: self.matrix,
@@ -470,9 +482,40 @@ impl Object3D {
 
     /// `object.rotation.set( x, y, z )` — the Euler `onChange` callback then
     /// refreshes the quaternion, which is what `updateMatrix()` composes from.
+    /// The same as `rotation.set()` followed by
+    /// [`sync_rotation_and_quaternion`](Self::sync_rotation_and_quaternion).
     pub fn set_rotation(&mut self, x: f64, y: f64, z: f64) {
         self.rotation.set(x, y, z);
+        self.sync_quaternion_from_rotation();
+    }
+
+    /// three.js' `Euler` and `Quaternion` `onChange` callbacks, run late: if
+    /// `quaternion` was written since the last sync, `rotation` is set from it
+    /// (`onQuaternionChange`: `rotation.setFromQuaternion( quaternion,
+    /// undefined, false )`); else if `rotation` was written, `quaternion` is
+    /// set from it (`onRotationChange`: `quaternion.setFromEuler( rotation,
+    /// false )`). three.js runs them at the write, which a plain field cannot;
+    /// here they run at `updateMatrix()`, `updateMatrixWorld()` and the start
+    /// of every method that reads either field, and a caller that reads one
+    /// field right after writing the other calls this between.
+    ///
+    /// When both were written since the last sync the quaternion wins: it is
+    /// what the renderer composes from, and what `Object3D.copy()` (rotation's
+    /// order, then the quaternion) leaves the Euler derived from.
+    pub fn sync_rotation_and_quaternion(&mut self) {
+        let (rotation, quaternion) = self.synced;
+        if self.quaternion != quaternion {
+            self.sync_rotation_from_quaternion();
+        } else if self.rotation != rotation {
+            self.sync_quaternion_from_rotation();
+        }
+    }
+
+    /// three.js' `Euler.onChange` callback on `rotation`: `quaternion` set from
+    /// it.
+    fn sync_quaternion_from_rotation(&mut self) {
         self.quaternion.set_from_euler(&self.rotation);
+        self.synced = (self.rotation, self.quaternion);
     }
 
     /// three.js' `Quaternion.onChange` callback: keeps `rotation` in step with
@@ -482,6 +525,7 @@ impl Object3D {
     pub(crate) fn sync_rotation_from_quaternion(&mut self) {
         let (q, order) = (self.quaternion, self.rotation.order);
         self.rotation.set_from_quaternion(&q, order);
+        self.synced = (self.rotation, self.quaternion);
     }
 
     /// `Object3D.applyMatrix4()`.
@@ -505,6 +549,7 @@ impl Object3D {
 
     /// `Object3D.applyQuaternion()`.
     pub fn apply_quaternion(&mut self, q: &Quaternion) {
+        self.sync_rotation_and_quaternion();
         self.quaternion.premultiply(q);
         self.sync_rotation_from_quaternion();
     }
@@ -540,6 +585,7 @@ impl Object3D {
         let mut q1 = Quaternion::default();
         q1.set_from_axis_angle(axis, angle);
 
+        self.sync_rotation_and_quaternion();
         self.quaternion.multiply(&q1);
         self.sync_rotation_from_quaternion();
     }
@@ -550,6 +596,7 @@ impl Object3D {
         let mut q1 = Quaternion::default();
         q1.set_from_axis_angle(axis, angle);
 
+        self.sync_rotation_and_quaternion();
         self.quaternion.premultiply(&q1);
         self.sync_rotation_from_quaternion();
     }
@@ -571,6 +618,7 @@ impl Object3D {
 
     /// `Object3D.translateOnAxis()` — translates along an axis in object space.
     pub fn translate_on_axis(&mut self, axis: &Vector3, distance: f64) {
+        self.sync_rotation_and_quaternion();
         let mut v1 = *axis;
         v1.apply_quaternion(&self.quaternion);
         v1.multiply_scalar(distance);
@@ -669,6 +717,7 @@ impl Object3D {
 
     /// `Object3D.updateMatrix()`.
     pub fn update_matrix(&mut self) {
+        self.sync_rotation_and_quaternion();
         let (position, quaternion, scale) = (self.position, self.quaternion, self.scale);
         self.matrix.compose(&position, &quaternion, &scale);
 
@@ -693,6 +742,10 @@ impl Object3D {
     ) -> bool {
         if self.matrix_auto_update {
             self.update_matrix();
+        } else {
+            // three.js' callbacks run at the write whether or not the matrix is
+            // composed; run them here for an object whose matrix is not.
+            self.sync_rotation_and_quaternion();
         }
 
         if self.matrix_world_needs_update || force {

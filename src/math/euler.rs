@@ -3,8 +3,10 @@
 //! `Euler` in three.js holds its fields behind accessors so it can fire an
 //! `onChange` callback (that is how `Object3D.rotation` keeps
 //! `Object3D.quaternion` in step). Rust has no such hook, so the fields are
-//! plain and the callers that need the sync do it explicitly — see
-//! [`crate::core::Object3D::set_rotation`].
+//! plain and `Object3D` runs the callback late: a direct write to
+//! `object.rotation` reaches `object.quaternion` at the next
+//! `updateMatrix()` / `updateMatrixWorld()` or `Object3D` method that reads
+//! either — see [`crate::core::Object3D::sync_rotation_and_quaternion`].
 
 use super::math_utils::clamp;
 use super::{Matrix4, Quaternion, Vector3};
@@ -33,7 +35,8 @@ pub enum EulerOrder {
 
 /// Port of three.js' `Euler`: a rotation expressed as three angles (radians)
 /// applied in a given [`EulerOrder`]. Unlike three.js, setting a field here
-/// does not fire an `onChange` callback; see the module docs above.
+/// does not fire an `onChange` callback at the write; see the module docs
+/// above.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Euler {
     /// The angle of the x axis in radians.
