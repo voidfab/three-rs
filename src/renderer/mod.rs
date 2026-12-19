@@ -1068,6 +1068,8 @@ pub struct Renderer {
     frame_buffer_target: Option<RenderTarget>,
     /// [`Renderer::set_webgl_raster`].
     webgl_raster: bool,
+    /// [`Renderer::set_webgl_output`].
+    webgl_output: bool,
     /// `viewportOpaqueMipTexture()` — the mipped copy of the colour attachment
     /// as it stood after the last opaque draw. One per renderer, resized with
     /// the drawing buffer, and only ever created when something transmits.
@@ -1677,6 +1679,7 @@ impl Renderer {
             mrt: None,
             frame_buffer_target: None,
             webgl_raster: false,
+            webgl_output: false,
             opaque_frame: None,
             back_side_frame: None,
             screen_reads: None,
@@ -9099,6 +9102,28 @@ impl Renderer {
     /// [`Self::set_webgl_raster`]'s flag.
     pub fn webgl_raster(&self) -> bool {
         self.webgl_raster
+    }
+
+    /// Draws the canvas the way `WebGLRenderer` does with its default
+    /// `outputBufferType`, `UnsignedByteType`: tone mapping and the output
+    /// colour transform run in every material's own program, per fragment
+    /// (`#include <tonemapping_fragment>`, `<colorspace_fragment>`), into an
+    /// 8-bit multisampled buffer, so an antialiased edge pixel is the average
+    /// of tone-mapped, encoded samples. `WebGPURenderer` (and the port without
+    /// the flag) resolves the linear samples of its HalfFloat frame buffer
+    /// target first and tone maps and encodes the resolved colour in its
+    /// output pass; on an edge between an HDR surface and a dark one the two
+    /// differ by up to a hundred steps (`webgl_loader_gltf_instancing`'s
+    /// helmets, TRS58; `tests/renderer_webgl_output.rs`).
+    ///
+    /// A port of a WebGPU page never sets it.
+    pub fn set_webgl_output(&mut self, webgl_output: bool) {
+        self.webgl_output = webgl_output;
+    }
+
+    /// [`Self::set_webgl_output`]'s flag.
+    pub fn webgl_output(&self) -> bool {
+        self.webgl_output
     }
 
     /// `RenderPipeline.render()`'s save/set/restore of `renderer.toneMapping`
