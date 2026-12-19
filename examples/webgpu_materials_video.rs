@@ -225,7 +225,7 @@ pub fn animate(app: &mut App) {
         }
     }
 
-    if app.counter % 1000 == 0 {
+    if app.counter.is_multiple_of(1000) {
         for cube in &mut app.cubes {
             cube.dx *= -1.0;
             cube.dy *= -1.0;

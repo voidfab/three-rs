@@ -506,7 +506,10 @@ mod tests {
     /// the clip's first frame, a second later its 25th (24 fps), and past its
     /// 3 s end it loops.
     #[test]
-    #[cfg_attr(not(target_os = "macos"), ignore = "the decoder is AVFoundation, macOS only")]
+    #[cfg_attr(
+        not(target_os = "macos"),
+        ignore = "the decoder is AVFoundation, macOS only"
+    )]
     fn the_curved_screen_plays_its_clip_by_the_page_clock() {
         let shown = |app: &mut video_curved_screen::App| {
             (app.texture.video().frame().expect("a frame").time * 24.0).round() as i64

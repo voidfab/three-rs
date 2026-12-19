@@ -64,7 +64,8 @@ impl DeterministicRandom {
 /// to and what the `video_curved_screen` scene plays. A path in this
 /// checkout, read at run time like three's assets.
 pub fn video_fixture() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/video/testsrc2_320x192.mp4")
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/video/testsrc2_320x192.mp4")
 }
 
 /// The harness' clock injection: pins [`crate::utils::now_ms`] (`performance

@@ -480,12 +480,6 @@ mod webgpu_compute_particles_snow;
 #[path = "webgpu_compute_water.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_water;
-#[path = "webgpu_materials_video.rs"]
-#[allow(dead_code)] // only `init()` is called here
-mod webgpu_materials_video;
-#[path = "webgpu_video_panorama.rs"]
-#[allow(dead_code)] // only `init()` is called here
-mod webgpu_video_panorama;
 #[path = "webgpu_gaussian_splat.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_gaussian_splat;
@@ -513,6 +507,9 @@ mod webgpu_lights_sunlight;
 #[path = "webgpu_materials_retroreflection.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_retroreflection;
+#[path = "webgpu_materials_video.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_video;
 #[path = "webgpu_particles_soft.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_particles_soft;
@@ -549,6 +546,9 @@ mod webgpu_tsl_vfx_tornado;
 #[path = "webgpu_tsl_wood.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_tsl_wood;
+#[path = "webgpu_video_panorama.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_video_panorama;
 #[path = "webgpu_volume_caustics.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_volume_caustics;
