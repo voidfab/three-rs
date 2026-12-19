@@ -217,6 +217,7 @@ impl Renderer {
                 viewport: Rect::full(width, height),
                 scissor: None,
                 depth_slice: None,
+                volume: None,
             };
 
             self.draw(

@@ -21,6 +21,7 @@ mod render_pipeline;
 mod render_target;
 mod renderer_state;
 mod screen_reads;
+mod slices;
 mod ssaa_pass;
 mod tile_shadow;
 mod timestamps;
@@ -799,6 +800,10 @@ struct PassTarget {
     /// The slice of a 3D colour attachment the pass draws into
     /// (`depthSlice: renderContext.activeCubeFace`); `None` for a 2D one.
     depth_slice: Option<u32>,
+    /// The 3D colour texture that slice belongs to and the mip level drawn,
+    /// for a backend that draws the slice through a 2D texture
+    /// (`slices.rs`); `None` for a 2D attachment.
+    volume: Option<(wgpu::Texture, u32)>,
 }
 
 /// What a pass clears before its first draw — `RenderContext.clearColor` /
@@ -1118,6 +1123,10 @@ pub struct Renderer {
     /// queries and `isOccluded()` read it. The shadow passes and the output
     /// blit are other draws and never see it.
     occlusion_context: Option<occlusion::ContextKey>,
+    /// Draw every pass into a slice of a 3D target through a 2D texture
+    /// (`slices.rs`), as the browser backend must, on any backend: what
+    /// [`Renderer::set_slice_copies`] sets, for tests on native.
+    slice_copies: bool,
     /// The draw being bound's reflector textures; see
     /// [`Renderable::texture_overrides`]. Empty outside `draw()`'s binding
     /// build.
@@ -1667,6 +1676,7 @@ impl Renderer {
             call_depth: 0,
             occlusion: occlusion::Occlusion::default(),
             occlusion_context: None,
+            slice_copies: false,
             texture_overrides: Vec::new(),
             in_reflector: false,
             default_material: MeshBasicNodeMaterial::new(),
@@ -1736,6 +1746,16 @@ impl Renderer {
     /// The adapter the renderer's device was created on.
     pub fn adapter_info(&self) -> &wgpu::AdapterInfo {
         &self.adapter_info
+    }
+
+    /// Draw a pass into a slice of a `RenderTarget3D` through a 2D texture
+    /// copied in before the pass and back out after it, as the browser
+    /// backend does (wgpu 30 drops `depthSlice` there; `slices.rs`), on this
+    /// backend too: for tests on native that hold that path to the direct
+    /// one. Retired with `slices.rs` in the wgpu 31 round.
+    #[doc(hidden)]
+    pub fn set_slice_copies(&mut self, on: bool) {
+        self.slice_copies = on;
     }
 
     /// `renderer.getMaxAnisotropy()` — `WebGPUCapabilities.getMaxAnisotropy()`
@@ -4295,6 +4315,7 @@ impl Renderer {
                 viewport: Rect::full(size, size),
                 scissor: None,
                 depth_slice: None,
+                volume: None,
             };
 
             let uniforms = UniformContext {
@@ -5028,9 +5049,36 @@ impl Renderer {
             None => wgpu::LoadOp::Load,
         };
         let load = load_for(0, clear.color.unwrap_or_default());
+        // A slice of a 3D attachment on a backend that cannot name it is
+        // drawn through a 2D texture copied in before the pass and back out
+        // after it (`slices.rs`).
+        let scratch = match (&target.volume, target.depth_slice) {
+            (Some((volume, level)), Some(slice))
+                if target.resolve.is_none()
+                    && (self.slice_copies
+                        || !slices::depth_slice_supported(self.adapter_info.backend)) =>
+            {
+                let scratch = slices::SliceScratch::new(
+                    &self.device,
+                    volume,
+                    slice,
+                    *level,
+                    target.width,
+                    target.height,
+                    target.color_format,
+                );
+                scratch.copy_in(encoder);
+                Some(scratch)
+            }
+            _ => None,
+        };
+        let (color_view, depth_slice) = match &scratch {
+            Some(scratch) => (scratch.view(), None),
+            None => (&target.color, target.depth_slice),
+        };
         let mut color_attachments = vec![Some(wgpu::RenderPassColorAttachment {
-            view: &target.color,
-            depth_slice: target.depth_slice,
+            view: color_view,
+            depth_slice,
             resolve_target: target.resolve.as_ref(),
             ops: wgpu::Operations {
                 load,
@@ -5163,6 +5211,10 @@ impl Renderer {
         // open.
         if let Some((_, true)) = last_object {
             pass.end_occlusion_query();
+        }
+        drop(pass);
+        if let Some(scratch) = &scratch {
+            scratch.copy_out(encoder);
         }
     }
 
@@ -9150,6 +9202,10 @@ impl Renderer {
             "three-rs: active cube face {face} is past the render target's {} layer(s)",
             inner.layers,
         );
+        let volume = inner
+            .volume
+            .as_ref()
+            .map(|volume| (volume.with_gpu(|gpu| gpu.clone()), level));
         let (single, depth_slice) = match &inner.volume {
             Some(volume) => (
                 volume.with_gpu(|gpu| {
@@ -9290,6 +9346,7 @@ impl Renderer {
                 )
             }),
             depth_slice,
+            volume,
         }
     }
 
@@ -9339,6 +9396,7 @@ impl Renderer {
             scissor: scissor_test
                 .then(|| Rect::of(scissor, pixel_ratio, canvas.width, canvas.height)),
             depth_slice: None,
+            volume: None,
         }
     }
 

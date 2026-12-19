@@ -63,3 +63,59 @@ fn the_atlas_is_the_render_target_3d_the_bake_draws_into() {
         "the bake keeps no CPU copy of the atlas"
     );
 }
+
+/// The browser's bake. wgpu 30's WebGPU backend drops `depthSlice`, so there
+/// every repack pass draws its slice through a 2D texture: the slice is
+/// copied in, drawn, and copied back (`src/renderer/slices.rs`). Forced on
+/// here, it must leave every coefficient of every probe exactly where the
+/// direct bake leaves it, in the sub-volumes and the padding slices alike.
+#[test]
+fn the_browser_bake_through_2d_slices_matches_the_direct_bake() {
+    let bake = |slice_copies: bool| {
+        let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+        renderer.set_size(64.0, 64.0);
+        renderer.set_slice_copies(slice_copies);
+        let mut scene = Scene::new();
+        scene.set_background(Color::from_hex(0x101010));
+        scene.add(&wall(0xff0000, -1.0));
+        scene.add(&wall(0x00ff00, 1.0));
+
+        let grid = LightProbeGrid::new(1.6, 1.0, 1.0, Some(3), Some(2), Some(2));
+        let options = BakeOptions {
+            cubemap_size: 32,
+            near: 0.05,
+            far: 20.0,
+            ..BakeOptions::default()
+        };
+        grid.bake(&mut renderer, &mut scene, &options).unwrap();
+        let mut coefficients = Vec::new();
+        for iz in 0..2 {
+            for iy in 0..2 {
+                for ix in 0..3 {
+                    let sh = grid
+                        .probe_coefficients(&mut renderer, ix, iy, iz)
+                        .unwrap()
+                        .expect("baked");
+                    coefficients.extend(sh.iter().flat_map(|v| [v.x, v.y, v.z]));
+                }
+            }
+        }
+        let atlas = grid.texture().expect("baked");
+        let mut slices = Vec::new();
+        for z in 0..atlas.borrow().depth {
+            slices.push(renderer.read_3d_slice_rgba16f(&atlas, z).unwrap().2);
+        }
+        (coefficients, slices)
+    };
+    let (direct, direct_slices) = bake(false);
+    let (copied, copied_slices) = bake(true);
+    assert!(
+        direct.iter().any(|c| c.abs() > 1e-3),
+        "the walls light the probes: {direct:?}"
+    );
+    assert_eq!(copied, direct, "every probe's nine coefficients");
+    assert_eq!(copied_slices.len(), direct_slices.len());
+    for (z, (copied, direct)) in copied_slices.iter().zip(&direct_slices).enumerate() {
+        assert_eq!(copied, direct, "atlas slice {z}, padding included");
+    }
+}

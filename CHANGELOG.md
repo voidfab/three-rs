@@ -1049,6 +1049,17 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A pass into a `RenderTarget3D` in the browser** (TRS47): wgpu 30's
+  WebGPU backend drops `depthSlice` from a colour attachment, and Chrome
+  refuses a 3D attachment without one, so the GPU light-probe bake failed
+  `webgpu_lightprobes` and `webgpu_lightprobes_complex` on the web gate.
+  There, a pass into a slice now draws into a 2D texture of the slice's size,
+  copied in from the slice before the pass and back out after it
+  (`src/renderer/slices.rs`); native backends draw into the slice itself, as
+  before. A test forces the route on native and holds every atlas slice to
+  the direct bake. wgpu 31 sets `depthSlice`, so the round that moves to it
+  retires the route.
+
 - **`tools/dump-webgpu.mjs` failed three's async pipelines** (TRS47): three
   r187 reuses one pipeline descriptor and resets it as soon as
   `createRenderPipelineAsync` returns, and the spy read it in the promise's
