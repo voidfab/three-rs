@@ -41,7 +41,10 @@ SOFTWARE.
 (MIT, `LICENSE-three.js`). That file says it "referred to the original Industrial
 Light & Magic OpenEXR implementation and the TinyEXR / Syoyo Fujita implementation"
 and preserves their notices; the port takes from it the ZIP block's predictor and
-byte interleave, so the two notices are kept here, verbatim from that file.
+byte interleave and, since TRS48, the PIZ block (`src/loaders/exr_piz.rs`: the
+range bitmap and reverse lookup table, the canonical Huffman decoder with its
+run-length code, and the Haar wavelet inverse), so the two notices are kept
+here, verbatim from that file.
 
 ```
 Copyright (c) 2014 - 2017, Syoyo Fujita
