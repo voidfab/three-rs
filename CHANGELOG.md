@@ -1151,6 +1151,19 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A lit material with nothing to light it** (TRS54) is black plus its
+  emissive, as three draws it: `NodeMaterial.setupOutgoingLight()` is `(
+  this.lights === true ) ? vec3( 0 ) : diffuseColor.rgb`, and
+  `setupLighting()` keeps it when there is no light and no material lighting
+  (environment, light map, AO, GI context). The Standard flow used the
+  diffuse colour there, so an unlit `MeshStandardNodeMaterial` drew white;
+  the Phong family built an empty lighting chain, black but not three's
+  program, and now builds it under three's condition. Held to three's own
+  dump and frame of `tools/dump-pages/lit_materials_unlit.html` (Lambert,
+  Phong with an emissive, Toon and two Standards) by
+  `tests/materials_no_lights.rs`. TRS49 had recorded the divergence the
+  other way round (three's unlit Lambert white); `tests/gi_context.rs` now
+  asserts three's black for its unlit and transparent quads.
 - **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
   `transparentDoublePass` draws them: every such object's back side first,
   farthest first, then the whole transparent list with them `FrontSide`.
