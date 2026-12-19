@@ -25,6 +25,14 @@
 // frame shows the page at time 0 rather than after however many timer steps
 // the browser ran; the comparison, threshold and limit are the column's.
 //
+// A `local_rung!( page, video_frame_held )` (docs/grader.md, "Locally graded
+// on Metal, video frame held"; TRS50) has three's frame captured with the
+// page's WebCodecs decoder held at 3 s of stream time
+// (tools/dump-webgpu.mjs --video-frame-at 3): frames after it are closed
+// unseen and the page's flush never settles, so its texture holds the frame
+// at 3 s rather than an emptied canvas; the comparison, threshold and limit
+// are the column's.
+//
 // `--webgl` (TRS46, docs/grader.md, "WebGL pages graded on Metal") takes
 // `webgl_*` pages, the three.js pages that have no WebGPU version: three's
 // frame is drawn by its `WebGLRenderer` (tools/dump-webgpu.mjs --webgl, ANGLE
@@ -72,6 +80,12 @@ function canvasOnlyRung(name) {
 // Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, held_timers )`.
 function heldTimersRung(name) {
 	return rungArgs(name).includes('held_timers');
+}
+// The stream time a `local_rung!( name, video_frame_held )` holds three's decoder at, s.
+const VIDEO_FRAME_HELD_AT = 3;
+// Whether `tests/e2e/main.rs` grades `name` with `local_rung!( name, video_frame_held )`.
+function videoFrameHeldRung(name) {
+	return rungArgs(name).includes('video_frame_held');
 }
 
 function renderRust(name, out, local = null, canvasOnly = false) {
@@ -131,9 +145,10 @@ function renderRust(name, out, local = null, canvasOnly = false) {
 // ANGLE's Metal back end, never a software one.
 const isMetalWebgl = c => /\bApple\b/.test(c.renderer) && /\bMetal\b/.test(c.renderer) && !/SwiftShader|llvmpipe|Software/i.test(c.renderer);
 
-function renderThree(name, out, local = false, canvasOnly = false, holdTimers = false, webgl = false, timeout = undefined) {
+function renderThree(name, out, local = false, canvasOnly = false, holdTimers = false, webgl = false, timeout = undefined, videoFrameHeld = false) {
 	execFileSync(process.execPath, ['tools/dump-webgpu.mjs', name, '--out', out, ...(local ? ['--hdr-display'] : []),
-		...(canvasOnly ? ['--canvas-only'] : []), ...(holdTimers ? ['--hold-timers'] : []), ...(webgl ? ['--webgl'] : [])],
+		...(canvasOnly ? ['--canvas-only'] : []), ...(holdTimers ? ['--hold-timers'] : []), ...(webgl ? ['--webgl'] : []),
+		...(videoFrameHeld ? ['--video-frame-at', String(VIDEO_FRAME_HELD_AT)] : [])],
 		{ cwd: root, env, stdio: 'inherit', timeout });
 	const dump = JSON.parse(fs.readFileSync(path.join(out, 'dump.json'), 'utf8'));
 	if (webgl) {
@@ -155,6 +170,10 @@ function renderThree(name, out, local = false, canvasOnly = false, holdTimers = 
 	if (holdTimers && !dump.holdTimers?.requested) {
 		throw new Error(name + ' was not captured with its timers held (see ' + out + '/dump.json)');
 	}
+	if (videoFrameHeld && !(dump.videoFrameAt?.requested && dump.videoFrameAt.seconds === VIDEO_FRAME_HELD_AT
+		&& dump.videoFrameAt.delivered > 0 && dump.videoFrameAt.dropped > 0)) {
+		throw new Error(name + ' was not captured with its video decoder held at ' + VIDEO_FRAME_HELD_AT + ' s (see ' + out + '/dump.json)');
+	}
 	const isMetal = a => a?.vendor === 'apple' && /^metal-/.test(a.architecture) && a.isFallbackAdapter === false;
 	if (!dump.adapters.length || !dump.adapters.every(isMetal)) {
 		throw new Error('Expected Apple Metal hardware in Chrome, got ' + JSON.stringify(dump.adapters));
@@ -169,7 +188,8 @@ async function measure(name, out, Image, local, webgl = false) {
 	// Locally, three's frame first: the Rust test grades against it.
 	const canvasOnly = local && canvasOnlyRung(name);
 	const holdTimers = local && heldTimersRung(name);
-	const js = local ? renderThree(name, out, true, false, holdTimers) : null;
+	const videoFrameHeld = local && videoFrameHeldRung(name);
+	const js = local ? renderThree(name, out, true, false, holdTimers, false, undefined, videoFrameHeld) : null;
 	const jsCanvas = canvasOnly ? renderThree(name, path.join(out, 'canvas'), true, true, holdTimers) : null;
 	const rust = renderRust(name, out, local ? path.dirname(out) : null, canvasOnly);
 	const browserFrame = js ?? renderThree(name, out, false, false, false, webgl);

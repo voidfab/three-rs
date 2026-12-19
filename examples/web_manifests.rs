@@ -480,6 +480,12 @@ mod webgpu_compute_particles_snow;
 #[path = "webgpu_compute_water.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_compute_water;
+#[path = "webgpu_materials_video.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_materials_video;
+#[path = "webgpu_video_panorama.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_video_panorama;
 #[path = "webgpu_gaussian_splat.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_gaussian_splat;
@@ -952,6 +958,12 @@ const GRADED: &[(&str, fn())] = &[
         || drop(webgpu_compute_water::init()),
     ),
     ("webgpu_reflection", || drop(webgpu_reflection::init())),
+    ("webgpu_materials_video", || {
+        drop(webgpu_materials_video::init())
+    }),
+    ("webgpu_video_panorama", || {
+        drop(webgpu_video_panorama::init())
+    }),
 ];
 
 // Read the viewer table without compiling its include_str! calls. This

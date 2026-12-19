@@ -368,6 +368,42 @@ frame misses its reference by 9387; the port's frame is 1281 off three's
 full frame, every pixel of it the DOM, and 0 off three's canvas (0 at any
 RGB difference).
 
+## Locally graded on Metal, video frame held
+
+A variant of the column for a page that decodes a video with WebCodecs
+(TRS50). `webgpu_video_frame` demuxes `sintel.mp4`, hands every
+`VideoFrame` its `VideoDecoder` outputs to a `VideoFrameTexture`, and when
+the decoder has flushed, closes it and takes the mesh out of the scene.
+Under three's harness the decoder runs flat out, so three's reference is
+the page after the flush: a black canvas, with nothing of the texture in
+it. The variant takes three's frame with the decoder's output held at a
+fixed time instead. It never loosens the grade: the comparator, threshold
+0.1 and limit (99 of 100000 pass, 100 fail) are the column's, and it
+changes when three's frame stands, never the comparison.
+
+- **Three's frame, decoder held.** `tools/dump-webgpu.mjs --video-frame-at S`
+  wraps `window.VideoDecoder` before the page runs: a decoded frame whose
+  timestamp is at most `S` seconds reaches the page's output callback, a
+  later one is closed unseen, and `flush()` never settles, so the page never
+  tears its mesh down. The dumper waits until a frame past `S` has been
+  dropped (the decoder has passed the held time), then takes the frame.
+  `dump.json`'s `videoFrameAt` records the request, the held time and the
+  frames delivered and dropped.
+- **The port at the same time.** The port's page decodes with the
+  platform's decoder (`three_rs::video`, AVFoundation on macOS) and hands
+  the texture every frame up to its `HELD_AT` (3 s) plus the page's clock;
+  the e2e pins that clock at 0, so it shows the frame showing at 3 s, the
+  one three's held decoder showed last. A film moves the clock on and plays
+  the clip through to its flush.
+- **The rule.** `local_rung!( page, video_frame_held )` in
+  `tests/e2e/main.rs` is the column's rung, and refuses three's frame unless
+  its `dump.json` says `videoFrameAt.requested`, at the page's `HELD_AT`,
+  with frames both delivered and dropped; `tools/metal-parity.mjs --local
+  <page>` sees the `video_frame_held` and captures three's frame with
+  `--video-frame-at 3`.
+- **What it is not.** Like the column, it is never counted, and its rows
+  sit in the same "Locally graded on Metal" tables.
+
 ## WebGL pages graded on Metal
 
 Three's `webgl_*` pages are drawn by its `WebGLRenderer`. Most have a

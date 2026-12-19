@@ -232,5 +232,8 @@ examples! {
     viewer WebglLoaderTextureHdr, webgl_loader_texture_hdr, "../../examples/webgl_loader_texture_hdr.rs", film;
     viewer WebglLoaderTextureExr, webgl_loader_texture_exr, "../../examples/webgl_loader_texture_exr.rs", film;
     viewer WebglLoaderTextureUltrahdr, webgl_loader_texture_ultrahdr, "../../examples/webgl_loader_texture_ultrahdr.rs";
+    web MaterialsVideo, webgpu_materials_video, "../../examples/webgpu_materials_video.rs";
+    web VideoPanorama, webgpu_video_panorama, "../../examples/webgpu_video_panorama.rs";
+    viewer VideoFrame, webgpu_video_frame, "../../examples/webgpu_video_frame.rs";
     viewer ComputeReduce, webgpu_compute_reduce, "../../examples/webgpu_compute_reduce.rs";
 }

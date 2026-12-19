@@ -287,12 +287,20 @@ pages! {
     webgpu_storage_buffer, "../../examples/webgpu_storage_buffer.rs", false;
     webgpu_loader_materialx, "../../examples/webgpu_loader_materialx.rs", true;
     webgpu_compute_reduce, "../../examples/webgpu_compute_reduce.rs", false;
+    // Video (TRS50): the Mac's own decoder (AVFoundation) behind a
+    // VideoTexture; three's trailer and panorama are read from the checkout.
+    webgpu_materials_video, "../../examples/webgpu_materials_video.rs", true;
+    webgpu_video_panorama, "../../examples/webgpu_video_panorama.rs", true;
+    webgpu_video_frame, "../../examples/webgpu_video_frame.rs", true;
     // Not a three.js page: the authored glTF shot (cameras, KHR_lights_punctual and
     // CUBICSPLINE from the file), which three.js has no page for.
     gltf_authored_shot, "../../examples/gltf_authored_shot.rs", false, film;
     // Not a three.js page: a day turning to night and back, every light and
     // colour a KHR_animation_pointer channel in the file.
     gltf_pointer_dusk, "../../examples/gltf_pointer_dusk.rs", false, film;
+    // Not a three.js page: the decoder's own fixture clip (ffmpeg's testsrc2,
+    // ours) playing on a curved screen, the camera swaying (TRS50).
+    video_curved_screen, "../../examples/video_curved_screen.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -309,7 +317,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 88);
+        assert_eq!(NAMES.len(), 92);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -492,6 +500,29 @@ mod tests {
         for (got, want) in [(later.x, -3.300), (later.y, 2.050), (later.z, 5.875)] {
             assert!((got - want).abs() < 1e-3, "at 2 s: {later:?}");
         }
+    }
+
+    /// video_curved_screen plays its clip by the page clock (TRS50): at time 0
+    /// the clip's first frame, a second later its 25th (24 fps), and past its
+    /// 3 s end it loops.
+    #[test]
+    #[cfg_attr(not(target_os = "macos"), ignore = "the decoder is AVFoundation, macOS only")]
+    fn the_curved_screen_plays_its_clip_by_the_page_clock() {
+        let shown = |app: &mut video_curved_screen::App| {
+            (app.texture.video().frame().expect("a frame").time * 24.0).round() as i64
+        };
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = video_curved_screen::init();
+        video_curved_screen::animate(&mut app);
+        let first = shown(&mut app);
+        three_rs::testing::pin_time(Some(1000.0));
+        video_curved_screen::animate(&mut app);
+        let second = shown(&mut app);
+        three_rs::testing::pin_time(Some(4000.0));
+        video_curved_screen::animate(&mut app);
+        let looped = shown(&mut app);
+        three_rs::testing::pin_time(None);
+        assert_eq!((first, second, looped), (0, 24, 24));
     }
 
     /// gltf_pointer_dusk's night is the file's: at 4 s three's own

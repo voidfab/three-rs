@@ -318,3 +318,63 @@ fn every_held_timers_rung_is_labelled_and_the_rule_stated() {
         );
     }
 }
+
+const VIDEO_HEADING: &str = "Locally graded on Metal, video frame held";
+
+/// The pages `local_rung!( page, video_frame_held )` grades against three's
+/// frame taken with the page's WebCodecs decoder held (`docs/grader.md`,
+/// "Locally graded on Metal, video frame held"; TRS50).
+fn video_frame_held_rungs() -> BTreeSet<String> {
+    rung_calls()
+        .iter()
+        .filter_map(|rest| rest.split(')').next())
+        .filter(|args| {
+            args.split(',')
+                .skip(1)
+                .any(|arg| arg.trim() == "video_frame_held")
+        })
+        .filter_map(|args| args.split(',').next())
+        .map(|page| page.trim().trim_matches('"').to_string())
+        .collect()
+}
+
+/// A video-frame-held rung's row says so in both tables (its third cell
+/// names `video_frame_held`), and the grader doc states the rule (TRS50).
+#[test]
+fn every_video_frame_held_rung_is_labelled_and_the_rule_stated() {
+    let rungs = video_frame_held_rungs();
+    assert!(
+        !rungs.is_empty(),
+        "tests/e2e/main.rs has no `local_rung!( page, video_frame_held )`"
+    );
+    for path in ["README.md", "docs/parity.md"] {
+        let labelled: BTreeSet<String> = rows(&read(path), path)
+            .into_iter()
+            .filter(|(_, port)| port.contains("`video_frame_held`"))
+            .map(|(page, _)| page)
+            .collect();
+        assert_eq!(
+            labelled, rungs,
+            "{path}: the rows naming `video_frame_held` and the video-frame-held rungs differ"
+        );
+    }
+    let grader = read("docs/grader.md");
+    let section = grader
+        .split("\n## ")
+        .find(|section| section.starts_with(VIDEO_HEADING))
+        .unwrap_or_else(|| panic!("docs/grader.md: no \"## {VIDEO_HEADING}\" section"));
+    for needle in [
+        "local_rung!( page, video_frame_held )",
+        "tools/dump-webgpu.mjs --video-frame-at",
+        "videoFrameAt",
+        "0.1",
+        "never counted",
+        "never loosens",
+        "tools/metal-parity.mjs --local",
+    ] {
+        assert!(
+            section.contains(needle),
+            "docs/grader.md's \"{VIDEO_HEADING}\" section does not say `{needle}`"
+        );
+    }
+}

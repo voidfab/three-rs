@@ -58,6 +58,15 @@ impl DeterministicRandom {
     }
 }
 
+/// The video decoder's fixture clip, a clip of the fork's own
+/// (`tests/fixtures/video/testsrc2_320x192.mp4`, ffmpeg's `testsrc2`, made by
+/// `tools/video_fixture.sh`): what `tests/video_decoder.rs` holds the decoder
+/// to and what the `video_curved_screen` scene plays. A path in this
+/// checkout, read at run time like three's assets.
+pub fn video_fixture() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/video/testsrc2_320x192.mp4")
+}
+
 /// The harness' clock injection: pins [`crate::utils::now_ms`] (`performance
 /// .now()`) and [`crate::utils::date_now_ms`] (`Date.now()`) to `ms`, or
 /// restores the real clocks with `None`.

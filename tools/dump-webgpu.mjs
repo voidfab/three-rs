@@ -4,7 +4,7 @@
 // a throwaway puppeteer script in the vendor tree. This is that script, kept.
 //
 // Usage:
-//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers] [--webgl]
+//   node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers] [--video-frame-at S] [--webgl]
 //
 // `--html FILE` serves FILE in place of the checkout's
 // `examples/<example_name>.html`, for a page that is not a three.js example
@@ -68,6 +68,23 @@
 // `local_rung!( page, held_timers )` (docs/grader.md, "Locally graded on
 // Metal, timers held").
 //
+// `--video-frame-at S` holds a page's WebCodecs decoder at stream time S
+// seconds (TRS50, docs/grader.md, "Locally graded on Metal, video frame
+// held"). `webgpu_video_frame` decodes a whole file as fast as the decoder
+// runs, hands each `VideoFrame` to its texture, and once the file is read
+// flushes the decoder and removes its mesh, so by the time three's grader
+// draws its one frame the canvas is empty, whatever the video. The flag
+// wraps `VideoDecoder` before the page runs: a frame whose timestamp is at
+// or before S reaches the page's `output` callback as before, every later
+// one is closed unseen, and `flush()` returns a promise that never settles,
+// so the page keeps the frame showing at S on its mesh. The tool waits until
+// the decoder has produced a frame past S (so the one at S has reached the
+// page) before it draws. dump.json's `videoFrameAt` records the request, S,
+// the frames delivered and dropped, the last timestamp delivered (µs) and
+// the flushes held. `tools/metal-parity.mjs --local` passes it, at 3 s, for
+// a `local_rung!( page, video_frame_held )`. It is a change to which frame
+// three's texture holds when its frame is taken, never to the comparison.
+//
 // `--webgl` grabs a `webgl_*` page, drawn by three's `WebGLRenderer` (TRS46,
 // docs/grader.md, "WebGL pages graded on Metal"). Nothing of WebGPU is
 // recorded (the page asks for no adapter); instead every WebGL context the
@@ -105,7 +122,7 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function usage(msg) {
 	if (msg) console.error(msg);
-	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers] [--webgl]');
+	console.error('usage: node tools/dump-webgpu.mjs <example_name> [--out DIR] [--html FILE] [--hdr-display] [--first-frame] [--canvas-only] [--hold-timers] [--video-frame-at S] [--webgl]');
 	process.exit(1);
 }
 
@@ -120,6 +137,7 @@ function parseArgs(argv) {
 	let canvasOnly = false;
 	let holdTimers = false;
 	let webgl = false;
+	let videoFrameAt = null;
 	for (let i = 1; i < args.length; i++) {
 		if (args[i] === '--out') {
 			out = args[++i];
@@ -137,16 +155,19 @@ function parseArgs(argv) {
 			holdTimers = true;
 		} else if (args[i] === '--webgl') {
 			webgl = true;
+		} else if (args[i] === '--video-frame-at') {
+			videoFrameAt = Number(args[++i]);
+			if (!Number.isFinite(videoFrameAt) || videoFrameAt < 0) usage('--video-frame-at needs a time in seconds');
 		} else {
 			usage(`unrecognised argument: ${args[i]}`);
 		}
 	}
 	if (webgl && canvasOnly) usage('--webgl and --canvas-only do not combine');
 	if (webgl !== example.startsWith('webgl_')) usage('--webgl is for webgl_* pages, and every webgl_* page needs it');
-	return { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers, webgl };
+	return { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers, webgl, videoFrameAt };
 }
 
-const { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers, webgl } = parseArgs(process.argv);
+const { example, out, html, hdrDisplay, firstFrame, canvasOnly, holdTimers, webgl, videoFrameAt } = parseArgs(process.argv);
 
 const vendorDir = process.env.THREE_JS_DIR
 	|| path.join(process.env.HOME, 'src/vendor/three.js');
@@ -234,6 +255,35 @@ const HOLD_TIMERS_SCRIPT = `(() => {
 			return real.call(window, callback, delay, ...rest);
 		};
 	}
+})();`;
+
+// `--video-frame-at S` (see above): the page's VideoDecoder, its output held
+// at S seconds of stream time and its flush never settling.
+const videoFrameAtScript = (seconds) => `(() => {
+	if (typeof window === 'undefined' || window.__videoFrameAt || !window.VideoDecoder) return;
+	const limit = ${seconds} * 1e6;
+	const record = { requested: true, seconds: ${seconds}, delivered: 0, dropped: 0, lastTimestamp: null, flushesHeld: 0 };
+	window.__videoFrameAt = record;
+	const Native = window.VideoDecoder;
+	window.VideoDecoder = class extends Native {
+		constructor(init) {
+			super({ ...init, output(frame) {
+				if (frame.timestamp <= limit) {
+					record.delivered++;
+					record.lastTimestamp = frame.timestamp;
+					init.output(frame);
+				} else {
+					record.dropped++;
+					frame.close();
+				}
+			} });
+		}
+		flush() {
+			record.flushesHeld++;
+			super.flush().catch(() => {});
+			return new Promise(() => {});
+		}
+	};
 })();`;
 
 // The frame's loads (see "The frame waits for the page's textures" above).
@@ -930,6 +980,7 @@ async function main() {
 		if (hdrDisplay) await page.evaluateOnNewDocument(HDR_DISPLAY_SCRIPT);
 		if (canvasOnly) await page.evaluateOnNewDocument(CANVAS_ONLY_SCRIPT);
 		if (holdTimers) await page.evaluateOnNewDocument(HOLD_TIMERS_SCRIPT);
+		if (videoFrameAt !== null) await page.evaluateOnNewDocument(videoFrameAtScript(videoFrameAt));
 		if (webgl) await page.evaluateOnNewDocument(WEBGL_SCRIPT);
 
 		await page.evaluateOnNewDocument(deterministicInjection + '\n' + SPY_SCRIPT + '\n' + SETTLE_SCRIPT);
@@ -972,6 +1023,10 @@ async function main() {
 
 		await page.waitForNetworkIdle({ timeout: 5 * 60 * 1000, idleTime: 2000 });
 		await page.waitForFunction(() => window._videosReady(), { polling: 100, timeout: 5000 });
+		if (videoFrameAt !== null) {
+			// The frame at S has reached the page once the decoder has made one past it.
+			await page.waitForFunction(() => window.__videoFrameAt && window.__videoFrameAt.dropped > 0, { polling: 100, timeout: 60 * 1000 });
+		}
 
 		// Same handshake as checkFile(): flip _renderStarted, wait for the
 		// (deterministic, single) RAF to fire and _renderFinished to flip back.
@@ -1055,6 +1110,9 @@ async function main() {
 				throw new Error(`${example}: --canvas-only found no canvas with a webgpu context`);
 			}
 		}
+		dump.videoFrameAt = videoFrameAt === null
+			? { requested: false }
+			: await page.evaluate(() => window.__videoFrameAt || { requested: true, missing: 'no VideoDecoder' });
 		dump.renderTimeout = renderTimeout;
 		dump.webgl = { requested: webgl };
 		if (webgl) {

@@ -855,6 +855,18 @@ mod webgpu_storage_buffer;
 #[allow(dead_code)]
 mod webgpu_compute_reduce;
 
+#[path = "../../examples/webgpu_materials_video.rs"]
+#[allow(dead_code)]
+mod webgpu_materials_video;
+
+#[path = "../../examples/webgpu_video_panorama.rs"]
+#[allow(dead_code)]
+mod webgpu_video_panorama;
+
+#[path = "../../examples/webgpu_video_frame.rs"]
+#[allow(dead_code)]
+mod webgpu_video_frame;
+
 #[path = "../../examples/webgpu_backdrop_area.rs"]
 #[allow(dead_code)]
 mod webgpu_backdrop_area;
@@ -966,6 +978,10 @@ fn local_frame(name: &str, actual: &Path, out: &Path) {
 /// with the page's timers held ([`held_timers_capture`]; TRS44), and
 /// `local_rung!( "page-name", module, canvas_only, held_timers )` both, for
 /// a page whose three.js name has a hyphen.
+///
+/// `local_rung!( page, video_frame_held )` grades against three's frame taken
+/// with the page's WebCodecs decoder held at the page's `HELD_AT` seconds
+/// ([`video_frame_held_capture`]; TRS50).
 macro_rules! local_rung {
     ($module:ident) => {
         local_grade!($module, None)
@@ -985,6 +1001,43 @@ macro_rules! local_rung {
         held_timers_capture(stringify!($module));
         local_grade!($module, None)
     }};
+    ($module:ident, video_frame_held) => {{
+        video_frame_held_capture(stringify!($module), $module::HELD_AT);
+        local_grade!($module, None)
+    }};
+}
+
+/// A `local_rung!( page, video_frame_held )` grades against three's frame
+/// taken with the page's WebCodecs decoder held at `at` seconds of stream
+/// time (`tools/dump-webgpu.mjs --video-frame-at`; `docs/grader.md`,
+/// "Locally graded on Metal, video frame held"): the capture's `dump.json`
+/// must say so, at that time, with a frame delivered and one past it
+/// dropped, or the frame is three's emptied canvas.
+fn video_frame_held_capture(name: &str, at: f64) {
+    let frames = std::env::var_os("THREE_RS_THREE_FRAMES").unwrap_or_else(|| {
+        panic!(
+            "{name} is locally graded with its video decoder held: set THREE_RS_THREE_FRAMES to \
+             three's frames from this Mac, as `node tools/metal-parity.mjs --local {name}` does"
+        )
+    });
+    let dump = std::fs::read_to_string(Path::new(&frames).join(name).join("dump.json"))
+        .unwrap_or_else(|e| panic!("{name}: three's dump.json beside its frame: {e}"));
+    let dump: serde_json::Value = serde_json::from_str(&dump).expect("three's dump.json");
+    let held = &dump["videoFrameAt"];
+    assert_eq!(
+        held["requested"],
+        serde_json::Value::Bool(true),
+        "{name}: three's frame was not taken with its video decoder held (tools/dump-webgpu.mjs --video-frame-at)"
+    );
+    assert_eq!(
+        held["seconds"].as_f64(),
+        Some(at),
+        "{name}: three's decoder held at another time"
+    );
+    assert!(
+        held["delivered"].as_u64().unwrap_or(0) > 0 && held["dropped"].as_u64().unwrap_or(0) > 0,
+        "{name}: three's decoder had not reached {at} s when its frame was taken: {held}"
+    );
 }
 
 /// A `local_rung!( page, held_timers )` grades against three's frame taken
@@ -7216,6 +7269,51 @@ macro_rules! metal_rung {
     ($module:ident) => {
         exception_list_rung!($module)
     };
+}
+
+/// `webgpu_materials_video`: the Sintel trailer as a `VideoTexture` on 200
+/// Phong boxes, each box's UVs cut to its cell of the frame and its colour
+/// a hue across the wall and a saturation down it, decoded by the Mac's own
+/// decoder (`three_rs::video`, AVFoundation; TRS50) from `sintel.mp4`, the
+/// file Chrome plays too. Three's e2e leaves the page out ("Video hangs the
+/// CI?"); its injection holds the element where the page's `play` handler
+/// seeks it, 3 s, and so does the port's pinned clock, so the graded frame
+/// is the trailer at 3 s in both. macOS only: the decoder is AVFoundation.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "on three's e2e exception list; graded on Metal (TRS50), where the port's frame passes its reference (0 of 100000, three's own 0); its decoder is AVFoundation's"
+)]
+fn webgpu_materials_video() {
+    exception_list_rung!(webgpu_materials_video);
+}
+
+/// `webgpu_video_panorama`: a 360° video as a `VideoTexture` inside a
+/// mirrored sphere, the camera half a unit from its centre, held at the
+/// video's first frame by three's injection and by the port's pinned clock
+/// (TRS50). Three plays the page's `pano.webm` (VP8), which AVFoundation
+/// cannot read; the port decodes its `pano.mp4` (H.264), the same footage,
+/// and passes the reference all the same.
+#[test]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS50), where the port's frame passes its reference (40 of 100000, three's own 0); its decoder is AVFoundation's; not yet run on the Vulkan grading machine"
+)]
+fn webgpu_video_panorama() {
+    metal_rung!(webgpu_video_panorama);
+}
+
+/// `webgpu_video_frame`: WebCodecs by hand, each decoded `VideoFrame` handed
+/// to a `VideoFrameTexture` on a plane (TRS50, AVFoundation's decoder in the
+/// port). Three's own frame is its emptied canvas (every frame decoded and
+/// the plane removed before the grader draws), which its black reference
+/// holds; so three's frame is taken with its decoder held at 3 s
+/// (`video_frame_held`), the trailer on the plane, and the port's frame,
+/// handed every frame up to 3 s, is graded against it.
+#[test]
+#[ignore = "locally graded on Metal, video frame held (TRS50): three's frame is taken with its decoder held at 3 s; run by `node tools/metal-parity.mjs --local webgpu_video_frame`"]
+fn webgpu_video_frame() {
+    local_rung!(webgpu_video_frame, video_frame_held);
 }
 
 /// three's own WebGL frame of `page` against its reference on the M2 Max, in
