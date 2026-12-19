@@ -156,6 +156,7 @@ pub mod renderer;
 pub mod testing;
 pub mod textures;
 pub mod utils;
+pub mod video;
 
 pub use cameras::{
     ArrayCamera, CubeCamera, OrthographicCamera, PerspectiveCamera, RenderCamera, StereoCamera,
@@ -201,5 +202,5 @@ pub use renderer::{
 };
 pub use textures::{
     CubeTexture, Data3DTexture, DepthTexture, Mapping, MinFilter, Texture, TextureFilter,
-    TextureType,
+    TextureType, VideoFrameTexture, VideoTexture,
 };

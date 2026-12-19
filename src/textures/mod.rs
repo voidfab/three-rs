@@ -10,6 +10,7 @@ mod data_array_texture;
 mod data_texture;
 mod depth_texture;
 mod texture;
+mod video_texture;
 
 pub use cube_depth_texture::{CubeDepthTexture, CubeDepthTextureInner};
 pub use cube_texture::{CubeTexture, CubeTextureInner, Image, Mapping};
@@ -18,6 +19,7 @@ pub use data_array_texture::{DataArrayTexture, DataArrayTextureInner};
 pub use data_texture::{DataTexture, DataTextureData, DataTextureInner};
 pub use depth_texture::{DepthTexture, DepthTextureInner, TextureFilter, TextureType};
 pub use texture::{MinFilter, Mipmap, Texture, TextureInner, Wrapping};
+pub use video_texture::{VideoFrameTexture, VideoTexture};
 
 /// `Texture.id` — three.js' `_textureId ++`, shared by every texture class the
 /// port has, the way `Source`/`Texture` ids are one counter upstream.

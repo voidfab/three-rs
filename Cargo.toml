@@ -118,6 +118,14 @@ winit = "0.30.8"
 [target.'cfg(target_vendor = "apple")'.dependencies]
 wgpu = { version = "30.0.1", default-features = false, features = ["metal"] }
 
+# The video decoder (`src/video/avfoundation.rs`, TRS50): AVFoundation's
+# `AVAssetReader` reached through objc2's message sending (MIT; already in the
+# tree through wgpu's Metal backend, so no new crate), with CoreMedia and
+# CoreVideo by their C entry points. macOS only; elsewhere `video::open` says
+# there is no decoder.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+
 # `webgpu` is wgpu's `navigator.gpu` backend: it talks to the browser's own
 # WebGPU implementation through web-sys rather than to a driver.
 #

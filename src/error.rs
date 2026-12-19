@@ -49,6 +49,14 @@ pub enum Error {
         /// Why the decoder rejected it.
         reason: String,
     },
+    /// A video file the platform's decoder could not open or decode
+    /// ([`crate::video`]: AVFoundation on macOS; no decoder elsewhere).
+    Video {
+        /// The video file.
+        path: PathBuf,
+        /// Why it could not be decoded.
+        reason: String,
+    },
     /// A Radiance RGBE (`.hdr`) file the decoder rejected. `reason` is
     /// three.js' own `rgbe_error()` message, less its `THREE.HDRLoader: `
     /// prefix.
@@ -285,6 +293,9 @@ impl fmt::Display for Error {
             Self::Image { path, reason } => {
                 write!(f, "cannot decode {}: {reason}", path.display())
             }
+            Self::Video { path, reason } => {
+                write!(f, "cannot decode the video {}: {reason}", path.display())
+            }
             Self::Rgbe { reason } => write!(f, "THREE.HDRLoader: {reason}"),
             Self::Ktx2 { reason } => write!(f, "THREE.KTX2Loader: {reason}"),
             Self::Exr { reason } => write!(f, "THREE.EXRLoader: {reason}"),
@@ -423,6 +434,14 @@ impl Error {
         Self::Io {
             path: path.into(),
             source,
+        }
+    }
+
+    /// A video the decoder could not open or decode.
+    pub(crate) fn video(path: impl Into<PathBuf>, reason: impl Into<String>) -> Self {
+        Self::Video {
+            path: path.into(),
+            reason: reason.into(),
         }
     }
 
