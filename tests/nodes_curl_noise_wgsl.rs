@@ -50,9 +50,20 @@ fn function<'a>(wgsl: &'a str, signature: &str) -> &'a str {
     let found: Vec<usize> = wgsl
         .match_indices(signature)
         .map(|(i, _)| i)
-        .filter(|i| wgsl[..*i].trim_end().rsplit('\n').next().is_some_and(|l| l.trim_start().starts_with("fn ")))
+        .filter(|i| {
+            wgsl[..*i]
+                .trim_end()
+                .rsplit('\n')
+                .next()
+                .is_some_and(|l| l.trim_start().starts_with("fn "))
+        })
         .collect();
-    assert_eq!(found.len(), 1, "one fn {signature}, found {}:\n{wgsl}", found.len());
+    assert_eq!(
+        found.len(),
+        1,
+        "one fn {signature}, found {}:\n{wgsl}",
+        found.len()
+    );
     let body = &wgsl[found[0]..];
     let body = &body[body.find('{').expect("a body")..];
     let mut depth = 0i32;
@@ -99,10 +110,9 @@ fn rename(lines: &[String]) -> Vec<String> {
                     if is_local(&name) {
                         let next = locals.len();
                         out.push_str(&format!("L{}", *locals.entry(name).or_insert(next)));
-                    } else if name
-                        .strip_prefix("fn")
-                        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
-                    {
+                    } else if name.strip_prefix("fn").is_some_and(|rest| {
+                        !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())
+                    }) {
                         let next = fns.len();
                         out.push_str(&format!("F{}", *fns.entry(name).or_insert(next)));
                     } else {
@@ -157,9 +167,13 @@ fn canonical(body: &str) -> Vec<String> {
 }
 
 fn check(ours: &str, three: &str, signature: &str) {
-    let (a, b) = (canonical(function(ours, signature)), canonical(function(three, signature)));
+    let (a, b) = (
+        canonical(function(ours, signature)),
+        canonical(function(three, signature)),
+    );
     assert_eq!(
-        a, b,
+        a,
+        b,
         "fn {signature}: the port's body (left) differs from three's\n\nport:\n{}\n\nthree:\n{}",
         function(ours, signature),
         function(three, signature)

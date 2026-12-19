@@ -70,11 +70,19 @@ fn render(webgl_raster: bool) -> (Vec<usize>, Vec<(usize, usize)>) {
 fn webgl_raster_moves_the_tie_and_keeps_the_canvas_upright() {
     let (webgpu_rows, webgpu_corner) = render(false);
     println!("WebGPU's convention: band rows {webgpu_rows:?}, corner {webgpu_corner:?}");
-    assert_eq!(webgpu_rows, vec![2, 3, 4], "WebGPU covers the top edge's row");
+    assert_eq!(
+        webgpu_rows,
+        vec![2, 3, 4],
+        "WebGPU covers the top edge's row"
+    );
 
     let (webgl_rows, webgl_corner) = render(true);
     println!("WebGL's convention: band rows {webgl_rows:?}, corner {webgl_corner:?}");
-    assert_eq!(webgl_rows, vec![3, 4, 5], "WebGL covers the bottom edge's row");
+    assert_eq!(
+        webgl_rows,
+        vec![3, 4, 5],
+        "WebGL covers the bottom edge's row"
+    );
 
     // The corner has no tie: the same four pixels, top left, both ways.
     let corner = vec![(0, 0), (1, 0), (0, 1), (1, 1)];

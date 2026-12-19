@@ -41,7 +41,8 @@ pub fn permute(x: impl Into<NodeRef>) -> NodeRef {
 /// version returns `0.5 + 12 * …`, not Ashima's `[-1, 1]`).
 pub fn snoise(v: impl Into<NodeRef>) -> NodeRef {
     thread_local! { static CELL: Lazy<Rc<FnDef>> = const { Lazy::new() }; }
-    let def = CELL.with(|c| c.get(|| shader_fn(None, vec![("v", Type::Vec3)], Type::F32, snoise_body)));
+    let def =
+        CELL.with(|c| c.get(|| shader_fn(None, vec![("v", Type::Vec3)], Type::F32, snoise_body)));
     call(&def, vec![v.into()])
 }
 
@@ -155,13 +156,9 @@ pub fn snoise_vec3(x: impl Into<NodeRef>) -> NodeRef {
                     .mul(2.0)
                     .sub(1.0),
                     snoise(
-                        vec3_join(vec![
-                            x.z().add(74.2),
-                            x.x().sub(124.5),
-                            x.y().add(99.4),
-                        ])
-                        .mul(2.0)
-                        .sub(1.0),
+                        vec3_join(vec![x.z().add(74.2), x.x().sub(124.5), x.y().add(99.4)])
+                            .mul(2.0)
+                            .sub(1.0),
                     ),
                 ])
             })

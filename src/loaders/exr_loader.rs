@@ -339,19 +339,22 @@ impl ExrLoader {
                             // `decodeFloat32`: `DataUtils.toHalfFloat(
                             // parseFloat32() )`.
                             (2, true) => {
-                                let value = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                                let value =
+                                    f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
                                 halves[out] = to_half_float(f64::from(value));
                             }
                             // `parseFloat32`.
                             (2, false) => {
-                                floats[out] = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                                floats[out] =
+                                    f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
                             }
                             // `parseUint16`: the half's bits as they are.
                             (_, true) => halves[out] = u16::from_le_bytes([bytes[0], bytes[1]]),
                             // `parseFloat16`: `DataUtils.fromHalfFloat(
                             // parseUint16() )`.
                             (_, false) => {
-                                floats[out] = from_half_float(u16::from_le_bytes([bytes[0], bytes[1]]));
+                                floats[out] =
+                                    from_half_float(u16::from_le_bytes([bytes[0], bytes[1]]));
                             }
                         }
                     }

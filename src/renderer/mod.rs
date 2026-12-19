@@ -5254,8 +5254,11 @@ impl Renderer {
     fn render_output(&mut self, render_target: &RenderTarget) {
         let texture = render_target.texture();
         // The variant is what `getOutputNode( texture )` was built from.
-        let key = MaterialKey::of(&self.output_material)
-            .variant(hash_of(&(texture.id(), self.tone_mapping, self.webgl_raster)));
+        let key = MaterialKey::of(&self.output_material).variant(hash_of(&(
+            texture.id(),
+            self.tone_mapping,
+            self.webgl_raster,
+        )));
         let mut material = self.output_material.clone();
         // Under `webgl_raster` the scene pass drew the frame buffer target
         // upside down; the blit reads it at `( x, 1 - y )`, which turns it the

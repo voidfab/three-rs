@@ -100,7 +100,8 @@ pub fn init() -> App {
     // `torusMesh = new THREE.Mesh( new THREE.TorusKnotGeometry( 1, 0.4, 128,
     // 128, 1, 3 ), new THREE.MeshStandardMaterial( { roughness:
     // params.roughness, metalness: params.metalness } ) );`
-    let material = MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), ROUGHNESS, METALNESS);
+    let material =
+        MeshStandardNodeMaterial::standard(Color::from_hex(0xffffff), ROUGHNESS, METALNESS);
     let geometry = Rc::new(torus_knot_geometry(1.0, 0.4, 128, 128, 1.0, 3.0));
     let torus = Mesh::new(geometry, material);
     scene.add(&torus);

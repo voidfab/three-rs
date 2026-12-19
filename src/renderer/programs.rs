@@ -300,9 +300,7 @@ impl Program {
                     (Side::Front | Side::Double, false) | (Side::Back, true) => {
                         wgpu::FrontFace::Ccw
                     }
-                    (Side::Front | Side::Double, true) | (Side::Back, false) => {
-                        wgpu::FrontFace::Cw
-                    }
+                    (Side::Front | Side::Double, true) | (Side::Back, false) => wgpu::FrontFace::Cw,
                 },
                 // `DoubleSide` → `cullMode: 'none'`.
                 cull_mode: match state.side {

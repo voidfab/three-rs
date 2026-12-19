@@ -46,7 +46,10 @@ pub(crate) fn uncompress_piz(
     channels: usize,
     sample_size: usize,
 ) -> Result<Vec<u8>, Error> {
-    let mut input = Input { bytes: block, at: 0 };
+    let mut input = Input {
+        bytes: block,
+        at: 0,
+    };
     let per_channel = columns * lines * sample_size;
     let out_end = per_channel * channels;
     let mut out = vec![0u16; out_end];
