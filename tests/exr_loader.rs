@@ -14,8 +14,9 @@
 //! `textures/matcaps/040full.exr`, `textures/memorial.exr`,
 //! `textures/piz_compressed.exr`), each as `HalfFloatType` (the loader's
 //! default, what `webgpu_materials_matcap` loads) and `FloatType`. The port
-//! reads ZIP-compressed `FLOAT` RGBA scanline files, the matcap's kind; a
-//! file in any other compression must be refused with
+//! reads ZIP-compressed `FLOAT` scanline files, the matcap's kind, and
+//! PIZ-compressed `HALF` ones, memorial.exr's (`webgl_loader_texture_exr`)
+//! and piz_compressed.exr's; a file in any other compression must be refused with
 //! [`Error::UnsupportedFormat`] naming that compression — never decoded to
 //! something else. At least one file must be compared byte for byte, so the
 //! test cannot pass by refusing everything.
@@ -30,7 +31,7 @@ use three_rs::textures::TextureType;
 use three_rs::Error;
 
 /// The compressions [`ExrLoader`] reads.
-const PORTED: [&str; 1] = ["ZIP_COMPRESSION"];
+const PORTED: [&str; 2] = ["ZIP_COMPRESSION", "PIZ_COMPRESSION"];
 
 /// Where a case's oracle output goes; removed once the case is compared.
 fn scratch(label: &str) -> PathBuf {
@@ -260,8 +261,12 @@ fn every_exr_in_the_examples_matches_threes_loader() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert!(
-        compared.iter().any(|c| c.starts_with("040full")),
-        "the matcap file was not compared byte for byte (compared: {compared:?})"
-    );
+    for file in ["040full", "memorial", "piz_compressed"] {
+        for kind in ["half", "float"] {
+            assert!(
+                compared.contains(&format!("{file} ({kind})")),
+                "{file} ({kind}) was not compared byte for byte (compared: {compared:?})"
+            );
+        }
+    }
 }
