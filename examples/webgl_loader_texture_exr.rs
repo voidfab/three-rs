@@ -75,6 +75,9 @@ pub fn init() -> App {
     // and WebGL on Metal gives that tie to the bottom row.
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
     renderer.set_webgl_raster(true);
+    // ... and tone mapped and encoded per fragment, as `WebGLRenderer` draws
+    // its canvas (`outputBufferType` `UnsignedByteType`).
+    renderer.set_webgl_output(true);
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
     // `renderer.toneMapping = THREE.ReinhardToneMapping;
