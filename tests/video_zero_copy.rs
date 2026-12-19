@@ -106,7 +106,10 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Texture
     device
         .poll(wgpu::PollType::wait_indefinitely())
         .expect("the read-back finishes");
-    let mapped = buffer.slice(..).get_mapped_range();
+    let mapped = buffer
+        .slice(..)
+        .get_mapped_range()
+        .expect("the read-back is mapped");
     let mut out = Vec::with_capacity((row * height) as usize);
     for y in 0..height {
         let start = (y * padded) as usize;
@@ -259,13 +262,13 @@ fn a_texture_fed_surfaces_holds_the_texels_a_texture_fed_bytes_holds() {
             by_bytes.set_data(bytes.data);
             by_surface.set_surface(surface.surface.unwrap());
         }
-        let shared_before = renderer.info().build.textures_shared;
-        for scene in &scenes {
-            renderer.render(scene, &mut camera);
-        }
+        // `info.build` counts one frame's work (`autoReset`)
+        renderer.render(&scenes[0], &mut camera);
+        assert_eq!(renderer.info().build.textures_shared, 0, "frame {n}: bytes");
+        renderer.render(&scenes[1], &mut camera);
         assert_eq!(
             renderer.info().build.textures_shared,
-            shared_before + 1,
+            1,
             "frame {n}: the surface went to the GPU with no copy"
         );
         let a = by_bytes.with_gpu(|gpu| read_back(&device, &queue, gpu));
@@ -294,19 +297,19 @@ fn a_texture_fed_surfaces_holds_the_texels_a_texture_fed_bytes_holds() {
 #[test]
 #[ignore = "a timing, not a check: THREE_RS_VIDEO_BENCH_CLIP=<clip> --ignored --nocapture"]
 fn upload_ms_per_frame_copy_and_shared() {
+    const TIMED: usize = 120;
     let path = std::env::var("THREE_RS_VIDEO_BENCH_CLIP").expect("THREE_RS_VIDEO_BENCH_CLIP");
     let (adapter, device, queue) = device();
-    let mut decoder = video::open(&path, PixelLayout::Rgba8).unwrap();
-    assert!(decoder.keep_surfaces(true));
-    let info = decoder.info();
-    let (width, height) = (info.width, info.height);
-    let mut frames = Vec::new();
-    while let Some(frame) = decoder.next_frame().unwrap() {
-        frames.push(frame.surface.unwrap());
-        if frames.len() == 120 {
-            break;
-        }
-    }
+    // decoding is not timed: each frame is decoded, then its way in is
+    let frames = || {
+        let mut decoder = video::open(&path, PixelLayout::Rgba8).unwrap();
+        assert!(decoder.keep_surfaces(true));
+        std::iter::from_fn(move || decoder.next_frame().unwrap())
+            .map(|frame| frame.surface.unwrap())
+            .take(TIMED)
+    };
+    let first = frames().next().unwrap();
+    let (width, height) = (first.width(), first.height());
     let (mut renderer, mut camera) = renderer(&adapter, &device, &queue, width, height);
     let wait = |renderer: &mut Renderer, scene: &Scene, camera: &mut OrthographicCamera| {
         let start = Instant::now();
@@ -321,48 +324,54 @@ fn upload_ms_per_frame_copy_and_shared() {
         v[v.len() / 2]
     };
 
-    let by_bytes = Texture::new(width, height, Some(frames[0].to_bytes()));
+    // TRS50's path: the frame copied out of the pixel buffer, then uploaded
+    let by_bytes = Texture::new(width, height, Some(first.to_bytes()));
+    by_bytes.set_generate_mipmaps(false);
     let scene = scene_with(&by_bytes, width, height);
     for _ in 0..3 {
         wait(&mut renderer, &scene, &mut camera);
     }
     let (mut copy_out, mut upload, mut idle) = (Vec::new(), Vec::new(), Vec::new());
-    for surface in &frames {
+    for surface in frames() {
         let start = Instant::now();
         let bytes = surface.to_bytes();
         copy_out.push(start.elapsed().as_secs_f64() * 1000.0);
+        drop(surface);
         by_bytes.set_data(bytes);
         upload.push(wait(&mut renderer, &scene, &mut camera));
+        assert_eq!(renderer.info().build.textures_shared, 0, "copied");
         idle.push(wait(&mut renderer, &scene, &mut camera));
     }
+    let count = upload.len();
     let (copy_out, upload, idle_bytes) = (median(copy_out), median(upload), median(idle));
 
+    // TRS53's: the frame shared with the GPU, one pass into the texture
     let by_surface = Texture::new(width, height, None);
-    by_surface.set_surface(frames[0].clone());
+    by_surface.set_generate_mipmaps(false);
+    by_surface.set_surface(first.clone());
     let scene = scene_with(&by_surface, width, height);
     for _ in 0..3 {
         wait(&mut renderer, &scene, &mut camera);
     }
-    let shared_before = renderer.info().build.textures_shared;
     let (mut import, mut idle) = (Vec::new(), Vec::new());
-    for surface in &frames {
-        by_surface.set_surface(surface.clone());
+    for surface in frames() {
+        by_surface.set_surface(surface);
         import.push(wait(&mut renderer, &scene, &mut camera));
+        assert_eq!(
+            renderer.info().build.textures_shared,
+            1,
+            "shared, not copied"
+        );
         idle.push(wait(&mut renderer, &scene, &mut camera));
     }
-    assert_eq!(
-        renderer.info().build.textures_shared - shared_before,
-        frames.len() as u64
-    );
     let (import, idle_shared) = (median(import), median(idle));
 
     let before = copy_out + (upload - idle_bytes);
     let after = import - idle_shared;
     println!(
-        "{width}x{height}, {} frames, medians: copy path {before:.3} ms a frame \
+        "{width}x{height}, {count} frames, medians: copy path {before:.3} ms a frame \
          (copy out of the pixel buffer {copy_out:.3}, frame with the upload {upload:.3}, \
          without {idle_bytes:.3}); shared path {after:.3} ms a frame (frame with the import \
-         {import:.3}, without {idle_shared:.3})",
-        frames.len()
+         {import:.3}, without {idle_shared:.3})"
     );
 }

@@ -12,6 +12,7 @@ use super::TextureId;
 use super::{Image, TextureFilter};
 use crate::math::ColorSpace;
 use crate::math::{Matrix3, Vector2};
+use crate::video::VideoSurface;
 
 /// `three.js/src/constants.js` wrapping modes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -144,6 +145,11 @@ pub struct TextureInner {
     /// `STORAGE_BINDING`, never uploaded to, written by a compute kernel's
     /// `textureStore()`.
     pub is_storage: bool,
+    /// A video frame still in the decoder's buffer, set by
+    /// [`Texture::set_surface`] in place of [`TextureInner::data`]: the
+    /// renderer puts it into the GPU texture with no copy on the CPU where
+    /// the device can share the buffer, and copies it out where it cannot.
+    pub(crate) surface: Option<VideoSurface>,
 }
 
 /// Cloning is a handle copy, as in JS.
@@ -198,6 +204,7 @@ impl Texture {
                 depth: 0,
                 premultiply_alpha: false,
                 is_storage: false,
+                surface: None,
             })),
             TextureId::next(),
         )
@@ -531,6 +538,7 @@ impl Texture {
                 depth: inner.depth,
                 premultiply_alpha: inner.premultiply_alpha,
                 is_storage: inner.is_storage,
+                surface: inner.surface.clone(),
             })),
             TextureId::next(),
         )
@@ -781,6 +789,49 @@ impl Texture {
         );
         let mut inner = self.0.borrow_mut();
         inner.data = Some(data);
+        inner.surface = None;
+        inner.version += 1;
+    }
+
+    /// [`set_data`](Self::set_data) for a video frame left in the decoder's
+    /// buffer ([`VideoSurface`], TRS53): the frame becomes the texture's image
+    /// and the version moves. On a device that can share the buffer (Metal)
+    /// the renderer makes a texture over it and copies it into the texture it
+    /// already has on the GPU in one pass, `flipY` and all; nothing is copied
+    /// on the CPU or uploaded. Elsewhere it copies the frame out
+    /// ([`VideoSurface::to_bytes`]) and uploads the bytes as [`set_data`]
+    /// would. Either way the texture holds the same texels
+    /// (`tests/video_zero_copy.rs`).
+    ///
+    /// The surface must be an RGBA frame ([`PixelLayout::Rgba8`]) of the
+    /// texture's size, and the texture one the renderer owns, with the
+    /// default `rgba8unorm` format.
+    ///
+    /// [`set_data`]: Self::set_data
+    /// [`PixelLayout::Rgba8`]: crate::video::PixelLayout::Rgba8
+    pub fn set_surface(&self, surface: VideoSurface) {
+        assert_eq!(
+            surface.layout(),
+            crate::video::PixelLayout::Rgba8,
+            "three-rs: set_surface takes an RGBA frame"
+        );
+        assert_eq!(
+            (surface.width(), surface.height()),
+            self.size(),
+            "three-rs: set_surface got a frame of another size"
+        );
+        let mut inner = self.0.borrow_mut();
+        assert!(
+            inner.own_gpu,
+            "three-rs: set_surface on a texture the renderer does not own"
+        );
+        assert_eq!(
+            inner.format,
+            wgpu::TextureFormat::Rgba8Unorm,
+            "three-rs: set_surface on a texture that is not rgba8unorm"
+        );
+        inner.data = None;
+        inner.surface = Some(surface);
         inner.version += 1;
     }
 

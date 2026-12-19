@@ -20,6 +20,18 @@
 //! matrix and range (`Rgba8`), which is what a browser uploads for a video
 //! texture.
 //!
+//! A decoder may also leave each frame where it decoded it
+//! ([`VideoDecoder::keep_surfaces`]): the frame then carries a
+//! [`VideoSurface`], the decoder's own buffer, instead of bytes. On macOS that
+//! buffer is an IOSurface-backed `CVPixelBuffer`, and [`VideoSurface::textures`]
+//! makes Metal textures over the same memory (`CVMetalTextureCache`), handed to
+//! wgpu through its Metal hal (`create_texture_from_hal`): a frame reaches the
+//! GPU with no copy on the CPU and no upload. A surface can always be copied
+//! out ([`VideoSurface::to_bytes`], the bytes the copy path would have handed
+//! back), which is the fallback on a device that cannot share the memory
+//! (`tests/video_zero_copy.rs` holds the two paths to each other, byte for
+//! byte).
+//!
 //! [`Video`] is the `<video>` element: a decoder, a current time, and
 //! playback by the page's clock ([`crate::utils::now_ms`], so the e2e
 //! harness's pinned clock holds it still where three's injection pauses the
@@ -34,8 +46,10 @@ use crate::Error;
 
 #[cfg(target_os = "macos")]
 mod avfoundation;
+mod blit;
 mod element;
 
+pub(crate) use blit::SurfacePass;
 pub use element::Video;
 
 /// How a decoded frame's pixels are laid out in [`VideoFrame::data`].
@@ -60,8 +74,13 @@ pub struct VideoFrame {
     pub time: f64,
     /// The layout of [`VideoFrame::data`].
     pub layout: PixelLayout,
-    /// The pixels, tightly packed in [`VideoFrame::layout`].
+    /// The pixels, tightly packed in [`VideoFrame::layout`]; empty when the
+    /// frame is a [`VideoFrame::surface`].
     pub data: Vec<u8>,
+    /// The decoder's own buffer, when the decoder keeps its frames
+    /// ([`VideoDecoder::keep_surfaces`]): the pixels are there, not in
+    /// [`VideoFrame::data`].
+    pub surface: Option<VideoSurface>,
 }
 
 impl VideoFrame {
@@ -84,6 +103,83 @@ impl VideoFrame {
             "three-rs: uv_plane of an RGBA frame"
         );
         &self.data[(self.width * self.height) as usize..]
+    }
+}
+
+/// A decoded frame left in the decoder's own buffer (an IOSurface-backed
+/// `CVPixelBuffer` on macOS), in [`VideoSurface::layout`]: a handle, so a
+/// clone is the same buffer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VideoSurface {
+    width: u32,
+    height: u32,
+    layout: PixelLayout,
+    buffer: platform::PixelBuffer,
+}
+
+impl VideoSurface {
+    /// Its width in pixels.
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    /// Its height in pixels.
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    /// The layout of its pixels (and of [`VideoSurface::to_bytes`]).
+    pub fn layout(&self) -> PixelLayout {
+        self.layout
+    }
+
+    /// The pixels copied out, tightly packed in [`VideoSurface::layout`]:
+    /// what [`VideoFrame::data`] holds for a frame the decoder copied. The
+    /// copy path, and the fallback where [`VideoSurface::textures`] has none.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        self.buffer.to_bytes(self.layout)
+    }
+
+    /// Textures on `device` over the surface's own memory, no copy: one
+    /// `bgra8unorm` texture for [`PixelLayout::Rgba8`] (the buffer is BGRA,
+    /// alpha 255), and for [`PixelLayout::Nv12`] the luma plane as `r8unorm`
+    /// and the half-size interleaved chroma plane as `rg8unorm`. Each is
+    /// `TEXTURE_BINDING | COPY_SRC` and keeps the buffer alive while wgpu
+    /// holds it.
+    ///
+    /// `None` where the memory cannot be shared: a device on another backend
+    /// than Metal, a buffer that is not IOSurface-backed, or another target
+    /// than macOS. Use [`VideoSurface::to_bytes`] then.
+    pub fn textures(&self, device: &wgpu::Device) -> Option<Vec<wgpu::Texture>> {
+        self.buffer.textures(device, self.layout)
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod platform {
+    pub(super) use super::avfoundation::PixelBuffer;
+}
+
+#[cfg(not(target_os = "macos"))]
+mod platform {
+    use super::PixelLayout;
+
+    /// No decoder makes surfaces here, so there are none.
+    #[derive(Clone, Debug, PartialEq)]
+    pub(super) enum PixelBuffer {}
+
+    impl PixelBuffer {
+        pub(super) fn to_bytes(&self, _: PixelLayout) -> Vec<u8> {
+            match *self {}
+        }
+
+        pub(super) fn textures(
+            &self,
+            _: &wgpu::Device,
+            _: PixelLayout,
+        ) -> Option<Vec<wgpu::Texture>> {
+            match *self {}
+        }
     }
 }
 
@@ -110,6 +206,16 @@ pub trait VideoDecoder {
     fn seek(&mut self, time: f64) -> Result<(), Error>;
     /// The next frame in presentation order, `None` past the last.
     fn next_frame(&mut self) -> Result<Option<VideoFrame>, Error>;
+    /// With `keep` true, the frames [`VideoDecoder::next_frame`] hands back
+    /// from now on stay in the decoder's buffers ([`VideoFrame::surface`],
+    /// [`VideoFrame::data`] empty) instead of being copied out; false goes
+    /// back to copying. Returns whether frames will come as surfaces. A
+    /// decoder that has no shareable buffers keeps copying and returns false,
+    /// which is the default.
+    fn keep_surfaces(&mut self, keep: bool) -> bool {
+        let _ = keep;
+        false
+    }
 }
 
 /// Opens `path` with the platform's decoder, its frames in `layout`.
@@ -227,6 +333,7 @@ mod tests {
             time,
             layout: PixelLayout::Rgba8,
             data: vec![0, 0, 0, 255],
+            surface: None,
         }
     }
 

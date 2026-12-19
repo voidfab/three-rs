@@ -7,8 +7,14 @@
 //! presents (`requestVideoFrameCallback`) sets `needsUpdate`, so the renderer
 //! copies the frame into the GPU texture it already has. Here the element is
 //! a [`Video`] and the frame its decoder's RGBA; [`VideoTexture::update`]
-//! is the frame callback, and [`Texture::set_data`] the copy into the
-//! texture already uploaded (one `write_texture`, no reallocation).
+//! is the frame callback, and the frame goes into the texture already
+//! uploaded (no reallocation). Since TRS53 the element's decoder keeps its
+//! frames where it decoded them where it can ([`Video::keep_surfaces`]: an
+//! IOSurface on macOS), and the frame goes in by [`Texture::set_surface`]:
+//! the renderer samples the decoder's buffer on the GPU and copies it into
+//! the texture there, with no copy on the CPU and no upload. Where the
+//! decoder cannot, the copy path stays: [`Texture::set_data`] with the
+//! frame's bytes (one `write_texture`).
 //!
 //! A `VideoFrameTexture` takes WebCodecs `VideoFrame`s one at a time
 //! (`setFrame( frame )`); here a [`VideoFrame`] from any
@@ -19,13 +25,22 @@ use crate::video::{PixelLayout, Video, VideoFrame};
 use crate::Error;
 
 /// A texture with three's `VideoTexture` defaults over `width` x `height`
-/// RGBA bytes.
-fn video_texture(width: u32, height: u32, data: Vec<u8>) -> Texture {
-    let texture = Texture::new(width, height, Some(data));
+/// RGBA bytes (`None`: a frame to come).
+fn video_texture(width: u32, height: u32, data: Option<Vec<u8>>) -> Texture {
+    let texture = Texture::new(width, height, data);
     texture.set_generate_mipmaps(false);
     texture.set_mag_filter(TextureFilter::Linear);
     texture.set_min_filter(MinFilter::Linear);
     texture
+}
+
+/// `frame` into `texture`: the decoder's buffer when the frame is still
+/// there, else its bytes.
+fn put(texture: &Texture, frame: &VideoFrame) {
+    match &frame.surface {
+        Some(surface) => texture.set_surface(surface.clone()),
+        None => texture.set_data(frame.data.clone()),
+    }
 }
 
 /// `new THREE.VideoTexture( video )`.
@@ -38,7 +53,11 @@ pub struct VideoTexture {
 impl VideoTexture {
     /// The texture over `video`, holding the frame showing at its current
     /// time (decoded now: a texture needs its size before it is sampled).
+    /// The element's decoder is asked to keep its frames
+    /// ([`Video::keep_surfaces`]), so they reach the GPU with no copy where
+    /// it can.
     pub fn new(mut video: Video) -> Result<Self, Error> {
+        video.keep_surfaces(true);
         video.update()?;
         video.take_changed();
         let frame = video
@@ -49,7 +68,8 @@ impl VideoTexture {
             PixelLayout::Rgba8,
             "three-rs: a VideoTexture samples RGBA frames (Video::open)"
         );
-        let texture = video_texture(frame.width, frame.height, frame.data.clone());
+        let texture = video_texture(frame.width, frame.height, None);
+        put(&texture, frame);
         Ok(Self { texture, video })
     }
 
@@ -75,7 +95,7 @@ impl VideoTexture {
         let Some(frame) = self.video.frame() else {
             return Ok(false);
         };
-        self.texture.set_data(frame.data.clone());
+        put(&self.texture, frame);
         Ok(true)
     }
 }
@@ -100,7 +120,7 @@ impl VideoFrameTexture {
     pub fn new(width: u32, height: u32) -> Self {
         let data = vec![0; (width * height * 4) as usize];
         Self {
-            texture: video_texture(width, height, data),
+            texture: video_texture(width, height, Some(data)),
             time: None,
         }
     }
@@ -123,7 +143,7 @@ impl VideoFrameTexture {
             self.texture.size(),
             "three-rs: a VideoFrameTexture's frames keep the size it was made at"
         );
-        self.texture.set_data(frame.data.clone());
+        put(&self.texture, frame);
         self.time = Some(frame.time);
     }
 

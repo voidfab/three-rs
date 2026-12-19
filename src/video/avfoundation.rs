@@ -4,23 +4,26 @@
 //!
 //! Bound by hand on `objc2`'s message sending and the C entry points of
 //! CoreMedia and CoreVideo (the `objc2-av-foundation` family is not in the
-//! tree, and five selectors and a dozen functions do not need it). Each frame
-//! is a `CMSampleBuffer` whose image buffer is a `CVPixelBuffer`; its rows are
-//! copied out tightly packed (the pixel buffer pads them), so a frame costs
-//! one copy on the CPU and the texture's own upload. An IOSurface-backed
-//! `CVMetalTextureCache` path that skips both is the obvious next step and
-//! needs nothing of this module's shape to change.
+//! tree, and a few selectors and functions do not need it). Each frame is a
+//! `CMSampleBuffer` whose image buffer is a `CVPixelBuffer`, asked for
+//! IOSurface-backed and Metal-compatible. The decoder keeps that buffer
+//! ([`PixelBuffer`], a [`VideoSurface`](super::VideoSurface)'s inside): the
+//! copy path copies its rows out tightly packed (the buffer pads them), and
+//! the shared path ([`PixelBuffer::textures`], TRS53) makes Metal textures over
+//! its IOSurface with a `CVMetalTextureCache` and hands them to wgpu through
+//! its Metal hal, with no copy at all.
 
+use std::cell::RefCell;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
-use std::ptr;
+use std::ptr::{self, NonNull};
 
 use objc2::encode::{Encode, Encoding, RefEncode};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::runtime::{AnyObject, Bool};
 use objc2::{class, msg_send};
 
-use super::{PixelLayout, Presenter, VideoDecoder, VideoFrame, VideoInfo};
+use super::{PixelLayout, Presenter, VideoDecoder, VideoFrame, VideoInfo, VideoSurface};
 use crate::Error;
 
 /// CoreMedia's `CMTime`: `value / timescale` seconds.
@@ -130,6 +133,7 @@ unsafe extern "C" {}
 
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
+    fn CFRetain(cf: *const c_void) -> *const c_void;
     fn CFRelease(cf: *const c_void);
 }
 
@@ -142,6 +146,8 @@ unsafe extern "C" {
 #[link(name = "CoreVideo", kind = "framework")]
 unsafe extern "C" {
     static kCVPixelBufferPixelFormatTypeKey: *const AnyObject;
+    static kCVPixelBufferIOSurfacePropertiesKey: *const AnyObject;
+    static kCVPixelBufferMetalCompatibilityKey: *const AnyObject;
     fn CVPixelBufferLockBaseAddress(pixel_buffer: *mut c_void, flags: u64) -> i32;
     fn CVPixelBufferUnlockBaseAddress(pixel_buffer: *mut c_void, flags: u64) -> i32;
     fn CVPixelBufferGetPixelFormatType(pixel_buffer: *mut c_void) -> u32;
@@ -151,7 +157,37 @@ unsafe extern "C" {
     fn CVPixelBufferGetBytesPerRow(pixel_buffer: *mut c_void) -> usize;
     fn CVPixelBufferGetBaseAddressOfPlane(pixel_buffer: *mut c_void, plane: usize) -> *mut c_void;
     fn CVPixelBufferGetBytesPerRowOfPlane(pixel_buffer: *mut c_void, plane: usize) -> usize;
+    fn CVPixelBufferGetWidthOfPlane(pixel_buffer: *mut c_void, plane: usize) -> usize;
+    fn CVPixelBufferGetHeightOfPlane(pixel_buffer: *mut c_void, plane: usize) -> usize;
+    fn CVPixelBufferGetIOSurface(pixel_buffer: *mut c_void) -> *mut c_void;
+    fn CVMetalTextureCacheCreate(
+        allocator: *const c_void,
+        cache_attributes: *const c_void,
+        metal_device: *mut c_void,
+        texture_attributes: *const c_void,
+        cache_out: *mut *mut c_void,
+    ) -> i32;
+    fn CVMetalTextureCacheCreateTextureFromImage(
+        allocator: *const c_void,
+        texture_cache: *mut c_void,
+        source_image: *mut c_void,
+        texture_attributes: *const c_void,
+        pixel_format: usize,
+        width: usize,
+        height: usize,
+        plane_index: usize,
+        texture_out: *mut *mut c_void,
+    ) -> i32;
+    fn CVMetalTextureGetTexture(image: *mut c_void) -> *mut AnyObject;
+    fn CVMetalTextureCacheFlush(texture_cache: *mut c_void, options: u64);
 }
+
+/// `MTLPixelFormatR8Unorm`.
+const MTL_R8_UNORM: usize = 10;
+/// `MTLPixelFormatRG8Unorm`.
+const MTL_RG8_UNORM: usize = 30;
+/// `MTLPixelFormatBGRA8Unorm`.
+const MTL_BGRA8_UNORM: usize = 80;
 
 /// An `NSString` from Rust text.
 fn ns_string(text: &str) -> Retained<AnyObject> {
@@ -195,6 +231,9 @@ pub(super) struct AssetDecoder {
     reader: Option<(Retained<AnyObject>, Retained<AnyObject>)>,
     presenter: Presenter,
     drained: bool,
+    /// [`VideoDecoder::keep_surfaces`]: hand frames out as their pixel
+    /// buffers rather than copied.
+    keep: bool,
 }
 
 impl AssetDecoder {
@@ -259,6 +298,7 @@ impl AssetDecoder {
                     reader: None,
                     presenter: Presenter::default(),
                     drained: false,
+                    keep: false,
                 };
                 decoder.start(0.0)?;
                 Ok(decoder)
@@ -298,9 +338,30 @@ impl AssetDecoder {
                 })?;
                 let format: Retained<AnyObject> =
                     msg_send![class!(NSNumber), numberWithUnsignedInt: format];
-                let key = &*kCVPixelBufferPixelFormatTypeKey;
+                // IOSurface-backed and Metal-compatible, so a frame can be
+                // sampled where it was decoded (`PixelBuffer::textures`);
+                // the pixels are the same either way.
                 let settings: Retained<AnyObject> =
-                    msg_send![class!(NSDictionary), dictionaryWithObject: &*format, forKey: key];
+                    msg_send![class!(NSMutableDictionary), dictionary];
+                let _: () = msg_send![
+                    &*settings,
+                    setObject: &*format,
+                    forKey: &*kCVPixelBufferPixelFormatTypeKey
+                ];
+                let surface_properties: Retained<AnyObject> =
+                    msg_send![class!(NSDictionary), dictionary];
+                let _: () = msg_send![
+                    &*settings,
+                    setObject: &*surface_properties,
+                    forKey: &*kCVPixelBufferIOSurfacePropertiesKey
+                ];
+                let metal: Retained<AnyObject> =
+                    msg_send![class!(NSNumber), numberWithBool: Bool::YES];
+                let _: () = msg_send![
+                    &*settings,
+                    setObject: &*metal,
+                    forKey: &*kCVPixelBufferMetalCompatibilityKey
+                ];
                 let output: Retained<AnyObject> = msg_send![
                     class!(AVAssetReaderTrackOutput),
                     assetReaderTrackOutputWithTrack: &*self.track,
@@ -336,7 +397,8 @@ impl AssetDecoder {
         Ok(())
     }
 
-    /// The next decoded frame in the reader's own order, `None` at its end.
+    /// The next decoded frame in the reader's own order, `None` at its end:
+    /// its pixel buffer, kept ([`VideoFrame::surface`], `data` empty).
     fn read(&mut self) -> Result<Option<VideoFrame>, Error> {
         let Some((reader, output)) = &self.reader else {
             return Ok(None);
@@ -345,8 +407,8 @@ impl AssetDecoder {
         autoreleasepool(|_| loop {
             // SAFETY: `copyNextSampleBuffer` returns a +1 `CMSampleBufferRef`
             // or NULL; it is released below on every path. Its image buffer
-            // is borrowed from it, locked read-only while its bytes are
-            // copied, and unlocked before the release.
+            // is borrowed from it and retained (`PixelBuffer::retain`) before
+            // the release.
             unsafe {
                 let sample: *mut OpaqueSampleBuffer = msg_send![&**output, copyNextSampleBuffer];
                 if sample.is_null() {
@@ -367,75 +429,313 @@ impl AssetDecoder {
                     CFRelease(sample as *const c_void);
                     continue;
                 }
-                let frame = copy_pixels(image, layout, time.as_seconds());
+                let buffer = PixelBuffer::retain(image);
                 CFRelease(sample as *const c_void);
-                return frame.map(Some).ok_or_else(|| {
-                    Error::video(
+                let expected = match layout {
+                    PixelLayout::Rgba8 => PIXEL_FORMAT_BGRA,
+                    PixelLayout::Nv12 => PIXEL_FORMAT_NV12_VIDEO_RANGE,
+                };
+                if CVPixelBufferGetPixelFormatType(buffer.as_ptr()) != expected {
+                    return Err(Error::video(
                         &self.path,
                         "the decoder handed back an unexpected pixel format",
-                    )
-                });
+                    ));
+                }
+                let (width, height) = (
+                    CVPixelBufferGetWidth(buffer.as_ptr()) as u32,
+                    CVPixelBufferGetHeight(buffer.as_ptr()) as u32,
+                );
+                return Ok(Some(VideoFrame {
+                    width,
+                    height,
+                    time: time.as_seconds(),
+                    layout,
+                    data: Vec::new(),
+                    surface: Some(VideoSurface {
+                        width,
+                        height,
+                        layout,
+                        buffer,
+                    }),
+                }));
             }
         })
+    }
+
+    /// A frame as the caller asked for it: the copy path copies a kept
+    /// buffer's pixels out and lets the buffer go.
+    fn deliver(&self, mut frame: VideoFrame) -> VideoFrame {
+        if !self.keep {
+            if let Some(surface) = frame.surface.take() {
+                frame.data = surface.to_bytes();
+            }
+        }
+        frame
     }
 }
 
-/// The pixel buffer's rows, tightly packed, in `layout`.
-///
-/// # Safety
-///
-/// `image` is a live `CVPixelBufferRef`.
-unsafe fn copy_pixels(image: *mut c_void, layout: PixelLayout, time: f64) -> Option<VideoFrame> {
-    // SAFETY: the caller's; every address read is inside a plane of the
-    // locked buffer (rows below its height, bytes below its row stride).
-    unsafe {
-        if CVPixelBufferLockBaseAddress(image, LOCK_READ_ONLY) != 0 {
+/// A retained `CVPixelBufferRef`: one reference, released on drop; a clone
+/// is another reference to the same buffer.
+pub(crate) struct PixelBuffer(NonNull<c_void>);
+
+// SAFETY: CoreVideo's retain and release are thread-safe, and the buffer is
+// only read (locked read-only, or sampled by the GPU) once decoded.
+unsafe impl Send for PixelBuffer {}
+// SAFETY: as above; nothing mutates a decoded buffer.
+unsafe impl Sync for PixelBuffer {}
+
+impl PixelBuffer {
+    /// One more reference to `image`.
+    ///
+    /// # Safety
+    ///
+    /// `image` is a live, non-null `CVPixelBufferRef`.
+    unsafe fn retain(image: *mut c_void) -> Self {
+        // SAFETY: the caller's.
+        unsafe { CFRetain(image) };
+        Self(NonNull::new(image).expect("three-rs: a null pixel buffer"))
+    }
+
+    fn as_ptr(&self) -> *mut c_void {
+        self.0.as_ptr()
+    }
+
+    /// The rows, tightly packed, in `layout` (which [`AssetDecoder::read`]
+    /// checked the buffer is in).
+    pub(super) fn to_bytes(&self, layout: PixelLayout) -> Vec<u8> {
+        let image = self.as_ptr();
+        // SAFETY: `image` is live while `self` is; every address read is
+        // inside a plane of the locked buffer (rows below its height, bytes
+        // below its row stride).
+        unsafe {
+            assert_eq!(
+                CVPixelBufferLockBaseAddress(image, LOCK_READ_ONLY),
+                0,
+                "three-rs: the pixel buffer would not lock"
+            );
+            let width = CVPixelBufferGetWidth(image);
+            let height = CVPixelBufferGetHeight(image);
+            let data = match layout {
+                PixelLayout::Rgba8 => {
+                    let base = CVPixelBufferGetBaseAddress(image) as *const u8;
+                    let stride = CVPixelBufferGetBytesPerRow(image);
+                    let mut data = Vec::with_capacity(width * height * 4);
+                    for row in 0..height {
+                        let line = std::slice::from_raw_parts(base.add(row * stride), width * 4);
+                        for bgra in line.chunks_exact(4) {
+                            data.extend_from_slice(&[bgra[2], bgra[1], bgra[0], 255]);
+                        }
+                    }
+                    data
+                }
+                PixelLayout::Nv12 => {
+                    let mut data = Vec::with_capacity(width * height * 3 / 2);
+                    for (plane, rows, bytes) in [
+                        (0, height, width),
+                        (1, height.div_ceil(2), width.div_ceil(2) * 2),
+                    ] {
+                        let base = CVPixelBufferGetBaseAddressOfPlane(image, plane) as *const u8;
+                        let stride = CVPixelBufferGetBytesPerRowOfPlane(image, plane);
+                        for row in 0..rows {
+                            data.extend_from_slice(std::slice::from_raw_parts(
+                                base.add(row * stride),
+                                bytes,
+                            ));
+                        }
+                    }
+                    data
+                }
+            };
+            CVPixelBufferUnlockBaseAddress(image, LOCK_READ_ONLY);
+            data
+        }
+    }
+
+    /// Metal textures over the buffer's IOSurface, wrapped as wgpu textures
+    /// on `device` (see [`VideoSurface::textures`]).
+    pub(super) fn textures(
+        &self,
+        device: &wgpu::Device,
+        layout: PixelLayout,
+    ) -> Option<Vec<wgpu::Texture>> {
+        let image = self.as_ptr();
+        // SAFETY: `image` is live while `self` is.
+        if unsafe { CVPixelBufferGetIOSurface(image) }.is_null() {
             return None;
         }
-        let width = CVPixelBufferGetWidth(image);
-        let height = CVPixelBufferGetHeight(image);
-        let format = CVPixelBufferGetPixelFormatType(image);
-        let data = match (layout, format) {
-            (PixelLayout::Rgba8, PIXEL_FORMAT_BGRA) => {
-                let base = CVPixelBufferGetBaseAddress(image) as *const u8;
-                let stride = CVPixelBufferGetBytesPerRow(image);
-                let mut data = Vec::with_capacity(width * height * 4);
-                for row in 0..height {
-                    let line = std::slice::from_raw_parts(base.add(row * stride), width * 4);
-                    for bgra in line.chunks_exact(4) {
-                        data.extend_from_slice(&[bgra[2], bgra[1], bgra[0], 255]);
-                    }
-                }
-                Some(data)
-            }
-            (PixelLayout::Nv12, PIXEL_FORMAT_NV12_VIDEO_RANGE) => {
-                let mut data = Vec::with_capacity(width * height * 3 / 2);
-                for (plane, rows, bytes) in [
-                    (0, height, width),
-                    (1, height.div_ceil(2), width.div_ceil(2) * 2),
-                ] {
-                    let base = CVPixelBufferGetBaseAddressOfPlane(image, plane) as *const u8;
-                    let stride = CVPixelBufferGetBytesPerRowOfPlane(image, plane);
-                    for row in 0..rows {
-                        data.extend_from_slice(std::slice::from_raw_parts(
-                            base.add(row * stride),
-                            bytes,
-                        ));
-                    }
-                }
-                Some(data)
-            }
-            _ => None,
+        // SAFETY: the hal device is only read (its `MTLDevice`), and not
+        // kept past this call.
+        let hal = unsafe { device.as_hal::<wgpu::hal::api::Metal>() }?;
+        let metal_device = Retained::as_ptr(hal.raw_device()) as *mut c_void;
+        drop(hal);
+        let planes: &[(usize, wgpu::TextureFormat)] = match layout {
+            PixelLayout::Rgba8 => &[(MTL_BGRA8_UNORM, wgpu::TextureFormat::Bgra8Unorm)],
+            PixelLayout::Nv12 => &[
+                (MTL_R8_UNORM, wgpu::TextureFormat::R8Unorm),
+                (MTL_RG8_UNORM, wgpu::TextureFormat::Rg8Unorm),
+            ],
         };
-        CVPixelBufferUnlockBaseAddress(image, LOCK_READ_ONLY);
-        Some(VideoFrame {
-            width: width as u32,
-            height: height as u32,
-            time,
-            layout,
-            data: data?,
-        })
+        let cache = texture_cache(metal_device)?;
+        let mut textures = Vec::with_capacity(planes.len());
+        for (plane, &(metal_format, format)) in planes.iter().enumerate() {
+            // SAFETY: a planar buffer's planes are indexed from 0 and a
+            // packed one has only plane 0; the cache and the buffer are live;
+            // the Metal texture is borrowed from the `CVMetalTexture`, which
+            // `Held` keeps (with the buffer) until wgpu drops the texture.
+            unsafe {
+                let (width, height) = if layout == PixelLayout::Nv12 {
+                    (
+                        CVPixelBufferGetWidthOfPlane(image, plane),
+                        CVPixelBufferGetHeightOfPlane(image, plane),
+                    )
+                } else {
+                    (CVPixelBufferGetWidth(image), CVPixelBufferGetHeight(image))
+                };
+                let mut cv_texture: *mut c_void = ptr::null_mut();
+                let status = CVMetalTextureCacheCreateTextureFromImage(
+                    ptr::null(),
+                    cache,
+                    image,
+                    ptr::null(),
+                    metal_format,
+                    width,
+                    height,
+                    plane,
+                    &mut cv_texture,
+                );
+                if status != 0 || cv_texture.is_null() {
+                    return None;
+                }
+                let held = Held {
+                    texture: cv_texture,
+                    _buffer: self.clone(),
+                };
+                let metal = CVMetalTextureGetTexture(cv_texture);
+                if metal.is_null() {
+                    return None;
+                }
+                // The texture's own `MTLTextureType` (2D), asked of it.
+                let raw_type = msg_send![&*metal, textureType];
+                let (width, height) = (width as u32, height as u32);
+                let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
+                    Retained::retain(metal.cast())?,
+                    format,
+                    raw_type,
+                    1,
+                    1,
+                    wgpu::hal::CopyExtent {
+                        width,
+                        height,
+                        depth: 1,
+                    },
+                    Some(Box::new(move || drop(held))),
+                );
+                textures.push(device.create_texture_from_hal::<wgpu::hal::api::Metal>(
+                    hal_texture,
+                    &wgpu::TextureDescriptor {
+                        label: Some("three-rs video surface"),
+                        size: wgpu::Extent3d {
+                            width,
+                            height,
+                            depth_or_array_layers: 1,
+                        },
+                        mip_level_count: 1,
+                        sample_count: 1,
+                        dimension: wgpu::TextureDimension::D2,
+                        format,
+                        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
+                        view_formats: &[],
+                    },
+                    wgpu::TextureUses::RESOURCE,
+                ));
+            }
+        }
+        Some(textures)
     }
+}
+
+impl Clone for PixelBuffer {
+    fn clone(&self) -> Self {
+        // SAFETY: `self` holds a reference, so the buffer is live.
+        unsafe { Self::retain(self.as_ptr()) }
+    }
+}
+
+impl Drop for PixelBuffer {
+    fn drop(&mut self) {
+        // SAFETY: the one reference this handle holds.
+        unsafe { CFRelease(self.as_ptr()) };
+    }
+}
+
+impl PartialEq for PixelBuffer {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+impl std::fmt::Debug for PixelBuffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("PixelBuffer").field(&self.0).finish()
+    }
+}
+
+/// What a wgpu texture made over a pixel buffer keeps alive: the
+/// `CVMetalTexture` (+1) its Metal texture is borrowed from, and the buffer.
+struct Held {
+    texture: *mut c_void,
+    _buffer: PixelBuffer,
+}
+
+// SAFETY: a `CVMetalTexture` is a CoreFoundation object, released from any
+// thread; wgpu runs the drop callback when its last use is done.
+unsafe impl Send for Held {}
+// SAFETY: as above; nothing reads through `Held`.
+unsafe impl Sync for Held {}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // SAFETY: the reference `CVMetalTextureCacheCreateTextureFromImage`
+        // returned.
+        unsafe { CFRelease(self.texture) };
+        // `_buffer` is released after it, by its own drop.
+    }
+}
+
+/// The `CVMetalTextureCache` for `metal_device` on this thread, made on
+/// first use and kept (it retains the device; a process has one `MTLDevice`
+/// object per GPU), flushed of textures no longer in use each time it is
+/// asked for.
+fn texture_cache(metal_device: *mut c_void) -> Option<*mut c_void> {
+    thread_local! {
+        static CACHES: RefCell<Vec<(usize, usize)>> = const { RefCell::new(Vec::new()) };
+    }
+    CACHES.with(|caches| {
+        let mut caches = caches.borrow_mut();
+        let key = metal_device as usize;
+        if let Some(&(_, cache)) = caches.iter().find(|(device, _)| *device == key) {
+            // SAFETY: a cache this thread made and keeps.
+            unsafe { CVMetalTextureCacheFlush(cache as *mut c_void, 0) };
+            return Some(cache as *mut c_void);
+        }
+        let mut cache: *mut c_void = ptr::null_mut();
+        // SAFETY: `metal_device` is the live `MTLDevice` of a wgpu device the
+        // caller holds; the cache retains it.
+        let status = unsafe {
+            CVMetalTextureCacheCreate(
+                ptr::null(),
+                ptr::null(),
+                metal_device,
+                ptr::null(),
+                &mut cache,
+            )
+        };
+        if status != 0 || cache.is_null() {
+            return None;
+        }
+        caches.push((key, cache as usize));
+        Some(cache)
+    })
 }
 
 impl VideoDecoder for AssetDecoder {
@@ -451,13 +751,18 @@ impl VideoDecoder for AssetDecoder {
     fn next_frame(&mut self) -> Result<Option<VideoFrame>, Error> {
         loop {
             if self.drained {
-                return Ok(self.presenter.push(None));
+                return Ok(self.presenter.push(None).map(|f| self.deliver(f)));
             }
             let frame = self.read()?;
             self.drained = frame.is_none();
             if let Some(frame) = self.presenter.push(frame) {
-                return Ok(Some(frame));
+                return Ok(Some(self.deliver(frame)));
             }
         }
+    }
+
+    fn keep_surfaces(&mut self, keep: bool) -> bool {
+        self.keep = keep;
+        keep
     }
 }
