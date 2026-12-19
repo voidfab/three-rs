@@ -166,7 +166,8 @@ fn compute_prefab_tangents(prefab: &ObjectRef) {
         }
         let geometry = Rc::get_mut(&mut mesh.geometry)
             .expect("ShaderBall.glb's geometries are the prefab's alone");
-        compute_mikk_tspace_tangents(geometry, true).expect("position, normal and uv checked above");
+        compute_mikk_tspace_tangents(geometry, true)
+            .expect("position, normal and uv checked above");
     });
 }
 

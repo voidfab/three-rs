@@ -112,7 +112,11 @@ fn every_back_side_is_drawn_before_any_front_side() {
             // The ball is there, and tinted: not the background, and not
             // the unlit white of a material with no lighting chain.
             assert_ne!(want, background, "the {ball} ball at ( {column}, {row} )");
-            assert_ne!(want, [255, 255, 255], "the {ball} ball at ( {column}, {row} ) is lit");
+            assert_ne!(
+                want,
+                [255, 255, 255],
+                "the {ball} ball at ( {column}, {row} ) is lit"
+            );
             let got = rgb(&together, column, row);
             println!("{ball} ball ( {column}, {row} ): alone {want:?}, together {got:?}");
             let off = want

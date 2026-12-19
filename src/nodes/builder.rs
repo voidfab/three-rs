@@ -829,7 +829,8 @@ pub struct NodeBuilder {
     /// Keyed on the texture id *and* whether the binding is a storage one:
     /// a `StorageTexture` stored to by a kernel and sampled by a material is
     /// two bindings of one texture, with two names.
-    texture_names: HashMap<crate::nodes::node::TextureBindingKey, (String, TextureKind, Vec<usize>)>,
+    texture_names:
+        HashMap<crate::nodes::node::TextureBindingKey, (String, TextureKind, Vec<usize>)>,
     /// Varyings the fragment stage asked for, in allocation order.
     varyings: Vec<(String, Type, &'static str)>,
     varying_slots: HashMap<usize, String>,

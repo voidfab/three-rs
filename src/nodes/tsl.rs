@@ -4782,7 +4782,9 @@ impl StorageTextureNode {
     pub fn set_access(self, access: crate::nodes::node::StorageAccess) -> Self {
         let source = match &*self.source {
             TextureSource::Storage(t, _) => TextureSource::Storage(t.clone(), access),
-            TextureSource::Storage3D(t, _, level) => TextureSource::Storage3D(t.clone(), access, *level),
+            TextureSource::Storage3D(t, _, level) => {
+                TextureSource::Storage3D(t.clone(), access, *level)
+            }
             _ => unreachable!("three-rs: a StorageTextureNode holds a storage source"),
         };
         Self {

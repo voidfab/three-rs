@@ -213,8 +213,7 @@ pub fn generate_tangents(
 
     let corner_count = active * 3;
     let mut flags = vec![0u8; active];
-    let derivatives =
-        face_derivatives(&triangle_vertices, active, position, texcoord, &mut flags);
+    let derivatives = face_derivatives(&triangle_vertices, active, position, texcoord, &mut flags);
     let neighbors = build_neighbors(&triangle_vertices, corner_count);
     generate_tangent_spaces(
         &triangle_vertices,
@@ -279,7 +278,12 @@ fn face_derivatives(
         let dy2 = position[c * 3 + 1] - position[a * 3 + 1];
         let dz2 = position[c * 3 + 2] - position[a * 3 + 2];
         let area = x1 * y2 - y1 * x2;
-        *flag = GROUP_WITH_ANY | if area > 0.0 { ORIENTATION_PRESERVING } else { 0 };
+        *flag = GROUP_WITH_ANY
+            | if area > 0.0 {
+                ORIENTATION_PRESERVING
+            } else {
+                0
+            };
         // `! ( Math.abs( area ) > FLOAT_MIN )`, which a NaN area also takes.
         if area.abs() <= FLOAT_MIN || area.is_nan() {
             continue;

@@ -2499,7 +2499,8 @@ impl Renderer {
                 .iter()
                 .filter(|item| {
                     let object = item.node.borrow();
-                    item.material(&object).is_some_and(|m| m.needs_double_pass())
+                    item.material(&object)
+                        .is_some_and(|m| m.needs_double_pass())
                 })
                 .collect();
             let in_double_pass =

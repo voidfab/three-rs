@@ -90,7 +90,12 @@ fn compute_mikk_tspace_tangents_matches_three_to_the_bit() {
             "{name}: {} of {} differ: {}",
             differ.len(),
             actual.len(),
-            differ.iter().take(8).cloned().collect::<Vec<_>>().join(", ")
+            differ
+                .iter()
+                .take(8)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
         );
     }
 }

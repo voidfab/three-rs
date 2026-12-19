@@ -44,12 +44,7 @@ fn a_kernel_reads_one_mip_of_a_storage_3d_texture_and_writes_the_next() {
             vec![texture_store(
                 &storage_texture_3d(&volume),
                 vec3_join(vec![x.clone(), y.clone(), z.clone()]),
-                vec4_join(vec![
-                    x.to_float(),
-                    y.to_float(),
-                    z.to_float(),
-                    float(1.0),
-                ]),
+                vec4_join(vec![x.to_float(), y.to_float(), z.to_float(), float(1.0)]),
             )],
             64,
         ))
@@ -97,9 +92,11 @@ fn a_kernel_reads_one_mip_of_a_storage_3d_texture_and_writes_the_next() {
         .div(2.0);
     renderer
         .compute(&ComputeFlow::new(
-            vec![out
-                .element(instance_index())
-                .assign(texture_3d_level(&volume, centre, float(1.0)))],
+            vec![out.element(instance_index()).assign(texture_3d_level(
+                &volume,
+                centre,
+                float(1.0),
+            ))],
             8,
         ))
         .unwrap();

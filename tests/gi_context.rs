@@ -95,7 +95,10 @@ fn builtin_gi_context_lights_what_it_should_and_is_occluded_once() {
         lambert[0] > 60 && lambert[0] > lambert[1] && lambert[2] == 0,
         "the Lambert quad is lit by the GI too: {lambert:?}"
     );
-    assert_eq!(transparent, white, "a transparent material takes no GI and stays unlit");
+    assert_eq!(
+        transparent, white,
+        "a transparent material takes no GI and stays unlit"
+    );
 
     let half = frame(Some((0.5, [1.0, 0.25, 0.0])));
     for (i, (a, b)) in lit.iter().zip(&half).enumerate() {
