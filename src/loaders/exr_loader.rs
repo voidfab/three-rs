@@ -3,19 +3,23 @@
 //! THIRD_PARTY_NOTICES.md.
 //!
 //! Port of the part of `three.js/examples/jsm/loaders/EXRLoader.js` that
-//! `webgpu_materials_matcap`'s matcap (`textures/matcaps/040full.exr`) needs:
-//! an OpenEXR scanline image, one part, ZIP-compressed (zlib over sixteen
-//! scanlines at a time, after OpenEXR's byte predictor and its odd/even byte
-//! split), whose `R`, `G`, `B` and `A` channels are 32-bit `FLOAT`s, read
-//! into an `RGBAFormat` `DataTexture` of `HalfFloatType` (the loader's
-//! default) or `FloatType`.
+//! the three.js examples' own files need: an OpenEXR scanline image, one
+//! part, either ZIP-compressed (zlib over sixteen scanlines at a time, after
+//! OpenEXR's byte predictor and its odd/even byte split; the matcap of
+//! `webgpu_materials_matcap`, `textures/matcaps/040full.exr`) or
+//! PIZ-compressed (thirty-two scanlines at a time through a Huffman stream
+//! and a Haar wavelet, [`super::exr_piz`]; `textures/memorial.exr` of
+//! `webgl_loader_texture_exr`, and `textures/piz_compressed.exr`), whose
+//! `R`, `G`, `B` (and `A`, if there is one) channels are 32-bit `FLOAT`s or
+//! 16-bit `HALF`s, read into an `RGBAFormat` `DataTexture` of
+//! `HalfFloatType` (the loader's default) or `FloatType`.
 //!
 //! Everything else the upstream loader reads is refused with
 //! [`Error::UnsupportedFormat`] naming what was met, so a file this port
 //! cannot read never decodes to something three's would not: the other
-//! compressions (RLE, ZIPS, PIZ, PXR24, B44/A, DWAA/B), `HALF` and `UINT`
-//! channels, luminance (`Y`) and luminance/chroma images, the `RG` and `Red`
-//! output formats, tiled, multi-part and deep files. Three's own failures
+//! compressions (RLE, ZIPS, PXR24, B44/A, DWAA/B), `UINT` channels,
+//! luminance (`Y`) and luminance/chroma images, the `RG` and `Red` output
+//! formats, tiled, multi-part and deep files. Three's own failures
 //! (a file without OpenEXR's magic number, no R/G/B or Y channels) are
 //! [`Error::Exr`] with three's message.
 //!
@@ -33,7 +37,7 @@
 use std::path::Path;
 
 use crate::error::Error;
-use crate::extras::to_half_float;
+use crate::extras::{from_half_float, to_half_float};
 use crate::math::ColorSpace;
 use crate::textures::{MinFilter, Texture, TextureFilter, TextureType};
 
@@ -188,6 +192,7 @@ impl ExrLoader {
         // `setupDecoder()`.
         let block_height = match compression.as_str() {
             "ZIP_COMPRESSION" => 16,
+            "PIZ_COMPRESSION" => 32,
             other => return Err(unsupported("EXR compression", other)),
         };
         let width = data_window.2 - data_window.0 + 1;
@@ -222,16 +227,18 @@ impl ExrLoader {
         }
         // `fillAlpha = ! channels.A`.
         let fill_alpha = !known.contains("A");
-        match pixel_type {
-            Some(2) => {}
-            Some(1) => return Err(unsupported("EXR pixel type", "HALF")),
+        // `EXRDecoder.type`: every channel is read as this one's type (the
+        // getter is chosen once), though each takes its own bytes.
+        let pixel_type = match pixel_type {
+            Some(t @ (1 | 2)) => t,
             other => {
                 return Err(exr_error(&format!(
                     "unsupported pixelType {} for {compression}.",
                     other.unwrap_or(0)
                 )))
             }
-        }
+        };
+        let sample_bytes = pixel_type as usize * 2;
 
         // `channelByteOffsets` and `totalBytes`: every channel listed takes
         // `pixelType * 2` bytes of a scanline's texel, whether it is decoded
@@ -292,7 +299,19 @@ impl ExrLoader {
             // `isCompressed = size < lines * bytesPerLine`: a block that
             // would not shrink is stored raw.
             let block: std::borrow::Cow<[u8]> = if size < lines * bytes_per_line {
-                std::borrow::Cow::Owned(uncompress_zip(compressed)?)
+                std::borrow::Cow::Owned(if block_height == 32 {
+                    // `uncompressPIZ()` reads its Huffman bits through the
+                    // file's own array, from the block's start on.
+                    super::exr_piz::uncompress_piz(
+                        &buffer[start..],
+                        width,
+                        lines,
+                        channels.len(),
+                        pixel_type as usize,
+                    )?
+                } else {
+                    uncompress_zip(compressed)?
+                })
             } else {
                 std::borrow::Cow::Borrowed(compressed)
             };
@@ -311,19 +330,29 @@ impl ExrLoader {
                     };
                     let mut at = line_offset + byte_offset * width;
                     for x in 0..width {
-                        let bytes: [u8; 4] = block
-                            .get(at..at + 4)
-                            .and_then(|b| b.try_into().ok())
+                        let bytes = block
+                            .get(at..at + sample_bytes)
                             .ok_or_else(|| exr_error("a block is shorter than its scanlines"))?;
-                        at += 4;
-                        let value = f32::from_le_bytes(bytes);
+                        at += sample_bytes;
                         let out = out_line_offset + x * output_channels + slot;
-                        if half {
+                        match (pixel_type, half) {
                             // `decodeFloat32`: `DataUtils.toHalfFloat(
                             // parseFloat32() )`.
-                            halves[out] = to_half_float(f64::from(value));
-                        } else {
-                            floats[out] = value;
+                            (2, true) => {
+                                let value = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                                halves[out] = to_half_float(f64::from(value));
+                            }
+                            // `parseFloat32`.
+                            (2, false) => {
+                                floats[out] = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+                            }
+                            // `parseUint16`: the half's bits as they are.
+                            (_, true) => halves[out] = u16::from_le_bytes([bytes[0], bytes[1]]),
+                            // `parseFloat16`: `DataUtils.fromHalfFloat(
+                            // parseUint16() )`.
+                            (_, false) => {
+                                floats[out] = from_half_float(u16::from_le_bytes([bytes[0], bytes[1]]));
+                            }
                         }
                     }
                 }
