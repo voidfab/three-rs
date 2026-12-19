@@ -8,6 +8,39 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **A video decoder and the video textures** (TRS50): `three_rs::video`, a
+  small `VideoDecoder` trait (frames in presentation order, a seek to the
+  frame showing at a time) with AVFoundation's `AVAssetReader` behind it on
+  macOS, which decodes through VideoToolbox, bound on `objc2`'s message
+  sending and the CoreMedia and CoreVideo C entry points (no new crate:
+  `objc2` was already in the tree through wgpu's Metal backend). Elsewhere
+  `video::open` says there is no decoder. Frames come out as the codec's
+  4:2:0 planes or as the platform's RGBA, copied on the CPU into
+  `Texture::set_data`'s write into the texture already uploaded (an
+  IOSurface `CVMetalTextureCache` path is the next step). `Video` is the
+  `<video>` element (play, pause, `currentTime`, `loop`, `playbackRate`, the
+  page's clock); `VideoTexture` and `VideoFrameTexture` are three's
+  textures over it. `tests/video_decoder.rs` holds the decoder to ffmpeg on
+  a clip of the fork's own (`tools/video_fixture.sh`, ffmpeg's `testsrc2`,
+  H.264 High with B-frames): every frame's planes byte for byte, seeks to
+  the frame showing, and the RGBA as BT.709 limited range of those planes
+  within rounding (AVFoundation upsamples chroma bilinearly from samples on
+  the even luma pixels; BT.601 is shown to miss).
+- **The video pages** (TRS50): `webgpu_materials_video` (the Sintel
+  trailer on 200 Phong boxes) and `webgpu_video_panorama` (a 360° video
+  inside a sphere), N.A. until now for want of a decoder, are graded on
+  Metal against three's reference: 0 and 40 of 100000, three's own frames
+  0 and 0 (the port reads the panorama's `.mp4`; Chrome plays its `.webm`).
+  The headline goes from 155 of 214 gradeable pages to 157 of 216 (15
+  N.A.). `webgpu_video_frame` (WebCodecs `VideoFrame`s into a
+  `VideoFrameTexture`) stays N.A., since unheld its frame is an emptied
+  canvas, and is locally graded in a new variant, `video_frame_held`:
+  three's frame taken with its decoder held at 3 s
+  (`tools/dump-webgpu.mjs --video-frame-at`), 24386 off its black
+  reference, the port 0 off it. `video_curved_screen`, the fork's own
+  scene, plays the decoder's fixture clip on a curved screen. The browser
+  build has no decoder, so `tools/web_gate.skip` lists the two graded
+  pages.
 - **WebGL's raster convention** (TRS48): `Renderer::set_webgl_raster( true )`
   draws a `webgl_*` page the way ANGLE draws a WebGL canvas on Metal, upside
   down, so a triangle edge through a row of pixel centres covers the row

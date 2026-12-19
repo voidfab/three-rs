@@ -15,8 +15,8 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 155 of 214 gradeable three.js WebGPU pages graded (17 N.A.).** Early,
-working, incomplete. Three ships 231 `webgpu_*` pages; 17 cannot grade against
+**Status: 157 of 216 gradeable three.js WebGPU pages graded (15 N.A.).** Early,
+working, incomplete. Three ships 231 `webgpu_*` pages; 15 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
 a few more are ported and locally graded instead, because Three fails its own
@@ -255,8 +255,10 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_tsl_wood`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_wood.rs) | [`webgpu_tsl_vfx_tornado`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_tsl_vfx_tornado.rs) | [`webgpu_volume_caustics`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_volume_caustics.rs) | [`webgpu_compute_particles_snow`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_snow.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_gaussian_splat.jpg" alt="webgpu_gaussian_splat" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_gaussian_splat) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_postprocessing_fog.jpg" alt="webgpu_postprocessing_fog" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_postprocessing_fog) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_lightprobes_complex.jpg" alt="webgpu_lightprobes_complex" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_lightprobes_complex) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_particles_rain.jpg" alt="webgpu_compute_particles_rain" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_particles_rain) |
 | [`webgpu_gaussian_splat`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_gaussian_splat.rs) | [`webgpu_postprocessing_fog`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_fog.rs) | [`webgpu_lightprobes_complex`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lightprobes_complex.rs) | [`webgpu_compute_particles_rain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_rain.rs) |
-| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_retroreflection.jpg" alt="webgpu_materials_retroreflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_retroreflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_water.jpg" alt="webgpu_compute_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_reflection.jpg" alt="webgpu_reflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_reflection) |  |
-| [`webgpu_materials_retroreflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_retroreflection.rs) | [`webgpu_compute_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_water.rs) | [`webgpu_reflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection.rs) |  |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_retroreflection.jpg" alt="webgpu_materials_retroreflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_retroreflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_water.jpg" alt="webgpu_compute_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_reflection.jpg" alt="webgpu_reflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_reflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_video.jpg" alt="webgpu_materials_video" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_video) |
+| [`webgpu_materials_retroreflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_retroreflection.rs) | [`webgpu_compute_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_water.rs) | [`webgpu_reflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection.rs) | [`webgpu_materials_video`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_video.rs) |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_video_panorama.jpg" alt="webgpu_video_panorama" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_video_panorama) |  |  |  |
+| [`webgpu_video_panorama`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_video_panorama.rs) |  |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -433,6 +435,8 @@ same screenshots at the same threshold (see
 | webgpu_materials_retroreflection | 0 (Metal) | 5.71 | 55 | 11667 | yes |
 | webgpu_compute_water | 0 (Metal) | 2.06 | 6 | 487797 | yes |
 | webgpu_reflection | 0 (Metal) | 2.08 | 10 | 500783 | yes |
+| webgpu_materials_video | 0 (Metal) | 4.18 | 201 | 2401 | no (no video decoder in the browser build: the port decodes with AVFoundation, on macOS only) |
+| webgpu_video_panorama | 40 (Metal; the port decodes the page's .mp4, Three plays its .webm) | 0.92 | 2 | 4681 | no (no video decoder in the browser build: the port decodes with AVFoundation, on macOS only) |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
@@ -486,12 +490,17 @@ viewer (the last ten since TRS35;
 `webgpu_instancing_morph` and `webgpu_skinning_instancing_individual` since TRS39;
 the round's three since TRS42;
 `webgpu_compute_sort_bitonic` and `webgpu_rendertarget_2d-array_3d` since TRS44;
-`webgpu_compute_reduce` since TRS45).
+`webgpu_compute_reduce` since TRS45; `webgpu_video_frame` since TRS50).
 A row whose third cell opens with **canvas only** is the column's
 canvas-only variant (TRS39): three's frame carries the page's DOM text,
 which the port does not draw, so the port's frame is held to three's WebGPU
 canvas alone, by the same comparator, threshold and limit
 ([`docs/grader.md`](docs/grader.md), "Locally graded on Metal, canvas only").
+A row whose third cell names `video_frame_held` is graded against three's
+frame taken with the page's WebCodecs decoder held at a fixed time (TRS50):
+unheld, three's page decodes the whole clip and empties its canvas before
+the grader draws ([`docs/grader.md`](docs/grader.md), "Locally graded on
+Metal, video frame held").
 
 | page | three vs its reference (Metal) | port vs three's frame (Metal) |
 |---|---|---|
@@ -536,6 +545,7 @@ canvas alone, by the same comparator, threshold and limit
 | `webgpu_compute_sort_bitonic` | 16758 of 100000 with three's timers held (three's reference is a later step; with them running, three's frame is whichever step the browser reached, TRS44) | 0 of 100000 (pass; 0 at any RGB difference; three's frame taken with the page's timers held, `held_timers`) |
 | `webgpu_rendertarget_2d-array_3d` | 9387 of 100000 with three's timers held (three's frame carries the page's DOM: its title and four view captions over the canvas; its reference is a later state of the copy loop) | **canvas only**: 0 of 100000 against three's canvas alone, taken with the page's timers held, `held_timers` (pass; 0 at any RGB difference); 1281 of 100000 against three's full frame, every pixel of it the DOM (TRS44) |
 | `webgpu_compute_reduce` | 1609 of 100000 (three's frame carries the page's DOM: the subgroup explanation panel over the canvas's lower half, its digits drawn by `Math.random()`) | **canvas only**: 0 of 100000 against three's canvas alone, the page's other elements hidden by `visibility` (pass; 0 at any RGB difference); 34855 of 100000 against three's full frame, the DOM panel (TRS45) |
+| `webgpu_video_frame` | 24386 of 100000 with three's decoder held at 3 s (unheld, three's frame is its emptied canvas: every frame decoded, the plane removed, black, as its reference is; held, the plane shows the trailer at 3 s, TRS50) | 0 of 100000 (pass; 21941 at any RGB difference, Chrome's H.264 decode and colour conversion against AVFoundation's; three's frame taken with the page's decoder held, `video_frame_held`) |
 
 `webgpu_hdr` draws into a half-float canvas in extended sRGB
 (`outputType: HalfFloatType`): the brush's centre is far past white there,
