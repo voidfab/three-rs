@@ -382,3 +382,53 @@ fn upload_ms_per_frame_copy_and_shared() {
          {import:.3}, without {idle_shared:.3})"
     );
 }
+
+#[path = "../examples/webgpu_materials_video.rs"]
+#[allow(dead_code)] // the example's own `main()` is unused here
+mod webgpu_materials_video;
+
+#[path = "../examples/webgpu_video_panorama.rs"]
+#[allow(dead_code)]
+mod webgpu_video_panorama;
+
+/// The frames the renderer took from the decoder's own buffer and the
+/// textures it uploaded, summed over the page's first `frames` frames
+/// (`info.build` starts again every frame).
+fn shared_and_uploaded<A>(
+    frames: usize,
+    app: &mut A,
+    animate: fn(&mut A),
+    renderer: fn(&A) -> &Renderer,
+) -> (u64, u64) {
+    let (mut shared, mut uploaded) = (0, 0);
+    for _ in 0..frames {
+        animate(app);
+        let build = renderer(app).info().build;
+        shared += build.textures_shared;
+        uploaded += build.textures_uploaded;
+    }
+    (shared, uploaded)
+}
+
+/// The two video pages the grader passes (`tests/e2e`, TRS50) take their
+/// frames on the shared path, not the copy. Their textures are tagged sRGB
+/// (`rgba8unorm-srgb`), which a surface fits only through the untagged view,
+/// and a page graded on the copy looks the same, so only the count tells.
+/// The uploads the pages make besides their frames are printed beside it.
+#[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "AVFoundation and Metal")]
+fn the_video_pages_take_their_frames_on_the_shared_path() {
+    let mut app = webgpu_materials_video::init();
+    let (shared, uploaded) =
+        shared_and_uploaded(8, &mut app, webgpu_materials_video::animate, |a| {
+            &a.renderer
+        });
+    println!("webgpu_materials_video: {shared} of {uploaded} uploads shared over 8 frames");
+    assert!(shared >= 1, "webgpu_materials_video: no frame was shared");
+
+    let mut app = webgpu_video_panorama::init();
+    let (shared, uploaded) =
+        shared_and_uploaded(8, &mut app, webgpu_video_panorama::animate, |a| &a.renderer);
+    println!("webgpu_video_panorama: {shared} of {uploaded} uploads shared over 8 frames");
+    assert!(shared >= 1, "webgpu_video_panorama: no frame was shared");
+}
