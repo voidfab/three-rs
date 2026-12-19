@@ -1007,6 +1007,10 @@ pub struct Renderer {
     /// built while it is set carries it in its `SetupContext`. `None` outside
     /// such a pass.
     pub(crate) context_ao: Option<crate::nodes::NodeRef>,
+    /// `renderer.contextNode`'s `getGI`, from `builtinGIContext( ao, gi )`:
+    /// `gi.div( ao.max( 1e-3 ) )`, added to each lit, non-transparent
+    /// material's `irradiance` (`context_ao` holds the clamped `ao`).
+    pub(crate) context_gi: Option<crate::nodes::NodeRef>,
     /// `renderer.setRenderObjectFunction()` as `ToonOutlinePassNode` sets it
     /// for the duration of its own render: the outline material every
     /// `MeshToonNodeMaterial` draw is preceded by. `None` is three's default
@@ -1651,6 +1655,7 @@ impl Renderer {
             lighting: None,
             context_shadow: None,
             context_ao: None,
+            context_gi: None,
             toon_outline: None,
             render_object_function: None,
             oit: None,
@@ -2781,10 +2786,11 @@ impl Renderer {
                     // `builder.context.getAO` from the pass's
                     // `builtinAOContext`; `setupAmbientOcclusion()` applies
                     // it (and skips transparent materials).
-                    ambient_occlusion: self
-                        .context_ao
-                        .clone()
-                        .map(|node| materials::AoContext { node }),
+                    // `getGI` from a `builtinGIContext` rides with it.
+                    ambient_occlusion: self.context_ao.clone().map(|node| materials::AoContext {
+                        node,
+                        gi: self.context_gi.clone(),
+                    }),
                     viewport_opaque_mip: item_opaque_frame,
                     // `InstanceNode.setup()` branches on
                     // `instanceMatrix.count * 16 * 4` against

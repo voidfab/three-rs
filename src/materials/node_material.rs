@@ -179,16 +179,38 @@ impl SetupContext {
 ///
 /// It is part of `SetupContext`, so it is part of the program's cache key by
 /// construction, keyed on the node's identity exactly like [`OutputContext`].
+///
+/// `builtinGIContext( aoNode, giNode )` installs `getAO` with
+/// `aoNode.max( 1e-3 )` for `node`, and `getGI`, which adds `gi` (already
+/// `giNode.div( ao )`) to every non-transparent lit material's `irradiance`
+/// as an `IrradianceNode` after the `AONode`: "the lighting models multiply
+/// the whole indirect diffuse term by the AO, which would occlude the GI a
+/// second time. Dividing the GI by the AO cancels that out so only the
+/// environment lighting is modulated."
 #[derive(Clone, Debug)]
 #[doc(hidden)]
 pub struct AoContext {
     pub node: NodeRef,
+    pub gi: Option<NodeRef>,
 }
 
 impl std::hash::Hash for AoContext {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.node.key().hash(state);
+        self.gi.as_ref().map(NodeRef::key).hash(state);
     }
+}
+
+/// `context.getGI( null, builder )` — the `IrradianceNode` a
+/// `builtinGIContext` adds to `setupMaterialLightings()`, or `None`: without
+/// the context, for a transparent material (`if ( material.transparent ===
+/// true ) return inputNode;`, and `inputNode` is `null`), and for a pass
+/// with lighting disabled, which collects no material lightings.
+fn context_gi(material: &MeshBasicNodeMaterial, ctx: &SetupContext) -> Option<NodeRef> {
+    ctx.ambient_occlusion
+        .as_ref()
+        .and_then(|ao| ao.gi.clone())
+        .filter(|_| !material.transparent && !ctx.lighting_disabled)
 }
 
 /// `context.getOutput( materialOutputNode, builder )`.
@@ -1543,6 +1565,11 @@ fn setup_phong(
         if has_ao && !ctx.lighting_disabled {
             ao_lighting_node(fragment);
         }
+        // `IrradianceNode( getGI() )`, the material lighting after the
+        // `AONode`: `irradiance += gi`.
+        if let Some(gi) = context_gi(material, ctx) {
+            fragment.push(irradiance().assign(irradiance().add(gi)));
+        }
 
         // The tail every lit material shares.
         fragment.push(
@@ -1959,8 +1986,13 @@ fn setup_standard(
     // The `AONode` is one of the `materialLightings` too, so an occluded
     // material runs the chain even with no light and no environment.
     let custom_lights = ctx.custom_lights.as_ref().filter(|_| scene_lighting);
+    let gi = context_gi(material, ctx);
     let outgoing = if scene_lighting
-        && (environment.is_some() || has_ao || !lights.is_empty() || custom_lights.is_some())
+        && (environment.is_some()
+            || has_ao
+            || gi.is_some()
+            || !lights.is_empty()
+            || custom_lights.is_some())
     {
         let mut model = Physical::start(
             use_sheen,
@@ -2009,6 +2041,12 @@ fn setup_standard(
             );
         }
 
+        // `IrradianceNode( getGI() )`, a material lighting: its
+        // `irradiance.addAssign( gi )` is built in `setupLights()`, ahead of
+        // the model's `indirect()`, which reads `irradiance`.
+        if let Some(gi) = gi {
+            fragment.push(irradiance().assign(irradiance().add(gi)));
+        }
         model.indirect_diffuse(fragment);
         // `EnvironmentNode` is a lighting node, so its two `addAssign`s land
         // between `indirectDiffuse()` and `indirectSpecular()` — and with them
@@ -2074,6 +2112,7 @@ mod tests {
         target.texture().set_format(wgpu::TextureFormat::R8Unorm);
         AoContext {
             node: texture_uv(&target.texture(), screen_uv()).x(),
+            gi: None,
         }
     }
 
