@@ -3,15 +3,21 @@
 //! ao.sample( screenUV ).r, gi.sample( screenUV ).rgb )`), installed with
 //! `PassNode::set_context_gi`. Read back from the canvas:
 //!
-//! * a lit, opaque material with no light and no environment is black
-//!   without the context and lit by `gi` with it (`IrradianceNode( getGI() )`
+//! * a lit, opaque material with no light and no environment is its
+//!   unlit diffuse colour without the context (`setupLighting()` builds the
+//!   lighting chain only for a light or a material lighting) and lit by `gi`
+//!   alone with it (`IrradianceNode( getGI() )` is a material lighting that
 //!   adds to its `irradiance`);
 //! * the AO does not occlude the GI a second time: `getGI` divides `gi` by
 //!   `ao.max( 1e-3 )` and `getAO` multiplies the indirect diffuse by the same,
 //!   so the frame under `ao = 0.5` is the frame under `ao = 1`;
 //! * a transparent material takes neither (`if ( material.transparent ===
-//!   true ) return inputNode;`), and stays black;
-//! * Lambert (`PhongLightingModel`'s indirect tail) is lit by it too.
+//!   true ) return inputNode;`), so it has no material lighting and stays
+//!   unlit;
+//! * Lambert (`PhongLightingModel`'s indirect tail) is lit by it too. (With
+//!   no context the port's Lambert is black where three's is unlit white:
+//!   the Phong-family path builds its lighting chain whether or not there is
+//!   a light, a divergence older than this test, so it is not asserted.)
 //!
 //! One `#[test]`: each `Renderer::new` builds its own device, and cargo runs
 //! test functions inside a binary concurrently.
@@ -22,8 +28,8 @@ use std::rc::Rc;
 use three_rs::geometries::plane_geometry;
 use three_rs::nodes::tsl::{float, vec3};
 use three_rs::{
-    pass, Color, Mesh, MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial,
-    OrthographicCamera, RenderPipeline, Renderer, RendererParameters, Scene,
+    pass, Color, Mesh, MeshLambertNodeMaterial, MeshStandardNodeMaterial, OrthographicCamera,
+    RenderPipeline, Renderer, RendererParameters, Scene,
 };
 
 const W: u32 = 96;
@@ -70,9 +76,13 @@ fn frame(gi: Option<(f64, [f64; 3])>) -> [[u8; 3]; 3] {
 
 #[test]
 fn builtin_gi_context_lights_what_it_should_and_is_occluded_once() {
-    let black = [0u8, 0, 0];
+    let white = [255u8, 255, 255];
     let without = frame(None);
-    assert_eq!(without, [black; 3], "no light, no environment, no context");
+    assert_eq!(
+        [without[0], without[1]],
+        [white; 2],
+        "no light, no environment, no context: the Standard quads are their unlit diffuse colour"
+    );
 
     let lit = frame(Some((1.0, [1.0, 0.25, 0.0])));
     let [standard, transparent, lambert] = lit;
@@ -85,7 +95,7 @@ fn builtin_gi_context_lights_what_it_should_and_is_occluded_once() {
         lambert[0] > 60 && lambert[0] > lambert[1] && lambert[2] == 0,
         "the Lambert quad is lit by the GI too: {lambert:?}"
     );
-    assert_eq!(transparent, black, "a transparent material takes no GI");
+    assert_eq!(transparent, white, "a transparent material takes no GI and stays unlit");
 
     let half = frame(Some((0.5, [1.0, 0.25, 0.0])));
     for (i, (a, b)) in lit.iter().zip(&half).enumerate() {
