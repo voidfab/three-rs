@@ -550,7 +550,10 @@ holds the half floats.
 read from an OpenEXR file: `ExrLoader` decodes its ZIP blocks to the byte
 of three's own `EXRLoader` (`tests/exr_loader.rs` runs three's loader under
 node on every `.exr` in three's examples), and `MeshMatcapNodeMaterial`
-multiplies the diffuse colour by the matcap at `matcapUV`.
+multiplies the diffuse colour by the matcap at `matcapUV`. Since TRS48 it
+also reads PIZ blocks of `HALF` channels (the Huffman stream and Haar wavelet
+of three's `uncompressPIZ`), so every `.exr` in three's examples decodes to
+the byte, `memorial.exr` of `webgl_loader_texture_exr` among them.
 
 ### WebGL pages graded on Metal
 
@@ -569,12 +572,18 @@ and the `webgl_rung!`s in `tests/e2e/main.rs` to one list.
 
 | page | three's WebGL frame vs its reference (Metal) | port vs the reference (Metal) |
 |---|---|---|
-| `webgl_loader_texture_hdr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 145 of 100000 (fails; `#[ignore]`d): the plane's top and bottom rows alone, a pixel-centre tie that WebGL on Metal gives to the bottom row and WebGPU to the top; every other pixel equals three's WebGL frame |
-| `webgl_loader_gltf_instancing` | 0 of 100000 (drawn after three's five-second render timeout: the page renders on load and then only when the view is dragged) | 968 of 100000 (fails; `#[ignore]`d): 868 off three's WebGL frame, all of it on the normal-mapped, image-lit helmets and none in the sky; cause not found yet |
+| `webgl_loader_texture_hdr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 0 of 100000 (passes), 0 off three's WebGL frame by any RGB step, under WebGL's raster convention (`Renderer::set_webgl_raster`, TRS48). TRS46's 145 were the plane's top and bottom rows alone, a pixel-centre tie that WebGL on Metal gives to the bottom row and WebGPU to the top |
+| `webgl_loader_texture_exr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 0 of 100000 (passes), 0 off three's WebGL frame by any RGB step (TRS48): the same probe as a PIZ-compressed OpenEXR, read by `ExrLoader` byte for byte as three's loader reads it |
+| `webgl_loader_texture_ultrahdr` | 3 of 100000 (in its animation loop, on the settled frame) | 27 of 100000 (passes), 0 off three's WebGL frame at three's threshold (TRS48): a mirror torus knot under the UltraHDR sky, its environment PMREM-filtered and its background drawn through a cube, as `WebGLRenderer` draws an equirectangular background |
+| `webgl_loader_gltf_instancing` | 0 of 100000 (drawn after three's five-second render timeout: the page renders on load and then only when the view is dragged) | 584 of 100000 (fails; `#[ignore]`d), 531 off three's WebGL frame under WebGL's raster convention (TRS48; 968 and 868 before), all of it on the normal-mapped, image-lit helmets. Three's own `WebGPURenderer` on the same scene (`tools/dump-pages/gltf_instancing_webgpu.html`) is 591 off the reference and 509 off three's WebGL frame, and the port is 327 off that frame: most of what is left is how WebGL and WebGPU draw the helmets, not the port |
 
-No WebGL page passes yet; both rungs are `#[ignore]`d and run by name for
-their frames. Both pages are in the viewer. `webgl_loader_texture_exr` waits for
-the EXR loader's PIZ decoder (`memorial.exr` is PIZ-compressed).
+Three pages pass (TRS48), each drawn under WebGL's raster convention: the
+port renders the frame buffer target upside down, as ANGLE draws a WebGL canvas
+on Metal, so a triangle edge through a row of pixel centres covers the row
+WebGL covers, and the output pass reads the target back at `( x, 1 - y )`
+(`Renderer::set_webgl_raster`; `tests/renderer_webgl_raster.rs`).
+`webgl_loader_gltf_instancing` is `#[ignore]`d with its count and run by name
+for its frame. All four pages are in the viewer.
 
 Measured on Intel Iris Xe, Mesa 25.3.6, Fedora 43, against three.js 5f610f5
 (past r186, for the cube PMREM of 2f80402; the pin becomes the r187 tag once

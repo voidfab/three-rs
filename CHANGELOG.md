@@ -30,6 +30,32 @@ have their own sections after the release they ship with. The format follows [Ke
   three's reference on Metal and 0 against three's own frame, from 99 and
   101 at TRS47; its rung is no longer `#[ignore]`d.
 
+- **WebGL's raster convention** (TRS48): `Renderer::set_webgl_raster( true )`
+  draws a `webgl_*` page the way ANGLE draws a WebGL canvas on Metal, upside
+  down, so a triangle edge through a row of pixel centres covers the row
+  WebGL covers. The scene pass into the frame buffer target is drawn
+  y-flipped (the vertex stage's clip-space y negated in a second module the
+  program keeps, the front face, viewport and scissor flipped with it) and
+  the output pass reads the target at `( x, 1 - y )`, so the canvas reads
+  upright (`tests/renderer_webgl_raster.rs`). The WebGL column goes from none
+  passing to three: `webgl_loader_texture_hdr` 0 of 100000 (145 before, all
+  of it the plane's top and bottom rows), `webgl_loader_texture_exr` 0 and
+  `webgl_loader_texture_ultrahdr` 27, each 0 off three's WebGL frame at
+  three's threshold. `webgl_loader_gltf_instancing` is 584 (968 before) and
+  stays ignored: three's own `WebGPURenderer` misses its reference by 591.
+- **PIZ in `EXRLoader`** (TRS48): `uncompressPIZ()` and what it calls (the
+  range bitmap and reverse lookup table, the canonical Huffman decoder with
+  its run-length code, the Haar wavelet inverse), and `HALF` channels read
+  raw for half-float output. All three of the checkout's EXR files, half and
+  float, equal three's loader byte for byte (`tests/exr_loader.rs`).
+- **`webgl_loader_texture_exr` and `webgl_loader_texture_ultrahdr`**
+  (TRS48), ported, in the viewer and the pages crate with
+  `webgl_loader_texture_hdr`, and passing in the WebGL column.
+- **`curlNoise.js`** (TRS48): `permute`, `snoise`, `snoiseVec3` and
+  `curlNoise`, each a layout `fn`, held statement by statement to three's
+  WGSL of `tools/dump-pages/curl_noise.html`
+  (`tests/nodes_curl_noise_wgsl.rs`), the first piece of
+  `webgpu_volume_fire`.
 - **`addons::materialx_loader::MaterialXLoader`** (TRS47),
   `examples/jsm/loaders/MaterialXLoader.js` and `loaders/materialx/`: a
   MaterialX document's `surfacematerial`s become physical node materials
@@ -125,7 +151,6 @@ have their own sections after the release they ship with. The format follows [Ke
   plugin's meaning against three's loader under node. A node's own
   `KHR_node_visibility` is not read, as three r187's loader does not read it.
   `gltf_pointer_dusk`'s stars come out at night through it.
-||||||| 60407fb0
 
 - **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
   turns pointer channels into tracks on material, light, camera and node
@@ -1078,6 +1103,9 @@ have their own sections after the release they ship with. The format follows [Ke
   object's front read a viewport copy without its own back side
   (`tests/renderer_transmission_double_pass.rs`; the honey ball of
   `webgpu_loader_materialx`).
+- **`inverseSqrt` of a vector** (TRS48): it was typed `f32` whatever its
+  input, so `inverseSqrt( vec4( … ) )` declared an `f32` and dropped the
+  swizzle after it; it is typed as its input now.
 
 - **A pass into a `RenderTarget3D` in the browser** (TRS47): wgpu 30's
   WebGPU backend drops `depthSlice` from a colour attachment, and Chrome

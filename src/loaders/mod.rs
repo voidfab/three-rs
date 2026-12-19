@@ -5,6 +5,7 @@ mod cube_texture_loader;
 #[doc(hidden)]
 pub mod draco;
 mod exr_loader;
+mod exr_piz;
 mod fbx_loader;
 mod font_loader;
 mod gif;

@@ -293,6 +293,14 @@ pages! {
     // Not a three.js page: a day turning to night and back, every light and
     // colour a KHR_animation_pointer channel in the file.
     gltf_pointer_dusk, "../../examples/gltf_pointer_dusk.rs", false, film;
+    // WebGL pages (the WebGL column, graded against three's WebGL frame on
+    // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
+    // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
+    // each film sweeping the page's exposure slider; a mirror torus knot
+    // under an UltraHDR sky, turning by itself.
+    webgl_loader_texture_hdr, "../../examples/webgl_loader_texture_hdr.rs", true, film;
+    webgl_loader_texture_exr, "../../examples/webgl_loader_texture_exr.rs", true, film;
+    webgl_loader_texture_ultrahdr, "../../examples/webgl_loader_texture_ultrahdr.rs", true;
 }
 
 #[cfg(test)]
@@ -301,7 +309,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 85);
+        assert_eq!(NAMES.len(), 88);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }

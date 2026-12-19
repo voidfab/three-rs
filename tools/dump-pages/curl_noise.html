@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - curlNoise.js's snoise, snoiseVec3 and curlNoise, each on a quad</title>
+		<meta charset="utf-8">
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a page for tools/dump-webgpu.mjs --html (TRS48), so
+			the WGSL three generates for examples/jsm/tsl/math/curlNoise.js (three.js,
+			MIT), which webgpu_volume_fire imports, can be dumped and gated in
+			tests/nodes_curl_noise_wgsl.rs. Three quads, left to right, each an unlit
+			MeshBasicNodeMaterial whose colorNode is one of the module's functions of
+			positionWorld: snoise (grey), snoiseVec3, curlNoise. Each is its own
+			material, so each fragment module holds one function's chain.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { vec4, positionWorld } from 'three/tsl';
+			import { snoise, snoiseVec3, curlNoise } from 'three/addons/tsl/math/curlNoise.js';
+
+			const camera = new THREE.OrthographicCamera( - 1.6, 1.6, 1, - 1, 0, 2 );
+			camera.position.z = 1;
+
+			const scene = new THREE.Scene();
+
+			const colors = [
+				vec4( snoise( positionWorld.mul( 4 ) ) ),
+				vec4( snoiseVec3( positionWorld.mul( 4 ) ), 1 ),
+				vec4( curlNoise( positionWorld.mul( 4 ) ).mul( 0.25 ).add( 0.5 ), 1 )
+			];
+
+			colors.forEach( ( colorNode, i ) => {
+
+				const material = new THREE.MeshBasicNodeMaterial();
+				material.colorNode = colorNode;
+				const mesh = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1.8 ), material );
+				mesh.position.x = ( i - 1 ) * 1.05;
+				scene.add( mesh );
+
+			} );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>

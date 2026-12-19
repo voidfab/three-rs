@@ -2,8 +2,9 @@
 //! three-rs API in the order the page's `init()` and its loader callback do.
 //!
 //! The page is a `webgl_*` page: three draws it with `WebGLRenderer` and has
-//! no WebGPU version of it. The port draws it the one way it draws anything
-//! and is graded by `webgl_rung!` (`docs/grader.md`, "WebGL pages graded on
+//! no WebGPU version of it. The port draws it under WebGL's raster convention
+//! (`Renderer::set_webgl_raster`, as ANGLE draws a WebGL canvas on Metal) and
+//! is graded by `webgl_rung!` (`docs/grader.md`, "WebGL pages graded on
 //! Metal"): against three's reference screenshot, on the Mac where three's
 //! own WebGL frame passes it (`rung0/METAL-WEBGL.md`), never counted in the
 //! headline.
@@ -66,8 +67,11 @@ pub struct App {
 }
 
 pub fn init() -> App {
-    // `renderer = new THREE.WebGLRenderer();` (no antialias)
+    // `renderer = new THREE.WebGLRenderer();` (no antialias), drawn under
+    // WebGL's raster convention: the plane's edges fall on pixel centres,
+    // and WebGL on Metal gives that tie to the bottom row.
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+    renderer.set_webgl_raster(true);
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
     // `renderer.toneMapping = THREE.ReinhardToneMapping;

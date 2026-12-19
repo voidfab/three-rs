@@ -79,6 +79,8 @@ pub fn init() -> App {
     let mut parameters = RendererParameters::default();
     parameters.antialias = true;
     let mut renderer = Renderer::new(parameters).unwrap();
+    // A `webgl_*` page: drawn under WebGL's raster convention.
+    renderer.set_webgl_raster(true);
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
     // `renderer.toneMapping = THREE.ACESFilmicToneMapping;
