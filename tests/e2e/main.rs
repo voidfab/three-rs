@@ -7391,9 +7391,16 @@ fn webgpu_loader_gltf_dispersion() {
 
 /// Thirty-seven MaterialX documents through `MaterialXLoader`, each on a
 /// `ShaderBall.glb`, in six columns over a grid floor, under the San
-/// Giuseppe bridge HDR and `LinearToneMapping` at 0.5 (TRS47).
+/// Giuseppe bridge HDR and `LinearToneMapping` at 0.5 (TRS47). The
+/// documents are read from a MaterialX checkout (`MATERIALX_DIR`). Graded
+/// since TRS49, when the transmissive balls drew their back sides first, as
+/// three's `transparentDoublePass` does, and the balls took MikkTSpace
+/// tangents.
 #[test]
-#[ignore = "TRS47: 99 of 100000 off three's reference but 101 off three's own frame (two transmissive balls); see docs/parity.md's ignored table. Run by `node tools/metal-parity.mjs webgpu_loader_materialx` with MATERIALX_DIR set"]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "graded on Metal (TRS49); not yet run on the Vulkan grading machine"
+)]
 fn webgpu_loader_materialx() {
     metal_rung!(webgpu_loader_materialx);
 }

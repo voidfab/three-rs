@@ -24,14 +24,6 @@
 //!
 //! # What the port does differently
 //!
-//! - **Tangents by `computeTangents()`, not MikkTSpace.** The page gives
-//!   `ShaderBall.glb` tangents with `computeMikkTSpaceTangents()` (the
-//!   MikkTSpace WASM build, its sign negated, on a non-indexed copy); the port
-//!   has no MikkTSpace, so it runs three's `computeTangents()` (Lengyel's
-//!   per-vertex sums, which MikkTSpace refines) on the indexed geometry and
-//!   negates `w` as the page's call does. The documents that build a normal
-//!   from a tangent frame (`normalmap`, and `heighttonormal` through it)
-//!   read these.
 //! - **`renderer.compileAsync()`** is a warm-up in three and changes no
 //!   pixel; the port compiles on first draw.
 //! - **The inspector's GUI** (the two mesh toggles) is not built.
@@ -40,6 +32,7 @@ use std::f64::consts::PI;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use three_rs::addons::buffer_geometry_utils::compute_mikk_tspace_tangents;
 use three_rs::addons::controls::OrbitControls;
 use three_rs::addons::materialx_loader::{MaterialXLoader, Severity, UvSpace};
 use three_rs::geometries::circle_geometry;
@@ -152,10 +145,11 @@ fn clone_tree(object: &ObjectRef) -> ObjectRef {
     copy
 }
 
-/// `computePrefabTangents()`: a tangent for every mesh that has a position,
-/// a normal and a uv but no tangent — by `computeTangents()` with `w`
-/// negated, where the page runs `computeMikkTSpaceTangents()` (see the module
-/// docs).
+/// `computePrefabTangents()`: a MikkTSpace tangent for every mesh that has a
+/// position, a normal and a uv but no tangent, by
+/// `computeMikkTSpaceTangents( geometry, MikkTSpace )` (a non-indexed copy,
+/// the sign negated). The documents that build a normal from a tangent frame
+/// (`normalmap`, and `heighttonormal` through it) read these.
 fn compute_prefab_tangents(prefab: &ObjectRef) {
     prefab.traverse(&mut |node| {
         let mut node = node.borrow_mut();
@@ -172,12 +166,7 @@ fn compute_prefab_tangents(prefab: &ObjectRef) {
         }
         let geometry = Rc::get_mut(&mut mesh.geometry)
             .expect("ShaderBall.glb's geometries are the prefab's alone");
-        geometry.compute_tangents();
-        let tangent = geometry.get_attribute_mut("tangent").expect("computed");
-        for i in 0..tangent.count() {
-            let w = tangent.get_w(i);
-            tangent.set_w(i, -w);
-        }
+        compute_mikk_tspace_tangents(geometry, true).expect("position, normal and uv checked above");
     });
 }
 
