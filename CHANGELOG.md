@@ -85,7 +85,6 @@ have their own sections after the release they ship with. The format follows [Ke
   plugin's meaning against three's loader under node. A node's own
   `KHR_node_visibility` is not read, as three r187's loader does not read it.
   `gltf_pointer_dusk`'s stars come out at night through it.
-||||||| 60407fb0
 
 - **`KHR_animation_pointer`** (TRS43, the episode gap list): `GltfLoader`
   turns pointer channels into tracks on material, light, camera and node

@@ -418,7 +418,6 @@ existing rung, row or limit changes.
   draws upside down, gives that tie to the bottom row and WebGPU to the top),
   and `webgl_loader_gltf_instancing` is 968 off, all on its normal-mapped,
   image-lit helmets and none in the sky (cause not found yet).
-||||||| 60407fb0
 
 ## What keeps a pass honest
 
