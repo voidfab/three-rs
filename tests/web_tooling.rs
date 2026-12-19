@@ -79,7 +79,11 @@ fn run_gate(name: &str, args: &[&str]) -> Option<(Output, String, serde_json::Va
     fs::create_dir_all(&puppeteer).unwrap();
     fs::create_dir_all(&pngjs).unwrap();
     fs::write(puppeteer.join("puppeteer-core.js"), FAKE_PUPPETEER).unwrap();
-    fs::write(pngjs.join("png.js"), "module.exports = { PNG: class PNG {} };\n").unwrap();
+    fs::write(
+        pngjs.join("png.js"),
+        "module.exports = { PNG: class PNG {} };\n",
+    )
+    .unwrap();
     let dist = dir.join("dist");
     fs::create_dir_all(&dist).unwrap();
     fs::write(dist.join("three_rs_web_bg.wasm"), b"").unwrap();
@@ -155,9 +159,15 @@ fn web_gate_never_loads_a_skip_listed_page() {
             row["skipped"].is_string(),
             "{name}: the row keeps its skip reason: {row}"
         );
-        assert_eq!(row["pass"], false, "{name}: a page never loaded never passes");
+        assert_eq!(
+            row["pass"], false,
+            "{name}: a page never loaded never passes"
+        );
         let ms = row["ms"].as_f64().unwrap();
-        assert!(ms < 1000.0, "{name} cost {ms} ms; a page the gate skips costs under 1 s");
+        assert!(
+            ms < 1000.0,
+            "{name} cost {ms} ms; a page the gate skips costs under 1 s"
+        );
     }
 }
 
@@ -169,8 +179,7 @@ fn web_gate_run_skipped_still_loads_them() {
         return;
     }
     let name = skipped[0].as_str();
-    let Some((output, opened, summary)) = run_gate("run_skipped", &[name, "--run-skipped"])
-    else {
+    let Some((output, opened, summary)) = run_gate("run_skipped", &[name, "--run-skipped"]) else {
         return;
     };
     let report = describe(&output);
@@ -185,7 +194,10 @@ fn web_gate_run_skipped_still_loads_them() {
     let row = &summary["rows"][0];
     assert_eq!(row["name"], name, "{report}");
     assert!(row["skipped"].is_string(), "{row}");
-    assert!(row["error"].is_string(), "the stand-in page never settles: {row}");
+    assert!(
+        row["error"].is_string(),
+        "the stand-in page never settles: {row}"
+    );
 }
 
 /// The `version` under `name = "wasm-bindgen"` in Cargo.lock.
