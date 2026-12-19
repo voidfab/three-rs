@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - webgl_loader_gltf_instancing with one factor at a time removed, WebGLRenderer</title>
+		<meta charset="utf-8">
+		<link type="text/css" rel="stylesheet" href="main.css">
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a page for tools/dump-webgpu.mjs --html (TRS58), drawn
+			by three's WebGLRenderer (this page, with --webgl) and by its WebGPURenderer
+			(instancing_factors_webgpu.html), to split the gap between three's own two
+			frames of webgl_loader_gltf_instancing (509 of 100000, TRS48) by factor. TRS54
+			showed the two renderers' PMREMs agree on this environment; the suspects left
+			are the helmets' normal maps, their textures' mip chains, and antialias.
+
+			The scene is the page's own lines (three.js, MIT): the camera, the
+			royal_esplanade UltraHDR sky and environment, the sixty-four DamagedHelmet
+			instances, ACES at exposure 1. The page's info box is left out, as
+			clean-page.js hides it in three's e2e run, and it renders once the model has
+			landed (the page's last render() call).
+
+			The factors come from the name the page is served under, which the tool
+			takes from its first argument: webgl_instancing_factors__<f>-<f>... with
+			each <f> one of
+			  base       nothing removed (the page as three draws it)
+			  noaa       antialias: false
+			  nomip      every helmet texture without a mip chain (generateMipmaps
+			             false, minFilter LinearFilter)
+			  nonormal   the helmets' normal map removed
+			  nomaps     every helmet map removed and the emissive colour black: the
+			             helmets' geometry under the environment alone
+			e.g. webgl_instancing_factors__nonormal-noaa. The WebGPU page takes the same
+			factors under instancing_factors_webgpu__<f>-....
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.module.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
+
+			const factors = new Set( ( location.pathname.split( '/' ).pop().replace( /\.html$/, '' ).split( '__' )[ 1 ] ?? 'base' ).split( '-' ) );
+			const MAPS = [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap' ];
+
+			function applyFactors( root ) {
+
+				root.traverse( function ( object ) {
+
+					if ( ! object.isMesh ) return;
+					const material = object.material;
+					if ( factors.has( 'nomip' ) ) {
+
+						for ( const key of MAPS ) {
+
+							const texture = material[ key ];
+							if ( ! texture ) continue;
+							texture.generateMipmaps = false;
+							texture.minFilter = THREE.LinearFilter;
+							texture.needsUpdate = true;
+
+						}
+
+					}
+
+					if ( factors.has( 'nonormal' ) ) material.normalMap = null;
+					if ( factors.has( 'nomaps' ) ) {
+
+						for ( const key of MAPS ) material[ key ] = null;
+						material.emissive.set( 0x000000 );
+
+					}
+
+					material.needsUpdate = true;
+
+				} );
+
+			}
+
+			let camera, scene, renderer;
+
+			init();
+			render();
+
+			function init() {
+
+				const container = document.createElement( 'div' );
+				document.body.appendChild( container );
+
+				camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 0.25, 20 );
+				camera.position.set( - 0.90, 0.41, - 0.89 );
+
+				scene = new THREE.Scene();
+
+				new UltraHDRLoader()
+					.setPath( 'textures/equirectangular/' )
+					.load( 'royal_esplanade_2k.hdr.jpg', function ( texture ) {
+
+						texture.mapping = THREE.EquirectangularReflectionMapping;
+
+						scene.background = texture;
+						scene.environment = texture;
+
+						render();
+
+						// model
+
+						const loader = new GLTFLoader().setPath( 'models/gltf/DamagedHelmet/glTF-instancing/' );
+						loader.load( 'DamagedHelmetGpuInstancing.gltf', function ( gltf ) {
+
+							applyFactors( gltf.scene );
+							scene.add( gltf.scene );
+
+							render();
+
+						} );
+
+					} );
+
+				renderer = new THREE.WebGLRenderer( { antialias: ! factors.has( 'noaa' ) } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMappingExposure = 1;
+				container.appendChild( renderer.domElement );
+
+				const controls = new OrbitControls( camera, renderer.domElement );
+				controls.addEventListener( 'change', render ); // use if there is no animation loop
+				controls.minDistance = 0.2;
+				controls.maxDistance = 10;
+				controls.target.set( 0, 0.25, 0 );
+				controls.update();
+
+			}
+
+			function render() {
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

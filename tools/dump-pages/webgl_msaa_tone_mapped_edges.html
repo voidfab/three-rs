@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - tone-mapped edges under MSAA, WebGLRenderer</title>
+		<meta charset="utf-8">
+		<style>body { margin: 0; background: #000; overflow: hidden; }</style>
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a page for tools/dump-webgpu.mjs --html (TRS58), drawn
+			by three's WebGLRenderer (this page, with --webgl) and by its WebGPURenderer
+			(msaa_tone_mapped_edges_webgpu.html), for tests/renderer_webgl_output.rs.
+
+			webgl_loader_gltf_instancing's gap between three's two renderers (509 of
+			100000) is antialias: without it they are 2 apart (TRS58,
+			tools/instancing_factor_compare.mjs). WebGLRenderer, with its default
+			outputBufferType (UnsignedByteType), tone maps and encodes every fragment in
+			the material's own program into the canvas's multisampled 8-bit buffer, so
+			an edge pixel is the average of tone-mapped, sRGB-encoded samples.
+			WebGPURenderer draws into its HalfFloat frame buffer target, resolves the
+			linear samples, and tone maps and encodes the resolved colour in its output
+			pass. On an edge between a bright (HDR) surface and a dark one the two differ
+			by up to a hundred steps.
+
+			Four quads, rotated so their edges cross pixels at every coverage, over a
+			black background: white at 8 (far past ACES's shoulder), orange (4, 1, 0.25),
+			white at 1, and grey at 0.18 under the 8 one's corner. Unlit
+			MeshBasicMaterial, ACES at exposure 1, antialias, an orthographic camera,
+			800 x 500 at pixel ratio 1.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.module.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			const W = 800, H = 500;
+			const renderer = new THREE.WebGLRenderer( { antialias: true } );
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( W, H );
+			renderer.toneMapping = THREE.ACESFilmicToneMapping;
+			renderer.toneMappingExposure = 1;
+			document.body.appendChild( renderer.domElement );
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0x000000 );
+			const camera = new THREE.OrthographicCamera( - 4, 4, 2.5, - 2.5, 0.1, 10 );
+			camera.position.z = 5;
+
+			const quads = [
+				[ new THREE.Color( 0.18, 0.18, 0.18 ), - 1.6, - 0.4, 0.0, 2.4, - 0.1 ],
+				[ new THREE.Color( 8, 8, 8 ), - 2.0, 0.3, 0.35, 2.0, 0 ],
+				[ new THREE.Color( 4, 1, 0.25 ), 0.6, 0.6, - 0.5, 1.8, 0 ],
+				[ new THREE.Color( 1, 1, 1 ), 2.4, - 0.9, 1.1, 1.5, 0 ],
+			];
+			for ( const [ color, x, y, angle, size, z ] of quads ) {
+
+				const mesh = new THREE.Mesh( new THREE.PlaneGeometry( size, size ), new THREE.MeshBasicMaterial( { color } ) );
+				mesh.position.set( x, y, z );
+				mesh.rotation.z = angle;
+				scene.add( mesh );
+
+			}
+
+			renderer.render( scene, camera );
+
+		</script>
+	</body>
+</html>
