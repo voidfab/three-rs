@@ -17,9 +17,9 @@ pub mod volume;
 pub use node_material::{
     apply_scene_override, background_color_node, background_environment_color_node,
     background_node_color_node, background_pmrem_color_node, background_vertex_node,
-    instanced_range, output_fragment_node, output_fragment_node_y_flipped, quad_vertex_node,
-    render_output, setup, shadow_material, shadow_material_for, tone_mapping_node, AoContext,
-    MrtContext, OutputContext, SetupContext,
+    instanced_range, output_copy_node, output_fragment_node, output_fragment_node_y_flipped,
+    quad_vertex_node, render_output, setup, shadow_material, shadow_material_for,
+    tone_mapping_node, AoContext, MrtContext, OutputContext, SetupContext,
 };
 
 pub use blending::{BlendEquation, BlendFactor, BlendMode, Blending};

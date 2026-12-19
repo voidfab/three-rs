@@ -140,12 +140,18 @@ fn webgl_output_tone_maps_each_sample_as_webgl_does() {
     let port = render(false);
     let webgpu_way = apart(&port, &webgpu);
     println!("port, no flag, against three's WebGPU frame: {webgpu_way:?}");
-    println!("port, no flag, against three's WebGL frame: {:?}", apart(&port, &webgl));
+    println!(
+        "port, no flag, against three's WebGL frame: {:?}",
+        apart(&port, &webgl)
+    );
 
     let port = render(true);
     let webgl_way = apart(&port, &webgl);
     println!("port, webgl_output, against three's WebGL frame: {webgl_way:?}");
-    println!("port, webgl_output, against three's WebGPU frame: {:?}", apart(&port, &webgpu));
+    println!(
+        "port, webgl_output, against three's WebGPU frame: {:?}",
+        apart(&port, &webgpu)
+    );
 
     assert!(
         webgpu_way.0 < limit,

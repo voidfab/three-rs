@@ -1070,6 +1070,10 @@ pub struct Renderer {
     webgl_raster: bool,
     /// [`Renderer::set_webgl_output`].
     webgl_output: bool,
+    /// The per-fragment output transform every material of a canvas render
+    /// carries under [`Renderer::set_webgl_output`], memoised by the tone
+    /// mapping it was built for so the programs keep their cache keys.
+    webgl_output_context: Option<(ToneMapping, crate::materials::OutputContext)>,
     /// `viewportOpaqueMipTexture()` — the mipped copy of the colour attachment
     /// as it stood after the last opaque draw. One per renderer, resized with
     /// the drawing buffer, and only ever created when something transmits.
@@ -1680,6 +1684,7 @@ impl Renderer {
             frame_buffer_target: None,
             webgl_raster: false,
             webgl_output: false,
+            webgl_output_context: None,
             opaque_frame: None,
             back_side_frame: None,
             screen_reads: None,
@@ -2080,6 +2085,11 @@ impl Renderer {
             depth,
             stencil,
         };
+        let clear = if use_frame_buffer_target {
+            self.frame_buffer_clear(clear)
+        } else {
+            clear
+        };
         self.draw(&[], UniformContext::default(), &pass_target, clear);
 
         if use_frame_buffer_target {
@@ -2193,6 +2203,18 @@ impl Renderer {
             .output_hook
             .clone()
             .filter(|_| self.render_target.is_none());
+        // `WebGLRenderer`'s own programs end in `<tonemapping_fragment>` and
+        // `<colorspace_fragment>` when they draw to the canvas
+        // ([`Self::set_webgl_output`]).
+        let output_context = match output_context {
+            None if self.webgl_output
+                && self.render_target.is_none()
+                && self.needs_frame_buffer_target() =>
+            {
+                Some(self.webgl_output_context())
+            }
+            other => other,
+        };
 
         // `sceneRef.onBeforeRender( this, scene, camera, renderTarget )`,
         // after the matrix updates and before the projection.
@@ -4575,6 +4597,11 @@ impl Renderer {
             None => self.canvas_pass(true),
         };
         pass_target.y_flip = use_frame_buffer_target && self.webgl_raster;
+        let clear = if use_frame_buffer_target {
+            self.frame_buffer_clear(clear)
+        } else {
+            clear
+        };
 
         self.draw(items, camera_uniforms, &pass_target, clear);
 
@@ -5360,6 +5387,7 @@ impl Renderer {
             texture.id(),
             self.tone_mapping,
             self.webgl_raster,
+            self.webgl_output,
         )));
         let mut material = self.output_material.clone();
         // Under `webgl_raster` the scene pass drew the frame buffer target
@@ -5367,10 +5395,12 @@ impl Renderer {
         // right way up on the canvas. The blit's own geometry is not flipped:
         // it reads the target at the fragment coordinate, so flipping its
         // triangle would change nothing.
-        material.fragment_node = Some(if self.webgl_raster {
-            materials::output_fragment_node_y_flipped(&texture, self.tone_mapping)
-        } else {
-            materials::output_fragment_node(&texture, self.tone_mapping)
+        // Under `webgl_output` the target already holds the canvas's encoded
+        // colour, and the blit only copies it.
+        material.fragment_node = Some(match (self.webgl_output, self.webgl_raster) {
+            (true, y_flipped) => materials::output_copy_node(&texture, y_flipped),
+            (false, true) => materials::output_fragment_node_y_flipped(&texture, self.tone_mapping),
+            (false, false) => materials::output_fragment_node(&texture, self.tone_mapping),
         });
 
         let items = [Renderable {
@@ -9117,8 +9147,75 @@ impl Renderer {
     /// helmets, TRS58; `tests/renderer_webgl_output.rs`).
     ///
     /// A port of a WebGPU page never sets it.
+    ///
+    /// With the flag set, a render to the canvas that goes through the frame
+    /// buffer target draws it as `RGBA8` (`UnsignedByteType`) with the
+    /// renderer's samples; every material, the background's among them,
+    /// ends in `renderOutput()` (the alpha clamp and unpremultiply, the tone
+    /// mapping, the sRGB OETF and the premultiply back) as a
+    /// [`DirectRenderPipeline`](super::DirectRenderPipeline)'s materials do;
+    /// the clear colour is encoded and not tone mapped, as `WebGLBackground`
+    /// clears; and the output pass only copies the resolved target to the
+    /// canvas (upright, under [`Self::set_webgl_raster`]). Renders into a
+    /// render target the page made are unchanged.
     pub fn set_webgl_output(&mut self, webgl_output: bool) {
+        if webgl_output != self.webgl_output {
+            // The frame buffer target changes type.
+            self.frame_buffer_target = None;
+        }
         self.webgl_output = webgl_output;
+    }
+
+    /// The frame buffer target's texture type: `outputBufferType`, or
+    /// `UnsignedByteType` under [`Self::set_webgl_output`].
+    fn frame_buffer_type(&self) -> TextureType {
+        if self.webgl_output {
+            TextureType::UnsignedByte
+        } else {
+            self.output_buffer_type
+        }
+    }
+
+    /// The clear colour a pass into the frame buffer target takes: as given,
+    /// or under [`Self::set_webgl_output`] the way `WebGLBackground.setClear()`
+    /// gives it to `gl.clearColor()`, in the output colour space (sRGB) and
+    /// premultiplied by its alpha, never tone mapped.
+    fn frame_buffer_clear(&self, clear: ClearOps) -> ClearOps {
+        if !self.webgl_output {
+            return clear;
+        }
+        let encode = |c: f64| {
+            if c <= 0.003_130_8 {
+                c * 12.92
+            } else {
+                1.055 * c.powf(1.0 / 2.4) - 0.055
+            }
+        };
+        ClearOps {
+            color: clear
+                .color
+                .map(|[r, g, b, a]| [encode(r) * a, encode(g) * a, encode(b) * a, a]),
+            ..clear
+        }
+    }
+
+    /// The output context a canvas render's materials carry under
+    /// [`Self::set_webgl_output`]: `renderOutput( output, toneMapping )`.
+    fn webgl_output_context(&mut self) -> crate::materials::OutputContext {
+        let tone_mapping = self.tone_mapping;
+        match &self.webgl_output_context {
+            Some((built_for, context)) if *built_for == tone_mapping => context.clone(),
+            _ => {
+                let context = crate::materials::OutputContext {
+                    node: materials::render_output(
+                        crate::nodes::tsl::output_property(),
+                        tone_mapping,
+                    ),
+                };
+                self.webgl_output_context = Some((tone_mapping, context.clone()));
+                context
+            }
+        }
     }
 
     /// [`Self::set_webgl_output`]'s flag.
@@ -9188,7 +9285,7 @@ impl Renderer {
     /// framebuffer and generates its mips, and `ensure_texture_2d()` passes it
     /// straight through.
     fn opaque_frame_texture(&mut self, back_side: bool, width: u32, height: u32) -> Texture {
-        let format = self.output_buffer_type.color_gpu_format();
+        let format = self.frame_buffer_type().color_gpu_format();
         let slot = if back_side {
             &self.back_side_frame
         } else {
@@ -9276,13 +9373,14 @@ impl Renderer {
     /// `Renderer._getFrameBufferTarget()`.
     fn frame_buffer_target(&mut self) -> RenderTarget {
         let (width, height) = self.drawing_buffer_size();
+        let frame_buffer_type = self.frame_buffer_type();
 
         let target = self.frame_buffer_target.get_or_insert_with(|| {
             RenderTarget::new_with_options(
                 width,
                 height,
                 RenderTargetOptions {
-                    texture_type: self.output_buffer_type,
+                    texture_type: frame_buffer_type,
                     // `samples: this.samples` — the renderer's own count, not
                     // `currentSamples`.
                     samples: self.samples,
