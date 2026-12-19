@@ -433,7 +433,7 @@ same screenshots at the same threshold (see
 | webgpu_materials_retroreflection | 0 (Metal) | 5.71 | 55 | 11667 | yes |
 | webgpu_compute_water | 0 (Metal) | 2.06 | 6 | 487797 | yes |
 | webgpu_reflection | 0 (Metal) | 2.08 | 10 | 500783 | yes |
-| webgpu_loader_materialx | 0 (Metal) | 5.40 | 86 | 3707121 | not yet |
+| webgpu_loader_materialx | 0 (Metal) | 5.40 | 86 | 3707121 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so
