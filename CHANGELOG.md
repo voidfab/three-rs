@@ -1065,6 +1065,28 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Video frames reach the GPU with no copy** (TRS53): AVFoundation's
+  frames stay in their IOSurface-backed `CVPixelBuffer`s
+  (`VideoDecoder::keep_surfaces`, `VideoFrame::surface`, `VideoSurface`)
+  and `VideoSurface::textures` makes Metal textures over the same memory
+  (`CVMetalTextureCache`, handed to wgpu through its Metal hal,
+  `create_texture_from_hal`): luma `r8unorm` and chroma `rg8unorm` for the
+  planes, `bgra8unorm` for RGBA. `Texture::set_surface` takes such a frame;
+  the renderer puts it into the texture it already has in one GPU pass
+  (`textureLoad` at the row `flipY` puts there, RGBA order, alpha 1,
+  written through an untagged view when the texture is `rgba8unorm-srgb`), so
+  the texture holds exactly the texels `set_data` would have uploaded, and
+  `info.build.textures_shared` counts it. `VideoTexture` asks its element
+  for surfaces, so the three video pages take the new path; the copy path
+  stays behind the same trait (`keep_surfaces` defaults to false, and a
+  device that cannot share the buffer gets `VideoSurface::to_bytes`
+  uploaded). `tests/video_zero_copy.rs` holds the two paths to each other
+  byte for byte, every frame of the fixture: the planes read back from the
+  GPU, and the texture through the renderer. On the M2 Max, a 1080p frame's way from the
+  decoder into the texture (medians over 120 frames, the draw itself
+  subtracted) goes from 3.29 ms (1.63 ms copying the pixel buffer out,
+  1.66 ms flipping and uploading) to 0.11 ms.
+
 - **`LightProbeGrid` bakes on the GPU** (TRS47), as three's does: each
   probe's cube is projected to L2 spherical harmonics by a fragment pass
   and repacked into the atlas, now a RenderTarget3D
