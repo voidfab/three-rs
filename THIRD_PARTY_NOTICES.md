@@ -283,3 +283,34 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## MikkTSpace (three's `examples/jsm/libs/mikktspace.module.js`)
+
+`src/addons/mikktspace.rs` is ported from three.js r187's
+`examples/jsm/libs/mikktspace.module.js`, three's JavaScript port of Morten S.
+Mikkelsen's MikkTSpace reference implementation
+(<https://github.com/mmikk/MikkTSpace/tree/3e895b49d05ea07e4c2133156cfa94369e19e409>),
+which `BufferGeometryUtils.computeMikkTSpaceTangents()` calls. Both are altered
+source versions of the reference, and the Rust file says so in its header. The
+notice, verbatim from three's file:
+
+```text
+Copyright (C) 2011 by Morten S. Mikkelsen
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+```
+

@@ -1,5 +1,6 @@
 //! Port of the merging half of `three.js/examples/jsm/utils/BufferGeometryUtils.js`:
-//! `mergeGeometries()` and `mergeAttributes()`.
+//! `mergeGeometries()` and `mergeAttributes()`, plus `mergeVertices()` and
+//! `computeMikkTSpaceTangents()` (over [`super::mikktspace`]).
 //!
 //! Ported from three.js r187 (5f610f5), MIT; see `LICENSE-three.js`.
 //!
@@ -240,6 +241,61 @@ pub fn merge_vertices(geometry: &BufferGeometry, tolerance: f64) -> Option<Buffe
     }
     result.set_index(&new_indices);
     Some(result)
+}
+
+/// `computeMikkTSpaceTangents( geometry, MikkTSpace, negateSign )`: a
+/// MikkTSpace `tangent` (four components) for `geometry`, which needs a
+/// `position`, a `normal` and a `uv`. "MikkTSpace algorithm requires
+/// non-indexed input": an indexed geometry becomes its `toNonIndexed()` copy,
+/// in place (`geometry.copy( _geometry )`). With
+/// `negate_sign` (three's default, `true`) the handedness is flipped, because
+/// "texture coordinate convention of glTF differs from the apparent default
+/// of the MikkTSpace library".
+///
+/// Each attribute is read as three's `getAttributeArray()` reads it, into
+/// `f32`: a normalized or interleaved one through `getX()`/`getY()`/`getZ()`,
+/// any other by value.
+pub fn compute_mikk_tspace_tangents(
+    geometry: &mut BufferGeometry,
+    negate_sign: bool,
+) -> Result<(), super::mikktspace::MikkTSpaceError> {
+    if !(geometry.has_attribute("position")
+        && geometry.has_attribute("normal")
+        && geometry.has_attribute("uv"))
+    {
+        return Err(super::mikktspace::MikkTSpaceError::MissingAttributes);
+    }
+    let array = |geometry: &BufferGeometry, name: &str| -> Vec<f32> {
+        let attribute = geometry.get_attribute(name).expect("checked above");
+        let mut out = Vec::with_capacity(attribute.count() * attribute.item_size.min(3));
+        for i in 0..attribute.count() {
+            out.push(attribute.get_x(i) as f32);
+            out.push(attribute.get_y(i) as f32);
+            if attribute.item_size > 2 {
+                out.push(attribute.get_z(i) as f32);
+            }
+        }
+        out
+    };
+    if geometry.index.is_some() {
+        // `geometry.copy( _geometry )`. three's object keeps its identity; the
+        // port's `GeometryId` is the renderer's upload key, and a geometry
+        // whose index and attributes were replaced takes a fresh one, as any
+        // rebuilt geometry does.
+        *geometry = geometry.to_non_indexed();
+    }
+    let mut tangents = super::mikktspace::generate_tangents(
+        &array(geometry, "position"),
+        &array(geometry, "normal"),
+        &array(geometry, "uv"),
+    )?;
+    if negate_sign {
+        for w in tangents.iter_mut().skip(3).step_by(4) {
+            *w *= -1.0;
+        }
+    }
+    geometry.set_attribute("tangent", BufferAttribute::new(tangents, 4));
+    Ok(())
 }
 
 #[cfg(test)]
