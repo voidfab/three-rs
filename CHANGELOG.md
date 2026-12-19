@@ -19,6 +19,13 @@ have their own sections after the release they ship with. The format follows [Ke
 - **`PassNode::set_context_gi`** (TRS49), three's `builtinGIContext( ao, gi
   )`: the pass's lit, non-transparent materials add `gi / max( ao, 1e-3 )`
   to their irradiance, ahead of the AO (`tests/gi_context.rs`).
+- **Mip-level storage 3D textures** (TRS49):
+  `Data3DTexture::set_generate_mipmaps` gives a storage volume its mip
+  chain, and `StorageTextureNode::set_mip_level` binds one level of it,
+  keyed by texture, access and level as `webgpu_vxgi`'s
+  `MipStorageTexture3DNode`, so one kernel can read a level and write the
+  next (`tests/storage_texture_3d_mips.rs`). Storage atomics have a test of
+  their own too (`tests/compute_atomic_or.rs`).
 - **`webgpu_loader_materialx` is graded** (TRS49): 0 of 100000 against
   three's reference on Metal and 0 against three's own frame, from 99 and
   101 at TRS47; its rung is no longer `#[ignore]`d.
