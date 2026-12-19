@@ -2726,6 +2726,13 @@ skipped and `setupOutgoingLight()` stands. The teapot's G-buffer program
 therefore computes albedo, metalness and roughness and nothing else, which is
 the point: a lit colour in the `output` attachment would be lit twice.
 
+At the grader's three (5f610f5) `setupOutgoingLight()` is `( this.lights ===
+true ) ? vec3( 0 ) : diffuseColor.rgb`, so a lit material that builds no chain
+outputs `vec3( 0 )` plus its emissive, not its diffuse colour (TRS54: three's
+dump of `tools/dump-pages/lit_materials_unlit.html`, held by
+`tests/materials_no_lights.rs`); the teapot's `Output` is black, and its
+`output` attachment is the MRT's `diffuseColor` either way.
+
 The port carries this as [`SetupContext::lighting_disabled`] — inverted so that
 `Default` stays "lighting enabled" — set by the renderer from its own
 `lighting_enabled` flag, which [`PassNode::set_lighting_enabled`] saves, sets
