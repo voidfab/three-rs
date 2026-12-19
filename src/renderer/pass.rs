@@ -129,6 +129,8 @@ pub struct PassState {
     context_shadow: RefCell<Option<ShadowContext>>,
     /// `PassNode.contextNode`'s `getAO`, from `builtinAOContext( ao )`.
     context_ao: RefCell<Option<NodeRef>>,
+    /// `PassNode.contextNode`'s `getGI`, from `builtinGIContext( ao, gi )`.
+    context_gi: RefCell<Option<NodeRef>>,
     /// `this.scene` / `this.camera`.
     scene: RefCell<Option<(SceneRef, CameraRef)>>,
 }
@@ -284,6 +286,7 @@ impl PassNode {
             lighting_enabled: Cell::new(true),
             context_shadow: RefCell::new(None),
             context_ao: RefCell::new(None),
+            context_gi: RefCell::new(None),
             scene: RefCell::new(None),
         }));
         // `PassTextureNode.passNode`: a draw that binds one of the pass's
@@ -417,6 +420,26 @@ impl PassNode {
     /// The node is part of each material's program key, so replacing it
     /// builds new programs; keep one node for the pass's lifetime.
     pub fn set_context_ao(&self, ao: NodeRef) {
+        *self.0.context_ao.borrow_mut() = Some(ao);
+    }
+
+    /// `passNode.contextNode = builtinGIContext( ao, gi )` — what
+    /// [`set_context_ao`](Self::set_context_ao) does with `ao.max( 1e-3 )`,
+    /// and every non-transparent lit material this pass draws adds `gi` (a
+    /// `vec3` of indirect diffuse irradiance, typically a GI pass's texture
+    /// read at `screenUV`) to its `irradiance`, divided by that `ao`: "the
+    /// lighting models multiply the whole indirect diffuse term by the AO,
+    /// which would occlude the GI a second time. Dividing the GI by the AO
+    /// cancels that out so only the environment lighting is modulated."
+    ///
+    /// `webgpu_vxgi`: `scenePass.contextNode = builtinGIContext( ao.sample(
+    /// screenUV ).r, gi.sample( screenUV ).rgb )`.
+    ///
+    /// Both nodes are part of each material's program key, as
+    /// [`set_context_ao`](Self::set_context_ao)'s is.
+    pub fn set_context_gi(&self, ao: NodeRef, gi: NodeRef) {
+        let ao = crate::nodes::tsl::max(ao, crate::nodes::tsl::float(1e-3));
+        *self.0.context_gi.borrow_mut() = Some(gi.div(ao.clone()));
         *self.0.context_ao.borrow_mut() = Some(ao);
     }
 
@@ -736,6 +759,11 @@ impl PassState {
         }
         if let Some(ao) = self.context_ao.borrow().clone() {
             renderer.context_ao = Some(ao);
+            // A pass's `getAO` without a `getGI` keeps an outer `getGI`, as
+            // the spread does.
+            if let Some(gi) = self.context_gi.borrow().clone() {
+                renderer.context_gi = Some(gi);
+            }
         }
         renderer.camera_layers = *self.layers.borrow();
         if let Some(function) = self.render_object_function.borrow().clone() {

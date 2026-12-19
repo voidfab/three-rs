@@ -15,7 +15,7 @@ from Three's node graph (TSL) by a port of Three's `NodeBuilder`, the way
 correctness is judged by Three's own examples and reference screenshots, not
 by scenes written for the port.
 
-**Status: 157 of 216 gradeable three.js WebGPU pages graded (15 N.A.).** Early,
+**Status: 158 of 216 gradeable three.js WebGPU pages graded (15 N.A.).** Early,
 working, incomplete. Three ships 231 `webgpu_*` pages; 15 cannot grade against
 a reference frame (XR sessions, editor UIs, benchmarks, video and DOM layout:
 the page table in [`docs/parity.md`](docs/parity.md) says which and why),
@@ -257,8 +257,8 @@ a port of d3-hierarchy 3.1.2 that began in this repository.
 | [`webgpu_gaussian_splat`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_gaussian_splat.rs) | [`webgpu_postprocessing_fog`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_postprocessing_fog.rs) | [`webgpu_lightprobes_complex`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_lightprobes_complex.rs) | [`webgpu_compute_particles_rain`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_particles_rain.rs) |
 | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_retroreflection.jpg" alt="webgpu_materials_retroreflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_retroreflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_compute_water.jpg" alt="webgpu_compute_water" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_compute_water) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_reflection.jpg" alt="webgpu_reflection" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_reflection) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_materials_video.jpg" alt="webgpu_materials_video" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_materials_video) |
 | [`webgpu_materials_retroreflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_retroreflection.rs) | [`webgpu_compute_water`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_compute_water.rs) | [`webgpu_reflection`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_reflection.rs) | [`webgpu_materials_video`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_materials_video.rs) |
-| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_video_panorama.jpg" alt="webgpu_video_panorama" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_video_panorama) |  |  |  |
-| [`webgpu_video_panorama`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_video_panorama.rs) |  |  |  |
+| [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_video_panorama.jpg" alt="webgpu_video_panorama" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_video_panorama) | [<img src="https://raw.githubusercontent.com/oneilltomhq/three-rs/main/docs/gallery/webgpu_loader_materialx.jpg" alt="webgpu_loader_materialx" width="200">](https://oneilltomhq.github.io/three-rs/?example=webgpu_loader_materialx) |  |  |
+| [`webgpu_video_panorama`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_video_panorama.rs) | [`webgpu_loader_materialx`](https://github.com/oneilltomhq/three-rs/blob/main/examples/webgpu_loader_materialx.rs) |  |  |
 
 <sub>Our own rendered frames, one per graded example. Each thumbnail opens the example running in your browser on WebGPU ([all of them](https://oneilltomhq.github.io/three-rs/)); the caption links the ported source. See [`docs/gallery.md`](https://github.com/oneilltomhq/three-rs/blob/main/docs/gallery.md).</sub>
 <!-- gallery:end -->
@@ -437,6 +437,7 @@ same screenshots at the same threshold (see
 | webgpu_reflection | 0 (Metal) | 2.08 | 10 | 500783 | yes |
 | webgpu_materials_video | 0 (Metal) | 4.18 | 201 | 2401 | no (no video decoder in the browser build: the port decodes with AVFoundation, on macOS only) |
 | webgpu_video_panorama | 40 (Metal; the port decodes the page's .mp4, Three plays its .webm) | 0.92 | 2 | 4681 | no (no video decoder in the browser build: the port decodes with AVFoundation, on macOS only) |
+| webgpu_loader_materialx | 0 (Metal) | 5.40 | 86 | 3707121 | yes |
 
 `webgpu_compute_points` is graded like the rest and its 4 pixels mean less
 than the rest: its frame is black apart from a 2x2 block at the centre, so

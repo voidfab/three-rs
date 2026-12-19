@@ -1181,6 +1181,15 @@ impl MeshBasicNodeMaterial {
         self.transparent || self.transmission > 0.0 || self.backdrop_node.is_some()
     }
 
+    /// `RenderList`'s `needsDoublePass( material )`: a transmissive
+    /// `DoubleSide` material, which `Renderer._renderTransparents()` draws
+    /// twice, every back side in the list before any front side, so that each
+    /// front side's copy of the frame holds all the back sides. `transparent`
+    /// is not asked: the transmission alone puts it in the transparent list.
+    pub(crate) fn needs_double_pass(&self) -> bool {
+        self.transmission > 0.0 && self.side == Side::Double && !self.force_single_pass
+    }
+
     /// `NodeBuilder.isOpaque()` — `transparent === false && blending ===
     /// NormalBlending && alphaToCoverage === false`. What decides whether
     /// `setupDiffuseColor()` ends with `diffuseColor.a = 1.0`. A

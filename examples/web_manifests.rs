@@ -504,6 +504,9 @@ mod webgpu_lights_dynamic;
 #[path = "webgpu_lights_sunlight.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_lights_sunlight;
+#[path = "webgpu_loader_materialx.rs"]
+#[allow(dead_code)] // only `init()` is called here
+mod webgpu_loader_materialx;
 #[path = "webgpu_materials_retroreflection.rs"]
 #[allow(dead_code)] // only `init()` is called here
 mod webgpu_materials_retroreflection;
@@ -964,6 +967,9 @@ const GRADED: &[(&str, fn())] = &[
     ("webgpu_video_panorama", || {
         drop(webgpu_video_panorama::init())
     }),
+    ("webgpu_loader_materialx", || {
+        drop(webgpu_loader_materialx::init())
+    }),
 ];
 
 // Read the viewer table without compiling its include_str! calls. This
@@ -1024,6 +1030,12 @@ fn manifests_dir() -> PathBuf {
 /// shell fetches each file once.
 fn record(name: &str, init: fn()) -> Vec<String> {
     let three = three_rs::testing::three_js_dir();
+    // `webgpu_loader_materialx` reads MaterialX's own examples from a
+    // MaterialX checkout, as three's page reads them from MaterialX's tree: a
+    // file under it is recorded as `MaterialX/<path in that tree>`, which the
+    // shell fetches from MaterialX at the commit `tools/fetch_materialx.sh`
+    // pins (no three.js path starts so).
+    let materialx = three_rs::testing::vendor_dir("MATERIALX_DIR", "MaterialX");
 
     three_rs::io::start_recording();
     init();
@@ -1031,15 +1043,22 @@ fn record(name: &str, init: fn()) -> Vec<String> {
 
     let mut assets = BTreeSet::new();
     for path in read {
-        let relative = path.strip_prefix(&three).unwrap_or_else(|_| {
-            panic!(
-                "{name}: read {}, which is not under THREE_JS_DIR ({}). \n\
+        let (prefix, relative) = match path.strip_prefix(&materialx) {
+            Ok(file) => ("MaterialX/", file),
+            Err(_) => (
+                "",
+                path.strip_prefix(&three).unwrap_or_else(|_| {
+                    panic!(
+                        "{name}: read {}, which is not under THREE_JS_DIR ({}). \n\
                  The shell fetches assets from three.js by relative path, so \n\
-                 an example that reads anything else cannot run in the browser.",
-                path.display(),
-                three.display()
-            )
-        });
+                 an example that reads anything else (MATERIALX_DIR aside) cannot run in the \n\
+                 browser.",
+                        path.display(),
+                        three.display()
+                    )
+                }),
+            ),
+        };
         // A file named from another folder (`glTF-instancing/../glTF/…`, a
         // glTF's buffer or image URI) is recorded by its plain path: `..`
         // folded away, as a browser folds it in the URL it fetches.
@@ -1055,7 +1074,7 @@ fn record(name: &str, init: fn()) -> Vec<String> {
         }
         // Manifest paths are URL fragments on the other side, so `/` — which
         // is also what `Path` gives on every platform this builds on.
-        assets.insert(parts.join("/"));
+        assets.insert(format!("{prefix}{}", parts.join("/")));
     }
 
     assets.into_iter().collect()

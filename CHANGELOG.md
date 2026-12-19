@@ -41,6 +41,28 @@ have their own sections after the release they ship with. The format follows [Ke
   scene, plays the decoder's fixture clip on a curved screen. The browser
   build has no decoder, so `tools/web_gate.skip` lists the two graded
   pages.
+- **`addons::mikktspace`** and
+  **`BufferGeometryUtils::compute_mikk_tspace_tangents`** (TRS49): three's
+  `examples/jsm/libs/mikktspace.module.js` (Morten S. Mikkelsen's MikkTSpace,
+  zlib, its notice in `THIRD_PARTY_NOTICES.md`) and
+  `computeMikkTSpaceTangents`, held bit for bit to three's own under node
+  (`tests/addons_mikktspace.rs`, `tools/mikktspace_reference.mjs`).
+  `webgpu_loader_materialx` takes them for `ShaderBall.glb`, as three's page
+  does, in place of TRS47's `compute_tangents`.
+- **`PassNode::set_context_gi`** (TRS49), three's `builtinGIContext( ao, gi
+  )`: the pass's lit, non-transparent materials add `gi / max( ao, 1e-3 )`
+  to their irradiance, ahead of the AO (`tests/gi_context.rs`).
+- **Mip-level storage 3D textures** (TRS49):
+  `Data3DTexture::set_generate_mipmaps` gives a storage volume its mip
+  chain, and `StorageTextureNode::set_mip_level` binds one level of it,
+  keyed by texture, access and level as `webgpu_vxgi`'s
+  `MipStorageTexture3DNode`, so one kernel can read a level and write the
+  next (`tests/storage_texture_3d_mips.rs`). Storage atomics have a test of
+  their own too (`tests/compute_atomic_or.rs`).
+- **`webgpu_loader_materialx` is graded** (TRS49): 0 of 100000 against
+  three's reference on Metal and 0 against three's own frame, from 99 and
+  101 at TRS47; its rung is no longer `#[ignore]`d.
+
 - **WebGL's raster convention** (TRS48): `Renderer::set_webgl_raster( true )`
   draws a `webgl_*` page the way ANGLE draws a WebGL canvas on Metal, upside
   down, so a triangle edge through a row of pixel centres covers the row
@@ -1107,6 +1129,13 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
+  `transparentDoublePass` draws them: every such object's back side first,
+  farthest first, then the whole transparent list with them `FrontSide`.
+  The port drew each one's back and front before the next, so a nearer
+  object's front read a viewport copy without its own back side
+  (`tests/renderer_transmission_double_pass.rs`; the honey ball of
+  `webgpu_loader_materialx`).
 - **`inverseSqrt` of a vector** (TRS48): it was typed `f32` whatever its
   input, so `inverseSqrt( vec4( … ) )` declared an `f32` and dropped the
   swizzle after it; it is typed as its input now.

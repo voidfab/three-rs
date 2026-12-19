@@ -83,8 +83,10 @@ fn compare(a: f64, b: f64) -> Ordering {
     a.partial_cmp(&b).unwrap_or(Ordering::Equal)
 }
 
-/// `class RenderList`, minus the bundles, the transmissive double pass and the
-/// occlusion-query bookkeeping.
+/// `class RenderList`, minus the bundles and the occlusion-query bookkeeping.
+/// `transparentDoublePass` is not a list of its own: it is the transparent
+/// items whose material `needs_double_pass()`, in the same order, which the
+/// renderer filters out of `transparent` (`Renderer._renderTransparents()`).
 #[derive(Default)]
 pub(crate) struct RenderList {
     /// `RenderList.opaque`.

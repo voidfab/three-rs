@@ -395,6 +395,7 @@ ComputeParticlesRain, webgpu_compute_particles_rain, "../../examples/webgpu_comp
 MaterialsRetroreflection, webgpu_materials_retroreflection, "../../examples/webgpu_materials_retroreflection.rs";
 ComputeWater, webgpu_compute_water, "../../examples/webgpu_compute_water.rs";
 Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
+LoaderMaterialx, webgpu_loader_materialx, "../../examples/webgpu_loader_materialx.rs";
 }
 
 /// Where an example's assets come from: three.js at the commit this port is
@@ -404,6 +405,18 @@ Reflection, webgpu_reflection, "../../examples/webgpu_reflection.rs";
 /// (#146); it becomes the r187 tag once upstream tags it.
 const THREE_JS_REV: &str = "5f610f516730eb11e0166d9fc21dfc34538dcdeb";
 const ASSET_BASE: &str = "https://raw.githubusercontent.com/mrdoob/three.js";
+
+/// A manifest entry under this prefix is a file of the MaterialX repository,
+/// not of three.js: the twelve StandardSurface examples and their images
+/// `webgpu_loader_materialx` loads from MaterialX's own tree, as three's page
+/// does. Fetched at the commit `tools/fetch_materialx.sh` pins (MaterialX is
+/// Apache-2.0; nothing of it is committed here), and handed to the I/O seam
+/// under `vendor_dir( "MATERIALX_DIR", "MaterialX" )`, where the example
+/// reads it (`/vendor/MaterialX` on wasm32).
+const MATERIALX_PREFIX: &str = "MaterialX/";
+const MATERIALX_REV: &str = "0cea7c652bf29b85401724e179c798a15dfa7389";
+const MATERIALX_BASE: &str =
+    "https://raw.githubusercontent.com/AcademySoftwareFoundation/MaterialX";
 
 /// Our own rendered frame for each example, for the browsers that cannot run
 /// one. Same raw-GitHub URLs the README's gallery grid uses.
@@ -1058,6 +1071,7 @@ async fn preload_assets(which: Which) -> Result<(), String> {
         .map_err(|error| format!("{}: bad manifest: {error}", which.name()))?;
 
     let root = three_rs::testing::three_js_dir();
+    let materialx = three_rs::testing::vendor_dir("MATERIALX_DIR", "MaterialX");
 
     for (index, asset) in assets.iter().enumerate() {
         report(&format!(
@@ -1066,9 +1080,18 @@ async fn preload_assets(which: Which) -> Result<(), String> {
             index + 1,
             assets.len()
         ));
-        let url = format!("{ASSET_BASE}/{THREE_JS_REV}/{asset}");
+        let (url, key) = match asset.strip_prefix(MATERIALX_PREFIX) {
+            Some(file) => (
+                format!("{MATERIALX_BASE}/{MATERIALX_REV}/{file}"),
+                materialx.join(file),
+            ),
+            None => (
+                format!("{ASSET_BASE}/{THREE_JS_REV}/{asset}"),
+                PathBuf::from(&root).join(asset),
+            ),
+        };
         let bytes = fetch(&url).await?;
-        three_rs::io::preload(PathBuf::from(&root).join(asset), bytes);
+        three_rs::io::preload(key, bytes);
     }
 
     Ok(())

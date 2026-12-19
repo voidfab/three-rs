@@ -52,6 +52,10 @@ const repoRoot = path.resolve( __dirname, '..' );
 
 // The shell's own constants (web/src/shell.rs `ASSET_BASE`/`THREE_JS_REV`).
 const ASSET_PREFIX = 'https://raw.githubusercontent.com/mrdoob/three.js/5f610f516730eb11e0166d9fc21dfc34538dcdeb/';
+// And `MATERIALX_BASE`/`MATERIALX_REV`: webgpu_loader_materialx's own
+// MaterialX files, answered from $MATERIALX_DIR (tools/fetch_materialx.sh)
+// when it has them and from MaterialX's own raw URL otherwise.
+const MATERIALX_PREFIX = 'https://raw.githubusercontent.com/AcademySoftwareFoundation/MaterialX/0cea7c652bf29b85401724e179c798a15dfa7389/';
 
 // Software WebGPU: Dawn on SwiftShader's Vulkan, which Chrome ships. Probed on
 // a Fedora desk (Chrome 151/152, Intel Iris Xe) and on GitHub's ubuntu-latest:
@@ -117,6 +121,7 @@ function parseArgs( argv ) {
 const options = parseArgs( process.argv.slice( 2 ) );
 
 const threeDir = process.env.THREE_JS_DIR || path.join( process.env.HOME, 'src/vendor/three.js' );
+const materialxDir = process.env.MATERIALX_DIR || path.join( process.env.HOME, 'src/vendor/MaterialX' );
 
 async function importFromVendor( pkg, rel ) {
 
@@ -236,12 +241,15 @@ async function gradeOne( browser, origin, name, PNG ) {
 	page.on( 'request', async ( request ) => {
 
 		const url = request.url();
-		if ( url.startsWith( ASSET_PREFIX ) ) {
+		const local = url.startsWith( ASSET_PREFIX ) ? [ ASSET_PREFIX, threeDir ]
+			: url.startsWith( MATERIALX_PREFIX ) ? [ MATERIALX_PREFIX, materialxDir ] : null;
+		if ( local ) {
 
-			const relative = decodeURIComponent( url.slice( ASSET_PREFIX.length ) );
+			const [ prefix, dir ] = local;
+			const relative = decodeURIComponent( url.slice( prefix.length ) );
 			try {
 
-				const body = await fs.readFile( path.join( threeDir, relative ) );
+				const body = await fs.readFile( path.join( dir, relative ) );
 				await request.respond( {
 					status: 200,
 					contentType: 'application/octet-stream',
@@ -251,7 +259,9 @@ async function gradeOne( browser, origin, name, PNG ) {
 
 			} catch {
 
-				await request.respond( { status: 404, body: `not in ${threeDir}: ${relative}` } );
+				// No MaterialX checkout (CI): fetch the pinned commit's file.
+				if ( prefix === MATERIALX_PREFIX ) await request.continue();
+				else await request.respond( { status: 404, body: `not in ${dir}: ${relative}` } );
 
 			}
 

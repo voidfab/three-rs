@@ -829,7 +829,8 @@ pub struct NodeBuilder {
     /// Keyed on the texture id *and* whether the binding is a storage one:
     /// a `StorageTexture` stored to by a kernel and sampled by a material is
     /// two bindings of one texture, with two names.
-    texture_names: HashMap<(usize, bool), (String, TextureKind, Vec<usize>)>,
+    texture_names:
+        HashMap<crate::nodes::node::TextureBindingKey, (String, TextureKind, Vec<usize>)>,
     /// Varyings the fragment stage asked for, in allocation order.
     varyings: Vec<(String, Type, &'static str)>,
     varying_slots: HashMap<usize, String>,
@@ -1693,7 +1694,7 @@ impl NodeBuilder {
                     dim3: false,
                 },
             ),
-            TextureSource::Storage3D(t, access) => (
+            TextureSource::Storage3D(t, access, _) => (
                 t.id(),
                 TextureKind::Storage {
                     format: t.format(),
@@ -1702,7 +1703,7 @@ impl NodeBuilder {
                 },
             ),
         };
-        let key = (key, source.is_storage_binding());
+        let key = (key, source.is_storage_binding(), source.binding_key().2);
 
         if let Some((name, kind, slots)) = self.texture_names.get(&key).cloned() {
             let g = self.groups.entry(UniformGroup::Object).or_default();
@@ -1747,10 +1748,10 @@ impl NodeBuilder {
     /// next to it. Adds that sampler the first time the texture is
     /// gathered, whether or not it was already bound sampler-less.
     fn ensure_depth_sampler(&mut self, source: &Rc<TextureSource>) {
-        let TextureSource::Depth(t) = &**source else {
+        if !matches!(&**source, TextureSource::Depth(_)) {
             return;
-        };
-        let key = (t.id(), source.is_storage_binding());
+        }
+        let key = source.binding_key();
         let Some((name, kind, mut slots)) = self.texture_names.get(&key).cloned() else {
             return;
         };
@@ -4712,7 +4713,7 @@ impl NodeBuilder {
     }
 
     fn texture_name(&self, source: &TextureSource) -> String {
-        let key = (source.id(), source.is_storage_binding());
+        let key = source.binding_key();
         self.texture_names[&key].0.clone()
     }
 
