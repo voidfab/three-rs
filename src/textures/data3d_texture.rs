@@ -53,10 +53,25 @@ pub struct Data3DTextureInner {
     /// attachment: created with `RENDER_ATTACHMENT`, drawn into a slice at a
     /// time, never uploaded to.
     pub is_render_target: bool,
+    /// `texture.generateMipmaps`: allocate the whole mip chain. Only a
+    /// storage texture sets it (`webgpu_vxgi`'s volumes), and kernels write
+    /// its levels; nothing generates them.
+    pub generate_mipmaps: bool,
     /// `texture.version`, bumped by `needsUpdate = true`.
     pub version: u32,
     uploaded: u32,
     pub(crate) gpu: Option<wgpu::Texture>,
+}
+
+impl Data3DTextureInner {
+    /// See [`Data3DTexture::mip_level_count`].
+    pub fn mip_level_count(&self) -> u32 {
+        if self.generate_mipmaps {
+            self.width.max(self.height).max(self.depth).ilog2() + 1
+        } else {
+            1
+        }
+    }
 }
 
 /// Cloning is a handle copy, as in JS.
@@ -107,10 +122,11 @@ impl Data3DTexture {
     /// [`set_format`](Self::set_format) says otherwise (`texture.type =
     /// HalfFloatType` is `rgba16float`), `LinearFilter` on both filters.
     ///
-    /// `mipmapsAutoUpdate = false` and every read three makes of one goes
-    /// through `texture3D( t, null, 0 )`, i.e. level 0, so the port allocates
-    /// the one level that is ever written or read rather than the full chain
-    /// three allocates and leaves empty.
+    /// `mipmapsAutoUpdate = false`, and the port allocates one level unless
+    /// [`set_generate_mipmaps`](Self::set_generate_mipmaps) asks for the
+    /// chain: three allocates the chain for `generateMipmaps` and leaves it
+    /// empty, and a page that reads past level 0 (`webgpu_vxgi`) fills it
+    /// with kernels.
     pub fn storage(width: u32, height: u32, depth: u32) -> Self {
         let texture = Self::with(
             None,
@@ -164,6 +180,7 @@ impl Data3DTexture {
                 wrap_r: Wrapping::ClampToEdge,
                 is_storage,
                 is_render_target: false,
+                generate_mipmaps: false,
                 version: 1,
                 uploaded: 0,
                 gpu: None,
@@ -199,6 +216,34 @@ impl Data3DTexture {
     /// The GPU format `texture.format` / `texture.type` was translated to.
     pub fn format(&self) -> wgpu::TextureFormat {
         self.0.borrow().format
+    }
+
+    /// `texture.generateMipmaps = true` on a `Storage3DTexture`, before its
+    /// first use: the GPU texture gets every level down to 1x1x1
+    /// ([`mip_level_count`](Self::mip_level_count)), for kernels to fill
+    /// through [`StorageTextureNode::set_mip_level`] and materials to read
+    /// through `texture3D( t, uv, level )`. `mipmapsAutoUpdate` stays false:
+    /// the port, like three, generates no 3-D mips itself.
+    ///
+    /// [`StorageTextureNode::set_mip_level`]: crate::nodes::tsl::StorageTextureNode::set_mip_level
+    pub fn set_generate_mipmaps(&self, generate_mipmaps: bool) {
+        let mut inner = self.0.borrow_mut();
+        assert!(
+            inner.gpu.is_none(),
+            "three-rs: generateMipmaps changed after the 3D texture's first use"
+        );
+        assert!(
+            !generate_mipmaps || inner.is_storage,
+            "three-rs: only a Storage3DTexture has a mip chain in the port"
+        );
+        inner.generate_mipmaps = generate_mipmaps;
+    }
+
+    /// The levels the GPU texture has: `getMipLevels()`'s
+    /// `floor( log2( max( width, height, depth ) ) ) + 1` with
+    /// `generateMipmaps`, else 1.
+    pub fn mip_level_count(&self) -> u32 {
+        self.0.borrow().mip_level_count()
     }
 
     /// `texture.format` / `texture.type` before the first upload.
@@ -324,6 +369,7 @@ impl std::fmt::Debug for Data3DTextureInner {
             .field("wrap_r", &self.wrap_r)
             .field("is_storage", &self.is_storage)
             .field("is_render_target", &self.is_render_target)
+            .field("generate_mipmaps", &self.generate_mipmaps)
             .field("gpu", &self.gpu)
             .finish()
     }
