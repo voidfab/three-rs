@@ -28,8 +28,8 @@ use std::rc::Rc;
 
 use three_rs::materials::Side;
 use three_rs::{
-    sphere_geometry, Color, Mesh, MeshPhysicalNodeMaterial, ObjectRef, OrthographicCamera,
-    Renderer, RendererParameters, Scene,
+    sphere_geometry, AmbientLight, Color, Mesh, MeshPhysicalNodeMaterial, ObjectRef,
+    OrthographicCamera, Renderer, RendererParameters, Scene,
 };
 
 const W: u32 = 96;
@@ -72,10 +72,14 @@ fn renderer() -> Renderer {
     renderer
 }
 
-/// The canvas after one `render()` of `balls` over a flat orange background.
+/// The canvas after one `render()` of `balls` over a flat orange background,
+/// under a white ambient light: with no light and no environment three's
+/// `setupLighting()` builds no lighting chain, so there would be no
+/// transmission, only the balls' unlit white.
 fn frame(balls: &[ObjectRef]) -> Vec<u8> {
     let mut scene = Scene::new();
     scene.set_background(Color::from_hex(0xff8020));
+    scene.add(&AmbientLight::new(Color::from_hex(0xffffff), 1.0));
     for ball in balls {
         scene.add(ball);
     }
@@ -105,8 +109,10 @@ fn every_back_side_is_drawn_before_any_front_side() {
     for (ball, alone, centre) in [("near", &near_alone, 72), ("far", &far_alone, 24)] {
         for (column, row) in [(centre, 32), (centre - 4, 30), (centre + 4, 34)] {
             let want = rgb(alone, column, row);
-            // The ball is there, and tinted: not the background.
+            // The ball is there, and tinted: not the background, and not
+            // the unlit white of a material with no lighting chain.
             assert_ne!(want, background, "the {ball} ball at ( {column}, {row} )");
+            assert_ne!(want, [255, 255, 255], "the {ball} ball at ( {column}, {row} ) is lit");
             let got = rgb(&together, column, row);
             println!("{ball} ball ( {column}, {row} ): alone {want:?}, together {got:?}");
             let off = want
