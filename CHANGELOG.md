@@ -8,6 +8,21 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`addons::mikktspace`** and
+  **`BufferGeometryUtils::compute_mikk_tspace_tangents`** (TRS49): three's
+  `examples/jsm/libs/mikktspace.module.js` (Morten S. Mikkelsen's MikkTSpace,
+  zlib, its notice in `THIRD_PARTY_NOTICES.md`) and
+  `computeMikkTSpaceTangents`, held bit for bit to three's own under node
+  (`tests/addons_mikktspace.rs`, `tools/mikktspace_reference.mjs`).
+  `webgpu_loader_materialx` takes them for `ShaderBall.glb`, as three's page
+  does, in place of TRS47's `compute_tangents`.
+- **`PassNode::set_context_gi`** (TRS49), three's `builtinGIContext( ao, gi
+  )`: the pass's lit, non-transparent materials add `gi / max( ao, 1e-3 )`
+  to their irradiance, ahead of the AO (`tests/gi_context.rs`).
+- **`webgpu_loader_materialx` is graded** (TRS49): 0 of 100000 against
+  three's reference on Metal and 0 against three's own frame, from 99 and
+  101 at TRS47; its rung is no longer `#[ignore]`d.
+
 - **`addons::materialx_loader::MaterialXLoader`** (TRS47),
   `examples/jsm/loaders/MaterialXLoader.js` and `loaders/materialx/`: a
   MaterialX document's `surfacematerial`s become physical node materials
@@ -1048,6 +1063,14 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
+  `transparentDoublePass` draws them: every such object's back side first,
+  farthest first, then the whole transparent list with them `FrontSide`.
+  The port drew each one's back and front before the next, so a nearer
+  object's front read a viewport copy without its own back side
+  (`tests/renderer_transmission_double_pass.rs`; the honey ball of
+  `webgpu_loader_materialx`).
 
 - **A pass into a `RenderTarget3D` in the browser** (TRS47): wgpu 30's
   WebGPU backend drops `depthSlice` from a colour attachment, and Chrome
