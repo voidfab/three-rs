@@ -9124,7 +9124,11 @@ impl Renderer {
     /// draws into itself, shadow maps and a canvas drawn without the frame
     /// buffer target (a linear output with no tone mapping) are not flipped,
     /// and screen-space reads in the scene pass (`screenUV`, viewport
-    /// textures) see the flipped frame. A port of a WebGPU page never sets it.
+    /// textures) see the flipped frame. The flipped pass's fragment stages
+    /// take `dFdy()` without its sign flip, so a derivative tangent frame (a
+    /// normal map with no tangents) is the canvas's, as ANGLE corrects `dFdy`
+    /// on its flipped canvas (TRS58, `tests/renderer_webgl_derivatives.rs`).
+    /// A port of a WebGPU page never sets it.
     pub fn set_webgl_raster(&mut self, webgl_raster: bool) {
         self.webgl_raster = webgl_raster;
     }

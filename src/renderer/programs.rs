@@ -109,6 +109,11 @@ pub struct Program {
     /// a [`RenderState::y_flip`] pipeline asks for it.
     flipped_vertex_module: std::sync::OnceLock<wgpu::ShaderModule>,
     fragment_module: wgpu::ShaderModule,
+    /// The fragment stage's source, kept for [`Self::flipped_fragment_module`].
+    fragment_wgsl: String,
+    /// The fragment stage with `dFdy()`'s sign dropped, made the first time
+    /// a [`RenderState::y_flip`] pipeline asks for it.
+    flipped_fragment_module: std::sync::OnceLock<wgpu::ShaderModule>,
     pub layouts: Vec<wgpu::BindGroupLayout>,
     pipeline_layout: wgpu::PipelineLayout,
     /// `WebGPUAttributeUtils.createShaderVertexBuffers()`'s result, shape only:
@@ -206,6 +211,8 @@ impl Program {
             vertex_wgsl: node.vertex_wgsl.clone(),
             flipped_vertex_module: std::sync::OnceLock::new(),
             fragment_module,
+            fragment_wgsl: node.fragment_wgsl.clone(),
+            flipped_fragment_module: std::sync::OnceLock::new(),
             layouts,
             pipeline_layout,
             vertex_layouts,
@@ -219,6 +226,22 @@ impl Program {
             let flipped = crate::nodes::flip_clip_space_y(&self.vertex_wgsl);
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("three-rs vertex (y flipped)"),
+                source: wgsl_source(&flipped),
+            })
+        })
+    }
+
+    /// The fragment module with every `dFdy()`'s `-` dropped
+    /// ([`crate::nodes::flip_fragment_dpdy`]): in a y-flipped pass `dpdy`
+    /// already runs up the canvas. The same module when there is none.
+    fn flipped_fragment_module(&self, device: &wgpu::Device) -> &wgpu::ShaderModule {
+        if !self.fragment_wgsl.contains("- dpdy(") {
+            return &self.fragment_module;
+        }
+        self.flipped_fragment_module.get_or_init(|| {
+            let flipped = crate::nodes::flip_fragment_dpdy(&self.fragment_wgsl);
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("three-rs fragment (y flipped)"),
                 source: wgsl_source(&flipped),
             })
         })
@@ -280,7 +303,11 @@ impl Program {
                 buffers: &buffers,
             },
             fragment: Some(wgpu::FragmentState {
-                module: &self.fragment_module,
+                module: if state.y_flip {
+                    self.flipped_fragment_module(device)
+                } else {
+                    &self.fragment_module
+                },
                 entry_point: Some("main"),
                 compilation_options: Default::default(),
                 // One target per colour attachment. `MRTNode.blendModes` gives

@@ -5087,6 +5087,19 @@ fn interpolation_attribute(mode: Interpolation, flat: bool) -> &'static str {
     }
 }
 
+/// The fragment stage of a program drawn under WebGL's raster convention
+/// (`Renderer::set_webgl_raster`): every `dFdy()` the builder wrote, which
+/// `WGSLNodeBuilder` spells `- dpdy( … )` to take WGSL's framebuffer-down
+/// derivative to GLSL's up, without its `-`. The flipped pass draws the canvas
+/// upside down, so there `dpdy` already runs up the canvas, as ANGLE's
+/// corrected `dFdy` does on the flipped canvas it draws on Metal; with the `-`
+/// left in, a derivative tangent frame (`TangentUtils.js`) would flip and a
+/// normal map's tilt point the other way. `dpdx`, `fwidth` and a hand-written
+/// `dpdy` in a `wgslFn` are left as they are.
+pub fn flip_fragment_dpdy(fragment: &str) -> String {
+    fragment.replace("- dpdy(", "dpdy(")
+}
+
 /// The vertex stage of a program drawn under WebGL's raster convention
 /// (`Renderer::set_webgl_raster`): the clip-space position's `y` negated just
 /// before `main` returns, which is what ANGLE's Metal back end does to
@@ -5112,7 +5125,8 @@ pub fn flip_clip_space_y(vertex: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        current_context, flip_clip_space_y, push_context, NodeBuilder, NodeProgram, NodeRef,
+        current_context, flip_clip_space_y, flip_fragment_dpdy, push_context, NodeBuilder,
+        NodeProgram, NodeRef,
     };
     use crate::materials::{setup, MeshBasicNodeMaterial, SetupContext};
     use crate::nodes::tsl::{
@@ -5179,6 +5193,15 @@ mod tests {
     #[should_panic(expected = "perspective interpolation requires float")]
     fn integer_varying_rejects_perspective_interpolation() {
         let _ = to_varying_with_interpolation(None, uint(5), Interpolation::PerspectiveCentroid);
+    }
+
+    #[test]
+    fn a_flipped_fragment_stage_drops_dfdy_s_sign() {
+        let fragment = "\tlet a = cross( - dpdy( v_positionView ), n );\n\tlet b = max( abs( dpdx( u ) ), abs( - dpdy( u ) ) );\n";
+        assert_eq!(
+            flip_fragment_dpdy(fragment),
+            "\tlet a = cross( dpdy( v_positionView ), n );\n\tlet b = max( abs( dpdx( u ) ), abs( dpdy( u ) ) );\n"
+        );
     }
 
     #[test]
