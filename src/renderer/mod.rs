@@ -802,8 +802,8 @@ struct PassTarget {
     /// Whether the pass is drawn under WebGL's raster convention
     /// ([`Renderer::set_webgl_raster`]): upside down, with its viewport and
     /// scissor mirrored to match. Set only on the frame buffer target's
-    /// scene pass and the output pass that blits it to the canvas, so the
-    /// two flips cancel and the canvas reads the right way up.
+    /// scene pass; the output pass that blits it to the canvas reads it at
+    /// `( x, 1 - y )`, so the canvas reads the right way up.
     y_flip: bool,
 }
 
@@ -5255,9 +5255,18 @@ impl Renderer {
         let texture = render_target.texture();
         // The variant is what `getOutputNode( texture )` was built from.
         let key = MaterialKey::of(&self.output_material)
-            .variant(hash_of(&(texture.id(), self.tone_mapping)));
+            .variant(hash_of(&(texture.id(), self.tone_mapping, self.webgl_raster)));
         let mut material = self.output_material.clone();
-        material.fragment_node = Some(materials::output_fragment_node(&texture, self.tone_mapping));
+        // Under `webgl_raster` the scene pass drew the frame buffer target
+        // upside down; the blit reads it at `( x, 1 - y )`, which turns it the
+        // right way up on the canvas. The blit's own geometry is not flipped:
+        // it reads the target at the fragment coordinate, so flipping its
+        // triangle would change nothing.
+        material.fragment_node = Some(if self.webgl_raster {
+            materials::output_fragment_node_y_flipped(&texture, self.tone_mapping)
+        } else {
+            materials::output_fragment_node(&texture, self.tone_mapping)
+        });
 
         let items = [Renderable {
             object: None,
@@ -5289,12 +5298,7 @@ impl Renderer {
         }];
 
         let camera_uniforms = self.quad_camera_uniforms();
-        let mut pass_target = self.canvas_pass(true);
-        // The scene pass drew the frame buffer target upside down under
-        // `webgl_raster`; the blit is drawn upside down too, which turns it
-        // the right way up on the canvas (the quad covers every pixel, so
-        // its own edges tie nowhere).
-        pass_target.y_flip = self.webgl_raster;
+        let pass_target = self.canvas_pass(true);
         self.draw(&items, camera_uniforms, &pass_target, ClearOps::default());
     }
 
@@ -8898,7 +8902,7 @@ impl Renderer {
     ///
     /// With the flag set, the scene pass into the frame buffer target is
     /// drawn y-flipped (viewport and scissor mirrored with it) and the output
-    /// pass flips it back, so the canvas and [`Self::read_canvas_pixels`]
+    /// pass reads it back at `( x, 1 - y )`, so the canvas and [`Self::read_canvas_pixels`]
     /// read the right way up and only the ties change. Render targets a page
     /// draws into itself, shadow maps and a canvas drawn without the frame
     /// buffer target (a linear output with no tone mapping) are not flipped,

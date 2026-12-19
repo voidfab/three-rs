@@ -1192,6 +1192,22 @@ pub fn output_fragment_node(
     render_output(color, tone_mapping)
 }
 
+/// [`output_fragment_node`] reading the framebuffer upside down, at `( x, 1 -
+/// y )`: the output pass under `Renderer::set_webgl_raster`, whose scene pass
+/// drew the frame buffer target y-flipped. The read is per pixel (row `y` of
+/// the canvas is row `height - 1 - y` of the target, at its texel centre), so
+/// the canvas is the target turned the right way up and nothing is resampled.
+#[doc(hidden)]
+pub fn output_fragment_node_y_flipped(
+    framebuffer: &crate::textures::Texture,
+    tone_mapping: ToneMapping,
+) -> NodeRef {
+    let coord = frag_coord().xy().div(viewport_size());
+    let flipped = vec2_join(vec![coord.x(), float(1.0).sub(coord.y())]);
+    let color = texture_uv(framebuffer, flipped);
+    render_output(color, tone_mapping)
+}
+
 /// `RenderOutputNode.setup()` with an sRGB output space: the alpha clamp and
 /// unpremultiply, then `toneMapping` — which `ToneMappingNode` applies to the
 /// colour only — then the sRGB OETF and the premultiply back.
