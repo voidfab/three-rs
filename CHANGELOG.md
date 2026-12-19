@@ -1129,6 +1129,24 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **`Object3D.rotation` and `Object3D.quaternion` kept in step** (TRS56), as
+  three's `Euler` and `Quaternion` `onChange` callbacks keep them: a direct
+  write to `rotation` (`rotation.set()`, `rotation.y = …`, `+=`,
+  `rotation.copy()`, `rotation.order = …`) now reaches the quaternion
+  `updateMatrix()` composes from, so it turns the object; before, only
+  `set_rotation()` did, and every page that wrote the field had to be
+  rewritten through it (TRS13, TRS21, TRS27, TRS29). A direct quaternion
+  write (a camera's `lookAt()`, `quaternion.set()`) reaches the Euler the
+  same way. The callbacks run late, at `updateMatrix()`,
+  `updateMatrixWorld()` and the start of every `Object3D` method that reads
+  either field (`Object3D::sync_rotation_and_quaternion`, public, for a
+  caller that reads one field right after writing the other); if both were
+  written since, the quaternion wins. `Object3D` gains a crate-private
+  field, so it can no longer be built with a struct literal outside the
+  crate (`Object3D::default()` and `..Default::default()` inside it are
+  unchanged). `tests/core_object3d_rotation_sync.rs` holds ten scripts
+  against three's own `Object3D` under node
+  (`tools/object3d_rotation_reference.mjs`).
 - **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
   `transparentDoublePass` draws them: every such object's back side first,
   farthest first, then the whole transparent list with them `FrontSide`.
