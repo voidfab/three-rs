@@ -87,8 +87,12 @@ downloads; `--chrome PATH` or `$CHROME` picks another). The assets the page
 would fetch from GitHub are answered from that checkout instead, so the gate
 needs no network. It prints a table (name, different pixels, verdict, ms),
 writes `target/web-gate/summary.json`, and exits non-zero if an example fails
-that `tools/web_gate.skip` does not list. CI runs it as the `web-gate` job, the
-one pixel gate CI can run without a GPU.
+that `tools/web_gate.skip` does not list. A listed example keeps its row and
+its reason but is not loaded: it cannot pass in this build, and loading it only
+waited out the 300 s timeout (TRS59). `--run-skipped` loads and grades the
+listed ones too, still without failing on them, to find one that has started
+to pass. CI runs it as the `web-gate` job, the one pixel gate CI can run
+without a GPU.
 
 The adapter is software on purpose: Dawn on SwiftShader's Vulkan, which Chrome
 ships, selected with `--enable-unsafe-webgpu --enable-features=Vulkan

@@ -70,8 +70,8 @@ jobs:
   # three.js' own `test/e2e/image.js` against `examples/screenshots/` exactly
   # as the native ladder grades them (issue #128). The one pixel gate CI can
   # run without a GPU. `tools/web_gate.skip` lists, with a reason each, the
-  # examples that do not pass on the software adapter; they are still run and
-  # reported in the job summary.
+  # examples that do not pass on the software adapter; they are reported in the
+  # job summary but not loaded (`--run-skipped` grades them).
   web-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 45

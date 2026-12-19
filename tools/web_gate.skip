@@ -1,5 +1,6 @@
-# Examples the web gate still runs and reports but does not fail on, one per
-# line: `<example>  <reason>`. The reason becomes the README's `browser` cell,
-# `no (<reason>)`, through `cargo run --example gallery`. See web/README.md.
+# Examples the web gate reports but neither loads nor fails on, one per line:
+# `<example>  <reason>` (`--run-skipped` loads and grades them). The reason
+# becomes the README's `browser` cell, `no (<reason>)`, through
+# `cargo run --example gallery`. See web/README.md.
 webgpu_materials_video  no video decoder in the browser build: the port decodes with AVFoundation, on macOS only
 webgpu_video_panorama  no video decoder in the browser build: the port decodes with AVFoundation, on macOS only
