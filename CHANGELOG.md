@@ -8,6 +8,16 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`Renderer::canvas_view()`** (TRS60): a view of the finished canvas
+  texture, for a host that samples the frame in a pass of its own (a post
+  look over it) instead of having `Renderer::present()` blit it into a
+  texture of the host's first. It is the canvas itself (single-sampled, the
+  resolved colour under `antialias`, at the drawing buffer's size, in
+  `canvas_format()`), `None` before the first frame; `present()` now takes
+  its view through it. `tests/renderer_canvas_view.rs` samples the view with
+  a pass of its own and holds it to `read_canvas_pixels()` byte for byte,
+  across a resize and under `antialias`. Not part of the three.js port: the
+  viewer's seam (`src/renderer/present.rs`).
 - **A video decoder and the video textures** (TRS50): `three_rs::video`, a
   small `VideoDecoder` trait (frames in presentation order, a seek to the
   frame showing at a time) with AVFoundation's `AVAssetReader` behind it on
