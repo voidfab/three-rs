@@ -9,6 +9,7 @@
 # A name that is not a test target fails both jobs.
 
 three-rs/ao_modes_frames
+three-rs/line2_dashes_frames
 three-rs/lut_3d_frames
 three-rs/nodes_frame
 three-rs/oit_frames

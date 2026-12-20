@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - Line2NodeMaterial dashes</title>
+		<meta charset="utf-8">
+		<style>body { margin: 0; }</style>
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a minimal page for tools/dump-webgpu.mjs --html,
+			for Line2NodeMaterial's useDash branch (dashed: true) and the
+			pixels it produces. tests/line2_dashes_frames.rs renders the same
+			scene and checks the same rows; tests/nodes_line2_dashes.rs reads
+			the WGSL this page dumps.
+
+			Every material has alphaToCoverage off (the renderer is not
+			antialiased, so three's `renderer.currentSamples > 0` is false and
+			the discard branch runs either way) and dashed on. Lines from top to
+			bottom, all at z = 0 under a 30 degree camera at z = 10 (about 93.3
+			pixels a unit at 800 x 500):
+
+			  A  y =  1.8  a LineSegments2 of one segment, x -3.5 .. 3.5, 8 px,
+			               dashSize 0.5, gapSize 0.5, scale 1, dashOffset 0
+			               (materialLineDashOffset is the literal 0 then);
+			  B  y =  1.2  the same segment with dashOffset 0.25 (a uniform);
+			  C  y =  0.4  a Line2 of three collinear segments, x -3.5, -1.1,
+			               1.3, 3.5, 6 px, dashSize 0.3, gapSize 0.2, scale 2:
+			               the distances run on across the joins (2.4 and 4.8,
+			               mid-period, so a restart at a join would show);
+			  D  y = -0.6  a LineSegments2 in world units, 0.1 wide,
+			               dashSize 0.4, gapSize 0.4;
+			  E  y = -1.7  a Wireframe of an icosahedron (radius 0.6, detail
+			               1), 2 px, dashSize 0.08, gapSize 0.06.
+
+			Every object's computeLineDistances() fills instanceDistanceStart
+			and instanceDistanceEnd.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			import { Line2 } from 'three/addons/lines/webgpu/Line2.js';
+			import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
+			import { Wireframe } from 'three/addons/lines/webgpu/Wireframe.js';
+			import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+			import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+			import { WireframeGeometry2 } from 'three/addons/lines/WireframeGeometry2.js';
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0x000000 );
+
+			const camera = new THREE.PerspectiveCamera( 30, window.innerWidth / window.innerHeight, 1, 30 );
+			camera.position.set( 0, 0, 10 );
+
+			function dashed( color, parameters ) {
+
+				const material = new THREE.Line2NodeMaterial( { color, dashed: true, alphaToCoverage: false, ...parameters } );
+				return material;
+
+			}
+
+			function segment( y, material ) {
+
+				const geometry = new LineSegmentsGeometry();
+				geometry.setPositions( [ - 3.5, y, 0, 3.5, y, 0 ] );
+				const line = new LineSegments2( geometry, material );
+				line.computeLineDistances();
+				scene.add( line );
+
+			}
+
+			// A, B
+			segment( 1.8, dashed( 0xff8040, { linewidth: 8, dashSize: 0.5, gapSize: 0.5, scale: 1 } ) );
+			segment( 1.2, dashed( 0x40c0ff, { linewidth: 8, dashSize: 0.5, gapSize: 0.5, scale: 1, dashOffset: 0.25 } ) );
+
+			// C
+			const polyline = new LineGeometry();
+			polyline.setPositions( [ - 3.5, 0.4, 0, - 1.1, 0.4, 0, 1.3, 0.4, 0, 3.5, 0.4, 0 ] );
+			const line = new Line2( polyline, dashed( 0x80ff60, { linewidth: 6, dashSize: 0.3, gapSize: 0.2, scale: 2 } ) );
+			line.computeLineDistances();
+			scene.add( line );
+
+			// D
+			const world = dashed( 0xffe040, { linewidth: 0.1, dashSize: 0.4, gapSize: 0.4, scale: 1 } );
+			world.worldUnits = true;
+			segment( - 0.6, world );
+
+			// E
+			const wireframe = new Wireframe(
+				new WireframeGeometry2( new THREE.IcosahedronGeometry( 0.6, 1 ) ),
+				dashed( 0xe0e0ff, { linewidth: 2, dashSize: 0.08, gapSize: 0.06, scale: 1 } )
+			);
+			wireframe.position.set( 0, - 1.7, 0 );
+			wireframe.rotation.set( 0.4, 0.6, 0 );
+			wireframe.computeLineDistances();
+			scene.add( wireframe );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>
