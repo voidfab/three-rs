@@ -33,6 +33,10 @@
 			  nonormal   the helmets' normal map removed
 			  nomaps     every helmet map removed and the emissive colour black: the
 			             helmets' geometry under the environment alone
+			  single     one DamagedHelmet from the non-instanced glTF/DamagedHelmet.gltf
+			             (the same mesh, material and textures as a plain Mesh) at a
+			             quarter scale on the controls' target, in place of the sixty-four
+			             instances
 			e.g. instancing_factors_webgpu__nonormal-noaa. The WebGL page takes the same
 			factors under webgl_instancing_factors__<f>-....
 		-->
@@ -117,8 +121,16 @@
 
 						// model
 
-						const loader = new GLTFLoader().setPath( 'models/gltf/DamagedHelmet/glTF-instancing/' );
-						loader.load( 'DamagedHelmetGpuInstancing.gltf', function ( gltf ) {
+						const single = factors.has( 'single' );
+						const loader = new GLTFLoader().setPath( single ? 'models/gltf/DamagedHelmet/glTF/' : 'models/gltf/DamagedHelmet/glTF-instancing/' );
+						loader.load( single ? 'DamagedHelmet.gltf' : 'DamagedHelmetGpuInstancing.gltf', function ( gltf ) {
+
+							if ( single ) {
+
+								gltf.scene.scale.setScalar( 0.25 );
+								gltf.scene.position.set( 0, 0.25, 0 );
+
+							}
 
 							applyFactors( gltf.scene );
 							scene.add( gltf.scene );

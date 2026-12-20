@@ -1129,6 +1129,31 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Fixed
 
+- **A `webgl_*` page's antialiased canvas** (TRS58):
+  `Renderer::set_webgl_output` draws the canvas as `WebGLRenderer` does with
+  its default `outputBufferType` (`UnsignedByteType`): every material, the
+  background's too, tone maps and encodes its own fragments into an `RGBA8`
+  multisampled frame buffer target, the clear colour is encoded and not tone
+  mapped, and the output pass only copies. `WebGPURenderer`'s way, which the
+  port keeps without the flag, resolves linear samples and tone maps the
+  average; on an edge between an HDR surface and a dark one the two differ by
+  up to 242 steps. This was all of the gap between three's own two renderers
+  on `webgl_loader_gltf_instancing` (509 of 100000 with antialias, 2 without;
+  `tools/instancing_factor_compare.mjs`). `tests/renderer_webgl_output.rs`
+  holds four HDR quads under ACES to three's WebGL frame (0 pixels at three's
+  threshold, RED 1501) and, without the flag, to its WebGPU frame. The four
+  `webgl_*` pages set it.
+- **A normal map with no tangents under WebGL's raster convention** (TRS58):
+  the y-flipped scene pass of `set_webgl_raster` now draws through a fragment
+  module that takes `dFdy()` without `WGSLNodeBuilder`'s `-`
+  (`flip_fragment_dpdy`), since that pass's `dpdy` already runs up the canvas;
+  with it, every derivative tangent frame flipped and a normal map tilted the
+  other way. ANGLE corrects `dFdy` the same way on the flipped canvas it
+  draws on Metal. `tests/renderer_webgl_derivatives.rs` holds three quads with
+  a tilted normal map under `MeshNormalMaterial` to three's frame drawn both
+  ways. This was the port's own part of `webgl_loader_gltf_instancing`'s
+  gap (228 of 100000 off both of three's frames with antialias off, 2 with
+  the normal maps removed).
 - **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
   `transparentDoublePass` draws them: every such object's back side first,
   farthest first, then the whole transparent list with them `FrontSide`.

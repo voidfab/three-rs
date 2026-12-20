@@ -457,7 +457,21 @@ existing rung, row or limit changes.
   (`tests/renderer_webgl_raster.rs`). It flips only through the frame buffer
   target; a port of a WebGPU page never sets it. `webgl_loader_texture_hdr`'s
   145 of 100000 (TRS46), all of them the plane's top and bottom rows, went to
-  0 under it.
+  0 under it. The flipped pass's fragment stages take `dFdy()` without the
+  sign `WGSLNodeBuilder` gives it (`- dpdy`), since in that pass `dpdy`
+  already runs up the canvas, as ANGLE corrects `dFdy` on the canvas it
+  flips; a derivative tangent frame (a normal map on a mesh with no
+  tangents) is then the canvas's (TRS58, `tests/renderer_webgl_derivatives.rs`).
+- **WebGL's output.** `WebGLRenderer`, with its default `outputBufferType`
+  (`UnsignedByteType`), tone maps and encodes each fragment in its own
+  program into the canvas's multisampled 8-bit buffer, so an antialiased
+  edge pixel averages tone-mapped samples; `WebGPURenderer` resolves the
+  linear samples of its HalfFloat target and tone maps the average. A port
+  of a WebGL page calls `Renderer::set_webgl_output( true )` (TRS58): the
+  frame buffer target is `RGBA8` with the renderer's samples, every material
+  ends in `renderOutput()`, the clear colour is encoded and not tone mapped,
+  and the output pass copies (`tests/renderer_webgl_output.rs`). Without
+  antialias the two ways agree to a step.
 - **What it cannot hold yet.** The port draws as three's `WebGPURenderer`
   does, and a WebGL page is graded against `WebGLRenderer`'s frame; where the
   two still differ the rung fails and is `#[ignore]`d with its count, run by
