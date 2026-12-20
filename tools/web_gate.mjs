@@ -5,6 +5,7 @@
 // Usage:
 //   node tools/web_gate.mjs [<example>...] [--dist DIR] [--out DIR]
 //                           [--hardware] [--timeout SECONDS] [--chrome PATH]
+//                           [--run-skipped]
 //
 // What it does, per example, in one headless Chrome:
 //
@@ -22,7 +23,11 @@
 //
 // The example list is the committed manifests (web/manifests/*.json), so it
 // cannot drift from what the shell was built with. Examples named in
-// tools/web_gate.skip still run and are reported, but do not fail the gate.
+// tools/web_gate.skip are reported, with their reason, but not loaded: they
+// cannot pass in this build, so loading them only waited out --timeout (300 s
+// each for the two video pages, on every run). --run-skipped loads and grades
+// them too, still without failing the gate, to find one that has started to
+// pass.
 //
 // The assets the page would fetch from raw.githubusercontent.com at the
 // pinned three.js commit are answered from the local three.js checkout
@@ -84,7 +89,7 @@ const HARDWARE_FLAGS = [
 function usage( message ) {
 
 	if ( message ) console.error( message );
-	console.error( 'usage: node tools/web_gate.mjs [<example>...] [--dist DIR] [--out DIR] [--hardware] [--timeout SECONDS] [--chrome PATH]' );
+	console.error( 'usage: node tools/web_gate.mjs [<example>...] [--dist DIR] [--out DIR] [--hardware] [--timeout SECONDS] [--chrome PATH] [--run-skipped]' );
 	process.exit( 2 );
 
 }
@@ -98,6 +103,7 @@ function parseArgs( argv ) {
 		hardware: false,
 		timeoutMs: 300_000,
 		chrome: process.env.CHROME || null,
+		runSkipped: false,
 	};
 	for ( let i = 0; i < argv.length; i ++ ) {
 
@@ -108,6 +114,7 @@ function parseArgs( argv ) {
 		else if ( arg === '--hardware' ) options.hardware = true;
 		else if ( arg === '--timeout' ) options.timeoutMs = Number( value() ) * 1000;
 		else if ( arg === '--chrome' ) options.chrome = value();
+		else if ( arg === '--run-skipped' ) options.runSkipped = true;
 		else if ( arg === '-h' || arg === '--help' ) usage();
 		else if ( arg.startsWith( '-' ) ) usage( `unrecognised argument: ${arg}` );
 		else options.names.push( arg );
@@ -411,13 +418,17 @@ async function main() {
 
 		for ( const name of names ) {
 
-			const row = await gradeOne( browser, origin, name, PNG );
+			// A listed page is not opened at all (see the header): no page,
+			// no wait, a row that keeps its reason.
+			const notLoaded = skip.has( name ) && ! options.runSkipped;
+			const row = notLoaded ? { name, ms: 0, notLoaded: true, errors: [] } : await gradeOne( browser, origin, name, PNG );
 			row.skipped = skip.has( name ) ? skip.get( name ) : null;
 			row.pass = Boolean( row.result?.pass ) && ! row.error;
 			rows.push( row );
 			const score = row.result ? `${row.result.differentPixels.toFixed( 2 )}%` : '-';
-			const verdict = row.pass ? 'pass' : ( row.skipped !== null ? 'fail (skipped)' : 'FAIL' );
-			console.log( `${name.padEnd( 40 )} ${score.padStart( 8 )}  ${verdict.padEnd( 14 )} ${String( row.ms ).padStart( 7 )} ms${row.error ? `  ${row.error}` : ''}` );
+			const verdict = row.pass ? 'pass' : ( notLoaded ? 'skipped' : ( row.skipped !== null ? 'fail (skipped)' : 'FAIL' ) );
+			const note = notLoaded ? `  not loaded (tools/web_gate.skip: ${row.skipped})` : ( row.error ? `  ${row.error}` : '' );
+			console.log( `${name.padEnd( 40 )} ${score.padStart( 8 )}  ${verdict.padEnd( 14 )} ${String( row.ms ).padStart( 7 )} ms${note}` );
 			for ( const error of row.errors.slice( 0, 5 ) ) console.log( `    console: ${error.split( '\n' )[ 0 ].slice( 0, 300 )}` );
 
 		}
@@ -432,6 +443,7 @@ async function main() {
 	const failed = rows.filter( ( row ) => ! row.pass && row.skipped === null );
 	const skippedButPassing = rows.filter( ( row ) => row.pass && row.skipped !== null );
 	const passed = rows.filter( ( row ) => row.pass );
+	const notLoaded = rows.filter( ( row ) => row.notLoaded );
 
 	await fs.writeFile( path.join( options.out, 'summary.json' ), JSON.stringify( { browser: await browserVersion, adapter, flags, rows }, null, '\t' ) );
 
@@ -446,7 +458,7 @@ async function main() {
 
 			const score = row.result ? `${row.result.differentPixels.toFixed( 2 )}%` : '-';
 			const limit = row.result ? `${row.result.maxDifferentPixels}%` : '-';
-			let verdict = row.pass ? 'pass' : ( row.error ? `error: ${row.error.replace( /\s+/g, ' ' ).replace( /\|/g, '\\|' ).slice( 0, 200 )}` : 'fail' );
+			let verdict = row.pass ? 'pass' : ( row.notLoaded ? 'not loaded' : ( row.error ? `error: ${row.error.replace( /\s+/g, ' ' ).replace( /\|/g, '\\|' ).slice( 0, 200 )}` : 'fail' ) );
 			if ( row.skipped !== null ) verdict += ` — skipped: ${row.skipped}`;
 			return `| ${row.name} | ${score} | ${limit} | ${verdict} | ${row.ms} |`;
 
@@ -454,6 +466,12 @@ async function main() {
 		'',
 		`${passed.length} of ${rows.length} pass; ${failed.length} fail outside tools/web_gate.skip.`,
 	];
+	if ( notLoaded.length ) {
+
+		lines.push( '', `Not loaded, as tools/web_gate.skip lists them (--run-skipped grades them): ${notLoaded.map( ( row ) => row.name ).join( ', ' )}` );
+
+	}
+
 	if ( skippedButPassing.length ) {
 
 		lines.push( '', `Passing but still in tools/web_gate.skip (remove them): ${skippedButPassing.map( ( row ) => row.name ).join( ', ' )}` );

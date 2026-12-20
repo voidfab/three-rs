@@ -1086,6 +1086,16 @@ have their own sections after the release they ship with. The format follows [Ke
   decoder into the texture (medians over 120 frames, the draw itself
   subtracted) goes from 3.29 ms (1.63 ms copying the pixel buffer out,
   1.66 ms flipping and uploading) to 0.11 ms.
+- **The web gate no longer loads the pages `tools/web_gate.skip` lists**
+  (TRS59): it keeps each one's row and reason but opens no page for it, so
+  the two video pages, which the browser build cannot decode, stop costing
+  the 300 s timeout each on every run. `--run-skipped` loads and grades them
+  as before, still without failing on them. `web/build.sh` (and the CI and
+  Pages workflows' copy of its line) reads the wasm-bindgen pin with a sed
+  script BSD sed accepts too (`q;}`), so a Mac without GNU sed first on its
+  PATH builds the shell. `tests/web_tooling.rs` holds both: a stand-in
+  puppeteer that records every page the gate opens, and build.sh run under
+  `/usr/bin/sed`.
 
 - **`LightProbeGrid` bakes on the GPU** (TRS47), as three's does: each
   probe's cube is projected to L2 spherical harmonics by a fragment pass
