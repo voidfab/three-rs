@@ -1246,6 +1246,37 @@ mod tests {
         }
     }
 
+    /// `tools/dump-webgpu.mjs basic_env_normal --html tools/dump-pages/basic_env_normal.html`
+    /// at 5f610f5: even with a normal map, Basic reflects about the
+    /// side-adjusted geometry normal (#328). Ported from upstream
+    /// oneilltomhq/three-rs PR #388 by Kay0k1 (MIT).
+    #[test]
+    fn basic_env_map_uses_the_geometry_normal() {
+        let t = Markers::new();
+        let kind = MaterialKind::Basic;
+        let mut basic = material(kind);
+        basic.side = crate::materials::Side::Double;
+        set(&mut basic, EnvMap, &t);
+        let plain = build(&basic, kind);
+        assert!(plain.fragment_wgsl.contains(
+            "normalView = ( normalViewGeometry * vec3<f32>( ( ( f32( isFront ) * 2.0 ) - 1.0 ) ) );"
+        ));
+        assert!(plain
+            .fragment_wgsl
+            .contains("reflect( ( - positionViewDirection ), normalView )"));
+
+        for &field in super::NORMAL {
+            let mut with = basic.clone();
+            for dep in requires(kind, field) {
+                set(&mut with, dep, &t);
+            }
+            set(&mut with, field, &t);
+            let program = build(&with, kind);
+            assert_eq!(program.vertex_wgsl, plain.vertex_wgsl, "{field:?}");
+            assert_eq!(program.fragment_wgsl, plain.fragment_wgsl, "{field:?}");
+        }
+    }
+
     /// The fields `kind` shows, each set alone over what it requires.
     fn shown_one_at_a_time(kind: MaterialKind, t: &Markers) -> BTreeSet<Field> {
         Field::ALL

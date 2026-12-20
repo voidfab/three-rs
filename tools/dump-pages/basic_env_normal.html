@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - Basic envMap with a normalMap (#328)</title>
+		<meta charset="utf-8">
+	</head>
+	<body>
+		<script type="importmap">
+			{ "imports": { "three/webgpu": "../build/three.webgpu.js" } }
+		</script>
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			const camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 100 );
+			camera.position.z = 4;
+			const scene = new THREE.Scene();
+			const envMap = new THREE.CubeTextureLoader().setPath( 'textures/cube/Bridge2/' ).load(
+				[ 'posx.jpg', 'negx.jpg', 'posy.jpg', 'negy.jpg', 'posz.jpg', 'negz.jpg' ]
+			);
+			const material = new THREE.MeshBasicNodeMaterial( { envMap, side: THREE.DoubleSide } );
+			material.normalMap = new THREE.DataTexture( new Uint8Array( [ 255, 128, 128, 255 ] ), 1, 1 );
+			material.normalMap.needsUpdate = true;
+			scene.add( new THREE.Mesh( new THREE.SphereGeometry(), material ) );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>
