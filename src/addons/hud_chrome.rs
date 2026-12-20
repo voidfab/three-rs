@@ -115,50 +115,70 @@ impl Stroke {
 /// from `+x`; sizes are world units.
 #[derive(Clone)]
 pub enum Piece {
-    /// A closed circle of `radius` in the `xy` plane, `segments` chords.
-    Ring { radius: f64, segments: usize },
-    /// An arc of `radius` from `start` through `sweep` (its sign is its
-    /// direction), `segments` chords.
-    Arc {
+    /// A closed circle in the `xy` plane.
+    Ring {
+        /// The circle's radius.
         radius: f64,
-        start: f64,
-        sweep: f64,
+        /// Its chords (at least 3).
         segments: usize,
     },
-    /// `count` radial ticks round a circle of `radius`, the first at angle 0,
-    /// each `length` long (negative: pointing in), every `major_every`-th
-    /// (from the first; 0 for none) `major_length` long.
-    Ticks {
+    /// An arc in the `xy` plane.
+    Arc {
+        /// The arc's radius.
         radius: f64,
+        /// The angle it starts at.
+        start: f64,
+        /// How far it turns; its sign is its direction.
+        sweep: f64,
+        /// Its chords (at least 1).
+        segments: usize,
+    },
+    /// Radial ticks round a circle, the first at angle 0.
+    Ticks {
+        /// The circle the ticks start on.
+        radius: f64,
+        /// How many, evenly spaced.
         count: usize,
+        /// A minor tick's length; negative points it in.
         length: f64,
+        /// Every `major_every`-th tick from the first is a major; 0 for none.
         major_every: usize,
+        /// A major tick's length; negative points it in.
         major_length: f64,
     },
-    /// `count` arcs of `radius`, each `sweep` wide, centred on `start` and on
-    /// every `1 / count` turn after it, `segments` chords each.
+    /// Arcs centred on evenly spaced angles.
     Brackets {
+        /// The arcs' radius.
         radius: f64,
+        /// How many, one every `1 / count` turn.
         count: usize,
+        /// The first arc's centre angle.
         start: f64,
+        /// Each arc's width, as an angle.
         sweep: f64,
+        /// Each arc's chords (at least 1).
         segments: usize,
     },
-    /// Crop marks at the four corners of a `width` by `height` rectangle
-    /// centred on the origin: from each corner, one mark `length` long along
-    /// each edge, into the frame.
+    /// Crop marks at the four corners of a rectangle centred on the origin:
+    /// from each corner, one mark along each edge, into the frame.
     Corners {
+        /// The frame's width, along `x`.
         width: f64,
+        /// The frame's height, along `y`.
         height: f64,
+        /// Each mark's length.
         length: f64,
     },
-    /// A `width` (along `x`) by `depth` (along `z`) floor on `y = 0`, centred:
-    /// `columns + 1` lines running away from the near edge (`+z`), then
-    /// `rows + 1` lines across.
+    /// A floor on `y = 0`, centred: `columns + 1` lines running away from the
+    /// near edge (`+z`), then `rows + 1` lines across.
     Grid {
+        /// The floor's width, along `x`.
         width: f64,
+        /// The floor's depth, along `z`.
         depth: f64,
+        /// Cells across (at least 1).
         columns: usize,
+        /// Cells deep (at least 1).
         rows: usize,
     },
     /// Any geometry whose positions pair into segments, indexed or not.
