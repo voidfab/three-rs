@@ -39,7 +39,7 @@ jobs:
       - name: wasm-bindgen version from Cargo.lock
         id: wasm-bindgen
         run: |
-          version="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;q}' Cargo.lock)"
+          version="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;q;}' Cargo.lock)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Cache wasm-bindgen-cli
