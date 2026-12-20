@@ -8,6 +8,28 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **Dashed fat lines** (TRS64): `Line2NodeMaterial`'s `_useDash`, as three
+  r187 builds it. `dashed: true` with `dash_size`, `gap_size`, `dash_scale`
+  (three's `scale`) and `dash_offset`, or a node for any of the four, cuts a
+  `Line2`, `LineSegments2` or `Wireframe` into dashes along the distances
+  `compute_line_distances()` writes, in screen space and in world units; the
+  caps are dropped under dashes, as three drops them. `dashOffset` is a
+  uniform, so marching dashes rebuild nothing. The TSL names `dashSize`,
+  `gapSize`, `materialLineScale`, `materialLineDashSize`,
+  `materialLineGapSize` and `materialLineDashOffset` come with it.
+  `tests/nodes_line2_dashes.rs` holds the generated WGSL against three's own,
+  and `tests/line2_dashes_frames.rs` judges the cuts pixel by pixel on the
+  port's frame and on three's.
+- **`LineSegments2::compute_line_distances` and `Line2::compute_line_distances`**
+  (TRS64): three's `computeLineDistances()`, cumulative along every segment.
+  `Wireframe::compute_line_distances` now calls it.
+- **`dashed_fat_lines`** (TRS64), the fork's own scene in the pages crate: a
+  heads-up data frame in dashed fat lines. A ring gauge's dashes march round
+  it, a ring of thick ticks turns the other way, a dashed wireframe
+  icosahedron turns inside them, ants march round the border and a
+  world-units scan bar sweeps across, all over a solid crosshair. Three.js has
+  no page for it. `three_rs_pages::dashed_fat_lines(dashed)` builds it with
+  every line solid too, for a host that times what the dashes cost.
 - **`msaa_pass_panels`** (TRS63), the fork's own scene in the pages crate:
   five thin cards turning slowly on a floor in front of a wall, with a
   glowing orb among them, on a renderer without `antialias`. Only the scene

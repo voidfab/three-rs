@@ -1343,15 +1343,26 @@ unsampled target is not a case any example makes. `dump_wgsl`'s
 `line2_alpha_to_coverage` section keeps that branch honest even though the
 graded frame does not take it.
 
-### 12.5 Not ported
+### 12.5 Ported since
 
-`_useDash` (the `instanceDistance*` attributes, `lineDistance`, `dashSize` /
-`gapSize` and the `mod`-discard) and `_useWorldUnits` (`closestLineToLine` and
-the world-space ribbon). Both are off the graded frame — the example sets
-`dashed: false` and leaves world units at their default — and both want a node
-shape the port does not have yet (a `varyingProperty` assigned in the vertex
-stage before it is read). `LineSegments2.computeLineDistances()` and `raycast()`
-are not ported either.
+Both branches this rung left out have since been ported, off the graded frame
+(the example sets `dashed: false` and leaves world units at their default):
+`_useWorldUnits` (`closestLineToLine` and the world-space ribbon) with
+`webgpu_lines_fat_raycasting`, and `_useDash` in TRS64. The dash branch is
+three's: `distanceStart` / `distanceEnd` vars from the `instanceDistanceStart`
+/ `instanceDistanceEnd` attributes, trimmed with the segment at the near plane;
+the `lineDistance` varying (`scale` times the distance at the vertex's end,
+plus `dashOffset`); under world units no cap extension, added width or
+endcaps; and in the fragment stage `dashSize` / `gapSize` assigned, the caps
+discarded and every fragment whose `mod( lineDistance, dashSize + gapSize )`
+passes `dashSize` discarded, with world units' coverage left out.
+`materialLineDashOffset` is the literal `0.0` when the material is built at
+`dashOffset = 0`, as `MaterialNode` makes it, and a uniform otherwise, so
+`dashed` and whether `dash_offset` is 0 are program inputs and the four line
+scalars are uniforms. `tests/nodes_line2_dashes.rs` holds the WGSL against
+three's for screen space, a non-zero offset and world units.
+`LineSegments2.computeLineDistances()` (and `Line2`'s) is ported with it;
+`raycast()` came with the raycasting page.
 
 ### Divergences specific to this rung
 
@@ -7593,8 +7604,8 @@ The rest of the family's Absent names each wait on a feature the port does
 not have, so each stays Absent, and its parity row names what is missing. A
 standalone port of any of them would be dead:
 
-- `iridescence`, `iridescenceIOR`, `iridescenceThickness`, `dashSize`,
-  `gapSize`, `dispersion` and `retroreflectivity` are `PropertyNode`s, named
+- `iridescence`, `iridescenceIOR`, `iridescenceThickness`, `dispersion` and
+  `retroreflectivity` are `PropertyNode`s, named
   fragment vars that three's physical or line material assigns. In the port
   each would be a var nothing assigns.
 - The `material*` names read a material field that nothing renders.
@@ -7611,10 +7622,10 @@ The features they wait on:
   `PhysicalLightingModel.start()`, and `BRDF_GGX`'s `USE_IRIDESCENCE` mix
   (issue 229).
 - **The dash names** (`dashSize`, `gapSize`, `materialLineScale`,
-  `materialLineDashSize`, `materialLineGapSize`, `materialLineDashOffset`).
-  They need `LineDashedNodeMaterial` and its `lineDistance` attribute, or
-  `Line2`'s `useDash` branch and its `instanceDistanceStart` /
-  `instanceDistanceEnd` attributes.
+  `materialLineDashSize`, `materialLineGapSize`, `materialLineDashOffset`;
+  ported in TRS64): `Line2`'s `useDash` branch and its
+  `instanceDistanceStart` / `instanceDistanceEnd` attributes (§12.5).
+  `LineDashedNodeMaterial`, the thin line's dashes, is still absent.
 - **`dispersion` and `materialDispersion`.** They need a dispersion field and
   the dispersion loop in `getIBLVolumeRefraction`.
 - **`retroreflectivity` and `materialRetroreflectivity`** (ported in TRS27):

@@ -343,14 +343,15 @@ fresh buffer per view. That split is needed under (b) as well.
 
 ## Gaps left open
 
-* **Dashed lines.** `_useDash`: the `instanceDistanceStart` / `End` attributes,
-  `lineDistance`, `dashSize` / `gapSize`, `dashOffset` and the `mod`-discard.
-  Needs a `varyingProperty` written in the vertex stage and read in the
-  fragment stage, which the port does not have.
+* **Dashed lines** (closed in TRS64). `_useDash`: the `instanceDistanceStart`
+  / `End` attributes, `lineDistance`, `dashSize` / `gapSize`, `dashOffset` and
+  the `mod`-discard, held against three's WGSL by `tests/nodes_line2_dashes.rs`
+  (`docs/nodes.md` §12.5).
 * **World units.** `_useWorldUnits`: `closestLineToLine` and the world-space
   ribbon, plus the `worldStart` / `worldEnd` varyings it needs.
-* **`LineSegments2::computeLineDistances()` and `raycast()`.** The first is
-  only for the dashed branch; the second has no caller on the ladder.
+* **`LineSegments2::computeLineDistances()` and `raycast()`** (both closed
+  since: the first in TRS64 with the dashes, the second with
+  `webgpu_lines_fat_raycasting`).
 * **Interleaved instanced attributes on `BufferGeometry`** — option (b) above.
 * **`Line2NodeMaterial` is a type alias.** It is `MeshBasicNodeMaterial` with
   `MaterialKind::Line2`, like the other node materials in this port; a real

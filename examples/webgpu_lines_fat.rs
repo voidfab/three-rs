@@ -33,8 +33,10 @@
 //!
 //! # Not ported, deliberately
 //!
-//! * `line.computeLineDistances()` and the `dashed` GUI branch — the material
-//!   has `dashed: false` and nothing reads `instanceDistanceStart`.
+//! * `line.computeLineDistances()` and the `dashed` GUI branch — the page
+//!   starts with `dashed: false`, so the graded frame reads no distance.
+//!   Both exist since TRS64 (`Line2::compute_line_distances`, the material's
+//!   `dashed`); only the GUI that turns them on is missing.
 //! * `Stats` and the GUI.
 
 use std::rc::Rc;

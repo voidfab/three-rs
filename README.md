@@ -85,7 +85,8 @@ custom tone mapping, and JSON node loading.
 anisotropy, transmission and volume, iridescence, specular and ior,
 diffuse roughness), SSS (`MeshSSSNodeMaterial`'s thickness nodes), Toon,
 Normal, Matcap (`MeshMatcapNodeMaterial`), Points, Sprite, `LineBasic` and the fat
-`Line2NodeMaterial` (no dashes), as node materials with their node slots.
+`Line2NodeMaterial` (dashes and world units), as node materials with their
+node slots.
 Bump and normal maps, environment maps, blending modes and `BlendMode`,
 alpha test and alpha hash, wireframe, stencil state, backdrop nodes, fog
 and tone mapping. Absent: `ShadowMaterial` (the shadow pass uses an
