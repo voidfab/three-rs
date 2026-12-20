@@ -24,7 +24,7 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Six pages are not three.js pages, and carry their own names:
+//! Seven pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
 //! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
@@ -37,7 +37,10 @@
 //! without three's double pass), and `msaa_pass_panels`, thin cards turning
 //! in a room through a 4× MSAA scene pass on a renderer without `antialias`,
 //! with SSAO contact shadow ([`msaa_pass_panels`] builds it at any scene
-//! sample count, for a host's cost row).
+//! sample count, for a host's cost row), and `dashed_fat_lines`, a heads-up
+//! data frame in dashed fat lines whose dashes march by `dashOffset`
+//! ([`dashed_fat_lines`] builds it with or without the dashes, for a host's
+//! cost row).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -259,6 +262,21 @@ pub fn msaa_pass_panels(scene_samples: u32) -> Box<dyn Page> {
     })
 }
 
+/// `dashed_fat_lines` with its dashed lines dashed (`dashed`, as [`build`]
+/// gives it) or every line solid: the same frame, for a host that times what
+/// the dashes cost (TRS64).
+pub fn dashed_fat_lines(dashed: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "dashed_fat_lines",
+        app: dashed_fat_lines::init_with(dashed),
+        animate: dashed_fat_lines::animate,
+        resize: dashed_fat_lines::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(dashed_fat_lines),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -369,6 +387,10 @@ pages! {
     // pass at its own options.samples = 4 on a renderer without antialias, with
     // SSAO contact shadow (TRS63, upstream #327 / PR #390, per-pass MSAA).
     msaa_pass_panels, "../../examples/msaa_pass_panels.rs", false;
+    // Not a three.js page: a heads-up data frame in dashed fat lines, a ring
+    // gauge, a tick ring, a dashed wireframe, a marching-ants border and a
+    // world-units scan bar (TRS64, Line2NodeMaterial's `_useDash`).
+    dashed_fat_lines, "../../examples/dashed_fat_lines.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -385,7 +407,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 95);
+        assert_eq!(NAMES.len(), 96);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -697,6 +719,31 @@ mod tests {
             );
             assert!(!app.pre_pass.depth_texture().is_multisample());
         }
+        three_rs::testing::pin_time(None);
+    }
+
+    /// dashed_fat_lines marches its dashes by `dashOffset`, a uniform read per
+    /// draw: after the first frame, later frames at other times build no
+    /// program or pipeline and the caches hold steady (TRS64, three's
+    /// `_useDash`), while the gauge's offset has moved.
+    #[test]
+    fn the_dashed_frame_marches_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = dashed_fat_lines::init();
+        dashed_fat_lines::animate(&mut app);
+        let settled = app.renderer.program_cache_lens();
+        let offset =
+            |app: &dashed_fat_lines::App| app.gauge.borrow().material().map(|m| m.dash_offset);
+        let first = offset(&app);
+        for t in [500.0, 1250.0, 4000.0] {
+            three_rs::testing::pin_time(Some(t));
+            dashed_fat_lines::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(app.renderer.program_cache_lens(), settled, "{t} ms");
+        }
+        assert_ne!(offset(&app), first);
         three_rs::testing::pin_time(None);
     }
 
