@@ -8,6 +8,25 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`addons::hud_chrome`** (TRS66), the fork's own heads-up chrome builder
+  (not a port: three.js has no such helper). Rings, arcs, tick rings with
+  optional longer majors, bracket arcs, crop-mark corners, a floor grid and
+  any line geometry (`Piece`) are data; `HudChrome` pairs each with a
+  `Stroke` (solid, `LineBasicNodeMaterial`, or dashed,
+  `LineDashedNodeMaterial` with `dash_size`, `gap_size`, `scale` and
+  `dash_offset`) and builds them into one `Group` of `Line` /
+  `LineSegments` whose `lineDistance` attribute `computeLineDistances()`
+  wrote (`Hud`: the group and its parts in order; `set_dash_offset` marches
+  one). `measured_line` runs `toNonIndexed()` before measuring, so an
+  indexed wire dashes where `computeLineDistances()` alone leaves it undashed
+  (that rule stays as three has it). `build_with(false)` keeps the lines and
+  drops the dashes, for a host that times them. `tests/hud_chrome.rs` holds
+  the pieces, distances, strokes and de-indexing.
+- **`hud_chrome`** (TRS66), the fork's own scene in the pages crate: a ring
+  instrument (marching rings, a tick ring, a gauge arc, inward ticks, turning
+  brackets) and crop marks round a dashed indexed wireframe cube over a dashed
+  floor grid, every line from `addons::hud_chrome`.
+  `three_rs_pages::hud_chrome(dashed)` builds it with every stroke solid too.
 - **`LineDashedNodeMaterial`** (TRS65), as three r187 builds it:
   `MeshBasicNodeMaterial::line_dashed(color)` (`MaterialKind::LineDashed`),
   a one-pixel `Line` or `LineSegments` cut into dashes by its

@@ -137,7 +137,10 @@ itself), `lines` (fat lines: `LineSegmentsGeometry`, `LineGeometry`,
 `lights` (`LightProbeGenerator`), `helpers` (`LightProbeHelper`), `objects`
 (`SkyMesh`, `WaterMesh`, `Water2Mesh`), `camera_utils`, `improved_noise`,
 `simplex_noise`, `raymarching` (`RaymarchingBox`), `textures`
-(`FlakesTexture`) and `geometry_utils` (`hilbert3D` only). `RoomEnvironment`
+(`FlakesTexture`) and `geometry_utils` (`hilbert3D` only). `hud_chrome` is the
+fork's own, not a port: heads-up rings, ticks, brackets, crop marks and a
+floor grid as data, built into measured one-pixel lines over
+`LineDashedNodeMaterial`. `RoomEnvironment`
 is in `environments`, `SortUtils`' radix sort in `utils`, and the
 `tsl/display` effect nodes in `nodes::display` (above). They live in the
 root crate for the harness reason given under [Addons](#addons).
