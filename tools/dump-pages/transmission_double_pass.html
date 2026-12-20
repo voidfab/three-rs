@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - RenderList.transparentDoublePass</title>
+		<meta charset="utf-8">
+		<style>body { margin: 0; }</style>
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a minimal page for tools/dump-webgpu.mjs --html,
+			for the draw order of transmissive DoubleSide materials and the
+			pixels it produces. tests/transmission_frames.rs renders the same
+			scene and checks the same regions.
+
+			RenderList.push() puts every material with transmission > 0 in the
+			transparent list and, when it is DoubleSide (transparent or not), in
+			transparentDoublePass too. _renderTransparents() then draws the whole
+			double-pass list with side = BackSide (pass id 'backSide') before the
+			whole transparent list with side = FrontSide. Each viewport texture of
+			getTransmissionSample() is copied once per render, before the first
+			draw that reads it: the back-side copy before the first back face,
+			the front-side copy after every back face.
+
+			Six spheres, all transmission 1, roughness 0, thickness 0, so each
+			fragment samples the copy at its own pixel and multiplies it by the
+			material colour (getIBLVolumeRefraction's transmittance), on a white
+			background with no environment. The ambient light is there because
+			NodeMaterial.setupLighting() only builds the lighting model, and with
+			it the transmission, when the scene has a light; its diffuse is then
+			replaced whole by the backdrop (backdropAlpha = transmission = 1):
+
+			  left    a far orange and a near blue sphere, transparent, overlapping
+			          on screen and apart in depth;
+			  middle  a small blue sphere inside a large orange one, transparent;
+			  right   the left pair again with transparent = false.
+
+			Sorted far to near (reversePainterSortStable on z):
+			A3 (-1.1), A1 (-1.0), A2 (-0.6), B2 (-0.2), B3 (0.9), B1 (1.0).
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0xffffff );
+			scene.add( new THREE.AmbientLight( 0xffffff, 1 ) );
+
+			const camera = new THREE.PerspectiveCamera( 30, window.innerWidth / window.innerHeight, 1, 30 );
+			camera.position.set( 0, 0, 10 );
+
+			// Linear (working colour space) components.
+			const ORANGE = [ 1, 0.5, 0.25 ];
+			const BLUE = [ 0.25, 0.5, 1 ];
+
+			function glass( rgb, radius, x, y, z, transparent ) {
+
+				const material = new THREE.MeshPhysicalNodeMaterial( {
+					roughness: 0,
+					metalness: 0,
+					transmission: 1,
+					side: THREE.DoubleSide,
+					transparent
+				} );
+				material.color.setRGB( rgb[ 0 ], rgb[ 1 ], rgb[ 2 ] );
+
+				const mesh = new THREE.Mesh( new THREE.SphereGeometry( radius, 64, 32 ), material );
+				mesh.position.set( x, y, z );
+				scene.add( mesh );
+
+			}
+
+			glass( ORANGE, 0.9, - 3.3, 0.3, - 1.0, true ); // A1
+			glass( BLUE, 0.65, - 2.1, - 0.3, 1.0, true ); // B1
+			glass( ORANGE, 1.2, 0, 0, - 0.6, true ); // A2
+			glass( BLUE, 0.5, 0.3, 0, - 0.2, true ); // B2, inside A2
+			glass( ORANGE, 0.9, 3.3, 0.3, - 1.1, false ); // A3
+			glass( BLUE, 0.65, 2.1, - 0.3, 0.9, false ); // B3
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>

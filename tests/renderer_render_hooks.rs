@@ -13,6 +13,9 @@
 //! scene, the camera, the target the scene is drawn into), that a culled or
 //! invisible object's hooks do not run, that a hook can replace itself, and
 //! that `LightProbeHelper` follows its probe through its hook alone.
+//!
+//! Last, `_renderTransparents()` (#329): every transmissive `DoubleSide` pane
+//! draws its back face, far to near, before the transparent list's front faces.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -20,7 +23,7 @@ use std::rc::Rc;
 use three_rs::addons::helpers::LightProbeHelper;
 use three_rs::core::ObjectRef;
 use three_rs::geometries::plane_geometry;
-use three_rs::materials::MeshBasicNodeMaterial;
+use three_rs::materials::{MeshBasicNodeMaterial, Side};
 use three_rs::math::SphericalHarmonics3;
 use three_rs::renderer::RenderTarget;
 use three_rs::{
@@ -209,4 +212,61 @@ fn hooks_run_in_three_order_around_the_draws() {
         "the helper followed the probe"
     );
     assert_eq!(object.scale.x, 2.0, "scaled to size");
+    drop(object);
+
+    transmissive_double_side_passes(&mut renderer, &mut camera);
+}
+
+fn transmissive_double_side_passes(renderer: &mut Renderer, camera: &mut OrthographicCamera) {
+    type Set = fn(&mut MeshBasicNodeMaterial);
+    let panes: [(&str, f64, Set, u64); 5] = [
+        ("glass", 0.0, |m| m.transmission = 1.0, 2),
+        (
+            "film",
+            -1.0,
+            |m| (m.transparent, m.opacity) = (true, 0.5),
+            2,
+        ),
+        (
+            "veil",
+            -2.0,
+            |m| (m.transmission, m.transparent) = (1.0, true),
+            2,
+        ),
+        (
+            "single",
+            -3.0,
+            |m| (m.transmission, m.force_single_pass) = (1.0, true),
+            1,
+        ),
+        ("solid", -5.0, |_| {}, 1),
+    ];
+    let mut draws = |scene: &Scene| {
+        renderer.info_mut().reset();
+        renderer.render(scene, &mut *camera);
+        renderer.info().render.calls
+    };
+    let empty = draws(&Scene::new());
+    let (log, all): (Log, _) = (Rc::default(), Scene::new());
+    for (name, z, set, calls) in panes {
+        let mut material = MeshBasicNodeMaterial::physical(Color::from_hex(0xffffff), 0.0, 0.0);
+        material.side = Side::Double;
+        set(&mut material);
+        let node = Mesh::new(Rc::new(plane_geometry(4.0, 4.0, 1, 1)), material);
+        node.borrow_mut().name = name.to_string();
+        node.borrow_mut().position.set(0.0, 0.0, z);
+        let alone = Scene::new();
+        alone.add(&node);
+        assert_eq!(draws(&alone) - empty, calls, "draws for {name} alone");
+        hook_object(&node, &log);
+        all.add(&node);
+    }
+    draws(&all);
+    let log = log.borrow();
+    let order: Vec<_> = log
+        .iter()
+        .filter_map(|e| e.0.strip_prefix("before "))
+        .collect();
+    let want = ["solid", "veil", "glass", "single", "veil", "film", "glass"];
+    assert_eq!(order, want, "opaques, back faces far to near, then fronts");
 }

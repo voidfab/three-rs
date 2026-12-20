@@ -65,6 +65,8 @@ three-rs/denoise_frames
 three-rs/ssao_frames
 three-rs/velocity_frames
 three-rs/water2_frames
+three-rs/transmission_frames
+three-rs/transmission_panes
 sdf-text/batched_text_culling
 sdf-text/batched_text_refill
 sdf-text/sdf_text_block
