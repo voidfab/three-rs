@@ -633,6 +633,18 @@ const DASHES: &[Field] = &[
     DashSizeNode,
     GapSizeNode,
 ];
+/// `LineDashedNodeMaterial.setupVariants()`: the four values `DASHES` reads,
+/// without the flag (the material is always dashed).
+const LINE_DASHED: &[Field] = &[
+    DashScale,
+    DashSize,
+    GapSize,
+    DashOffset,
+    DashScaleNode,
+    DashOffsetNode,
+    DashSizeNode,
+    GapSizeNode,
+];
 /// `MeshStandardNodeMaterial`: metalness, roughness and the PMREM
 /// environment `PhysicalLightingModel` samples.
 const STANDARD: &[Field] = &[
@@ -875,6 +887,14 @@ impl MaterialKind {
                 loud: &[EnvMap, PmremEnv],
                 draw: &[],
             },
+            MaterialKind::LineDashed => KindTable {
+                flow: Flow::Unlit,
+                // A bare `NodeMaterial` (no `setupEnvironment()`), plus its
+                // `setupVariants()` dashes.
+                reads: &[DIFFUSE, AO, UNLIT_EMISSIVE, BACKDROP, LINE_DASHED],
+                loud: &[EnvMap, PmremEnv],
+                draw: &[],
+            },
         }
     }
 }
@@ -936,7 +956,7 @@ mod tests {
     use crate::textures::{CubeTexture, Image, Texture};
     use std::collections::{BTreeSet, HashMap};
 
-    const KINDS: [MaterialKind; 12] = [
+    const KINDS: [MaterialKind; 13] = [
         MaterialKind::Basic,
         MaterialKind::Phong,
         MaterialKind::Lambert,
@@ -949,6 +969,7 @@ mod tests {
         MaterialKind::Line2,
         MaterialKind::Toon,
         MaterialKind::Matcap,
+        MaterialKind::LineDashed,
     ];
 
     /// One distinct texture per field: a map field binds its own, a node
@@ -1005,6 +1026,7 @@ mod tests {
             MaterialKind::Sss => MeshBasicNodeMaterial::sss(white, 0.5, 0.5),
             MaterialKind::Normal => MeshBasicNodeMaterial::normal(),
             MaterialKind::Line2 => MeshBasicNodeMaterial::line2(white),
+            MaterialKind::LineDashed => MeshBasicNodeMaterial::line_dashed(white),
         }
     }
 
@@ -1015,6 +1037,18 @@ mod tests {
                 geometry.set_positions(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
                 geometry.set_colors(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
                 geometry.geometry().attribute_descs()
+            }
+            MaterialKind::LineDashed => {
+                let mut geometry = crate::core::BufferGeometry::new();
+                geometry.set_attribute(
+                    "position",
+                    crate::core::BufferAttribute::new(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0], 3),
+                );
+                geometry.set_attribute(
+                    "lineDistance",
+                    crate::core::BufferAttribute::new(vec![0.0, 1.0], 1),
+                );
+                geometry.attribute_descs()
             }
             _ => Vec::new(),
         };

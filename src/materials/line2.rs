@@ -138,25 +138,28 @@ fn as_float(node: &NodeRef) -> NodeRef {
 
 /// The dashes of a `dashed` fat line (`_useDash`): the four values three's
 /// `mvpLine` and `alphaLine` read, each the material's `*Node` when it has
-/// one and its uniform otherwise.
+/// one and its uniform otherwise. `LineDashedNodeMaterial.setupVariants()`
+/// reads the same four ([`crate::materials::line_dashed`]).
 pub(crate) struct Dash {
     /// `material.dashScaleNode ? float( … ) : materialLineScale`.
-    scale: NodeRef,
+    pub(crate) scale: NodeRef,
     /// `material.offsetNode ? float( … ) : materialLineDashOffset`, which is
     /// the literal 0 while `dashOffset` is 0 (`MaterialNode.setup()`).
-    offset: NodeRef,
+    pub(crate) offset: NodeRef,
     /// `material.dashSizeNode ? float( … ) : materialLineDashSize`.
-    size: NodeRef,
+    pub(crate) size: NodeRef,
     /// `material.gapSizeNode ? float( … ) : materialLineGapSize`.
-    gap: NodeRef,
+    pub(crate) gap: NodeRef,
 }
 
 impl Dash {
     /// The material's dashes, or `None` when it is not `dashed`.
     pub(crate) fn of(material: &crate::materials::MeshBasicNodeMaterial) -> Option<Dash> {
-        if !material.dashed {
-            return None;
-        }
+        material.dashed.then(|| Dash::values(material))
+    }
+
+    /// The four values, whether or not the material is `dashed`.
+    pub(crate) fn values(material: &crate::materials::MeshBasicNodeMaterial) -> Dash {
         let or = |node: &Option<NodeRef>, uniform: fn() -> NodeRef| {
             node.as_ref().map_or_else(uniform, as_float)
         };
@@ -165,12 +168,12 @@ impl Dash {
             None if material.dash_offset != 0.0 => material_line_dash_offset(),
             None => float(0.0),
         };
-        Some(Dash {
+        Dash {
             scale: or(&material.dash_scale_node, material_line_scale),
             offset,
             size: or(&material.dash_size_node, material_line_dash_size),
             gap: or(&material.gap_size_node, material_line_gap_size),
-        })
+        }
     }
 }
 

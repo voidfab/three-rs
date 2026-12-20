@@ -7,6 +7,7 @@ pub mod environment;
 pub(crate) mod fields;
 pub mod lighting_model;
 pub(crate) mod line2;
+pub(crate) mod line_dashed;
 mod node_material;
 pub mod phong;
 pub mod physical;
@@ -236,6 +237,11 @@ pub enum MaterialKind {
     /// is set (`useSSS`), then runs the physical lobes. See
     /// `crate::materials::physical::Sss`.
     Sss,
+    /// `LineDashedNodeMaterial` — a bare `NodeMaterial` like
+    /// `LineBasicNodeMaterial` (the unlit flow), plus the `setupVariants()`
+    /// that cuts the one-pixel line into dashes by its `lineDistance`
+    /// attribute. See `crate::materials::line_dashed`.
+    LineDashed,
     /// `MeshMatcapNodeMaterial` — no lighting model (`lights` stays false):
     /// the unlit flow, whose `setupVariants()` multiplies the diffuse colour
     /// by the [`matcap`](MeshBasicNodeMaterial::matcap) read at `matcapUV`,
@@ -829,19 +835,24 @@ pub struct MeshBasicNodeMaterial {
     pub dash_size: f64,
     /// `LineDashedMaterial.gapSize` — `materialLineGapSize`. 1 by default.
     pub gap_size: f64,
-    /// `Line2NodeMaterial.dashOffset` — `materialLineDashOffset`. As in
+    /// `Line2NodeMaterial.dashOffset` (and `LineDashedNodeMaterial`'s) —
+    /// `materialLineDashOffset`. As in
     /// three, an offset of 0 when the program is built is the literal 0, not
     /// a uniform, so a line whose offset will move starts it away from 0 (or
     /// calls [`set_needs_update`](Self::set_needs_update) after the first
     /// change).
     pub dash_offset: f64,
-    /// `Line2NodeMaterial.dashScaleNode` — replaces `materialLineScale`.
+    /// `Line2NodeMaterial.dashScaleNode` (and `LineDashedNodeMaterial`'s) —
+    /// replaces `materialLineScale`.
     pub dash_scale_node: Option<NodeRef>,
-    /// `Line2NodeMaterial.offsetNode` — replaces `materialLineDashOffset`.
+    /// `Line2NodeMaterial.offsetNode` (and `LineDashedNodeMaterial`'s) —
+    /// replaces `materialLineDashOffset`.
     pub dash_offset_node: Option<NodeRef>,
-    /// `Line2NodeMaterial.dashSizeNode` — replaces `materialLineDashSize`.
+    /// `Line2NodeMaterial.dashSizeNode` (and `LineDashedNodeMaterial`'s) —
+    /// replaces `materialLineDashSize`.
     pub dash_size_node: Option<NodeRef>,
-    /// `Line2NodeMaterial.gapSizeNode` — replaces `materialLineGapSize`.
+    /// `Line2NodeMaterial.gapSizeNode` (and `LineDashedNodeMaterial`'s) —
+    /// replaces `materialLineGapSize`.
     pub gap_size_node: Option<NodeRef>,
     /// `Material.blendSrc` / `.blendDst` / `.blendEquation` and the three
     /// `*Alpha` overrides (`None` is Three's `null`), read only under
@@ -1317,6 +1328,28 @@ impl MeshBasicNodeMaterial {
             color,
             blending: Blending::No,
             alpha_to_coverage: true,
+            refraction_ratio: 0.0,
+            ..Self::default()
+        }
+    }
+
+    /// `new LineDashedNodeMaterial( { color } )` — a one-pixel line cut into
+    /// dashes.
+    ///
+    /// `setDefaultValues( new LineDashedMaterial() )`: `scale` 1, `dashSize`
+    /// 3, `gapSize` 1 (the shared material's own defaults, as
+    /// [`dash_scale`](Self::dash_scale), [`dash_size`](Self::dash_size) and
+    /// [`gap_size`](Self::gap_size)), and `dashOffset` 0. The dashes are
+    /// measured along the `lineDistance` attribute that
+    /// [`Line::compute_line_distances`](crate::objects::Line::compute_line_distances)
+    /// (or [`LineSegments`](crate::objects::LineSegments)') writes; a
+    /// geometry without it reads 0 everywhere and draws one long dash.
+    /// [`dashed`](Self::dashed) is the fat line's switch and is not read: this
+    /// material is always dashed.
+    pub fn line_dashed(color: Color) -> Self {
+        Self {
+            kind: MaterialKind::LineDashed,
+            color,
             refraction_ratio: 0.0,
             ..Self::default()
         }

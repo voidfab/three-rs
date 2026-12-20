@@ -1331,7 +1331,7 @@ fn setup_normal_flow(
 }
 
 /// The fragment flow of a kind with no lighting model of its own
-/// ([`Flow::Unlit`]): Basic, Sprite, Points and Line2.
+/// ([`Flow::Unlit`]): Basic, Sprite, Points, Line2 and LineDashed.
 #[inline(never)]
 fn setup_unlit_flow(
     material: &MeshBasicNodeMaterial,
@@ -1351,6 +1351,11 @@ fn setup_unlit_flow(
             None => mix(float(0.2), float(0.8), uv.y()).to(Type::Vec3),
         };
         fragment.push(diffuse_color().xyz().mul_assign(matcap_color.xyz()));
+    }
+    // `LineDashedNodeMaterial.setupVariants()`: the dash discard, by the
+    // scaled and offset `lineDistance` varying (TRS65).
+    if material.kind == MaterialKind::LineDashed {
+        fragment.extend(crate::materials::line_dashed::setup_variants(material));
     }
     // `setupAmbientOcclusion()` runs for every material without a
     // `fragmentNode`; only `MeshBasicNodeMaterial` (whose `lights` is true

@@ -9,12 +9,15 @@
 //! ("Objects of type THREE.LineLoop are not supported. Please use THREE.Line or
 //! THREE.LineSegments."), so there is nothing to port.
 //!
-//! `computeLineDistances()` is not ported either: its only consumer is
-//! `LineDashedMaterial` / `dashSize`, which no rung needs.
+//! `computeLineDistances()` is ported (TRS65): `LineDashedNodeMaterial`
+//! measures its dashes along the `lineDistance` attribute it writes, see
+//! [`Line::compute_line_distances`].
 
 use std::rc::Rc;
 
-use crate::core::{BufferGeometry, Intersection, Object3D, ObjectRef, Raycaster, TypedArray};
+use crate::core::{
+    BufferAttribute, BufferGeometry, Intersection, Object3D, ObjectRef, Raycaster, TypedArray,
+};
 use crate::materials::MeshBasicNodeMaterial;
 use crate::math::{Matrix4, Ray, Sphere, Vector3};
 use crate::objects::Payload;
@@ -182,6 +185,58 @@ impl Line {
         attribute.set_needs_update();
     }
 
+    /// `line.computeLineDistances()` — the length along the line from its
+    /// first vertex, one per vertex, as the `lineDistance` attribute
+    /// (`Float32BufferAttribute`, item size 1) that
+    /// [`MeshBasicNodeMaterial::line_dashed`] measures its dashes along.
+    ///
+    /// A `Line` (a strip) adds each vertex's distance from the one before;
+    /// a [`LineSegments`] walks its pairs, each segment starting where the
+    /// last one ended (the space between segments is not counted). Call it
+    /// again after the positions change. As in three, only a non-indexed
+    /// geometry is measured: an indexed one is left alone, with three's
+    /// warning on stderr. Does nothing for an object that is not a line.
+    pub fn compute_line_distances(object: &ObjectRef) {
+        let mut node = object.borrow_mut();
+        let Some(line) = node.payload.line_mut() else {
+            return;
+        };
+        let segments = line.is_line_segments;
+        if line.geometry.index.is_some() {
+            eprintln!(
+                "three-rs: {}.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.",
+                if segments { "LineSegments" } else { "Line" }
+            );
+            return;
+        }
+        let distances = {
+            let Some(position) = line.geometry.position() else {
+                return;
+            };
+            let count = position.count();
+            let mut distances = vec![0.0_f32; count];
+            if segments {
+                // `lineDistances[ i ] = ( i === 0 ) ? 0 : lineDistances[ i - 1 ]`
+                for i in (0..count.saturating_sub(1)).step_by(2) {
+                    let start = position.get_vector3(i);
+                    let end = position.get_vector3(i + 1);
+                    distances[i] = if i == 0 { 0.0 } else { distances[i - 1] };
+                    // a `Float32Array`: the sum is a double, stored as a float
+                    distances[i + 1] = (f64::from(distances[i]) + start.distance_to(&end)) as f32;
+                }
+            } else {
+                for i in 1..count {
+                    let start = position.get_vector3(i - 1);
+                    let end = position.get_vector3(i);
+                    distances[i] = (f64::from(distances[i - 1]) + start.distance_to(&end)) as f32;
+                }
+            }
+            distances
+        };
+        Rc::make_mut(&mut line.geometry)
+            .set_attribute("lineDistance", BufferAttribute::new(distances, 1));
+    }
+
     fn node(
         geometry: Rc<BufferGeometry>,
         material: MeshBasicNodeMaterial,
@@ -215,6 +270,12 @@ impl LineSegments {
     #[allow(clippy::new_ret_no_self)] // `new` mirrors three.js's constructor and returns a scene-graph `ObjectRef`, not `Self`; public API, not changing.
     pub fn new(geometry: Rc<BufferGeometry>, material: MeshBasicNodeMaterial) -> ObjectRef {
         Line::node(geometry, material, true)
+    }
+
+    /// `lineSegments.computeLineDistances()` — [`Line::compute_line_distances`],
+    /// which walks a `LineSegments`' vertices in pairs.
+    pub fn compute_line_distances(object: &ObjectRef) {
+        Line::compute_line_distances(object);
     }
 }
 
