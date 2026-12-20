@@ -1,0 +1,488 @@
+//! Not a port: the fork's own builder for heads-up chrome in one-pixel lines
+//! (TRS66). three.js has no such helper; every heads-up frame built on
+//! `LineDashedNodeMaterial` otherwise hand-builds the same few shapes
+//! (`examples/hairline_dashes.rs` does). Here they are data:
+//!
+//! - [`Piece::Ring`] and [`Piece::Arc`], strips (a [`Line`]) whose distances
+//!   run on round them, so a closed ring's dashes march all the way round;
+//! - [`Piece::Ticks`], a tick ring with optional longer majors, pointing out
+//!   or (a negative length) in;
+//! - [`Piece::Brackets`], arcs centred on evenly spaced angles;
+//! - [`Piece::Corners`], crop marks at a rectangle's four corners;
+//! - [`Piece::Grid`], a floor grid on `y = 0`;
+//! - [`Piece::Wire`], any line-pair geometry, indexed or not.
+//!
+//! [`HudChrome`] collects pieces with a [`Stroke`] each and builds them into
+//! one [`Group`] ([`Hud`]): every piece a `Line` or [`LineSegments`] whose
+//! `lineDistance` attribute `computeLineDistances()` wrote, drawn with
+//! `LineDashedNodeMaterial` for a dashed stroke or `LineBasicNodeMaterial`
+//! for a solid one. Pieces sit at the origin, rings and corners in the `xy`
+//! plane and the grid on the floor; a host places them by moving the parts or
+//! the group.
+//!
+//! Two of three's rules it stands on, kept as three has them:
+//! `computeLineDistances()` measures only a non-indexed geometry (three
+//! warns and leaves an indexed one undashed), so [`measured_line`] runs
+//! `BufferGeometry.toNonIndexed()` first; and a material built at
+//! `dashOffset = 0` takes the literal `0.0` in place of the offset uniform
+//! (`MaterialNode`), so the first move off zero builds the program once more.
+//! A part that will march starts its [`Stroke::offset`] off zero; after that
+//! [`Hud::set_dash_offset`] moves a uniform and rebuilds nothing.
+//!
+//! The ring and arc segment counts the shorthand methods use
+//! ([`RING_SEGMENTS`], [`ARC_SEGMENTS_PER_TURN`]) keep a one-pixel ring
+//! round at the sizes a frame draws; [`HudChrome::piece`] takes any count.
+
+use std::f64::consts::TAU;
+use std::rc::Rc;
+
+use crate::core::{BufferAttribute, BufferGeometry, ObjectRef};
+use crate::materials::MeshBasicNodeMaterial;
+use crate::math::Color;
+use crate::objects::{Group, Line, LineSegments};
+
+/// The segments [`HudChrome::ring`] gives a ring.
+pub const RING_SEGMENTS: usize = 192;
+
+/// The segments a full turn of arc gets from [`HudChrome::arc`] and
+/// [`HudChrome::brackets`]; a shorter arc gets its share, at least four.
+pub const ARC_SEGMENTS_PER_TURN: usize = 192;
+
+/// How a piece is drawn: its colour, and either solid or cut into dashes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stroke {
+    /// The line's colour.
+    pub color: Color,
+    /// `Some(( dashSize, gapSize ))` for a dashed stroke
+    /// (`LineDashedNodeMaterial`), `None` for a solid one
+    /// (`LineBasicNodeMaterial`).
+    pub dash: Option<(f64, f64)>,
+    /// `LineDashedMaterial.scale`: the distances' multiplier.
+    pub scale: f64,
+    /// `LineDashedMaterial.dashOffset`.
+    pub offset: f64,
+}
+
+impl Stroke {
+    /// A solid one-pixel line.
+    pub fn solid(color: Color) -> Self {
+        Self {
+            color,
+            dash: None,
+            scale: 1.0,
+            offset: 0.0,
+        }
+    }
+
+    /// A one-pixel line cut into `dash_size` dashes and `gap_size` gaps, at
+    /// three's default scale (1) and offset (0).
+    pub fn dashed(color: Color, dash_size: f64, gap_size: f64) -> Self {
+        Self {
+            dash: Some((dash_size, gap_size)),
+            ..Self::solid(color)
+        }
+    }
+
+    /// The same stroke with `dashOffset` set. Start a part that will march off
+    /// zero (see the module notes).
+    pub fn offset(self, offset: f64) -> Self {
+        Self { offset, ..self }
+    }
+
+    /// The same stroke with `scale` set.
+    pub fn scale(self, scale: f64) -> Self {
+        Self { scale, ..self }
+    }
+
+    /// The material for this stroke: `LineDashedNodeMaterial` with its four
+    /// values, or `LineBasicNodeMaterial`.
+    pub fn material(&self) -> MeshBasicNodeMaterial {
+        match self.dash {
+            Some((dash_size, gap_size)) => {
+                let mut material = MeshBasicNodeMaterial::line_dashed(self.color);
+                material.dash_size = dash_size;
+                material.gap_size = gap_size;
+                material.dash_scale = self.scale;
+                material.dash_offset = self.offset;
+                material
+            }
+            None => MeshBasicNodeMaterial::line(self.color),
+        }
+    }
+}
+
+/// One shape of heads-up chrome, as data. Angles are radians, counter-clockwise
+/// from `+x`; sizes are world units.
+#[derive(Clone)]
+pub enum Piece {
+    /// A closed circle of `radius` in the `xy` plane, `segments` chords.
+    Ring { radius: f64, segments: usize },
+    /// An arc of `radius` from `start` through `sweep` (its sign is its
+    /// direction), `segments` chords.
+    Arc {
+        radius: f64,
+        start: f64,
+        sweep: f64,
+        segments: usize,
+    },
+    /// `count` radial ticks round a circle of `radius`, the first at angle 0,
+    /// each `length` long (negative: pointing in), every `major_every`-th
+    /// (from the first; 0 for none) `major_length` long.
+    Ticks {
+        radius: f64,
+        count: usize,
+        length: f64,
+        major_every: usize,
+        major_length: f64,
+    },
+    /// `count` arcs of `radius`, each `sweep` wide, centred on `start` and on
+    /// every `1 / count` turn after it, `segments` chords each.
+    Brackets {
+        radius: f64,
+        count: usize,
+        start: f64,
+        sweep: f64,
+        segments: usize,
+    },
+    /// Crop marks at the four corners of a `width` by `height` rectangle
+    /// centred on the origin: from each corner, one mark `length` long along
+    /// each edge, into the frame.
+    Corners {
+        width: f64,
+        height: f64,
+        length: f64,
+    },
+    /// A `width` (along `x`) by `depth` (along `z`) floor on `y = 0`, centred:
+    /// `columns + 1` lines running away from the near edge (`+z`), then
+    /// `rows + 1` lines across.
+    Grid {
+        width: f64,
+        depth: f64,
+        columns: usize,
+        rows: usize,
+    },
+    /// Any geometry whose positions pair into segments, indexed or not.
+    Wire(Rc<BufferGeometry>),
+}
+
+fn on_circle(radius: f64, angle: f64) -> [f32; 3] {
+    [
+        (radius * angle.cos()) as f32,
+        (radius * angle.sin()) as f32,
+        0.0,
+    ]
+}
+
+fn arc_points(radius: f64, start: f64, sweep: f64, segments: usize) -> Vec<[f32; 3]> {
+    let segments = segments.max(1);
+    (0..=segments)
+        .map(|i| on_circle(radius, start + sweep * i as f64 / segments as f64))
+        .collect()
+}
+
+/// The chords a `sweep` gets at [`ARC_SEGMENTS_PER_TURN`], at least four.
+fn arc_segments(sweep: f64) -> usize {
+    ((sweep.abs() / TAU * ARC_SEGMENTS_PER_TURN as f64).ceil() as usize).max(4)
+}
+
+fn positions(geometry: &BufferGeometry) -> Vec<[f32; 3]> {
+    geometry.position().map_or_else(Vec::new, |position| {
+        (0..position.count())
+            .map(|i| {
+                let v = position.get_vector3(i);
+                [v.x as f32, v.y as f32, v.z as f32]
+            })
+            .collect()
+    })
+}
+
+impl Piece {
+    /// Whether the piece is one strip (a [`Line`]) rather than pairs (a
+    /// [`LineSegments`]).
+    pub fn is_strip(&self) -> bool {
+        matches!(self, Self::Ring { .. } | Self::Arc { .. })
+    }
+
+    /// The piece's vertices: a strip's in order, or two per segment. A wire's
+    /// are its positions read through its index, if it has one.
+    pub fn points(&self) -> Vec<[f32; 3]> {
+        match self {
+            Self::Ring { radius, segments } => {
+                let segments = (*segments).max(3);
+                let mut points = arc_points(*radius, 0.0, TAU, segments);
+                // closed exactly: the last vertex is the first, not cos(TAU)'s rounding
+                points[segments] = points[0];
+                points
+            }
+            Self::Arc {
+                radius,
+                start,
+                sweep,
+                segments,
+            } => arc_points(*radius, *start, *sweep, *segments),
+            Self::Ticks {
+                radius,
+                count,
+                length,
+                major_every,
+                major_length,
+            } => (0..*count)
+                .flat_map(|i| {
+                    let angle = TAU * i as f64 / *count as f64;
+                    let major = *major_every > 0 && i % major_every == 0;
+                    let reach = if major { *major_length } else { *length };
+                    [on_circle(*radius, angle), on_circle(radius + reach, angle)]
+                })
+                .collect(),
+            Self::Brackets {
+                radius,
+                count,
+                start,
+                sweep,
+                segments,
+            } => (0..*count)
+                .flat_map(|k| {
+                    let centre = start + TAU * k as f64 / *count as f64;
+                    let arc = arc_points(*radius, centre - sweep / 2.0, *sweep, *segments);
+                    arc.windows(2)
+                        .flat_map(|w| [w[0], w[1]])
+                        .collect::<Vec<_>>()
+                })
+                .collect(),
+            Self::Corners {
+                width,
+                height,
+                length,
+            } => {
+                let (hw, hh) = (width / 2.0, height / 2.0);
+                [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                    .into_iter()
+                    .flat_map(|(sx, sy): (f64, f64)| {
+                        let corner = [(sx * hw) as f32, (sy * hh) as f32, 0.0];
+                        let along_x = [(sx * (hw - length)) as f32, corner[1], 0.0];
+                        let along_y = [corner[0], (sy * (hh - length)) as f32, 0.0];
+                        [corner, along_x, corner, along_y]
+                    })
+                    .collect()
+            }
+            Self::Grid {
+                width,
+                depth,
+                columns,
+                rows,
+            } => {
+                let (hw, hd) = (width / 2.0, depth / 2.0);
+                let (columns, rows) = ((*columns).max(1), (*rows).max(1));
+                let away = (0..=columns).flat_map(|i| {
+                    let x = (-hw + width * i as f64 / columns as f64) as f32;
+                    [[x, 0.0, hd as f32], [x, 0.0, -hd as f32]]
+                });
+                let across = (0..=rows).flat_map(|k| {
+                    let z = (hd - depth * k as f64 / rows as f64) as f32;
+                    [[-hw as f32, 0.0, z], [hw as f32, 0.0, z]]
+                });
+                away.chain(across).collect()
+            }
+            Self::Wire(geometry) => positions(&geometry.to_non_indexed()),
+        }
+    }
+
+    /// The piece as a non-indexed line geometry with its `position`
+    /// attribute (a wire keeps its other attributes, read through its index).
+    pub fn geometry(&self) -> BufferGeometry {
+        if let Self::Wire(geometry) = self {
+            return geometry.to_non_indexed();
+        }
+        let mut geometry = BufferGeometry::new();
+        geometry.set_attribute("position", BufferAttribute::new(self.points().concat(), 3));
+        geometry
+    }
+}
+
+/// A line object for `geometry` drawn with `material`, measured: the geometry
+/// is de-indexed by `toNonIndexed()` if it is indexed, then
+/// `computeLineDistances()` writes its `lineDistance` attribute. `segments`
+/// picks a [`LineSegments`] (pairs) over a [`Line`] (one strip).
+pub fn measured_line(
+    geometry: &BufferGeometry,
+    material: MeshBasicNodeMaterial,
+    segments: bool,
+) -> ObjectRef {
+    let geometry = Rc::new(geometry.to_non_indexed());
+    let line = if segments {
+        LineSegments::new(geometry, material)
+    } else {
+        Line::new(geometry, material)
+    };
+    Line::compute_line_distances(&line);
+    line
+}
+
+/// Heads-up chrome as a list of pieces, each with its stroke; [`build`]
+/// makes the lines.
+///
+/// [`build`]: HudChrome::build
+#[derive(Clone, Default)]
+pub struct HudChrome {
+    parts: Vec<(Piece, Stroke)>,
+}
+
+impl HudChrome {
+    /// No pieces yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds any piece.
+    pub fn piece(mut self, piece: Piece, stroke: Stroke) -> Self {
+        self.parts.push((piece, stroke));
+        self
+    }
+
+    /// A closed ring of `radius`, [`RING_SEGMENTS`] chords.
+    pub fn ring(self, radius: f64, stroke: Stroke) -> Self {
+        self.piece(
+            Piece::Ring {
+                radius,
+                segments: RING_SEGMENTS,
+            },
+            stroke,
+        )
+    }
+
+    /// An arc of `radius` from `start` through `sweep`.
+    pub fn arc(self, radius: f64, start: f64, sweep: f64, stroke: Stroke) -> Self {
+        self.piece(
+            Piece::Arc {
+                radius,
+                start,
+                sweep,
+                segments: arc_segments(sweep),
+            },
+            stroke,
+        )
+    }
+
+    /// `count` ticks `length` long round `radius`, no majors.
+    pub fn ticks(self, radius: f64, count: usize, length: f64, stroke: Stroke) -> Self {
+        self.piece(
+            Piece::Ticks {
+                radius,
+                count,
+                length,
+                major_every: 0,
+                major_length: length,
+            },
+            stroke,
+        )
+    }
+
+    /// `count` bracket arcs of `radius`, `sweep` wide, centred on `start` and
+    /// every `1 / count` turn after it.
+    pub fn brackets(
+        self,
+        radius: f64,
+        count: usize,
+        start: f64,
+        sweep: f64,
+        stroke: Stroke,
+    ) -> Self {
+        self.piece(
+            Piece::Brackets {
+                radius,
+                count,
+                start,
+                sweep,
+                segments: arc_segments(sweep),
+            },
+            stroke,
+        )
+    }
+
+    /// Crop marks `length` long at the corners of a `width` by `height` frame.
+    pub fn corners(self, width: f64, height: f64, length: f64, stroke: Stroke) -> Self {
+        self.piece(
+            Piece::Corners {
+                width,
+                height,
+                length,
+            },
+            stroke,
+        )
+    }
+
+    /// A `width` by `depth` floor grid of `columns` by `rows` cells.
+    pub fn grid(self, width: f64, depth: f64, columns: usize, rows: usize, stroke: Stroke) -> Self {
+        self.piece(
+            Piece::Grid {
+                width,
+                depth,
+                columns,
+                rows,
+            },
+            stroke,
+        )
+    }
+
+    /// Any line-pair geometry (an edges or wireframe geometry, or a host's own
+    /// indexed one).
+    pub fn wire(self, geometry: BufferGeometry, stroke: Stroke) -> Self {
+        self.piece(Piece::Wire(Rc::new(geometry)), stroke)
+    }
+
+    /// The pieces and their strokes, in the order added.
+    pub fn parts(&self) -> &[(Piece, Stroke)] {
+        &self.parts
+    }
+
+    /// The chrome as lines, each stroke as given.
+    pub fn build(&self) -> Hud {
+        self.build_with(true)
+    }
+
+    /// The chrome as lines, dashed strokes dashed (`dashed`) or every stroke
+    /// solid: the same lines, distances and colours, for a host that times
+    /// what the dashes cost.
+    pub fn build_with(&self, dashed: bool) -> Hud {
+        let group = Group::new();
+        let parts = self
+            .parts
+            .iter()
+            .map(|(piece, stroke)| {
+                let material = if dashed {
+                    stroke.material()
+                } else {
+                    Stroke::solid(stroke.color).material()
+                };
+                let line = measured_line(&piece.geometry(), material, !piece.is_strip());
+                group.add(&line);
+                line
+            })
+            .collect();
+        Hud { group, parts }
+    }
+}
+
+/// Built heads-up chrome: one group holding a line per piece.
+pub struct Hud {
+    /// The group to add to a scene; move it to place the whole frame.
+    pub group: ObjectRef,
+    /// The lines, one per piece in the order added; move one to place it.
+    pub parts: Vec<ObjectRef>,
+}
+
+impl Hud {
+    /// Sets part `part`'s `dashOffset`, marching its dashes; a solid part has
+    /// none and is left as built. Once the offset is off zero this moves a
+    /// uniform and builds no program.
+    pub fn set_dash_offset(&self, part: usize, offset: f64) {
+        let Some(line) = self.parts.get(part) else {
+            return;
+        };
+        if let Some(material) = line.borrow_mut().payload.material_mut() {
+            if material.kind == crate::materials::MaterialKind::LineDashed {
+                material.dash_offset = offset;
+            }
+        }
+    }
+}

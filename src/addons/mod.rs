@@ -15,6 +15,12 @@
 //! example included by path cannot reach a crate that depends on this one. The
 //! `three-rs-controls` workspace crate is a different addon — a map camera
 //! over a ground, not a port of anything in three.js — and stays where it is.
+//!
+//! [`hud_chrome`] is not a port either: the fork's own builder for heads-up
+//! chrome in one-pixel lines (rings, ticks, brackets, crop marks, a floor
+//! grid) over `LineDashedNodeMaterial` (TRS66). It lives here for the same
+//! harness reason: the fork's `hud_chrome` scene, included by path into the
+//! pages crate, builds its frame with it.
 
 pub mod bitonic_sort;
 pub mod buffer_geometry_utils;
@@ -30,6 +36,7 @@ pub mod generators;
 pub mod geometry_utils;
 pub mod grounded_skybox;
 pub mod helpers;
+pub mod hud_chrome;
 pub mod improved_noise;
 pub mod lighting;
 pub mod lights;

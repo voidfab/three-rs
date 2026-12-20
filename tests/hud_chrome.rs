@@ -112,7 +112,11 @@ fn a_ring_is_a_closed_strip_on_its_radius() {
     assert!(piece.is_strip());
     let points = piece.points();
     assert_eq!(points.len(), 97, "segments + 1 points");
-    assert_eq!(points.first(), points.last(), "closed: it ends where it began");
+    assert_eq!(
+        points.first(),
+        points.last(),
+        "closed: it ends where it began"
+    );
     for p in &points {
         assert!((radius(p) - 1.9).abs() < EPS, "{p:?}");
         assert_eq!(p[2], 0.0);
@@ -151,13 +155,25 @@ fn ticks_run_radially_and_the_majors_are_longer() {
     assert!(!piece.is_strip());
     let points = piece.points();
     assert_eq!(points.len(), 120, "a pair per tick");
-    for (i, pair) in points.chunks_exact(2).enumerate() {
+    for (i, pair) in points.as_chunks::<2>().0.iter().enumerate() {
         let want = TAU * i as f64 / 60.0;
-        assert!(turn(want, angle(&pair[0])).abs() < 1e-5, "tick {i} sits at its angle");
-        assert!(turn(want, angle(&pair[1])).abs() < 1e-5, "tick {i} is radial");
-        assert!((radius(&pair[0]) - 1.5).abs() < EPS, "tick {i} starts on the radius");
+        assert!(
+            turn(want, angle(&pair[0])).abs() < 1e-5,
+            "tick {i} sits at its angle"
+        );
+        assert!(
+            turn(want, angle(&pair[1])).abs() < 1e-5,
+            "tick {i} is radial"
+        );
+        assert!(
+            (radius(&pair[0]) - 1.5).abs() < EPS,
+            "tick {i} starts on the radius"
+        );
         let long = if i % 5 == 0 { 0.2 } else { 0.08 };
-        assert!((radius(&pair[1]) - (1.5 + long)).abs() < EPS, "tick {i}'s length");
+        assert!(
+            (radius(&pair[1]) - (1.5 + long)).abs() < EPS,
+            "tick {i}'s length"
+        );
     }
     // a negative length points the ticks inward
     let inward = Piece::Ticks {
@@ -168,7 +184,7 @@ fn ticks_run_radially_and_the_majors_are_longer() {
         major_length: 0.0,
     }
     .points();
-    for pair in inward.chunks_exact(2) {
+    for pair in inward.as_chunks::<2>().0.iter() {
         assert!((radius(&pair[1]) - 1.4).abs() < EPS);
     }
 }
@@ -186,14 +202,20 @@ fn brackets_are_centred_on_their_angles_and_carry_their_sweep() {
     assert!(!piece.is_strip());
     let points = piece.points();
     assert_eq!(points.len(), 4 * 12 * 2, "each arc's segments as pairs");
-    for (k, arc) in points.chunks_exact(24).enumerate() {
+    for (k, arc) in points.as_chunks::<24>().0.iter().enumerate() {
         let centre = 0.25 * PI + TAU * k as f64 / 4.0;
         let first = angle(&arc[0]);
         let last = angle(&arc[23]);
-        assert!(turn(centre - sweep / 2.0, first).abs() < 1e-5, "bracket {k} begins");
-        assert!(turn(centre + sweep / 2.0, last).abs() < 1e-5, "bracket {k} ends");
+        assert!(
+            turn(centre - sweep / 2.0, first).abs() < 1e-5,
+            "bracket {k} begins"
+        );
+        assert!(
+            turn(centre + sweep / 2.0, last).abs() < 1e-5,
+            "bracket {k} ends"
+        );
         // the pairs join end to start: one arc, drawn as segments
-        for pair in arc.chunks_exact(2).collect::<Vec<_>>().windows(2) {
+        for pair in arc.as_chunks::<2>().0.windows(2) {
             assert_eq!(pair[0][1], pair[1][0]);
         }
         for p in arc {
@@ -213,15 +235,24 @@ fn corners_mark_the_frame_at_its_four_corners() {
     let points = piece.points();
     assert_eq!(points.len(), 16, "two marks a corner");
     let mut corners_seen = 0;
-    for pair in points.chunks_exact(2) {
+    for pair in points.as_chunks::<2>().0.iter() {
         let [a, b] = [pair[0], pair[1]];
         // each mark starts at a corner of the frame and runs along one edge into it
-        assert!((f64::from(a[0]).abs() - 1.2).abs() < EPS && (f64::from(a[1]).abs() - 0.8).abs() < EPS, "{a:?}");
+        assert!(
+            (f64::from(a[0]).abs() - 1.2).abs() < EPS && (f64::from(a[1]).abs() - 0.8).abs() < EPS,
+            "{a:?}"
+        );
         assert!((length(&a, &b) - 0.3).abs() < EPS);
         let along_x = a[1] == b[1];
         let along_y = a[0] == b[0];
-        assert!(along_x != along_y, "a mark runs along one edge: {a:?} {b:?}");
-        assert!(f64::from(b[0]).abs() <= 1.2 + EPS && f64::from(b[1]).abs() <= 0.8 + EPS, "inside: {b:?}");
+        assert!(
+            along_x != along_y,
+            "a mark runs along one edge: {a:?} {b:?}"
+        );
+        assert!(
+            f64::from(b[0]).abs() <= 1.2 + EPS && f64::from(b[1]).abs() <= 0.8 + EPS,
+            "inside: {b:?}"
+        );
         corners_seen += 1;
     }
     assert_eq!(corners_seen, 8);
@@ -237,14 +268,18 @@ fn the_grid_lies_on_the_floor_with_its_lines() {
     };
     assert!(!piece.is_strip());
     let points = piece.points();
-    assert_eq!(points.len(), 2 * (7 + 5), "columns + 1 lines away, rows + 1 across");
+    assert_eq!(
+        points.len(),
+        2 * (7 + 5),
+        "columns + 1 lines away, rows + 1 across"
+    );
     for p in &points {
         assert_eq!(p[1], 0.0, "on the y = 0 floor");
         assert!(f64::from(p[0]).abs() <= 6.0 + EPS && f64::from(p[2]).abs() <= 4.0 + EPS);
     }
     // the lines running away start at the near edge (+z), so their dashes run off from the viewer
     let away = &points[..14];
-    for pair in away.chunks_exact(2) {
+    for pair in away.as_chunks::<2>().0.iter() {
         assert_eq!(pair[0][0], pair[1][0]);
         assert!(pair[0][2] > pair[1][2]);
     }
@@ -255,12 +290,25 @@ fn the_built_chrome_is_a_group_of_measured_lines() {
     let hud = HudChrome::new()
         .ring(1.9, Stroke::dashed(cyan(), 0.16, 0.1).offset(0.05))
         .ticks(1.5, 36, 0.08, Stroke::solid(Color::from_hex(0xe8e4dc)))
-        .brackets(1.25, 4, 0.25 * PI, 50f64.to_radians(), Stroke::dashed(cyan(), 0.09, 0.05))
+        .brackets(
+            1.25,
+            4,
+            0.25 * PI,
+            50f64.to_radians(),
+            Stroke::dashed(cyan(), 0.09, 0.05),
+        )
         .build();
     assert_eq!(hud.parts.len(), 3);
-    assert_eq!(hud.group.children().len(), 3, "every part is the group's child");
+    assert_eq!(
+        hud.group.children().len(),
+        3,
+        "every part is the group's child"
+    );
     for (part, child) in hud.parts.iter().zip(hud.group.children()) {
-        assert!(ObjectRef::ptr_eq(part, &child), "in the order they were added");
+        assert!(
+            ObjectRef::ptr_eq(part, &child),
+            "in the order they were added"
+        );
     }
 
     // the ring: a strip (a Line), its distances running on round it to its perimeter
@@ -274,21 +322,27 @@ fn the_built_chrome_is_a_group_of_measured_lines() {
     assert!((f64::from(*distances.last().unwrap()) - perimeter).abs() < 1e-4);
     let ring = material(&hud.parts[0]);
     assert_eq!(ring.kind, MaterialKind::LineDashed);
-    assert_eq!((ring.dash_size, ring.gap_size, ring.dash_offset), (0.16, 0.1, 0.05));
+    assert_eq!(
+        (ring.dash_size, ring.gap_size, ring.dash_offset),
+        (0.16, 0.1, 0.05)
+    );
     assert_eq!(ring.color, cyan());
 
     // the ticks: solid, so LineBasicNodeMaterial, still measured (a host may dash it later)
     let (_, distances, segments, _) = measured(&hud.parts[1]);
     assert!(segments);
     assert!(distances.is_some());
-    assert_eq!(material(&hud.parts[1]).kind, MeshBasicNodeMaterial::line(cyan()).kind);
+    assert_eq!(
+        material(&hud.parts[1]).kind,
+        MeshBasicNodeMaterial::line(cyan()).kind
+    );
 
     // the brackets: LineSegments, each pair carrying on from where the last one ended
     let (points, distances, segments, _) = measured(&hud.parts[2]);
     assert!(segments);
     let distances = distances.unwrap();
     let mut run = 0.0_f64;
-    for (i, pair) in points.chunks_exact(2).enumerate() {
+    for (i, pair) in points.as_chunks::<2>().0.iter().enumerate() {
         assert!((f64::from(distances[2 * i]) - run).abs() < 1e-4);
         run += length(&pair[0], &pair[1]);
         assert!((f64::from(distances[2 * i + 1]) - run).abs() < 1e-4);
@@ -320,7 +374,10 @@ fn an_indexed_wire_is_de_indexed_before_it_is_measured() {
         MeshBasicNodeMaterial::line_dashed(cyan()),
     );
     LineSegments::compute_line_distances(&plain);
-    assert!(measured(&plain).1.is_none(), "three's warning, no distances");
+    assert!(
+        measured(&plain).1.is_none(),
+        "three's warning, no distances"
+    );
 
     // the builder's wire goes through toNonIndexed() first, so it dashes
     let hud = HudChrome::new()
@@ -332,7 +389,7 @@ fn an_indexed_wire_is_de_indexed_before_it_is_measured() {
     let distances = distances.expect("measured once de-indexed");
     assert_eq!(distances.len(), 24);
     // twelve unit edges, carried on from one to the next
-    for (i, pair) in distances.chunks_exact(2).enumerate() {
+    for (i, pair) in distances.as_chunks::<2>().0.iter().enumerate() {
         assert!((f64::from(pair[0]) - i as f64).abs() < 1e-5);
         assert!((f64::from(pair[1]) - (i + 1) as f64).abs() < 1e-5);
     }
