@@ -24,7 +24,7 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Five pages are not three.js pages, and carry their own names:
+//! Six pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
 //! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
@@ -34,7 +34,10 @@
 //! with or without the map, for a host's cost row), and
 //! `glass_panes_overlap`, two transmissive panes, the far one's back face
 //! seen through the near one ([`glass_panes_overlap`] builds it with or
-//! without three's double pass).
+//! without three's double pass), and `msaa_pass_panels`, thin cards turning
+//! in a room through a 4× MSAA scene pass on a renderer without `antialias`,
+//! with SSAO contact shadow ([`msaa_pass_panels`] builds it at any scene
+//! sample count, for a host's cost row).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -240,6 +243,22 @@ pub fn glass_panes_overlap(double_pass: bool) -> Box<dyn Page> {
     })
 }
 
+/// `msaa_pass_panels` with its scene pass at `options.samples =
+/// scene_samples` (4 is the page's, as [`build`] gives it; 0
+/// single-sampled): the same graph, for a host that times what the per-pass
+/// MSAA costs a frame (TRS63).
+pub fn msaa_pass_panels(scene_samples: u32) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "msaa_pass_panels",
+        app: msaa_pass_panels::init_with(scene_samples),
+        animate: msaa_pass_panels::animate,
+        resize: msaa_pass_panels::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(msaa_pass_panels),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -346,6 +365,10 @@ pages! {
     // turning so its back face shows through the near one (TRS62, upstream
     // #329 / PR #389, RenderList.transparentDoublePass).
     glass_panes_overlap, "../../examples/glass_panes_overlap.rs", false;
+    // Not a three.js page: thin panels turning in a room, drawn through a scene
+    // pass at its own options.samples = 4 on a renderer without antialias, with
+    // SSAO contact shadow (TRS63, upstream #327 / PR #390, per-pass MSAA).
+    msaa_pass_panels, "../../examples/msaa_pass_panels.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -362,7 +385,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 94);
+        assert_eq!(NAMES.len(), 95);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -653,6 +676,28 @@ mod tests {
         };
         assert_eq!(single(&app), [false, false]);
         assert_eq!(single(&glass_panes_overlap::init_with(false)), [true, true]);
+    }
+
+    /// msaa_pass_panels draws its scene pass at its own sample count on a
+    /// renderer without `antialias` (its depth attachment multisampled with
+    /// it), while the pre-pass inherits the renderer's 0 (TRS63, per-pass
+    /// MSAA from upstream PR #390); [`msaa_pass_panels`]'s variant at 0 is
+    /// single-sampled throughout.
+    #[test]
+    fn the_panels_scene_pass_takes_its_own_sample_count() {
+        three_rs::testing::pin_time(Some(0.0));
+        for samples in [msaa_pass_panels::SCENE_SAMPLES, 0] {
+            let mut app = msaa_pass_panels::init_with(samples);
+            msaa_pass_panels::animate(&mut app);
+            assert_eq!(app.renderer.samples(), 0);
+            // The depth attachment's binding flag is the target's count > 1.
+            assert_eq!(
+                app.scene_pass.depth_texture().is_multisample(),
+                samples == 4
+            );
+            assert!(!app.pre_pass.depth_texture().is_multisample());
+        }
+        three_rs::testing::pin_time(None);
     }
 
     /// gltf_pointer_dusk's night is the file's: at 4 s three's own
