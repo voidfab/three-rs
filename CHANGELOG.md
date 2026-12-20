@@ -8,6 +8,13 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`basic_env_glass`** (TRS61), the fork's own scene in the pages crate:
+  two see-through panes of glass, one flat and one curved like a control
+  screen, swaying in front of a glowing orb, each a Basic material
+  reflecting a studio room drawn texel by texel in the page (no
+  third-party image) through its `env_map`. Three.js has no page for it.
+  `three_rs_pages::basic_env_glass(env_map)` builds it with or without the
+  map, for a host that times what the reflection costs.
 - **`Renderer::canvas_view()`** (TRS60): a view of the finished canvas
   texture, for a host that samples the frame in a pass of its own (a post
   look over it) instead of having `Renderer::present()` blit it into a
@@ -1170,6 +1177,17 @@ have their own sections after the release they ship with. The format follows [Ke
   suffixes.
 
 ### Fixed
+
+- **Basic environment reflections** (#328; ported from upstream
+  oneilltomhq/three-rs PR #388 by Kay0k1, MIT, in TRS61) use the geometry
+  normal adjusted for the material's side, as
+  `MeshBasicNodeMaterial.setupNormal()` does. Normal and bump maps, their
+  scales, `normal_node` and `flat_shading` have no effect on the
+  reflection, and Basic's field table no longer reads them.
+  `materials::fields` holds both WGSL stages to three's dump
+  (`tools/dump-pages/basic_env_normal.html`, from the PR) and
+  `tests/renderer_basic_env_normal.rs` draws it: with a normal map every
+  pixel equals the frame without, front and back.
 
 - **`Object3D.rotation` and `Object3D.quaternion` kept in step** (TRS56), as
   three's `Euler` and `Quaternion` `onChange` callbacks keep them: a direct
