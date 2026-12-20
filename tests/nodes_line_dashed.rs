@@ -50,7 +50,9 @@ fn program(dash_offset: f64) -> NodeProgram {
     material.gap_size = 0.25;
     material.dash_offset = dash_offset;
     let line = Line::new(
-        geometry(vec![-3.5, 1.6, 0.0, -1.1, 1.6, 0.0, 1.3, 1.6, 0.0, 3.5, 1.6, 0.0]),
+        geometry(vec![
+            -3.5, 1.6, 0.0, -1.1, 1.6, 0.0, 1.3, 1.6, 0.0, 3.5, 1.6, 0.0,
+        ]),
         material.clone(),
     );
     Line::compute_line_distances(&line);
@@ -207,7 +209,11 @@ fn a_zero_offset_is_the_literal() {
 
 fn distances(object: &three_rs::ObjectRef) -> Option<Vec<f64>> {
     let node = object.borrow();
-    let attribute = node.payload.line()?.geometry.get_attribute("lineDistance")?;
+    let attribute = node
+        .payload
+        .line()?
+        .geometry
+        .get_attribute("lineDistance")?;
     assert_eq!(attribute.item_size, 1);
     Some((0..attribute.count()).map(|i| attribute.get_x(i)).collect())
 }
@@ -226,7 +232,9 @@ fn assert_close(got: Option<Vec<f64>>, want: &[f64]) {
 #[test]
 fn line_distances_run_on_across_the_joins() {
     let strip = Line::new(
-        geometry(vec![-3.5, 0.0, 0.0, -1.1, 0.0, 0.0, 1.3, 0.0, 0.0, 1.3, 3.0, 4.0]),
+        geometry(vec![
+            -3.5, 0.0, 0.0, -1.1, 0.0, 0.0, 1.3, 0.0, 0.0, 1.3, 3.0, 4.0,
+        ]),
         MeshBasicNodeMaterial::line_dashed(Color::from_hex(0xffffff)),
     );
     Line::compute_line_distances(&strip);

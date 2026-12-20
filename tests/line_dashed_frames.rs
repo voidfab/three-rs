@@ -102,9 +102,7 @@ fn render() -> Vec<u8> {
 
     let y = ROWS[0].y as f32;
     let strip = Line::new(
-        geometry(vec![
-            -3.5, y, 0.0, -1.1, y, 0.0, 1.3, y, 0.0, 3.5, y, 0.0,
-        ]),
+        geometry(vec![-3.5, y, 0.0, -1.1, y, 0.0, 1.3, y, 0.0, 3.5, y, 0.0]),
         dashed(0xff8040, &ROWS[0]),
     );
     Line::compute_line_distances(&strip);

@@ -1048,6 +1048,10 @@ mod tests {
                     "lineDistance",
                     crate::core::BufferAttribute::new(vec![0.0, 1.0], 1),
                 );
+                geometry.set_attribute(
+                    "color",
+                    crate::core::BufferAttribute::new(vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 3),
+                );
                 geometry.attribute_descs()
             }
             _ => Vec::new(),
