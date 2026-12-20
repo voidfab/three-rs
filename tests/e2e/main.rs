@@ -7406,15 +7406,18 @@ fn webgl_loader_texture_ultrahdr() {
 
 /// `DamagedHelmetGpuInstancing.gltf`: 64 helmets on an 8 x 8 grid from one
 /// node's `EXT_mesh_gpu_instancing`, one `InstancedMesh`, over the
-/// `royal_esplanade` UltraHDR sky and environment under ACES, under WebGL's
-/// raster convention (968 before it, TRS46). The sky matches three's WebGL
-/// frame; the normal-mapped, image-lit helmets do not. Three's own
-/// `WebGPURenderer` on the same scene misses the reference by 591 and three's
-/// WebGL frame by 509, and the port misses that WebGPU frame by 327
-/// (`tools/dump-pages/gltf_instancing_webgpu.html`, TRS48): most of the gap is
-/// how WebGL and WebGPU draw the helmets. Run by name for the frame.
+/// `royal_esplanade` UltraHDR sky and environment under ACES, 4x
+/// multisampled, under WebGL's raster convention and output (TRS58; 968
+/// before the raster, TRS46, and 584 before the output, TRS48). Three's own
+/// `WebGPURenderer` misses the reference by 591: it tone maps after the
+/// resolve, `WebGLRenderer` per sample (`Renderer::set_webgl_output`). The
+/// helmets' normal maps lean as three's do once the instanced mesh keeps the
+/// `normalScale` three's loader flips twice (`tests/gltf_normal_scale.rs`).
 #[test]
-#[ignore = "fails its reference by 584 of 100000 on Metal, all of it on the image-lit helmets; three's own WebGPURenderer misses it by 591"]
+#[cfg_attr(
+    not(target_os = "macos"),
+    ignore = "a WebGL page, calibrated on Metal only (rung0/METAL-WEBGL.md)"
+)]
 fn webgl_loader_gltf_instancing() {
     webgl_rung!(webgl_loader_gltf_instancing);
 }

@@ -475,12 +475,10 @@ existing rung, row or limit changes.
 - **What it cannot hold yet.** The port draws as three's `WebGPURenderer`
   does, and a WebGL page is graded against `WebGLRenderer`'s frame; where the
   two still differ the rung fails and is `#[ignore]`d with its count, run by
-  name for its frame, until the port draws the difference.
-  `webgl_loader_gltf_instancing` is 584 off (TRS48), all on its normal-mapped,
-  image-lit helmets; three's own `WebGPURenderer` drawing the same scene
-  (`tools/dump-pages/gltf_instancing_webgpu.html`) misses the reference by
-  591 and three's WebGL frame by 509, and the port misses that WebGPU frame
-  by 327, so most of the gap is how the two of three's renderers draw it.
+  name for its frame, until the port draws the difference. None is ignored
+  since TRS58: `webgl_loader_gltf_instancing` (584 at TRS48) is 3 of 100000
+  under WebGL's output, where three's own `WebGPURenderer` drawing the same
+  scene misses the reference by 591.
 
 ## What keeps a pass honest
 

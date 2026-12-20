@@ -1162,9 +1162,21 @@ have their own sections after the release they ship with. The format follows [Ke
   other way. ANGLE corrects `dFdy` the same way on the flipped canvas it
   draws on Metal. `tests/renderer_webgl_derivatives.rs` holds three quads with
   a tilted normal map under `MeshNormalMaterial` to three's frame drawn both
-  ways. This was the port's own part of `webgl_loader_gltf_instancing`'s
-  gap (228 of 100000 off both of three's frames with antialias off, 2 with
-  the normal maps removed).
+  ways (RED 85522 pixels at three's threshold). Before it, a `webgl_*` page
+  drew a normal map on a mesh with no tangents leaning the other way from the
+  same page without the flag.
+- **An `EXT_mesh_gpu_instancing` mesh's `normalScale`** (TRS58): three's
+  `GLTFMeshGpuInstancing.createNodeMesh` runs the `InstancedMesh` it builds
+  through `assignFinalMaterial` a second time, and for a geometry with no
+  tangents that clones the material again and flips `normalScale.y` back, so
+  three's instanced mesh draws with `( 1, 1 )` where the same mesh
+  uninstanced has `( 1, -1 )`. The port flipped it once. This was the port's
+  own part of `webgl_loader_gltf_instancing`'s gap: its 64 helmets' normal
+  maps leaned the other way along the bitangent, 319 of 100000 off both of
+  three's frames with antialias off, 1 with the scale flipped back and 0 for
+  one helmet loaded uninstanced. `tests/gltf_normal_scale.rs` holds both
+  DamagedHelmet files to three's loader under node
+  (`tools/gltf_normal_scale_reference.mjs`).
 - **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
   `transparentDoublePass` draws them: every such object's back side first,
   farthest first, then the whole transparent list with them `FrontSide`.
