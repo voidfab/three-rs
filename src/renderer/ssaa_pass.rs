@@ -325,6 +325,16 @@ impl SsaaPassNode {
 mod tests {
     use super::*;
 
+    /// `{ samples: 0 }` on the accumulator's pass: an antialiased renderer
+    /// does not MSAA every SSAA sample (upstream three-rs PR #390).
+    #[test]
+    fn accumulator_stays_single_sampled_on_an_antialiased_renderer() {
+        let ssaa = SsaaPassNode::new();
+        crate::nodes::frame::sync_before_build(4);
+        assert_eq!(ssaa.pass.render_target().samples(), 0);
+        assert_eq!(ssaa.sample_render_target.samples(), 0);
+    }
+
     /// The eight weights of `sampleLevel = 3`, unbiased — the only
     /// floating-point content of the effect, and a transcription error in
     /// `uniformCenteredDistribution` would show up as a uniform brightness

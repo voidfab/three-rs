@@ -19,19 +19,21 @@
 //! texture proves the attachment is bindable as well as writable, which is what
 //! `BloomNode` will do with it.
 //!
-//! One `#[test]`: each `Renderer::new` builds its own device, and cargo runs
-//! test functions inside a binary concurrently.
+//! The sample override test checks both colour resolves and the depth
+//! binding on a scene pass whose sample count differs from the renderer.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use three_rs::geometries::plane_geometry;
 use three_rs::materials::MeshBasicNodeMaterial;
-use three_rs::nodes::tsl::{float, output_property, texture_uv, uniform_value, uv};
-use three_rs::nodes::{mrt, Type};
-use three_rs::renderer::{RenderTarget, RenderTargetOptions};
+use three_rs::nodes::tsl::{float, output_property, texture_uv, uniform_value, uv, vec4_join};
+use three_rs::nodes::{mrt, NodeRef, Type};
+use three_rs::renderer::{PassOptions, RenderTarget, RenderTargetOptions};
 use three_rs::textures::TextureType;
 use three_rs::{
-    Color, Mesh, PerspectiveCamera, QuadMesh, Renderer, RendererParameters, Scene, Vector3,
+    Color, Mesh, PassNode, PerspectiveCamera, QuadMesh, Renderer, RendererParameters, Scene,
+    Vector3,
 };
 
 const SIZE: u32 = 8;
@@ -100,6 +102,10 @@ fn render_into(
 /// One colour attachment sampled into a fresh single-attachment target and read
 /// back — the only way to see attachment 1, and a proof that it binds.
 fn read_attachment(renderer: &mut Renderer, texture: &three_rs::Texture) -> Vec<f32> {
+    read_node(renderer, texture_uv(texture, uv()))
+}
+
+fn read_node(renderer: &mut Renderer, node: NodeRef) -> Vec<f32> {
     let mut options = RenderTargetOptions::default();
     options.texture_type = TextureType::HalfFloat;
     options.depth_buffer = false;
@@ -107,7 +113,7 @@ fn read_attachment(renderer: &mut Renderer, texture: &three_rs::Texture) -> Vec<
         .expect("HalfFloatType is a colour type");
 
     let mut material = MeshBasicNodeMaterial::new();
-    material.fragment_node = Some(texture_uv(texture, uv()));
+    material.fragment_node = Some(node);
     material.depth_test = false;
     material.depth_write = false;
 
@@ -210,4 +216,97 @@ fn an_attachment_is_created_only_by_asking_for_it(renderer: &mut Renderer) {
         .expect("the pass target is rgba16float")
         .2;
     assert_eq!(centre(&colour), [0.25, 0.5, 0.75, 1.0]);
+}
+
+/// A 3×3 plane turned 45° about the view axis, five units from the camera: a
+/// diamond whose diagonal edges cross texels, so a 4× MSAA render resolves
+/// some of them to partial coverage and a single-sampled one cannot.
+///
+/// `pass( scene, camera, { samples } )` over it with selective bloom's
+/// two-attachment MRT, `bloomIntensity` a constant 0.75 over the clear's 0.
+fn diamond_pass(samples: Option<u32>) -> PassNode {
+    let mut camera = PerspectiveCamera::new(60.0, 1.0, 0.1, 100.0);
+    camera.node.borrow_mut().position.set(0.0, 0.0, 5.0);
+    camera.look_at(&Vector3::ZERO);
+
+    let scene = Scene::new();
+    let mut material = MeshBasicNodeMaterial::new();
+    material.color = Color::new(0.25, 0.5, 0.75);
+    let mesh = Mesh::new(Rc::new(plane_geometry(3.0, 3.0, 1, 1)), material);
+    mesh.borrow_mut()
+        .set_rotation(0.0, 0.0, std::f64::consts::FRAC_PI_4);
+    scene.add(&mesh);
+
+    let mut options = PassOptions::default();
+    options.samples = samples;
+    let pass = PassNode::new_with_options(options);
+    pass.set_scene(Rc::new(RefCell::new(scene)), Rc::new(RefCell::new(camera)));
+    pass.set_mrt(mrt(vec![
+        ("output", output_property()),
+        ("bloomIntensity", float(0.75)),
+    ]));
+    pass
+}
+
+/// One frame of `pass`, composited into a probe as `( output.r,
+/// bloomIntensity.r, -viewZ, 1 )`, checked against what a pass with or
+/// without 4× MSAA draws.
+///
+/// The composite binds the depth attachment through `getViewZNode()`, so it
+/// is built — its `texture_depth_2d` or `texture_depth_multisampled_2d` fixed
+/// — before the pass's `updateBefore()` has rendered anything; a binding that
+/// disagrees with the attachment fails validation. A fresh material is a
+/// fresh build, which is when `PassNode.setup()` reads `options.samples`.
+fn assert_draws(renderer: &mut Renderer, pass: &PassNode, msaa: bool) {
+    let node = vec4_join(vec![
+        pass.texture_node("output").x(),
+        pass.texture_node("bloomIntensity").x(),
+        pass.view_z_node("depth").negate(),
+        float(1.0),
+    ]);
+    let pixels = read_node(renderer, node);
+    assert_eq!(
+        pass.depth_texture().is_multisample(),
+        msaa,
+        "depth attachment"
+    );
+
+    // Inside the diamond every sample is covered, so the resolve is exact.
+    let [red, bloom, depth, _] = centre(&pixels);
+    assert_eq!((red, bloom), (0.25, 0.75), "centre of both attachments");
+    assert!(
+        (depth - 5.0).abs() < 0.02,
+        "-viewZ at the centre is {depth}, not 5"
+    );
+
+    // An edge texel between clear and full in *both* attachments: only a
+    // multisampled render resolves to that.
+    let partial = |value: f32, full: f32| value > 0.0 && value < full;
+    let partial_coverage = pixels
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .any(|p| partial(p[0], 0.25) && partial(p[1], 0.75));
+    assert_eq!(partial_coverage, msaa, "partially covered edge texels");
+}
+
+fn renderer(antialias: bool) -> Renderer {
+    let mut parameters = RendererParameters::default();
+    parameters.antialias = antialias;
+    let mut renderer = Renderer::new(parameters).unwrap();
+    renderer.set_pixel_ratio(1.0);
+    renderer.set_size(SIZE as f64, SIZE as f64);
+    renderer
+}
+
+/// `None` inherits either renderer's count. An explicit zero disables MSAA
+/// even on an antialiased renderer.
+#[test]
+fn pass_samples_override_the_renderer() {
+    for antialias in [false, true] {
+        let mut renderer = renderer(antialias);
+        assert_draws(&mut renderer, &diamond_pass(None), antialias);
+        assert_draws(&mut renderer, &diamond_pass(Some(4)), true);
+        assert_draws(&mut renderer, &diamond_pass(Some(0)), false);
+    }
 }

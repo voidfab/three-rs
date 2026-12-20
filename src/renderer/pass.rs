@@ -883,6 +883,66 @@ mod tests {
         assert_eq!(pass.render_target().samples(), 4);
     }
 
+    /// `options.samples === undefined ? renderer.samples : options.samples`,
+    /// through `WebGPUUtils.getSampleCount()`: what the target and its depth
+    /// texture's binding flag hold after the build-time sync. No GPU.
+    /// (Upstream three-rs PR #390.)
+    #[test]
+    fn samples_resolve_against_the_renderer_like_three() {
+        let resolved = |samples: Option<u32>, renderer: u32| {
+            let pass = PassNode::new_with_options(PassOptions {
+                samples,
+                ..PassOptions::default()
+            });
+            pass.0.sync_before_build(renderer);
+            (
+                pass.render_target().samples(),
+                pass.depth_texture().is_multisample(),
+            )
+        };
+        assert_eq!(resolved(None, 0), (0, false));
+        assert_eq!(resolved(None, 4), (4, true));
+        assert_eq!(resolved(Some(0), 4), (0, false));
+        assert_eq!(resolved(Some(4), 0), (4, true));
+        assert_eq!(resolved(Some(2), 4), (0, false));
+        assert_eq!(resolved(Some(8), 0), (4, true));
+    }
+
+    #[test]
+    fn a_fresh_depth_texture_supplied_by_the_caller_follows_the_pass() {
+        let depth = DepthTexture::new();
+        let pass = PassNode::new_with_options(PassOptions {
+            depth_texture: Some(depth.clone()),
+            ..PassOptions::default()
+        });
+        pass.0.sync_before_build(4);
+        assert!(depth.is_multisample());
+        assert!(crate::nodes::frame::texture_update(depth.id()).is_some());
+    }
+
+    /// A pass given `owner`'s depth texture, synced against a 4× renderer.
+    fn borrowing(owner: &PassNode, samples: Option<u32>) -> PassNode {
+        let pass = PassNode::new_with_options(PassOptions {
+            depth_texture: Some(owner.depth_texture()),
+            samples,
+            ..PassOptions::default()
+        });
+        pass.0.sync_before_build(4);
+        pass
+    }
+
+    /// The shared depth texture's sample count is its owner's: a pass
+    /// rendering into it never moves it, whatever its own count.
+    #[test]
+    fn a_shared_depth_texture_keeps_its_owners_count() {
+        let owner = PassNode::new();
+        owner.0.sync_before_build(4);
+
+        let single = borrowing(&owner, Some(0));
+        assert_eq!(single.render_target().samples(), 0);
+        assert!(owner.depth_texture().is_multisample());
+    }
+
     /// Both accessors are memoised, so a page that asks twice composes one
     /// node and the builder sees one texture — `_textureNodes` /
     /// `_previousTextureNodes`.
