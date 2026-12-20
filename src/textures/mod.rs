@@ -40,9 +40,8 @@ pub(crate) struct TextureId(usize);
 /// three.js frees a texture's GPU side on `texture.dispose()`, whose `dispose`
 /// event `Textures` listens for. A handle here is an `Rc`, so the strong count
 /// reaching zero is the same signal with no event and no call (issue #158; the
-/// geometry cache's #58 is the same idea). Only
-/// [`strong_count`](std::rc::Weak::strong_count) is ever read, so the class is
-/// erased.
+/// geometry cache's #58 is the same idea). Only liveness and pointer identity
+/// matter, so the class is erased.
 pub(crate) type TextureOwner = std::rc::Weak<dyn std::any::Any>;
 
 impl TextureId {

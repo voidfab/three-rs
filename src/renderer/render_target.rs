@@ -534,9 +534,36 @@ impl RenderTarget {
 
     /// `renderTarget.depthTexture = texture`.
     pub fn set_depth_texture(&self, depth_texture: DepthTexture) {
+        self.attach_depth_texture(depth_texture);
+    }
+
+    /// Three's setter adopts an unattached texture and leaves a shared
+    /// texture with its producer. Return whether this target owns it.
+    pub(crate) fn attach_depth_texture(&self, depth: DepthTexture) -> bool {
         let mut inner = self.0.borrow_mut();
-        depth_texture.set_multisample(inner.samples > 1);
-        inner.depth_texture = Some(depth_texture);
+        let target = Rc::downgrade(&self.0) as crate::textures::TextureOwner;
+        if let Some(old) = &inner.depth_texture {
+            let mut old = old.inner().borrow_mut();
+            if old
+                .render_target
+                .as_ref()
+                .is_some_and(|owner| owner.ptr_eq(&target))
+            {
+                old.render_target = None;
+            }
+        }
+        let owns_depth = depth
+            .inner()
+            .borrow()
+            .render_target
+            .as_ref()
+            .is_none_or(|owner| owner.strong_count() == 0);
+        if owns_depth {
+            depth.inner().borrow_mut().render_target = Some(target);
+            depth.set_multisample(inner.samples > 1);
+        }
+        inner.depth_texture = Some(depth);
+        owns_depth
     }
 
     /// Let the colour texture be the destination of a texture copy —
@@ -692,8 +719,8 @@ impl RenderTarget {
         self.0.borrow().samples
     }
 
-    /// `renderTarget.samples = renderer.samples`, which is what
-    /// `PassNode.setup()` does before the first nested render.
+    /// Update the target's sample count. A shared depth attachment follows
+    /// its owner's count, as in `Textures.updateRenderTarget()`.
     pub fn set_samples(&self, samples: u32) {
         let mut inner = self.0.borrow_mut();
         if inner.samples == samples {
@@ -707,8 +734,17 @@ impl RenderTarget {
         // count, so the flag the node builder reads has to move with it —
         // `pass( scene, camera )` under `antialias: true` binds
         // `texture_depth_multisampled_2d`.
-        if let Some(depth_texture) = &inner.depth_texture {
-            depth_texture.set_multisample(samples > 1);
+        if let Some(depth) = &inner.depth_texture {
+            let target = Rc::downgrade(&self.0) as crate::textures::TextureOwner;
+            let owned = depth
+                .inner()
+                .borrow()
+                .render_target
+                .as_ref()
+                .is_some_and(|owner| owner.ptr_eq(&target));
+            if owned {
+                depth.set_multisample(samples > 1);
+            }
         }
     }
 

@@ -77,6 +77,9 @@ pub struct DepthTextureInner {
     /// The GPU texture, created by the renderer when the owning render target
     /// is first used.
     pub(crate) gpu: Option<wgpu::Texture>,
+    /// `depthTexture.renderTarget`, weak so the attachment cannot keep its
+    /// producer alive. A second target may share this texture.
+    pub(crate) render_target: Option<super::TextureOwner>,
     /// `texture.isMultisampleRenderTargetTexture` — set when the owning render
     /// target's `samples` is raised above 1, which is what makes the node
     /// builder declare the binding `texture_depth_multisampled_2d` and the
@@ -133,6 +136,7 @@ impl DepthTexture {
                 width: 0,
                 height: 0,
                 gpu: None,
+                render_target: None,
                 multisample: false,
                 copyable: false,
                 depth: 1,

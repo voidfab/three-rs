@@ -27,7 +27,7 @@ use crate::nodes::tsl::{texture, uniform_settable, unpremultiply_alpha};
 use crate::nodes::NodeRef;
 use crate::objects::{QuadMesh, Scene};
 
-use super::pass::PassNode;
+use super::pass::{PassNode, PassOptions};
 use super::render_target::RenderTarget;
 use super::Renderer;
 
@@ -157,8 +157,10 @@ impl SsaaPassNode {
         // accumulator is the ordinary pass target, except that `{ samples: 0 }`
         // pins it single-sample instead of taking `renderer.samples` — so an
         // `antialias: true` renderer does not also MSAA every sample.
-        let pass = PassNode::new();
-        pass.render_target().set_samples(0);
+        let pass = PassNode::new_with_options(PassOptions {
+            samples: Some(0),
+            ..PassOptions::default()
+        });
         let sample_render_target = pass.render_target().clone_target();
 
         // `this.sampleWeight = uniform( 1 )`.
@@ -325,8 +327,6 @@ impl SsaaPassNode {
 mod tests {
     use super::*;
 
-    /// `{ samples: 0 }` on the accumulator's pass: an antialiased renderer
-    /// does not MSAA every SSAA sample (upstream three-rs PR #390).
     #[test]
     fn accumulator_stays_single_sampled_on_an_antialiased_renderer() {
         let ssaa = SsaaPassNode::new();

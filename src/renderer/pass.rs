@@ -165,6 +165,16 @@ pub fn depth_pass(scene: SceneRef, camera: CameraRef) -> PassNode {
     node
 }
 
+/// `WebGPUUtils.getSampleCount()` maps requests below four to one sample.
+/// The port spells a single-sampled render target as `samples: 0`.
+fn pass_sample_count(samples: u32) -> u32 {
+    if samples >= 4 {
+        4
+    } else {
+        0
+    }
+}
+
 /// `pass( scene, camera, options )`'s options object, as far as the ported
 /// pages use it.
 #[derive(Clone, Debug)]
@@ -189,15 +199,26 @@ pub struct PassOptions {
     /// target is built with `depthBuffer: false`. `webgpu_volume_caustics`'
     /// volumetric pass draws one depth-less box into one.
     pub depth_buffer: bool,
-    /// `options.samples` — `PassNode.setup()`'s `renderTarget.samples =
-    /// this.options.samples === undefined ? renderer.samples :
-    /// this.options.samples`. `None` follows the renderer.
+    /// `options.samples` — the MSAA sample count of the pass's target, its
+    /// MRT attachments and its depth texture included. `PassNode.setup()`:
+    /// `renderTarget.samples = options.samples === undefined ?
+    /// renderer.samples : options.samples`.
+    ///
+    /// `None` takes the renderer's (4 under `antialias`, 0 otherwise);
+    /// `Some( 0 )` is single-sampled whatever the renderer's; `Some( 4 )` is
+    /// 4× MSAA, resolved into the textures the pass's nodes sample. Other
+    /// counts round as three's WebGPU backend rounds them
+    /// (`WebGPUUtils.getSampleCount()`): 2 is single-sampled, 8 is 4×.
+    ///
+    /// A pass given another pass's [`depth_texture`](Self::depth_texture)
+    /// must match its owner's sample count. A fresh depth texture passed
+    /// to the constructor takes this pass's count.
     pub samples: Option<u32>,
 }
 
 impl Default for PassOptions {
     /// `RenderTarget`'s own defaults: `LinearFilter` on both sides, a fresh
-    /// `DepthTexture`, and `autoClearDepth` on.
+    /// `DepthTexture`, `autoClearDepth` on, and the renderer's sample count.
     fn default() -> Self {
         Self {
             min_filter: TextureFilter::Linear,
@@ -240,16 +261,19 @@ impl PassNode {
                 // `PassNode.setup()` then overwrites this with
                 // `renderer.getOutputBufferType()`, which is `HalfFloatType`.
                 texture_type: TextureType::HalfFloat,
-                samples: 0,
+                // A `None` pass is single-sampled until its first build or
+                // render reads the renderer's count (`sync_samples`).
+                samples: pass_sample_count(options.samples.unwrap_or(0)),
                 depth_buffer: options.depth_buffer,
                 min_filter: options.min_filter,
                 mag_filter: options.mag_filter,
             },
         )
         .expect("three-rs: PassNode's render target is a HalfFloat colour type");
-        if options.depth_buffer {
-            render_target.set_depth_texture(options.depth_texture.clone().unwrap_or_default());
-        }
+        // A colour-only target (`depthBuffer: false`) has no depth texture to
+        // own.
+        let owns_depth_texture = options.depth_buffer
+            && render_target.attach_depth_texture(options.depth_texture.unwrap_or_default());
 
         // `getTextureNode()`'s node — the `PassTextureNode` — and the
         // `PassNode` that wraps it. Both are `TempNode`s, which is why a pass
@@ -275,8 +299,8 @@ impl PassNode {
             camera_near,
             camera_far,
             auto_clear_depth: options.auto_clear_depth,
-            owns_depth_texture: options.depth_buffer && options.depth_texture.is_none(),
             samples: options.samples,
+            owns_depth_texture,
             layers: RefCell::new(None),
             size_divisor: std::cell::Cell::new(1),
             resolution_scale: Cell::new(1.0),
@@ -688,6 +712,33 @@ impl PassNode {
 }
 
 impl PassState {
+    /// `PassNode.setup()`: `renderTarget.samples = options.samples ===
+    /// undefined ? renderer.samples : options.samples`. A shared depth
+    /// texture is left as its owner made it.
+    fn sync_samples(&self, renderer_samples: u32) {
+        let samples = self.samples.unwrap_or(renderer_samples);
+        self.render_target.set_samples(pass_sample_count(samples));
+    }
+
+    /// Colour and depth have to agree even when the pass borrows depth.
+    fn check_shared_depth(&self) {
+        if self.owns_depth_texture {
+            return;
+        }
+        let Some(depth) = self.render_target.depth_texture() else {
+            return;
+        };
+        let samples = self.render_target.samples().max(1);
+        let depth_samples = depth.inner().borrow().gpu.as_ref().map_or_else(
+            || if depth.is_multisample() { 4 } else { 1 },
+            |gpu| gpu.sample_count(),
+        );
+        assert_eq!(
+            samples, depth_samples,
+            "three-rs: rendering into another pass's depth texture requires matching sample counts"
+        );
+    }
+
     /// `PassNode.updateBefore( frame )`: size the target to the drawing buffer,
     /// then `renderer.setRenderTarget( this.renderTarget ); renderer.render(
     /// this.scene, this.camera )` with the previous target restored after.
@@ -724,10 +775,8 @@ impl PassState {
         };
         self.render_target
             .set_size_keeping_depth(width, height, !self.owns_depth_texture);
-        // `PassNode.setup()`: `renderTarget.samples = this.options.samples
-        // === undefined ? renderer.samples : this.options.samples`.
-        self.render_target
-            .set_samples(self.samples.unwrap_or_else(|| renderer.samples()));
+        self.sync_samples(renderer.samples());
+        self.check_shared_depth();
 
         // `for ( const name in this._previousTextures ) this.toggleTexture(
         // name );` — before the render, not after.
@@ -801,16 +850,16 @@ impl NodeUpdate for PassState {
         true
     }
 
-    /// `PassNode.setup()`: `renderTarget.samples = renderer.samples`, ahead
-    /// of the pass's own render. A material that binds this pass's depth
-    /// texture (`getViewZNode()`) is built on the same call that discovers
-    /// the binding (`docs/nodes.md` §57.5), so the multisample flag the
-    /// builder reads has to be right before `updateBefore()` ever runs, not
-    /// after — this is what three's `setup()` does during graph analysis
-    /// and `render_with` alone cannot reproduce.
+    /// `PassNode.setup()`: `renderTarget.samples = options.samples ??
+    /// renderer.samples`, ahead of the pass's own render. A material that
+    /// binds this pass's depth texture (`getViewZNode()`) is built on the
+    /// same call that discovers the binding (`docs/nodes.md` §57.5), so the
+    /// multisample flag the builder reads has to be right before
+    /// `updateBefore()` ever runs, not after — this is what three's
+    /// `setup()` does during graph analysis and `render_with` alone cannot
+    /// reproduce.
     fn sync_before_build(&self, samples: u32) {
-        self.render_target
-            .set_samples(self.samples.unwrap_or(samples));
+        self.sync_samples(samples);
     }
 }
 
@@ -886,7 +935,6 @@ mod tests {
     /// `options.samples === undefined ? renderer.samples : options.samples`,
     /// through `WebGPUUtils.getSampleCount()`: what the target and its depth
     /// texture's binding flag hold after the build-time sync. No GPU.
-    /// (Upstream three-rs PR #390.)
     #[test]
     fn samples_resolve_against_the_renderer_like_three() {
         let resolved = |samples: Option<u32>, renderer: u32| {
@@ -938,9 +986,21 @@ mod tests {
         let owner = PassNode::new();
         owner.0.sync_before_build(4);
 
+        borrowing(&owner, None).0.check_shared_depth();
+
         let single = borrowing(&owner, Some(0));
         assert_eq!(single.render_target().samples(), 0);
         assert!(owner.depth_texture().is_multisample());
+    }
+
+    /// ... and a render at a count of its own is refused by name, before
+    /// wgpu's validation would refuse the pass.
+    #[test]
+    #[should_panic(expected = "into another pass's depth texture")]
+    fn a_shared_depth_texture_refuses_another_count() {
+        let owner = PassNode::new();
+        owner.0.sync_before_build(4);
+        borrowing(&owner, Some(0)).0.check_shared_depth();
     }
 
     /// Both accessors are memoised, so a page that asks twice composes one

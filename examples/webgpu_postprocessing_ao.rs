@@ -4,9 +4,9 @@
 //! A gallery room — checkerboard floor, two walls, pedestals, a torus knot,
 //! columns, a vase, an armchair, a side table, a rug, five picture frames and
 //! the Tennyson bust — lit by three wall-mounted spot lights and a dim
-//! `RoomEnvironment`. A normal + velocity pre-pass feeds [`ao`] (GTAO), whose
+//! `RoomEnvironment`. A normal + velocity pre-pass feeds the AO node, whose
 //! result darkens the beauty pass's ambient term through the pass's AO
-//! context, and [`traa`] resolves GTAO's temporal noise.
+//! context.
 //!
 //! **Graded on Metal only** (three's e2e exception list skips it): on the M2
 //! Max the port's frame is 29 of 100000 off the reference, three's own 29.
@@ -14,9 +14,13 @@
 //! whose id picks GTAO's temporal rotation and offset, and TRAA leaves it
 //! unjittered: three installs the jitter hooks while that frame builds.
 //!
-//! The page starts in its `GTAO` mode; the inspector's `SSAO` switch, the
-//! `aoOnly` view and the transparent-mesh toggles are GUI, and the port
-//! builds the page's initial state only.
+//! The default (and graded) state is half-resolution GTAO with TRAA. Use
+//! `--ssao` for full-resolution SSAO with 4× MSAA on the scene pass
+//! (`scenePass.options.samples = 4`, upstream three-rs #390). `--ao-only`
+//! renders either occlusion mask in grayscale, with tone mapping off. Only
+//! the GTAO beauty view attaches TRAA and jitters the camera. The
+//! transparent-mesh toggles are GUI, and the port leaves them at their
+//! initial state.
 //!
 //! `scene.environmentIntensity = 0.3` has no field in the port. Three reads
 //! it as `materialEnvIntensity` (every material here has no `envMap` of its
@@ -37,11 +41,16 @@ use three_rs::geometries::{
 use three_rs::loaders::GltfLoader;
 use three_rs::materials::environment::EnvironmentNode;
 use three_rs::math::{Box3, ColorSpace};
-use three_rs::nodes::display::{ao, traa, GtaoNode, TraaNode};
+use three_rs::nodes::display::{ao, ssao, traa, GtaoNode, SampleFn, SsaoNode, TraaNode};
 use three_rs::nodes::mrt;
 use three_rs::nodes::pmrem_node::PmremEnvironment;
-use three_rs::nodes::tsl::{float, normal_view, pack_normal_to_rgb, screen_uv};
+use three_rs::nodes::tsl::{
+    float, normal_view, pack_normal_to_rgb, screen_uv, texture_uv, unpack_rgb_to_normal, vec3_join,
+    vec4_join,
+};
 use three_rs::nodes::velocity::velocity;
+use three_rs::nodes::NodeRef;
+use three_rs::renderer::PassOptions;
 use three_rs::textures::{Texture, TextureType, Wrapping};
 use three_rs::{
     pass, Background, Color, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial,
@@ -58,14 +67,50 @@ fn examples_dir() -> std::path::PathBuf {
     three_rs::testing::three_js_dir().join("examples")
 }
 
-/// The page's `params`, as far as the initial `GTAO` state reads them.
+/// The page's `params`, as `updateParameters()` reads them.
 const SAMPLES: u32 = 16;
 const RADIUS: f64 = 0.4;
-const RESOLUTION_SCALE: f64 = 0.5;
+/// `params.resolutionScale` under GTAO: half resolution suffices since TRAA
+/// smooths it.
+const GTAO_RESOLUTION_SCALE: f64 = 0.5;
+/// `params.resolutionScale` under SSAO: the `aoType` control sets it to 1.
+const SSAO_RESOLUTION_SCALE: f64 = 1.0;
 const SCALE: f64 = 0.8;
 const THICKNESS: f64 = 1.0;
 const TEMPORAL_FILTERING: bool = true;
+const INTENSITY: f64 = 2.0;
+const BIAS: f64 = 0.025;
+const BLUR_ENABLED: bool = true;
+const BLUR_SHARPNESS: f64 = 2.0;
 const TRANSPARENT_OPACITY: f64 = 0.3;
+
+/// The page's `params.aoType`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AoType {
+    /// `'GTAO'` — ground-truth AO, denoised by TRAA.
+    #[default]
+    Gtao,
+    /// `'SSAO'` — spatial blur and 4× MSAA on the scene pass.
+    Ssao,
+}
+
+/// The page's `aoPass`: `ao( … )` or `ssao( … )`, by [`AoType`]. Kept alive
+/// with the [`App`]: the renderer reaches either node through its texture,
+/// weakly.
+pub enum AoPass {
+    Gtao(GtaoNode),
+    Ssao(SsaoNode),
+}
+
+impl AoPass {
+    /// `aoPass.getTextureNode().sample( coord )`.
+    pub fn sample(&self, coord: NodeRef) -> NodeRef {
+        match self {
+            AoPass::Gtao(node) => node.sample(coord),
+            AoPass::Ssao(node) => node.sample(coord),
+        }
+    }
+}
 
 pub struct App {
     pub renderer: Renderer,
@@ -78,9 +123,9 @@ pub struct App {
     pub pre_pass: PassNode,
     pub scene_pass: PassNode,
     /// The page's `aoPass`.
-    pub ao_node: GtaoNode,
-    /// The page's `traaPass`.
-    pub traa_node: TraaNode,
+    pub ao_node: AoPass,
+    /// The page's `traaPass`, when the output reads it: GTAO's beauty view.
+    pub traa_node: Option<TraaNode>,
     /// The page's `transparentMesh`, hidden until the GUI shows it.
     pub transparent_mesh: three_rs::core::ObjectRef,
     pub render_pipeline: RenderPipeline,
@@ -225,14 +270,24 @@ fn add_frame(
     scene.add(&frame_group);
 }
 
+/// The page's initial state: GTAO, TRAA, the beauty view.
 pub fn init() -> App {
+    init_with_ao(AoType::Gtao, false)
+}
+
+/// The page with `params.aoType = ao_type` and `params.aoOnly = ao_only`.
+pub fn init_with_ao(ao_type: AoType, ao_only: bool) -> App {
     let camera = PerspectiveCamera::new(45.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
     camera.node.borrow_mut().position.set(1.0, 3.0, 7.0);
 
     let scene = Rc::new(RefCell::new(Scene::new()));
 
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
-    renderer.tone_mapping = ToneMapping::Neutral;
+    renderer.tone_mapping = if ao_only {
+        ToneMapping::None
+    } else {
+        ToneMapping::Neutral
+    };
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
 
@@ -299,43 +354,76 @@ pub fn init() -> App {
 
     // scene pass
 
-    let scene_pass = pass(scene.clone(), camera.clone());
+    // `updateOutput()` sets `scenePass.options.samples` for the chosen graph.
+    // The pre-pass stays single-sampled in both modes.
+    let use_traa = ao_type == AoType::Gtao;
+    let mut options = PassOptions::default();
+    options.samples = Some(if use_traa { 0 } else { 4 });
+    let scene_pass = PassNode::new_with_options(options);
+    scene_pass.set_scene(scene.clone(), camera.clone());
 
-    // traa ( resolves the temporal noise of GTAO )
+    // Only the GTAO beauty graph uses TRAA's camera jitter.
+    let traa_node = (use_traa && !ao_only).then(|| {
+        let traa_node = traa(
+            &scene_pass.texture(),
+            &pre_pass.depth_texture(),
+            &pre_pass.texture_named("velocity"),
+            camera.clone(),
+        );
+        traa_node.set_use_subpixel_correction(false);
+        traa_node.attach(&mut render_pipeline);
+        traa_node
+    });
 
-    let traa_node = traa(
-        &scene_pass.texture(),
-        &pre_pass.depth_texture(),
-        &pre_pass.texture_named("velocity"),
-        camera.clone(),
-    );
-    traa_node.set_use_subpixel_correction(false);
-    traa_node.attach(&mut render_pipeline);
+    // ao: `createAO()`, then `updateParameters()`.
 
-    // ao: `createAO()` with `params.aoType === 'GTAO'`.
-
-    let ao_node = ao(
-        &pre_pass.depth_texture(),
-        &pre_pass.texture(),
-        camera.clone(),
-    );
-
-    // `updateParameters()`, GTAO branch.
-    ao_node.set_samples(SAMPLES);
-    ao_node.radius.set(vec![RADIUS]);
-    ao_node.set_resolution_scale(RESOLUTION_SCALE);
-    ao_node.scale.set(vec![SCALE]);
-    ao_node.thickness.set(vec![THICKNESS]);
-    ao_node.set_use_temporal_filtering(TEMPORAL_FILTERING);
+    let ao_node = match ao_type {
+        AoType::Gtao => {
+            let ao_node = ao(
+                &pre_pass.depth_texture(),
+                &pre_pass.texture(),
+                camera.clone(),
+            );
+            ao_node.set_samples(SAMPLES);
+            ao_node.radius.set(vec![RADIUS]);
+            ao_node.set_resolution_scale(GTAO_RESOLUTION_SCALE);
+            ao_node.scale.set(vec![SCALE]);
+            ao_node.thickness.set(vec![THICKNESS]);
+            ao_node.set_use_temporal_filtering(TEMPORAL_FILTERING);
+            AoPass::Gtao(ao_node)
+        }
+        AoType::Ssao => {
+            // The page's `prePassNormal`.
+            let packed = pre_pass.texture();
+            let normal: SampleFn = Rc::new(move |uv| unpack_rgb_to_normal(texture_uv(&packed, uv)));
+            let ao_node = ssao(&pre_pass.depth_texture(), normal, &camera);
+            ao_node.samples.set(vec![f64::from(SAMPLES)]);
+            ao_node.radius.set(vec![RADIUS]);
+            ao_node.set_resolution_scale(SSAO_RESOLUTION_SCALE);
+            ao_node.intensity.set(vec![INTENSITY]);
+            ao_node.bias.set(vec![BIAS]);
+            ao_node.set_blur_enabled(BLUR_ENABLED);
+            ao_node.blur_sharpness.set(vec![BLUR_SHARPNESS]);
+            AoPass::Ssao(ao_node)
+        }
+    };
 
     // `scenePass.contextNode = builtinAOContext( aoPass.getTextureNode()
     // .sample( screenUV ).r )`.
     scene_pass.set_context_ao(ao_node.sample(screen_uv()).x());
 
-    // `updateOutput()`: `scenePass.options.samples = useTRAA ? 0 : 4` — the
-    // port's `PassNode` has no per-pass sample count; it takes the
-    // renderer's, which is 0 here (no `antialias`), the value GTAO wants.
-    render_pipeline.output_node = Some(traa_node.node());
+    // `updateOutput()`.
+    render_pipeline.output_node = Some(if ao_only {
+        // `vec4( vec3( aoPass.getTextureNode().sample( screenUV ).r ), 1 )`.
+        vec4_join(vec![
+            vec3_join(vec![ao_node.sample(screen_uv()).x()]),
+            float(1.0),
+        ])
+    } else if let Some(traa_node) = &traa_node {
+        traa_node.node()
+    } else {
+        scene_pass.node()
+    });
 
     // models
 
@@ -731,19 +819,39 @@ pub fn controls_and_camera(
     Some((&mut app.controls, app.camera.borrow_mut()))
 }
 
-fn main() {
+fn main() -> Result<(), String> {
     // Pin both clocks to zero, as three.js' `test/e2e/deterministic-injection.js`
     // does to the page, so the frame this writes does not depend on how long
     // `init()` took.
     three_rs::testing::pin_time(Some(0.0));
-    let mut app = init();
+    let mut ao_type = AoType::Gtao;
+    let mut ao_only = false;
+    let mut path = None;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--ssao" => ao_type = AoType::Ssao,
+            "--ao-only" => ao_only = true,
+            _ if arg.starts_with("--") || path.is_some() => {
+                return Err(
+                    "usage: webgpu_postprocessing_ao [--ssao] [--ao-only] [output.png]".into(),
+                );
+            }
+            _ => path = Some(arg),
+        }
+    }
+    let mut app = init_with_ao(ao_type, ao_only);
     println!("adapter: {:?}", app.renderer.adapter_info());
     animate(&mut app);
 
     let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
-    let path = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "target/webgpu_postprocessing_ao.png".to_string());
+    let path = path.unwrap_or_else(|| {
+        format!(
+            "target/webgpu_postprocessing_ao{}{}.png",
+            if ao_type == AoType::Ssao { "_ssao" } else { "" },
+            if ao_only { "_ao_only" } else { "" },
+        )
+    });
     three_rs::testing::write_png(&path, width, height, &pixels);
     println!("wrote {path} ({width}x{height})");
+    Ok(())
 }
