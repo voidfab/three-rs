@@ -8,6 +8,15 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`glass_panes_overlap`** (TRS62), the fork's own scene in the pages
+  crate: two clear panes of transmissive glass in front of a glowing orb
+  and a barred wall, an amber one turning slowly behind a nearer cyan one
+  that sways across it. While the amber pane shows its back, the overlap
+  reads cyan over amber, because every transmissive `DoubleSide` back face
+  is drawn before any front face. Three.js has no page for it.
+  `three_rs_pages::glass_panes_overlap(double_pass)` builds it with or
+  without the double pass (`force_single_pass` on both panes), for a host
+  that times what the double pass costs.
 - **`basic_env_glass`** (TRS61), the fork's own scene in the pages crate:
   two see-through panes of glass, one flat and one curved like a control
   screen, swaying in front of a glowing orb, each a Basic material
@@ -1082,6 +1091,21 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **`RenderList.transparentDoublePass` is marked at projection time**
+  (#329; ported from upstream oneilltomhq/three-rs PR #389 by Kay0k1, MIT,
+  in TRS62). Each render item records whether its own material, per
+  geometry group, needs the double pass, and
+  `RenderList::transparent_calls()` yields `_renderTransparents()`' calls:
+  every double-pass back face, then the whole transparent list with those
+  items front-sided. The draw order is the one TRS49 introduced, now
+  without a per-frame scan of the list for each item. PR #389's tests come
+  with it: `tests/transmission_frames.rs` (six glass spheres, overlapping,
+  nested and with `transparent = false`, against products of their
+  colours), the pass order and draw counts in
+  `tests/renderer_render_hooks.rs`, a per-group render-list test and the
+  dump page `tools/dump-pages/transmission_double_pass.html`. Ours,
+  `tests/transmission_panes.rs`, shows the far pane's back face through a
+  nearer pane.
 - **Video frames reach the GPU with no copy** (TRS53): AVFoundation's
   frames stay in their IOSurface-backed `CVPixelBuffer`s
   (`VideoDecoder::keep_surfaces`, `VideoFrame::surface`, `VideoSurface`)
