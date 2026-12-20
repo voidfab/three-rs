@@ -24,7 +24,7 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Eight pages are not three.js pages, and carry their own names:
+//! Nine pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
 //! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
@@ -42,7 +42,10 @@
 //! ([`dashed_fat_lines`] builds it with or without the dashes, for a host's
 //! cost row), and `hairline_dashes`, a heads-up targeting frame in one-pixel
 //! `LineDashedNodeMaterial` dashes ([`hairline_dashes`] builds it with or
-//! without them, for a host's cost row).
+//! without them, for a host's cost row), and `hud_chrome`, a ring instrument
+//! and a framed wireframe built by the fork's heads-up chrome builder
+//! ([`hud_chrome`] builds it with or without its dashes, for a host's cost
+//! row).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -294,6 +297,21 @@ pub fn hairline_dashes(dashed: bool) -> Box<dyn Page> {
     })
 }
 
+/// `hud_chrome` with its dashed strokes dashed (`dashed`, as [`build`] gives
+/// it) or every stroke a solid `LineBasicNodeMaterial`: the same frame, for a
+/// host that times what the dashes cost (TRS66).
+pub fn hud_chrome(dashed: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "hud_chrome",
+        app: hud_chrome::init_with(dashed),
+        animate: hud_chrome::animate,
+        resize: hud_chrome::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(hud_chrome),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -412,6 +430,10 @@ pages! {
     // marching rings, bracket arcs, a dashed wireframe and a dashed grid floor
     // (TRS65, LineDashedNodeMaterial and Line.computeLineDistances()).
     hairline_dashes, "../../examples/hairline_dashes.rs", false;
+    // Not a three.js page: a ring instrument and a crop-marked wireframe cube
+    // over a floor grid, every line from the fork's heads-up chrome builder
+    // (TRS66, addons::hud_chrome over LineDashedNodeMaterial).
+    hud_chrome, "../../examples/hud_chrome.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -428,7 +450,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 97);
+        assert_eq!(NAMES.len(), 98);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -790,6 +812,38 @@ mod tests {
             assert_eq!(app.renderer.program_cache_lens(), settled, "{t} ms");
         }
         assert_ne!(offset(&app), first);
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hud_chrome's parts march by `dashOffset`, each built off zero: after
+    /// the first frame, later frames at other times build no program or
+    /// pipeline and the caches hold steady (TRS66, the heads-up chrome
+    /// builder), while the outer ring's and the cube's offsets have moved.
+    #[test]
+    fn the_hud_chrome_marches_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hud_chrome::init();
+        hud_chrome::animate(&mut app);
+        let settled = app.renderer.program_cache_lens();
+        let offsets = |app: &hud_chrome::App| {
+            let read = |part: &three_rs::ObjectRef| part.borrow().material().map(|m| m.dash_offset);
+            (
+                read(&app.instrument.parts[hud_chrome::OUTER_RING]),
+                read(&app.frame.parts[hud_chrome::CUBE]),
+            )
+        };
+        let first = offsets(&app);
+        for t in [500.0, 1250.0, 4000.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(app.renderer.program_cache_lens(), settled, "{t} ms");
+        }
+        let last = offsets(&app);
+        assert_ne!(last.0, first.0);
+        assert_ne!(last.1, first.1);
         three_rs::testing::pin_time(None);
     }
 

@@ -1,0 +1,220 @@
+//! A heads-up ring instrument and a framed wireframe, every line built by the
+//! fork's heads-up chrome builder (`addons::hud_chrome`, TRS66) as data
+//! rather than by hand. On the left, an instrument of rings: an outer ring
+//! whose dashes march round it, a tick ring with longer majors, a fine ring
+//! marching the other way, a solid gauge arc, inward ticks and three bracket
+//! arcs turning outside it all. On the right, crop marks frame a dashed
+//! wireframe cube that turns and marches; the cube is an indexed geometry
+//! (twelve edges over eight shared corners), which `computeLineDistances()`
+//! alone would leave undashed, so the builder de-indexes it first. Under both,
+//! a dashed floor grid whose dashes run off from the viewer.
+//!
+//! It is not a port; three.js has no page or helper for it. Dashed strokes are
+//! `LineDashedNodeMaterial`, solid ones `LineBasicNodeMaterial`; the marching
+//! is `dashOffset` moving each frame, a uniform read per draw, so no program is
+//! rebuilt (every marching part starts its offset off zero, see the builder's
+//! notes). Nothing is read from three.js's assets. [`init_with`] builds the
+//! same frame with every line solid, for a host that times what the dashes
+//! cost a frame.
+
+use std::f64::consts::PI;
+
+use three_rs::addons::controls::OrbitControls;
+use three_rs::addons::hud_chrome::{Hud, HudChrome, Piece, Stroke};
+use three_rs::core::{BufferAttribute, BufferGeometry};
+use three_rs::objects::Background;
+use three_rs::{Color, PerspectiveCamera, Renderer, RendererParameters, Scene};
+
+pub const INNER_WIDTH: f64 = 800.0;
+pub const INNER_HEIGHT: f64 = 500.0;
+/// `renderer.setPixelRatio( window.devicePixelRatio )`.
+pub const DPR: f64 = 1.0;
+
+/// The instrument's parts, in the order the builder adds them.
+pub const OUTER_RING: usize = 0;
+pub const FINE_RING: usize = 2;
+pub const BRACKETS: usize = 5;
+/// The frame's wireframe cube.
+pub const CUBE: usize = 1;
+
+pub struct App {
+    pub renderer: Renderer,
+    pub camera: PerspectiveCamera,
+    pub scene: Scene,
+    /// The ring instrument, left of centre.
+    pub instrument: Hud,
+    /// The crop-marked frame and its cube, right of centre.
+    pub frame: Hud,
+    /// The floor grid.
+    pub floor: Hud,
+}
+
+fn hex(color: u32) -> Color {
+    Color::from_hex(color)
+}
+
+/// A cube's twelve edges over its eight corners, indexed.
+fn cube_edges(size: f32) -> BufferGeometry {
+    let h = size / 2.0;
+    let corners: Vec<f32> = (0..8)
+        .flat_map(|i| {
+            [
+                if i & 1 == 0 { -h } else { h },
+                if i & 2 == 0 { -h } else { h },
+                if i & 4 == 0 { -h } else { h },
+            ]
+        })
+        .collect();
+    let mut geometry = BufferGeometry::new();
+    geometry.set_attribute("position", BufferAttribute::new(corners, 3));
+    geometry.set_index(&[
+        0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7,
+    ]);
+    geometry
+}
+
+/// The instrument: six pieces, concentric at its origin.
+fn instrument() -> HudChrome {
+    HudChrome::new()
+        .ring(1.7, Stroke::dashed(hex(0x4fd8ff), 0.16, 0.1).offset(0.05))
+        .piece(
+            Piece::Ticks {
+                radius: 1.7,
+                count: 72,
+                length: 0.07,
+                major_every: 6,
+                major_length: 0.18,
+            },
+            Stroke::solid(hex(0xe8e4dc)),
+        )
+        .ring(1.42, Stroke::dashed(hex(0xff7a1a), 0.035, 0.06).offset(4.0))
+        .arc(1.2, 0.5 * PI, -1.4 * PI, Stroke::solid(hex(0xff7a1a)))
+        .ticks(1.05, 24, -0.08, Stroke::solid(hex(0x2f5d73)))
+        .brackets(
+            1.95,
+            3,
+            0.5 * PI,
+            40f64.to_radians(),
+            Stroke::dashed(hex(0xe8e4dc), 0.09, 0.05).offset(0.02),
+        )
+}
+
+/// The frame: crop marks round an indexed wireframe cube.
+fn frame() -> HudChrome {
+    HudChrome::new()
+        .corners(2.6, 2.6, 0.35, Stroke::solid(hex(0xe8e4dc)))
+        .wire(
+            cube_edges(1.25),
+            Stroke::dashed(hex(0xbfefff), 0.06, 0.04).offset(0.01),
+        )
+}
+
+/// The floor: a 12 by 12 grid whose near edge is at the frame's front.
+fn floor() -> HudChrome {
+    HudChrome::new().grid(
+        12.0,
+        12.0,
+        12,
+        12,
+        Stroke::dashed(hex(0x2f8f6f), 0.25, 0.2).offset(0.03),
+    )
+}
+
+pub fn init() -> App {
+    init_with(true)
+}
+
+/// The frame with its dashed strokes dashed (the page's), or every stroke
+/// solid: the same pieces, distances and colours.
+pub fn init_with(dashed: bool) -> App {
+    let camera = PerspectiveCamera::new(35.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
+    camera.node.borrow_mut().position.set(0.0, 0.0, 8.0);
+
+    let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+    renderer.set_pixel_ratio(DPR);
+    renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
+
+    let mut scene = Scene::new();
+    scene.background = Some(Background::Color(hex(0x05080d)));
+
+    let instrument = instrument().build_with(dashed);
+    instrument.group.borrow_mut().position.set(-1.85, 0.1, 0.0);
+    scene.add(&instrument.group);
+
+    let frame = frame().build_with(dashed);
+    frame.group.borrow_mut().position.set(2.0, 0.1, 0.0);
+    scene.add(&frame.group);
+
+    let floor = floor().build_with(dashed);
+    floor.group.borrow_mut().position.set(0.0, -2.2, -3.0);
+    scene.add(&floor.group);
+
+    let mut app = App {
+        renderer,
+        camera,
+        scene,
+        instrument,
+        frame,
+        floor,
+    };
+    pose(&mut app, 0.0);
+    app
+}
+
+/// Everything at `t` seconds: the outer ring's dashes march round once a
+/// period in 1.5 s and the fine ring's the other way, the brackets turn once
+/// in 20 s against them, the cube turns in 12 s about y and rocks about x
+/// while its dashes run along its edges, and the floor's dashes run off.
+fn pose(app: &mut App, t: f64) {
+    app.instrument
+        .set_dash_offset(OUTER_RING, 0.05 + 0.26 * t / 1.5);
+    app.instrument.set_dash_offset(FINE_RING, 4.0 - 0.095 * t);
+    app.instrument.parts[BRACKETS]
+        .borrow_mut()
+        .set_rotation(0.0, 0.0, -2.0 * PI * t / 20.0);
+    app.frame.parts[CUBE].borrow_mut().set_rotation(
+        0.5 + 0.35 * (2.0 * PI * t / 9.0).sin(),
+        2.0 * PI * t / 12.0,
+        0.0,
+    );
+    app.frame.set_dash_offset(CUBE, 0.01 + 0.08 * t);
+    app.floor.set_dash_offset(0, 0.03 + 0.6 * t);
+}
+
+/// One frame: the pose at the page clock, one render.
+pub fn animate(app: &mut App) {
+    let t = three_rs::utils::now_ms() / 1000.0;
+    pose(app, t);
+    app.camera.update_matrix_world();
+    app.renderer.render(&app.scene, &mut app.camera);
+}
+
+pub fn resize(app: &mut App, width: f64, height: f64) {
+    app.camera.aspect = width / height;
+    app.camera.update_projection_matrix();
+    app.renderer.set_size(width, height);
+}
+
+/// No controls: the frame moves by itself.
+pub fn controls(_app: &mut App) -> Option<&mut OrbitControls> {
+    None
+}
+
+/// No controls, so nothing for a host's pointer.
+pub fn controls_and_camera(_app: &mut App) -> Option<(&mut OrbitControls, &mut PerspectiveCamera)> {
+    None
+}
+
+fn main() {
+    three_rs::testing::pin_time(Some(0.0));
+    let mut app = init();
+    println!("adapter: {:?}", app.renderer.adapter_info());
+    animate(&mut app);
+
+    let (width, height, pixels) = app.renderer.read_canvas_pixels().unwrap();
+    let path = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "target/hud_chrome.png".to_string());
+    three_rs::testing::write_png(&path, width, height, &pixels);
+    println!("wrote {path} ({width}x{height})");
+}
