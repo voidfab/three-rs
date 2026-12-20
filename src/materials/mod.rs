@@ -1526,6 +1526,11 @@ pub type Line2NodeMaterial = MeshBasicNodeMaterial;
 /// It carries no state of its own — see [`MeshBasicNodeMaterial::line`].
 pub type LineBasicNodeMaterial = MeshBasicNodeMaterial;
 
+/// three.js' name for the `NodeMaterial` a `Line` / `LineSegments` draws
+/// one-pixel dashes with — see [`MeshBasicNodeMaterial::line_dashed`] and
+/// [`crate::objects::Line::compute_line_distances`].
+pub type LineDashedNodeMaterial = MeshBasicNodeMaterial;
+
 /// What [`MeshBasicNodeMaterial::texture_sampler_key`] hashes: the sampler
 /// state of every texture the material holds as a property, which is what
 /// `RenderObject.getMaterialCacheKey()` appends for each `value.isTexture`

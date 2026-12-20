@@ -7625,7 +7625,8 @@ The features they wait on:
   `materialLineDashSize`, `materialLineGapSize`, `materialLineDashOffset`;
   ported in TRS64): `Line2`'s `useDash` branch and its
   `instanceDistanceStart` / `instanceDistanceEnd` attributes (§12.5).
-  `LineDashedNodeMaterial`, the thin line's dashes, is still absent.
+  `LineDashedNodeMaterial`, the thin line's dashes, uses them too since
+  TRS65 (`src/materials/line_dashed.rs`, over `Line::compute_line_distances`).
 - **`dispersion` and `materialDispersion`.** They need a dispersion field and
   the dispersion loop in `getIBLVolumeRefraction`.
 - **`retroreflectivity` and `materialRetroreflectivity`** (ported in TRS27):

@@ -8,6 +8,29 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`LineDashedNodeMaterial`** (TRS65), as three r187 builds it:
+  `MeshBasicNodeMaterial::line_dashed(color)` (`MaterialKind::LineDashed`),
+  a one-pixel `Line` or `LineSegments` cut into dashes by its
+  `setupVariants()`: every fragment past `dash_size` in each
+  `dash_size + gap_size` period of the `lineDistance` attribute, times
+  `dash_scale` (three's `scale`), plus `dash_offset`, is discarded. The four
+  values are the same fields and nodes `Line2NodeMaterial`'s dashes read;
+  `dashOffset` is a uniform once it is not 0, so marching dashes rebuild
+  nothing. `tests/nodes_line_dashed.rs` holds the generated WGSL against
+  three's own, and `tests/line_dashed_frames.rs` judges the cuts pixel by
+  pixel on the port's frame and on three's.
+- **`Line::compute_line_distances` and `LineSegments::compute_line_distances`**
+  (TRS65): three's `Line.computeLineDistances()` (each vertex's distance from
+  the first, run on across the strip) and `LineSegments`' (pairs, each
+  segment starting where the last ended), as the `lineDistance` attribute; an
+  indexed geometry is left alone with three's warning.
+- **`hairline_dashes`** (TRS65), the fork's own scene in the pages crate: a
+  heads-up targeting frame in one-pixel dashes. Two rings' dashes march round
+  them in opposite directions, four bracket arcs turn, a dashed wireframe
+  icosahedron turns inside them and a dashed grid floor's dashes run toward
+  the viewer, all over a solid crosshair. Three.js has no page for it.
+  `three_rs_pages::hairline_dashes(dashed)` builds it with every line a solid
+  `LineBasicNodeMaterial` too, for a host that times what the dashes cost.
 - **Dashed fat lines** (TRS64): `Line2NodeMaterial`'s `_useDash`, as three
   r187 builds it. `dashed: true` with `dash_size`, `gap_size`, `dash_scale`
   (three's `scale`) and `dash_offset`, or a node for any of the four, cuts a

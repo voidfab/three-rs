@@ -84,7 +84,8 @@ custom tone mapping, and JSON node loading.
 **Materials.** Basic, Lambert, Phong, Standard, Physical (clearcoat, sheen,
 anisotropy, transmission and volume, iridescence, specular and ior,
 diffuse roughness), SSS (`MeshSSSNodeMaterial`'s thickness nodes), Toon,
-Normal, Matcap (`MeshMatcapNodeMaterial`), Points, Sprite, `LineBasic` and the fat
+Normal, Matcap (`MeshMatcapNodeMaterial`), Points, Sprite, `LineBasic`,
+`LineDashed` (`Line::compute_line_distances`) and the fat
 `Line2NodeMaterial` (dashes and world units), as node materials with their
 node slots.
 Bump and normal maps, environment maps, blending modes and `BlendMode`,
