@@ -86,6 +86,13 @@ impl Video {
         }
     }
 
+    /// [`VideoDecoder::keep_surfaces`] for the element's decoder: frames
+    /// decoded from now on stay in the decoder's buffers
+    /// ([`VideoFrame::surface`]). Returns whether they will.
+    pub fn keep_surfaces(&mut self, keep: bool) -> bool {
+        self.decoder.keep_surfaces(keep)
+    }
+
     /// The video's size, duration and frame rate.
     pub fn info(&self) -> VideoInfo {
         self.info

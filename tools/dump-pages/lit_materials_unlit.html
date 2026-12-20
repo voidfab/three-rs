@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - lit materials with no lights</title>
+		<meta charset="utf-8">
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a minimal page for tools/dump-webgpu.mjs --html,
+			so the WGSL three builds for lit materials (`lights = true`) with no light,
+			no environment and no material lighting can be dumped and gated in
+			tests/materials_no_lights.rs (TRS54). NodeMaterial.setupLighting() builds
+			the lighting chain only `if ( lightsNode && ( materialLightings.length > 0
+			|| lightsNode.getScope().hasLights ) )`; with neither, the outgoing light
+			is setupOutgoingLight()'s, which is `vec3( 0 )` for a material whose
+			`lights` is true, plus the emissive.
+
+			Five quads, left to right: a white MeshLambertNodeMaterial, a grey
+			MeshPhongNodeMaterial with a dark emissive, a white MeshToonNodeMaterial,
+			and two white MeshStandardNodeMaterials, the second transparent. No light
+			is added to the scene and the scene has no environment.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			const aspect = window.innerWidth / window.innerHeight;
+			const camera = new THREE.OrthographicCamera( - 2.5, 2.5, 2.5 / aspect, - 2.5 / aspect, 0.1, 10 );
+			camera.position.z = 5;
+
+			const scene = new THREE.Scene();
+
+			const materials = [
+				new THREE.MeshLambertNodeMaterial( { color: 0xffffff } ),
+				new THREE.MeshPhongNodeMaterial( { color: 0x808080, emissive: 0x202020 } ),
+				new THREE.MeshToonNodeMaterial( { color: 0xffffff } ),
+				new THREE.MeshStandardNodeMaterial( { color: 0xffffff, roughness: 1, metalness: 0 } ),
+				new THREE.MeshStandardNodeMaterial( { color: 0xffffff, roughness: 1, metalness: 0, transparent: true } )
+			];
+
+			materials.forEach( ( material, i ) => {
+
+				const quad = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1 ), material );
+				quad.position.x = i - 2;
+				scene.add( quad );
+
+			} );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>

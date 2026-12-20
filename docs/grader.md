@@ -467,6 +467,9 @@ existing rung, row or limit changes.
   (`tools/dump-pages/gltf_instancing_webgpu.html`) misses the reference by
   591 and three's WebGL frame by 509, and the port misses that WebGPU frame
   by 327, so most of the gap is how the two of three's renderers draw it.
+  Their PMREMs agree on that environment (TRS54: a roughness ladder of
+  image-lit spheres, 16 of 43742 pixels more than 2 steps apart,
+  `tools/pmrem_ladder_compare.mjs`), so the split is elsewhere on the helmets.
 
 ## What keeps a pass honest
 

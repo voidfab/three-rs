@@ -1065,6 +1065,38 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Video frames reach the GPU with no copy** (TRS53): AVFoundation's
+  frames stay in their IOSurface-backed `CVPixelBuffer`s
+  (`VideoDecoder::keep_surfaces`, `VideoFrame::surface`, `VideoSurface`)
+  and `VideoSurface::textures` makes Metal textures over the same memory
+  (`CVMetalTextureCache`, handed to wgpu through its Metal hal,
+  `create_texture_from_hal`): luma `r8unorm` and chroma `rg8unorm` for the
+  planes, `bgra8unorm` for RGBA. `Texture::set_surface` takes such a frame;
+  the renderer puts it into the texture it already has in one GPU pass
+  (`textureLoad` at the row `flipY` puts there, RGBA order, alpha 1,
+  written through an untagged view when the texture is `rgba8unorm-srgb`), so
+  the texture holds exactly the texels `set_data` would have uploaded, and
+  `info.build.textures_shared` counts it. `VideoTexture` asks its element
+  for surfaces, so the three video pages take the new path; the copy path
+  stays behind the same trait (`keep_surfaces` defaults to false, and a
+  device that cannot share the buffer gets `VideoSurface::to_bytes`
+  uploaded). `tests/video_zero_copy.rs` holds the two paths to each other
+  byte for byte, every frame of the fixture: the planes read back from the
+  GPU, and the texture through the renderer. On the M2 Max, a 1080p frame's way from the
+  decoder into the texture (medians over 120 frames, the draw itself
+  subtracted) goes from 3.29 ms (1.63 ms copying the pixel buffer out,
+  1.66 ms flipping and uploading) to 0.11 ms.
+- **The web gate no longer loads the pages `tools/web_gate.skip` lists**
+  (TRS59): it keeps each one's row and reason but opens no page for it, so
+  the two video pages, which the browser build cannot decode, stop costing
+  the 300 s timeout each on every run. `--run-skipped` loads and grades them
+  as before, still without failing on them. `web/build.sh` (and the CI and
+  Pages workflows' copy of its line) reads the wasm-bindgen pin with a sed
+  script BSD sed accepts too (`q;}`), so a Mac without GNU sed first on its
+  PATH builds the shell. `tests/web_tooling.rs` holds both: a stand-in
+  puppeteer that records every page the gate opens, and build.sh run under
+  `/usr/bin/sed`.
+
 - **`LightProbeGrid` bakes on the GPU** (TRS47), as three's does: each
   probe's cube is projected to L2 spherical harmonics by a fragment pass
   and repacked into the atlas, now a RenderTarget3D
@@ -1147,6 +1179,19 @@ have their own sections after the release they ship with. The format follows [Ke
   unchanged). `tests/core_object3d_rotation_sync.rs` holds ten scripts
   against three's own `Object3D` under node
   (`tools/object3d_rotation_reference.mjs`).
+- **A lit material with nothing to light it** (TRS54) is black plus its
+  emissive, as three draws it: `NodeMaterial.setupOutgoingLight()` is `(
+  this.lights === true ) ? vec3( 0 ) : diffuseColor.rgb`, and
+  `setupLighting()` keeps it when there is no light and no material lighting
+  (environment, light map, AO, GI context). The Standard flow used the
+  diffuse colour there, so an unlit `MeshStandardNodeMaterial` drew white;
+  the Phong family built an empty lighting chain, black but not three's
+  program, and now builds it under three's condition. Held to three's own
+  dump and frame of `tools/dump-pages/lit_materials_unlit.html` (Lambert,
+  Phong with an emissive, Toon and two Standards) by
+  `tests/materials_no_lights.rs`. TRS49 had recorded the divergence the
+  other way round (three's unlit Lambert white); `tests/gi_context.rs` now
+  asserts three's black for its unlit and transparent quads.
 - **Two transmissive `DoubleSide` objects** (TRS49) are drawn as three's
   `transparentDoublePass` draws them: every such object's back side first,
   farthest first, then the whole transparent list with them `FrontSide`.
