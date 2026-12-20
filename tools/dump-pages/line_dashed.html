@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - LineDashedNodeMaterial</title>
+		<meta charset="utf-8">
+		<style>body { margin: 0; }</style>
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a minimal page for tools/dump-webgpu.mjs --html,
+			for LineDashedNodeMaterial (one-pixel lines cut into dashes by its
+			setupVariants()) and Line / LineSegments.computeLineDistances().
+			tests/line_dashed_frames.rs renders the same scene and checks the same
+			rows; tests/nodes_line_dashed.rs reads the WGSL this page dumps.
+
+			Lines from top to bottom, all at z = 0 under a 30 degree camera at
+			z = 10 (about 93.3 pixels a unit at 800 x 500):
+
+			  A  y =  1.6  a Line (a strip) of three collinear segments, x -3.5,
+			               -1.1, 1.3, 3.5, dashSize 0.5, gapSize 0.25, scale 1,
+			               dashOffset 0 (materialLineDashOffset is the literal 0
+			               then): Line.computeLineDistances() runs on across the
+			               joins (2.4 and 4.8 are mid-period, so a restart at a
+			               join would show);
+			  B  y =  0.8  a LineSegments of three apart segments, x -3.5 .. -1.5,
+			               -1 .. 1, 1.5 .. 3.5, dashSize 0.3, gapSize 0.2,
+			               scale 2, dashOffset 0.15 (a uniform):
+			               LineSegments.computeLineDistances() carries each
+			               segment's start on from the last one's end, the space
+			               between them not counted;
+			  C  y = -1.2  a dashed ring, a Line of 97 points round a circle of
+			               radius 0.9, dashSize 0.12, gapSize 0.08, scale 1,
+			               dashOffset 0.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0x000000 );
+
+			const camera = new THREE.PerspectiveCamera( 30, window.innerWidth / window.innerHeight, 1, 30 );
+			camera.position.set( 0, 0, 10 );
+
+			function geometry( points ) {
+
+				const g = new THREE.BufferGeometry();
+				g.setAttribute( 'position', new THREE.Float32BufferAttribute( points, 3 ) );
+				return g;
+
+			}
+
+			// A
+			const strip = new THREE.Line(
+				geometry( [ - 3.5, 1.6, 0, - 1.1, 1.6, 0, 1.3, 1.6, 0, 3.5, 1.6, 0 ] ),
+				new THREE.LineDashedNodeMaterial( { color: 0xff8040, dashSize: 0.5, gapSize: 0.25, scale: 1 } )
+			);
+			strip.computeLineDistances();
+			scene.add( strip );
+
+			// B
+			const pairs = new THREE.LineSegments(
+				geometry( [ - 3.5, 0.8, 0, - 1.5, 0.8, 0, - 1, 0.8, 0, 1, 0.8, 0, 1.5, 0.8, 0, 3.5, 0.8, 0 ] ),
+				new THREE.LineDashedNodeMaterial( { color: 0x40c0ff, dashSize: 0.3, gapSize: 0.2, scale: 2, dashOffset: 0.15 } )
+			);
+			pairs.computeLineDistances();
+			scene.add( pairs );
+
+			// C
+			const ring = [];
+			for ( let i = 0; i <= 96; i ++ ) {
+
+				const a = i / 96 * Math.PI * 2;
+				ring.push( 0.9 * Math.cos( a ), - 1.2 + 0.9 * Math.sin( a ), 0 );
+
+			}
+			const circle = new THREE.Line(
+				geometry( ring ),
+				new THREE.LineDashedNodeMaterial( { color: 0x80ff60, dashSize: 0.12, gapSize: 0.08, scale: 1 } )
+			);
+			circle.computeLineDistances();
+			scene.add( circle );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+			document.body.appendChild( renderer.domElement );
+
+		</script>
+	</body>
+</html>
