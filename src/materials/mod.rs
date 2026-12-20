@@ -786,9 +786,9 @@ pub struct MeshBasicNodeMaterial {
     /// it is not a field to set by hand.
     #[doc(hidden)]
     pub transparent_nullish: bool,
-    /// `Material.forceSinglePass` — a transparent `DoubleSide` material is
-    /// drawn once, both faces together, instead of as three's back-then-front
-    /// pair.
+    /// `Material.forceSinglePass` — a transparent or transmissive `DoubleSide`
+    /// material is drawn once, both faces together, instead of as three's
+    /// back-then-front pair.
     pub force_single_pass: bool,
     /// `Material.wireframe` — only `MeshBasicMaterial` and its kin expose it.
     /// It reaches no shader: `WebGPUUtils.getPrimitiveTopology()` turns a

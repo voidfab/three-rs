@@ -2530,31 +2530,16 @@ impl Renderer {
             draws.extend(render_list.opaque.iter().map(|item| (item, None, true)));
         }
         if self.transparent {
-            // `needsDoublePass()` reads the item's own material, as
-            // `RenderList.push()` does, not the scene's override.
-            let double_pass: Vec<&RenderItem> = render_list
-                .transparent
-                .iter()
-                .filter(|item| {
-                    let object = item.node.borrow();
-                    item.material(&object)
-                        .is_some_and(|m| m.needs_double_pass())
-                })
-                .collect();
-            let in_double_pass =
-                |item: &RenderItem| double_pass.iter().any(|d| std::ptr::eq(*d, item));
             // `renderObject()` for one item, whose own material
-            // `_renderTransparents()` may have set to `pass_side`. With an
-            // override (or an outline pass's material) that side is the
-            // source's alone: the material drawn keeps its own side and
-            // splits by it.
+            // `_renderTransparents()` may have set to `pass_side`. Membership
+            // in the double pass (`needsDoublePass()`) was read from the
+            // item's own material when the list was built, as
+            // `RenderList.push()` does, not from the scene's override (upstream
+            // PR #389). With an override (or an outline pass's material) that
+            // side is the source's alone: the material drawn keeps its own
+            // side and splits by it.
             let overridden = self.outline_selection.is_some() || scene.override_material.is_some();
-            let back_sides = double_pass.iter().map(|item| (*item, Some(Side::Back)));
-            let list = render_list
-                .transparent
-                .iter()
-                .map(|item| (item, in_double_pass(item).then_some(Side::Front)));
-            for (item, pass_side) in back_sides.chain(list) {
+            for (item, pass_side) in render_list.transparent_calls() {
                 let object = item.node.borrow();
                 let material = match &self.outline_selection {
                     Some(selection) => match selection.material_for(&object) {

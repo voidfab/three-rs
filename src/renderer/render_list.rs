@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use crate::cameras::RenderCamera;
 use crate::core::{Group, Layers, Object3D, ObjectRef};
-use crate::materials::MeshBasicNodeMaterial;
+use crate::materials::{MeshBasicNodeMaterial, Side};
 use crate::math::{CoordinateSystem, Frustum, Matrix4};
 use crate::nodes::clipping::{ClippingContext, ClippingView};
 use crate::objects::Payload;
@@ -43,6 +43,11 @@ pub(crate) struct RenderItem {
     /// its `start` / `count` clip the draw range
     /// (`RenderObject.getDrawParameters()`).
     pub group: Option<Group>,
+    /// Whether the item is in `RenderList.transparentDoublePass`: its own
+    /// material `needs_double_pass()`, decided at projection time from the
+    /// source material (per group for a multi-material mesh), before any
+    /// override or render-object function replaces it. Upstream PR #389.
+    double_pass: bool,
     /// `renderItem.clippingContext` — the planes of the `ClippingGroup`s
     /// above the object, in view space. `None` when no group clips it.
     pub clipping: Option<Rc<ClippingContext>>,
@@ -85,8 +90,8 @@ fn compare(a: f64, b: f64) -> Ordering {
 
 /// `class RenderList`, minus the bundles and the occlusion-query bookkeeping.
 /// `transparentDoublePass` is not a list of its own: it is the transparent
-/// items whose material `needs_double_pass()`, in the same order, which the
-/// renderer filters out of `transparent` (`Renderer._renderTransparents()`).
+/// items marked at projection time, in the same order (see
+/// [`RenderList::transparent_double_pass`]).
 #[derive(Default)]
 pub(crate) struct RenderList {
     /// `RenderList.opaque`.
@@ -127,6 +132,33 @@ impl RenderList {
         if self.transparent.len() > 1 {
             self.transparent.sort_by(reverse_painter_sort_stable);
         }
+    }
+
+    /// `RenderList.transparentDoublePass` — the transparent items whose own
+    /// material `needsDoublePass()`. three pushes them to a second array
+    /// beside `transparent` and sorts both with the same comparator; a stable
+    /// sort keeps a subsequence in the order it gives the whole list, so
+    /// filtering the sorted `transparent` is the same list (upstream PR #389).
+    pub fn transparent_double_pass(&self) -> impl Iterator<Item = &RenderItem> {
+        self.transparent.iter().filter(|item| item.double_pass)
+    }
+
+    /// `Renderer._renderTransparents()`'s render-object calls, in order, each
+    /// with the `side` it sets on the item's own material for that call
+    /// (`None` keeps the material's): the back faces of every
+    /// `transparentDoublePass` item first (pass id `'backSide'`), then the
+    /// whole transparent list with those materials set to `FrontSide`. With no
+    /// double-pass item that is the transparent list as it stands (upstream
+    /// PR #389).
+    pub fn transparent_calls(&self) -> impl Iterator<Item = (&RenderItem, Option<Side>)> {
+        let back = self
+            .transparent_double_pass()
+            .map(|item| (item, Some(Side::Back)));
+        let front = self
+            .transparent
+            .iter()
+            .map(|item| (item, item.double_pass.then_some(Side::Front)));
+        back.chain(front)
     }
 
     /// The draw order `Renderer._renderScene()` uses: all the opaque items, then
@@ -437,6 +469,7 @@ fn project_drawable(
                             z,
                             matrix_world: o.matrix_world,
                             group: Some(*group),
+                            double_pass: material.needs_double_pass(),
                             clipping: clipping.clone(),
                         },
                         material.in_transparent_list(),
@@ -460,14 +493,12 @@ fn project_drawable(
     // transmissive material goes in the transparent list whatever its
     // `transparent` flag says, because it has to be drawn after the frame it
     // reads. The barn lamp's glass is one — the glTF sets no `alphaMode`.
-    let (visible, transparent) = match o.material() {
-        Some(material) => (material.visible, material.in_transparent_list()),
-        None => (true, false),
-    };
-
-    if !visible {
+    let material = o.material();
+    if material.is_some_and(|m| !m.visible) {
         return;
     }
+    let transparent = material.is_some_and(MeshBasicNodeMaterial::in_transparent_list);
+    let double_pass = material.is_some_and(MeshBasicNodeMaterial::needs_double_pass);
 
     let item = RenderItem {
         node: object.clone(),
@@ -477,6 +508,7 @@ fn project_drawable(
         z,
         matrix_world: o.matrix_world,
         group: None,
+        double_pass,
         clipping: clipping.clone(),
     };
 
@@ -784,6 +816,42 @@ mod tests {
             [list.opaque[0].id, list.opaque[1].id],
             [near.borrow().id, far.borrow().id],
             "groupOrder beats renderOrder"
+        );
+    }
+
+    /// One object can give both double-pass and ordinary groups; the two
+    /// passes keep group order even when every sort key ties. Upstream PR
+    /// #389's test (Kay0k1, MIT).
+    #[test]
+    fn transmissive_double_pass_is_per_material_group() {
+        let scene = Scene::new();
+        let mut glass = MeshBasicNodeMaterial::new();
+        glass.transmission = 1.0;
+        glass.side = Side::Double;
+        let mut single = glass.clone();
+        single.force_single_pass = true;
+        let mut front = glass.clone();
+        front.side = Side::Front;
+        let mut transparent = glass.clone();
+        transparent.transparent = true;
+        let mesh = Mesh::with_materials(unit_box(), vec![glass, single, front, transparent]);
+        scene.add(&mesh);
+
+        let list = project(&scene, &camera());
+        let calls: Vec<_> = list
+            .transparent_calls()
+            .map(|(item, side)| (item.group.unwrap().material_index, side))
+            .collect();
+        assert_eq!(
+            calls,
+            [
+                (0, Some(Side::Back)),
+                (3, Some(Side::Back)),
+                (0, Some(Side::Front)),
+                (1, None),
+                (2, None),
+                (3, Some(Side::Front)),
+            ]
         );
     }
 
