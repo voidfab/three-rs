@@ -24,14 +24,17 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Four pages are not three.js pages, and carry their own names:
+//! Five pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
 //! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
 //! page for it plays a remote model on WebGL), `video_curved_screen`, the
 //! decoder's fixture clip on a curved screen, and `basic_env_glass`, glass
 //! reflecting a room through a Basic env map ([`basic_env_glass`] builds it
-//! with or without the map, for a host's cost row).
+//! with or without the map, for a host's cost row), and
+//! `glass_panes_overlap`, two transmissive panes, the far one's back face
+//! seen through the near one ([`glass_panes_overlap`] builds it with or
+//! without three's double pass).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -221,6 +224,22 @@ pub fn basic_env_glass(env_map: bool) -> Box<dyn Page> {
     })
 }
 
+/// `glass_panes_overlap` with its panes' back faces in three's double pass
+/// (`double_pass`, as [`build`] gives it) or each pane drawn once
+/// (`force_single_pass`): the same scene, for a host that times what the
+/// double pass costs a frame (TRS62).
+pub fn glass_panes_overlap(double_pass: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "glass_panes_overlap",
+        app: glass_panes_overlap::init_with(double_pass),
+        animate: glass_panes_overlap::animate,
+        resize: glass_panes_overlap::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(glass_panes_overlap),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -323,6 +342,10 @@ pages! {
     // room of ours through a Basic env map about the geometry normal (TRS61,
     // upstream #328 / PR #388).
     basic_env_glass, "../../examples/basic_env_glass.rs", false;
+    // Not a three.js page: two overlapping transmissive panes, the far one
+    // turning so its back face shows through the near one (TRS62, upstream
+    // #329 / PR #389, RenderList.transparentDoublePass).
+    glass_panes_overlap, "../../examples/glass_panes_overlap.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -339,7 +362,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 93);
+        assert_eq!(NAMES.len(), 94);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -590,6 +613,46 @@ mod tests {
         };
         assert_eq!(env(&app), [true, true]);
         assert_eq!(env(&basic_env_glass::init_with(false)), [false, false]);
+    }
+
+    /// glass_panes_overlap's far pane turns once in 12 s by the page clock,
+    /// its back to the camera at 0 s (TRS62), and its variant without the
+    /// double pass sets `force_single_pass` on both panes.
+    #[test]
+    fn the_overlapping_panes_turn_by_the_page_clock() {
+        let turn = |app: &glass_panes_overlap::App| app.panes[0].borrow().rotation.y;
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = glass_panes_overlap::init();
+        glass_panes_overlap::animate(&mut app);
+        let start = turn(&app);
+        three_rs::testing::pin_time(Some(3000.0));
+        glass_panes_overlap::animate(&mut app);
+        let quarter = turn(&app);
+        three_rs::testing::pin_time(None);
+        // Compare the facing, the z of the pane's normal, which is cos of
+        // the turn whatever whole turns it has made.
+        let facing = |y: f64| y.cos();
+        let start_turn = 2.0 * std::f64::consts::PI * 5.0 / 12.0;
+        assert!(
+            (facing(start) - start_turn.cos()).abs() < 1e-9,
+            "back to the camera at 0 s: {start}"
+        );
+        let later = start_turn + std::f64::consts::PI / 2.0;
+        assert!(
+            (facing(quarter) - later.cos()).abs() < 1e-9,
+            "a quarter turn in 3 s: {quarter}"
+        );
+        let single = |app: &glass_panes_overlap::App| {
+            app.panes
+                .iter()
+                .map(|pane| {
+                    let object = pane.borrow();
+                    object.material().is_some_and(|m| m.force_single_pass)
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(single(&app), [false, false]);
+        assert_eq!(single(&glass_panes_overlap::init_with(false)), [true, true]);
     }
 
     /// gltf_pointer_dusk's night is the file's: at 4 s three's own
