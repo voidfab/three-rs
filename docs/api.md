@@ -331,11 +331,10 @@ Loud:
 application builds, not by any kind's own flow. The renderer says so once per
 material; `check_supported()` passes them.
 
-The table also records one known gap the other way. Three's
-`MeshBasicNodeMaterial.setupNormal()` returns the geometry normal, so a Basic
-material's normal and bump maps and `normal_node` never reach its env-map
-reflect vector; the port's Basic flow reads the material normal there, so
-they do. Basic's row declares them, with the deviation noted beside it.
+Basic's `env_map` uses the geometry normal adjusted for `side`, as in
+`MeshBasicNodeMaterial.setupNormal()`. The normal and bump maps, their
+scales, `normal_node` and `flat_shading` have no effect on the reflection
+(#328, ported from upstream PR #388 in TRS61).
 
 Not fields, so nothing to be loud about: three.js properties the struct does
 not have at all — `clippingPlanes` (`WebGLRenderer`-only in three; planes

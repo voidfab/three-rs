@@ -62,7 +62,8 @@ fn frame(normal_map: bool, back: bool) -> Vec<u8> {
     scene.set_background(Color::from_hex(0x000000));
     let mesh = Mesh::new(Rc::new(plane_geometry(4.0, 4.0, 1, 1)), material);
     if back {
-        mesh.borrow_mut().set_rotation(0.0, std::f64::consts::PI, 0.0);
+        mesh.borrow_mut()
+            .set_rotation(0.0, std::f64::consts::PI, 0.0);
     }
     scene.add(&mesh);
     let mut camera = PerspectiveCamera::new(50.0, 1.0, 0.1, 10.0);

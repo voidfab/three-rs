@@ -650,19 +650,14 @@ impl MaterialKind {
             MaterialKind::Basic => KindTable {
                 flow: Flow::Unlit,
                 // `MeshBasicNodeMaterial.setupEnvironment()`'s
-                // `BasicEnvironmentNode`, blended by `reflectivity`. Its
-                // reflect vector reads the material normal, so `NORMAL` is in
-                // too, though only with an `env_map` set. Three's
-                // `MeshBasicNodeMaterial.setupNormal()` returns the geometry
-                // normal ("not affected by normal and bump maps"), so there
-                // the normal and bump maps and `normalNode` would not count.
+                // `BasicEnvironmentNode`, blended by `reflectivity`, reflects
+                // about the geometry normal (#328).
                 reads: &[
                     DIFFUSE,
                     AO,
                     UNLIT_EMISSIVE,
                     BACKDROP,
                     &[EnvMap, Reflectivity],
-                    NORMAL,
                 ],
                 loud: &[PmremEnv],
                 draw: &[],
@@ -993,12 +988,10 @@ mod tests {
         }
     }
 
-    /// The fields that have to be set for `field` to mean anything on
-    /// `kind`: a scale with its map, a clearcoat layer's map with the layer
-    /// on. Basic reads the material normal only along the env map's reflect
-    /// vector, so its normal fields need the env map too.
-    fn requires(kind: MaterialKind, field: Field) -> Vec<Field> {
-        let mut fields = match field {
+    /// The fields that have to be set for `field` to mean anything:
+    /// a scale with its map, a clearcoat layer's map with the layer on.
+    fn requires(field: Field) -> Vec<Field> {
+        match field {
             Reflectivity => vec![EnvMap],
             AoMapIntensity => vec![AoMap],
             LightMapIntensity => vec![LightMap],
@@ -1026,16 +1019,7 @@ mod tests {
             | ThicknessPowerNode
             | ThicknessScaleNode => vec![ThicknessColorNode],
             _ => Vec::new(),
-        };
-        if kind == MaterialKind::Basic
-            && matches!(
-                field,
-                FlatShading | NormalNode | NormalMap | NormalScale | BumpMap | BumpScale
-            )
-        {
-            fields.push(EnvMap);
         }
-        fields
     }
 
     fn set(m: &mut MeshBasicNodeMaterial, field: Field, t: &Markers) {
@@ -1267,7 +1251,7 @@ mod tests {
 
         for &field in super::NORMAL {
             let mut with = basic.clone();
-            for dep in requires(kind, field) {
+            for dep in requires(field) {
                 set(&mut with, dep, &t);
             }
             set(&mut with, field, &t);
@@ -1283,7 +1267,7 @@ mod tests {
             .into_iter()
             .filter(|&field| {
                 let mut base = material(kind);
-                for dep in requires(kind, field) {
+                for dep in requires(field) {
                     set(&mut base, dep, t);
                 }
                 let mut with = base.clone();

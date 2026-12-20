@@ -1422,7 +1422,13 @@ fn setup_unlit_flow(
         // `BasicEnvironmentNode( cubeTexture( envMap ) )`, sampled along the
         // reflect vector and blended in by `reflectivity`.
         if let Some(env_map) = basic_env_map {
-            let dir = material_env_rotation().mul(vec4_join(vec![reflect_vector(), float(1.0)]));
+            // `MeshBasicNodeMaterial.setupNormal()` returns
+            // `negateOnBackSide( normalViewGeometry )` (#328): the reflect
+            // vector reads the geometry normal for the material's side, never
+            // its normal or bump map, `normalNode` or flat shading. Ported
+            // from upstream PR #388 (Kay0k1, MIT).
+            let reflection = with_material_normal(None, false, material.side, reflect_vector);
+            let dir = material_env_rotation().mul(vec4_join(vec![reflection, float(1.0)]));
             let env = cube_texture(env_map, dir);
             fragment.push(outgoing_light().assign(mix(
                 outgoing_light(),
