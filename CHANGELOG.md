@@ -1179,6 +1179,43 @@ have their own sections after the release they ship with. The format follows [Ke
   unchanged). `tests/core_object3d_rotation_sync.rs` holds ten scripts
   against three's own `Object3D` under node
   (`tools/object3d_rotation_reference.mjs`).
+- **A `webgl_*` page's antialiased canvas** (TRS58):
+  `Renderer::set_webgl_output` draws the canvas as `WebGLRenderer` does with
+  its default `outputBufferType` (`UnsignedByteType`): every material, the
+  background's too, tone maps and encodes its own fragments into an `RGBA8`
+  multisampled frame buffer target, the clear colour is encoded and not tone
+  mapped, and the output pass only copies. `WebGPURenderer`'s way, which the
+  port keeps without the flag, resolves linear samples and tone maps the
+  average; on an edge between an HDR surface and a dark one the two differ by
+  up to 242 steps. This was all of the gap between three's own two renderers
+  on `webgl_loader_gltf_instancing` (509 of 100000 with antialias, 2 without;
+  `tools/instancing_factor_compare.mjs`). `tests/renderer_webgl_output.rs`
+  holds four HDR quads under ACES to three's WebGL frame (0 pixels at three's
+  threshold, RED 1501) and, without the flag, to its WebGPU frame. The four
+  `webgl_*` pages set it.
+- **A normal map with no tangents under WebGL's raster convention** (TRS58):
+  the y-flipped scene pass of `set_webgl_raster` now draws through a fragment
+  module that takes `dFdy()` without `WGSLNodeBuilder`'s `-`
+  (`flip_fragment_dpdy`), since that pass's `dpdy` already runs up the canvas;
+  with it, every derivative tangent frame flipped and a normal map tilted the
+  other way. ANGLE corrects `dFdy` the same way on the flipped canvas it
+  draws on Metal. `tests/renderer_webgl_derivatives.rs` holds three quads with
+  a tilted normal map under `MeshNormalMaterial` to three's frame drawn both
+  ways (RED 85522 pixels at three's threshold). Before it, a `webgl_*` page
+  drew a normal map on a mesh with no tangents leaning the other way from the
+  same page without the flag.
+- **An `EXT_mesh_gpu_instancing` mesh's `normalScale`** (TRS58): three's
+  `GLTFMeshGpuInstancing.createNodeMesh` runs the `InstancedMesh` it builds
+  through `assignFinalMaterial` a second time, and for a geometry with no
+  tangents that clones the material again and flips `normalScale.y` back, so
+  three's instanced mesh draws with `( 1, 1 )` where the same mesh
+  uninstanced has `( 1, -1 )`. The port flipped it once. This was the port's
+  own part of `webgl_loader_gltf_instancing`'s gap: its 64 helmets' normal
+  maps leaned the other way along the bitangent, 319 of 100000 off both of
+  three's frames with antialias off, 1 with the scale flipped back and 0 for
+  one helmet loaded uninstanced. `tests/gltf_normal_scale.rs` holds both
+  DamagedHelmet files to three's loader under node
+  (`tools/gltf_normal_scale_reference.mjs`).
 - **A lit material with nothing to light it** (TRS54) is black plus its
   emissive, as three draws it: `NodeMaterial.setupOutgoingLight()` is `(
   this.lights === true ) ? vec3( 0 ) : diffuseColor.rgb`, and

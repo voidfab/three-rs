@@ -584,16 +584,19 @@ and the `webgl_rung!`s in `tests/e2e/main.rs` to one list.
 |---|---|---|
 | `webgl_loader_texture_hdr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 0 of 100000 (passes), 0 off three's WebGL frame by any RGB step, under WebGL's raster convention (`Renderer::set_webgl_raster`, TRS48). TRS46's 145 were the plane's top and bottom rows alone, a pixel-centre tie that WebGL on Metal gives to the bottom row and WebGPU to the top |
 | `webgl_loader_texture_exr` | 0 of 100000 (drawn after three's five-second render timeout: the page renders once, from its loader) | 0 of 100000 (passes), 0 off three's WebGL frame by any RGB step (TRS48): the same probe as a PIZ-compressed OpenEXR, read by `ExrLoader` byte for byte as three's loader reads it |
-| `webgl_loader_texture_ultrahdr` | 3 of 100000 (in its animation loop, on the settled frame) | 27 of 100000 (passes), 0 off three's WebGL frame at three's threshold (TRS48): a mirror torus knot under the UltraHDR sky, its environment PMREM-filtered and its background drawn through a cube, as `WebGLRenderer` draws an equirectangular background |
-| `webgl_loader_gltf_instancing` | 0 of 100000 (drawn after three's five-second render timeout: the page renders on load and then only when the view is dragged) | 584 of 100000 (fails; `#[ignore]`d), 531 off three's WebGL frame under WebGL's raster convention (TRS48; 968 and 868 before), all of it on the normal-mapped, image-lit helmets. Three's own `WebGPURenderer` on the same scene (`tools/dump-pages/gltf_instancing_webgpu.html`) is 591 off the reference and 509 off three's WebGL frame, and the port is 327 off that frame: most of what is left is how WebGL and WebGPU draw the helmets, not the port |
+| `webgl_loader_texture_ultrahdr` | 3 of 100000 (in its animation loop, on the settled frame) | 6 of 100000 (passes; 27 until TRS58's WebGL output), 0 off three's WebGL frame at three's threshold (TRS48): a mirror torus knot under the UltraHDR sky, its environment PMREM-filtered and its background drawn through a cube, as `WebGLRenderer` draws an equirectangular background |
+| `webgl_loader_gltf_instancing` | 0 of 100000 (drawn after three's five-second render timeout: the page renders on load and then only when the view is dragged) | 3 of 100000 (passes, TRS58; 584 at TRS48, 968 before WebGL's raster), 1 off three's WebGL frame at three's threshold: drawn with WebGL's output (`Renderer::set_webgl_output`: each sample tone mapped before the resolve, as `WebGLRenderer` does; three's own `WebGPURenderer` tone maps after it and is 591 off the reference, 509 off three's WebGL frame), and the instanced helmets keep the `normalScale` three's loader flips twice |
 
-Three pages pass (TRS48), each drawn under WebGL's raster convention: the
-port renders the frame buffer target upside down, as ANGLE draws a WebGL canvas
-on Metal, so a triangle edge through a row of pixel centres covers the row
-WebGL covers, and the output pass reads the target back at `( x, 1 - y )`
-(`Renderer::set_webgl_raster`; `tests/renderer_webgl_raster.rs`).
-`webgl_loader_gltf_instancing` is `#[ignore]`d with its count and run by name
-for its frame. All four pages are in the viewer.
+All four pages pass (three since TRS48, `webgl_loader_gltf_instancing` since
+TRS58), each drawn under WebGL's raster convention: the port renders the frame
+buffer target upside down, as ANGLE draws a WebGL canvas on Metal, so a
+triangle edge through a row of pixel centres covers the row WebGL covers, and
+the output pass reads the target back at `( x, 1 - y )`
+(`Renderer::set_webgl_raster`; `tests/renderer_webgl_raster.rs`). They also
+draw WebGL's output: every sample tone mapped and encoded into an 8-bit
+multisampled target before the resolve, as `WebGLRenderer` does by default
+(`Renderer::set_webgl_output`; `tests/renderer_webgl_output.rs`). All four
+pages are in the viewer.
 
 Measured on Intel Iris Xe, Mesa 25.3.6, Fedora 43, against three.js 5f610f5
 (past r186, for the cube PMREM of 2f80402; the pin becomes the r187 tag once

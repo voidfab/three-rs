@@ -1289,6 +1289,22 @@ impl GltfLoader {
                 // material, `Object3D.copy`'d from it (name and transform,
                 // which the node already has), its matrices composed from
                 // the instance TRS.
+                //
+                // Then `this.parser.assignFinalMaterial( instancedMesh )`: the
+                // material, already final, goes through it once more. Its cache
+                // key is the first clone's uuid, so three clones again and, for
+                // a geometry with no tangents, flips `normalScale.y` back: the
+                // instanced mesh draws with `( 1, 1 )` where the same mesh
+                // uninstanced has `( 1, -1 )` (`tests/gltf_normal_scale.rs`).
+                // Vertex colours and flat shading are only set again.
+                let material = material.map(|mut material| {
+                    if !primitive.geometry.has_attribute("tangent")
+                        && material.kind != crate::materials::MaterialKind::Basic
+                    {
+                        flip_for_derivative_tangents(&mut material);
+                    }
+                    material
+                });
                 let payload =
                     self.instanced_payload(&node_defs[node_index], primitive, material)?;
                 let mut object = node.borrow_mut();
@@ -2932,12 +2948,7 @@ impl GltfLoader {
             // standard material does — not only when it has a normal map, so
             // `circle2_constant2_0` comes out of three's own parse with
             // `normalScale ( 1, -1 )` and no map to apply it to.
-            material.normal_scale.y *= -1.0;
-            // `if ( cachedMaterial.clearcoatNormalScale ) …` — every
-            // `MeshPhysicalMaterial` has one, map or not.
-            if material.kind == crate::materials::MaterialKind::Physical {
-                material.clearcoat_normal_scale.y *= -1.0;
-            }
+            flip_for_derivative_tangents(&mut material);
         }
 
         material_cache.insert(variant, material.clone());
@@ -3697,4 +3708,14 @@ fn check_required_extensions(json: &Value) -> Result<(), Error> {
     }
 
     Ok(())
+}
+
+/// `assignFinalMaterial`'s `if ( useDerivativeTangents )` arm:
+/// `normalScale.y *= - 1`, and `clearcoatNormalScale.y` too when the material
+/// has one (every `MeshPhysicalMaterial` does, map or not).
+fn flip_for_derivative_tangents(material: &mut MeshBasicNodeMaterial) {
+    material.normal_scale.y *= -1.0;
+    if material.kind == crate::materials::MaterialKind::Physical {
+        material.clearcoat_normal_scale.y *= -1.0;
+    }
 }

@@ -1230,6 +1230,22 @@ pub fn output_fragment_node_y_flipped(
     render_output(color, tone_mapping)
 }
 
+/// The output pass under `Renderer::set_webgl_output`: the frame buffer
+/// target already holds what `WebGLRenderer` writes to its canvas (each
+/// fragment tone mapped and encoded by its own material, the samples
+/// resolved), so the pass copies it, read at `( x, 1 - y )` when the scene
+/// pass drew it upside down (`Renderer::set_webgl_raster`).
+#[doc(hidden)]
+pub fn output_copy_node(framebuffer: &crate::textures::Texture, y_flipped: bool) -> NodeRef {
+    let coord = frag_coord().xy().div(viewport_size());
+    let coord = if y_flipped {
+        vec2_join(vec![coord.x(), float(1.0).sub(coord.y())])
+    } else {
+        coord
+    };
+    texture_uv(framebuffer, coord)
+}
+
 /// `RenderOutputNode.setup()` with an sRGB output space: the alpha clamp and
 /// unpremultiply, then `toneMapping` — which `ToneMappingNode` applies to the
 /// colour only — then the sRGB OETF and the premultiply back.

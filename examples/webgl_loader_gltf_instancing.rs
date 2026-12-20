@@ -81,6 +81,10 @@ pub fn init() -> App {
     let mut renderer = Renderer::new(parameters).unwrap();
     // A `webgl_*` page: drawn under WebGL's raster convention.
     renderer.set_webgl_raster(true);
+    // ... and tone mapped and encoded per fragment, as `WebGLRenderer` draws
+    // its canvas (`outputBufferType` `UnsignedByteType`), so the antialiased
+    // helmets resolve tone-mapped samples (TRS58).
+    renderer.set_webgl_output(true);
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
     // `renderer.toneMapping = THREE.ACESFilmicToneMapping;
