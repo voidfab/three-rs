@@ -44,7 +44,7 @@ fn scene() -> (Scene, PerspectiveCamera) {
     let cube = Mesh::new(Rc::new(box_geometry(1.0, 1.0, 1.0, 1, 1, 1)), material);
     cube.borrow_mut().set_rotation(0.4, 0.7, 0.0);
     scene.add(&cube);
-    let mut camera = PerspectiveCamera::new(50.0, 1.5, 0.1, 10.0);
+    let camera = PerspectiveCamera::new(50.0, 1.5, 0.1, 10.0);
     camera.node.borrow_mut().position.set(0.3, 0.2, 2.5);
     (scene, camera)
 }
@@ -165,7 +165,10 @@ fn sample(renderer: &Renderer, view: &wgpu::TextureView) -> (u32, u32, Vec<u8>) 
     device
         .poll(wgpu::PollType::wait_indefinitely())
         .expect("the readback finished");
-    let mapped = buffer.slice(..).get_mapped_range();
+    let mapped = buffer
+        .slice(..)
+        .get_mapped_range()
+        .expect("the mapped readback");
     let bytes = mapped
         .chunks(padded as usize)
         .flat_map(|row| &row[..(width * 4) as usize])
