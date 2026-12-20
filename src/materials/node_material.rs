@@ -542,6 +542,7 @@ fn setup_diffuse_color(
         crate::materials::line2::setup_diffuse_color(
             material.alpha_to_coverage,
             material.world_units,
+            crate::materials::line2::Dash::of(material).as_ref(),
             material.vertex_colors && ctx.has_geometry_attribute("instanceColorStart"),
             fragment,
         );
@@ -691,6 +692,7 @@ fn setup_inner(
     if material.kind == MaterialKind::Line2 && ctx.has_geometry_attribute("instanceStart") {
         pre_vertex.push(crate::materials::line2::setup_position(
             material.world_units,
+            crate::materials::line2::Dash::of(material).as_ref(),
         ));
     }
 

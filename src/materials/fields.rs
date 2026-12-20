@@ -117,6 +117,15 @@ pub(crate) enum Field {
     Linewidth,
     SizeAttenuation,
     WorldUnits,
+    Dashed,
+    DashScale,
+    DashSize,
+    GapSize,
+    DashOffset,
+    DashScaleNode,
+    DashOffsetNode,
+    DashSizeNode,
+    GapSizeNode,
     BackdropNode,
     BackdropAlphaNode,
     MetalnessNode,
@@ -138,7 +147,7 @@ pub(crate) enum Field {
 impl Field {
     /// Every field, in declaration order: what the test walks.
     #[cfg(test)]
-    pub(crate) const ALL: [Field; 89] = {
+    pub(crate) const ALL: [Field; 98] = {
         use Field::*;
         [
             Color,
@@ -214,6 +223,15 @@ impl Field {
             Linewidth,
             SizeAttenuation,
             WorldUnits,
+            Dashed,
+            DashScale,
+            DashSize,
+            GapSize,
+            DashOffset,
+            DashScaleNode,
+            DashOffsetNode,
+            DashSizeNode,
+            GapSizeNode,
             BackdropNode,
             BackdropAlphaNode,
             MetalnessNode,
@@ -310,6 +328,15 @@ impl Field {
             Linewidth => "linewidth",
             SizeAttenuation => "sizeAttenuation",
             WorldUnits => "worldUnits",
+            Dashed => "dashed",
+            DashScale => "scale",
+            DashSize => "dashSize",
+            GapSize => "gapSize",
+            DashOffset => "dashOffset",
+            DashScaleNode => "dashScaleNode",
+            DashOffsetNode => "offsetNode",
+            DashSizeNode => "dashSizeNode",
+            GapSizeNode => "gapSizeNode",
             BackdropNode => "backdropNode",
             BackdropAlphaNode => "backdropAlphaNode",
             MetalnessNode => "metalnessNode",
@@ -370,6 +397,10 @@ impl Field {
             BackdropNode => m.backdrop_node.is_some(),
             BackdropAlphaNode => m.backdrop_alpha_node.is_some(),
             ThicknessColorNode => m.thickness_color_node.is_some(),
+            DashScaleNode => m.dash_scale_node.is_some(),
+            DashOffsetNode => m.dash_offset_node.is_some(),
+            DashSizeNode => m.dash_size_node.is_some(),
+            GapSizeNode => m.gap_size_node.is_some(),
             ThicknessDistortionNode => m.thickness_distortion_node.is_some(),
             ThicknessAmbientNode => m.thickness_ambient_node.is_some(),
             ThicknessAttenuationNode => m.thickness_attenuation_node.is_some(),
@@ -420,6 +451,11 @@ impl Field {
             | Linewidth
             | SizeAttenuation
             | WorldUnits
+            | Dashed
+            | DashScale
+            | DashSize
+            | GapSize
+            | DashOffset
             | DisplacementScale
             | DisplacementBias
             | EnvMapIntensity
@@ -584,6 +620,19 @@ const PHONG_SPECULAR: &[Field] = &[Specular, Shininess, SpecularNode, SpecularMa
 /// `NodeMaterial.setupLightMap()`'s `IrradianceNode( materialLightMap )`,
 /// which the Phong model's `indirect()` turns into diffuse light.
 const LIGHT_MAP: &[Field] = &[LightMap, LightMapIntensity];
+/// `Line2NodeMaterial`'s `useDash` branch: the flag and the four values it
+/// reads, each a uniform or its `*Node` override.
+const DASHES: &[Field] = &[
+    Dashed,
+    DashScale,
+    DashSize,
+    GapSize,
+    DashOffset,
+    DashScaleNode,
+    DashOffsetNode,
+    DashSizeNode,
+    GapSizeNode,
+];
 /// `MeshStandardNodeMaterial`: metalness, roughness and the PMREM
 /// environment `PhysicalLightingModel` samples.
 const STANDARD: &[Field] = &[
@@ -813,13 +862,15 @@ impl MaterialKind {
             },
             MaterialKind::Line2 => KindTable {
                 flow: Flow::Unlit,
-                // `Line2NodeMaterial`'s screen-space quad and coverage.
+                // `Line2NodeMaterial`'s screen-space quad and coverage, and
+                // its dashes.
                 reads: &[
                     DIFFUSE,
                     AO,
                     UNLIT_EMISSIVE,
                     BACKDROP,
                     &[Linewidth, WorldUnits],
+                    DASHES,
                 ],
                 loud: &[EnvMap, PmremEnv],
                 draw: &[],
@@ -1018,6 +1069,8 @@ mod tests {
             | ThicknessAttenuationNode
             | ThicknessPowerNode
             | ThicknessScaleNode => vec![ThicknessColorNode],
+            DashScale | DashSize | GapSize | DashOffset | DashScaleNode | DashOffsetNode
+            | DashSizeNode | GapSizeNode => vec![Dashed],
             _ => Vec::new(),
         }
     }
@@ -1103,6 +1156,15 @@ mod tests {
             Linewidth => m.linewidth = 3.0,
             SizeAttenuation => m.size_attenuation = !m.size_attenuation,
             WorldUnits => m.world_units = true,
+            Dashed => m.dashed = true,
+            DashScale => m.dash_scale = 2.0,
+            DashSize => m.dash_size = 0.5,
+            GapSize => m.gap_size = 0.25,
+            DashOffset => m.dash_offset = 0.3,
+            DashScaleNode => m.dash_scale_node = t.node(field).map(|n| n.x()),
+            DashOffsetNode => m.dash_offset_node = t.node(field).map(|n| n.x()),
+            DashSizeNode => m.dash_size_node = t.node(field).map(|n| n.x()),
+            GapSizeNode => m.gap_size_node = t.node(field).map(|n| n.x()),
             BackdropNode => m.backdrop_node = t.node(field).map(|n| n.xyz()),
             BackdropAlphaNode => m.backdrop_alpha_node = t.node(field).map(|n| n.x()),
             MetalnessNode => m.metalness_node = t.node(field).map(|n| n.x()),
@@ -1173,12 +1235,18 @@ mod tests {
             Size => Probe::Uniform(&[U::MaterialPointSize]),
             Rotation => Probe::Uniform(&[U::MaterialRotation]),
             Linewidth => Probe::Uniform(&[U::MaterialLineWidth]),
+            DashScale => Probe::Uniform(&[U::MaterialLineScale]),
+            DashSize => Probe::Uniform(&[U::MaterialLineDashSize]),
+            GapSize => Probe::Uniform(&[U::MaterialLineGapSize]),
+            DashOffset => Probe::Uniform(&[U::MaterialLineDashOffset]),
             DisplacementScale => Probe::Uniform(&[U::MaterialDisplacementScale]),
             DisplacementBias => Probe::Uniform(&[U::MaterialDisplacementBias]),
             EnvMapIntensity => Probe::Uniform(&[U::MaterialEnvIntensity]),
             Dispersion => Probe::Uniform(&[U::MaterialDispersion]),
             Retroreflectivity => Probe::Uniform(&[U::MaterialRetroreflectivity]),
-            AlphaHash | FlatShading | VertexColors | SizeAttenuation | WorldUnits => Probe::Changes,
+            AlphaHash | FlatShading | VertexColors | SizeAttenuation | WorldUnits | Dashed => {
+                Probe::Changes
+            }
             _ => Probe::Texture,
         }
     }

@@ -275,11 +275,35 @@ impl Wireframe {
         LineSegments2::from_parts("Wireframe", geometry, material)
     }
 
-    /// `wireframe.computeLineDistances()` — the cumulative length from the
-    /// first segment's start, two per segment (`d0`, `d1`), as
-    /// `instanceDistanceStart` / `instanceDistanceEnd`: two views of one
-    /// `InstancedInterleavedBuffer( lineDistances, 2, 1 )`. Only a dashed
-    /// material reads them.
+    /// `wireframe.computeLineDistances()` — three's `Wireframe` carries the
+    /// same method as [`LineSegments2::compute_line_distances`].
+    pub fn compute_line_distances(object: &ObjectRef) {
+        LineSegments2::compute_line_distances(object);
+    }
+}
+
+/// `new LineSegments2( geometry, material )` — `extends Mesh`.
+pub struct LineSegments2;
+
+impl LineSegments2 {
+    /// three.js' constructor, as a scene-graph [`ObjectRef`].
+    ///
+    /// `object_type` is `"LineSegments2"`, but the payload is a
+    /// [`Payload::Mesh`]: `WebGPUUtils.getPrimitiveTopology()` reads
+    /// `object.isLine`, which a `LineSegments2` does *not* set, so it draws
+    /// `triangle-list` like any other mesh.
+    #[allow(clippy::new_ret_no_self)] // mirrors three.js' constructor: it returns a scene-graph `ObjectRef`.
+    pub fn new(geometry: &LineSegmentsGeometry, material: MeshBasicNodeMaterial) -> ObjectRef {
+        Self::from_parts("LineSegments2", geometry, material)
+    }
+
+    /// `lineSegments.computeLineDistances()` (a `Line2` and a `Wireframe`
+    /// have it too) — the cumulative length from the first segment's start,
+    /// two per segment (`d0`, `d1`), as `instanceDistanceStart` /
+    /// `instanceDistanceEnd`: two views of one `InstancedInterleavedBuffer(
+    /// lineDistances, 2, 1 )`. Only a dashed material
+    /// ([`dashed`](crate::materials::MeshBasicNodeMaterial::dashed)) reads
+    /// them; call it again after the positions change.
     pub fn compute_line_distances(object: &ObjectRef) {
         let mut node = object.borrow_mut();
         let Some(mesh) = node.payload.mesh_mut() else {
@@ -310,22 +334,6 @@ impl Wireframe {
             "instanceDistanceEnd",
             BufferAttribute::interleaved(buffer, 1, 1, false),
         );
-    }
-}
-
-/// `new LineSegments2( geometry, material )` — `extends Mesh`.
-pub struct LineSegments2;
-
-impl LineSegments2 {
-    /// three.js' constructor, as a scene-graph [`ObjectRef`].
-    ///
-    /// `object_type` is `"LineSegments2"`, but the payload is a
-    /// [`Payload::Mesh`]: `WebGPUUtils.getPrimitiveTopology()` reads
-    /// `object.isLine`, which a `LineSegments2` does *not* set, so it draws
-    /// `triangle-list` like any other mesh.
-    #[allow(clippy::new_ret_no_self)] // mirrors three.js' constructor: it returns a scene-graph `ObjectRef`.
-    pub fn new(geometry: &LineSegmentsGeometry, material: MeshBasicNodeMaterial) -> ObjectRef {
-        Self::from_parts("LineSegments2", geometry, material)
     }
 
     fn from_parts(
@@ -359,6 +367,13 @@ impl Line2 {
     #[allow(clippy::new_ret_no_self)] // mirrors three.js' constructor: it returns a scene-graph `ObjectRef`.
     pub fn new(geometry: &LineGeometry, material: MeshBasicNodeMaterial) -> ObjectRef {
         LineSegments2::from_parts("Line2", geometry.as_segments(), material)
+    }
+
+    /// `line.computeLineDistances()` — inherited from `LineSegments2`
+    /// ([`LineSegments2::compute_line_distances`]): the distances run on
+    /// across the polyline's joins.
+    pub fn compute_line_distances(object: &ObjectRef) {
+        LineSegments2::compute_line_distances(object);
     }
 }
 

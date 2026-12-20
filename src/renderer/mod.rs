@@ -4846,6 +4846,10 @@ impl Renderer {
                 ),
                 tone_mapping_exposure: self.tone_mapping_exposure,
                 material_line_width: item.material.linewidth,
+                material_line_scale: item.material.dash_scale,
+                material_line_dash_size: item.material.dash_size,
+                material_line_gap_size: item.material.gap_size,
+                material_line_dash_offset: item.material.dash_offset,
                 // `ScreenNode.update()`: `SIZE` is the bound target's
                 // dimensions, `VIEWPORT` the rectangle the pass is confined to.
                 viewport_size: Vector2::new(target.width as f64, target.height as f64),

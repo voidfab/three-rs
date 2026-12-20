@@ -3347,6 +3347,51 @@ accessor!(
         None
     )
 );
+accessor!(
+    /// `materialLineScale` — the dashed line material's `scale` (`dashScale`
+    /// on `LineMaterial`), which multiplies the distances along the line.
+    material_line_scale,
+    uniform(
+        UniformSource::MaterialLineScale,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
+    /// `materialLineDashSize` — `material.dashSize`.
+    material_line_dash_size,
+    uniform(
+        UniformSource::MaterialLineDashSize,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
+    /// `materialLineGapSize` — `material.gapSize`.
+    material_line_gap_size,
+    uniform(
+        UniformSource::MaterialLineGapSize,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
+accessor!(
+    /// `materialLineDashOffset` — `material.dashOffset`. Three's
+    /// `MaterialNode` makes it the literal `float( 0 )` when the material's
+    /// offset is 0 as the program is built; that choice needs the material,
+    /// so the fat-line setup makes it (`materials::line2`) and this is the
+    /// uniform alone.
+    material_line_dash_offset,
+    uniform(
+        UniformSource::MaterialLineDashOffset,
+        Type::F32,
+        UniformGroup::Object,
+        None
+    )
+);
 
 accessor!(
     /// `screenUV` — `ScreenNode`'s `UV` scope: `screenCoordinate.div(
@@ -4201,6 +4246,19 @@ prop!(
     output_property,
     "Output",
     Type::Vec4
+);
+prop!(
+    /// `dashSize` — the `PropertyNode` `Line2NodeMaterial`'s `alphaLine`
+    /// assigns the dash length to.
+    dash_size,
+    "dashSize",
+    Type::F32
+);
+prop!(
+    /// `gapSize` — the gap length, beside [`dash_size`].
+    gap_size,
+    "gapSize",
+    Type::F32
 );
 prop!(pub(crate) total_diffuse, "totalDiffuse", Type::Vec3);
 prop!(pub(crate) total_specular, "totalSpecular", Type::Vec3);

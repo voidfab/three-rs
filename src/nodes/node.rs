@@ -364,6 +364,18 @@ pub enum UniformSource {
     /// `material.linewidth`. Only a fat-line material reads it; a hairline
     /// `Line` ignores it, as WebGL and WebGPU both do.
     MaterialLineWidth,
+    /// `materialLineScale` — `MaterialNode.LINE_SCALE`, i.e. the dashed line
+    /// material's `scale` (`dashScale` on `LineMaterial`;
+    /// [`dash_scale`](crate::materials::MeshBasicNodeMaterial::dash_scale)).
+    MaterialLineScale,
+    /// `materialLineDashSize` — `material.dashSize`.
+    MaterialLineDashSize,
+    /// `materialLineGapSize` — `material.gapSize`.
+    MaterialLineGapSize,
+    /// `materialLineDashOffset` — `material.dashOffset`, bound only when the
+    /// offset is not 0 as the program is built (three's `material.dashOffset
+    /// ? this.getFloat( scope ) : float( 0 )`).
+    MaterialLineDashOffset,
     /// `materialMetalness` / `materialRoughness` / `materialBumpScale`.
     MaterialMetalness,
     /// `MeshStandardMaterial.roughness`.
@@ -691,6 +703,10 @@ impl UniformSource {
             | UniformSource::MaterialEmissiveIntensity
             | UniformSource::ModelWorldMatrixInverse
             | UniformSource::MaterialLineWidth
+            | UniformSource::MaterialLineScale
+            | UniformSource::MaterialLineDashSize
+            | UniformSource::MaterialLineGapSize
+            | UniformSource::MaterialLineDashOffset
             | UniformSource::MaterialMetalness
             | UniformSource::MaterialRoughness
             | UniformSource::MaterialBumpScale

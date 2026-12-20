@@ -258,13 +258,14 @@ pub enum MaterialKind {
 /// - a field the *program* depends on — any node (`color_node`,
 ///   `position_node`, `fragment_node`, …), any map or `env_map`, `kind`,
 ///   `lights`, `lights_node`, `lighting_model`, `environment_specular`, `flat_shading`, `fog`, `transparent`,
-///   `blending`, `alpha_to_coverage`, `world_units`, `size_attenuation`, `mask_node`, `cast_shadow_node`,
-///   `cast_shadow_position_node` — needs
+///   `blending`, `alpha_to_coverage`, `world_units`, `dashed`, `size_attenuation`, `mask_node`, `cast_shadow_node`,
+///   `cast_shadow_position_node`, and whether `dash_offset` is 0 — needs
 ///   [`set_needs_update`](Self::set_needs_update) after it changes, which is
 ///   `material.needsUpdate = true`. Without it the old program keeps drawing.
 /// - a field the program reads as a **uniform** — `color`, `opacity`,
 ///   `specular`, `shininess`, `emissive`, `emissive_intensity`, `metalness`,
-///   `roughness`, `bump_scale`, `rotation`, `reflectivity`, `refraction_ratio` — is uploaded every
+///   `roughness`, `bump_scale`, `rotation`, `reflectivity`, `refraction_ratio`, `linewidth`,
+///   `dash_scale`, `dash_size`, `gap_size`, a non-zero `dash_offset` — is uploaded every
 ///   frame and needs nothing, as in three.js.
 /// - `side`, `depth_test`, `depth_write`, `color_write`, the `stencil_*`
 ///   fields and the blend factors are pipeline state, keyed per draw, and need
@@ -813,6 +814,35 @@ pub struct MeshBasicNodeMaterial {
     /// material. A program input: set it before the first frame, or call
     /// [`set_needs_update`](Self::set_needs_update).
     pub world_units: bool,
+    /// `Line2NodeMaterial.dashed` (`_useDash`) — the fat line is cut into
+    /// dashes `dash_size` long with `gap_size` between them, measured along
+    /// the distances `LineSegments2::compute_line_distances` gives the
+    /// geometry, times `dash_scale`, plus `dash_offset`; the round caps are
+    /// cut off. Ignored by every other material. A program input, like
+    /// [`world_units`](Self::world_units).
+    pub dashed: bool,
+    /// `LineDashedMaterial.scale`, which `Line2NodeMaterial` takes as its
+    /// default (`setDefaultValues( new LineDashedMaterial() )`) and reads as
+    /// `materialLineScale` (`LineMaterial` calls it `dashScale`). 1 by default.
+    pub dash_scale: f64,
+    /// `LineDashedMaterial.dashSize` — `materialLineDashSize`. 3 by default.
+    pub dash_size: f64,
+    /// `LineDashedMaterial.gapSize` — `materialLineGapSize`. 1 by default.
+    pub gap_size: f64,
+    /// `Line2NodeMaterial.dashOffset` — `materialLineDashOffset`. As in
+    /// three, an offset of 0 when the program is built is the literal 0, not
+    /// a uniform, so a line whose offset will move starts it away from 0 (or
+    /// calls [`set_needs_update`](Self::set_needs_update) after the first
+    /// change).
+    pub dash_offset: f64,
+    /// `Line2NodeMaterial.dashScaleNode` — replaces `materialLineScale`.
+    pub dash_scale_node: Option<NodeRef>,
+    /// `Line2NodeMaterial.offsetNode` — replaces `materialLineDashOffset`.
+    pub dash_offset_node: Option<NodeRef>,
+    /// `Line2NodeMaterial.dashSizeNode` — replaces `materialLineDashSize`.
+    pub dash_size_node: Option<NodeRef>,
+    /// `Line2NodeMaterial.gapSizeNode` — replaces `materialLineGapSize`.
+    pub gap_size_node: Option<NodeRef>,
     /// `Material.blendSrc` / `.blendDst` / `.blendEquation` and the three
     /// `*Alpha` overrides (`None` is Three's `null`), read only under
     /// `CustomBlending`.
@@ -996,6 +1026,15 @@ impl Default for MeshBasicNodeMaterial {
             premultiplied_alpha: false,
             alpha_to_coverage: false,
             world_units: false,
+            dashed: false,
+            dash_scale: 1.0,
+            dash_size: 3.0,
+            gap_size: 1.0,
+            dash_offset: 0.0,
+            dash_scale_node: None,
+            dash_offset_node: None,
+            dash_size_node: None,
+            gap_size_node: None,
             blend_src: BlendFactor::SrcAlpha,
             blend_dst: BlendFactor::OneMinusSrcAlpha,
             blend_equation: BlendEquation::Add,
