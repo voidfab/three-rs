@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three-rs dump page - PMREM roughness ladder, WebGPURenderer</title>
+		<meta charset="utf-8">
+	</head>
+	<body>
+		<!--
+			Not a three.js example: a page for tools/dump-webgpu.mjs --html (TRS54), drawn
+			once by three's WebGLRenderer (webgl_pmrem_roughness.html, with --webgl) and
+			once by its WebGPURenderer (pmrem_roughness_webgpu.html), so the PMREM each
+			renderer builds from webgl_loader_gltf_instancing's environment can be compared
+			on its own (TRS48 left that page at 584 of 100000, three's own two renderers
+			apart by 591 there, the gap put in the image-lit path).
+
+			At three 5f610f5 the two PMREMGenerators share the algorithm (cube size a
+			quarter of the image width rounded down to a power of two, GGX VNDF at 256
+			samples with the same lod bias for the sharp levels, the GGX integration for
+			the rough ones) and both lookups use roughnessToMip = maxLod * r * ( 2 - r ).
+			This page measures whether the two renderers' results agree too.
+
+			The environment is royal_esplanade_2k.hdr.jpg (UltraHDRLoader, HalfFloat),
+			as the instancing page loads it, set as scene.environment only: the
+			background stays black. Seven spheres, left to right: white metals at
+			roughness 0, 0.2, 0.4, 0.6, 0.8 and 1 (the radiance levels), then a white
+			dielectric at roughness 1 (mostly the irradiance level). No tone mapping, no
+			antialias, an orthographic camera, so every pixel is the environment lookup
+			and the output transform alone.
+		-->
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
+
+			const aspect = window.innerWidth / window.innerHeight;
+			const camera = new THREE.OrthographicCamera( - 3.5, 3.5, 3.5 / aspect, - 3.5 / aspect, 0.1, 10 );
+			camera.position.z = 5;
+
+			const scene = new THREE.Scene();
+
+			const materials = [ 0, 0.2, 0.4, 0.6, 0.8, 1 ].map( ( roughness ) => new THREE.MeshStandardNodeMaterial( { color: 0xffffff, metalness: 1, roughness } ) );
+			materials.push( new THREE.MeshStandardNodeMaterial( { color: 0xffffff, metalness: 0, roughness: 1 } ) );
+
+			materials.forEach( ( material, i ) => {
+
+				const sphere = new THREE.Mesh( new THREE.SphereGeometry( 0.45, 64, 32 ), material );
+				sphere.position.x = i - 3;
+				scene.add( sphere );
+
+			} );
+
+			const renderer = new THREE.WebGPURenderer( { antialias: false } );
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.toneMapping = THREE.NoToneMapping;
+			document.body.appendChild( renderer.domElement );
+
+			new UltraHDRLoader()
+				.setPath( 'textures/equirectangular/' )
+				.load( 'royal_esplanade_2k.hdr.jpg', function ( texture ) {
+
+					texture.mapping = THREE.EquirectangularReflectionMapping;
+					scene.environment = texture;
+
+					renderer.setAnimationLoop( () => renderer.render( scene, camera ) );
+
+				} );
+
+		</script>
+	</body>
+</html>

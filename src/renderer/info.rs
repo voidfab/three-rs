@@ -127,6 +127,11 @@ pub struct BuildCounts {
     pub buffers_written: u64,
     /// Textures uploaded: 2D, cube and the morph data-array textures.
     pub textures_uploaded: u64,
+    /// Of [`textures_uploaded`](Self::textures_uploaded), the video frames
+    /// put into their texture from the decoder's own buffer, with no copy on
+    /// the CPU and no upload (`Texture::set_surface`, TRS53). Not added to
+    /// [`total`](Self::total) a second time.
+    pub textures_shared: u64,
     /// GPU buffers created for bindings: a draw's uniform groups, bone
     /// matrices and morph influences the first time it is drawn, an
     /// `InstancedBufferAttribute`'s buffer the first time it is drawn or when

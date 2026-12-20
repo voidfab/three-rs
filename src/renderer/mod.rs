@@ -1102,6 +1102,9 @@ pub struct Renderer {
     output_buffer_type: TextureType,
 
     mipmap_shader: MipmapShader,
+    /// The pass that puts a shared video frame into its texture
+    /// ([`Texture::set_surface`]), made the first time one is.
+    surface_pass: std::cell::OnceCell<crate::video::SurfacePass>,
     /// Compiled programs, keyed by the node builder's cache key — one per
     /// distinct generated WGSL + binding shape, shared across materials.
     /// Swept with `node_builder_states`, which is all that names a key: a
@@ -1692,6 +1695,7 @@ impl Renderer {
             lensflare_copies: Vec::new(),
             output_buffer_type: TextureType::HalfFloat,
             mipmap_shader,
+            surface_pass: std::cell::OnceCell::new(),
             programs: HashMap::new(),
             node_builder_states: HashMap::new(),
             node_frame: crate::nodes::NodeFrameState::default(),
@@ -7689,7 +7693,9 @@ impl Renderer {
                 return cached.gpu.clone();
             }
             let gpu = cached.gpu.clone();
-            self.upload_texture_2d(&gpu, texture);
+            if self.upload_texture_2d(&gpu, texture) {
+                self.info.build.textures_shared += 1;
+            }
             if mip_level_count > 1 && !texture.has_mipmaps() {
                 self.generate_mipmaps(&gpu, format, mip_level_count, 1);
             }
@@ -7760,6 +7766,15 @@ impl Renderer {
             usage |= wgpu::TextureUsages::STORAGE_BINDING;
         }
 
+        // A texture fed video frames shared with the GPU
+        // (`Texture::set_surface`) is written by a pass through an untagged
+        // view when it is tagged sRGB, which wgpu allows only when the
+        // texture names that view format at creation.
+        let view_formats = if texture.borrow().surface.is_some() {
+            surface_view_formats(format)
+        } else {
+            Vec::new()
+        };
         let gpu = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("three-rs texture"),
             size: wgpu::Extent3d {
@@ -7772,11 +7787,13 @@ impl Renderer {
             dimension: wgpu::TextureDimension::D2,
             format,
             usage,
-            view_formats: &[],
+            view_formats: &view_formats,
         });
 
         if !storage {
-            self.upload_texture_2d(&gpu, texture);
+            if self.upload_texture_2d(&gpu, texture) {
+                self.info.build.textures_shared += 1;
+            }
 
             // `Textures.updateTexture()` generates only when `texture.mipmaps` is
             // empty: page-supplied levels are uploaded as they are.
@@ -7804,11 +7821,44 @@ impl Renderer {
     /// mip 0 of `texture`'s image into `gpu`, with `flipY` applied. Shared by
     /// the first upload and every later `needsUpdate` one, so the two cannot
     /// disagree about the row order or the stride.
-    fn upload_texture_2d(&self, gpu: &wgpu::Texture, texture: &Texture) {
+    ///
+    /// Returns whether the image was a video frame shared with the GPU
+    /// ([`Texture::set_surface`]) and put into `gpu` with no copy on the CPU.
+    fn upload_texture_2d(&self, gpu: &wgpu::Texture, texture: &Texture) -> bool {
         let (width, height) = texture.size();
         let format = texture.format();
 
         let inner = texture.borrow();
+
+        // A video frame in the decoder's buffer (`Texture::set_surface`):
+        // a texture over that buffer, then one pass into `gpu` that applies
+        // `flipY` and puts the texels in RGBA order. Where the device cannot
+        // share the buffer, its bytes are copied out and uploaded below, as
+        // `set_data`'s would be: the same texels either way.
+        if let Some(surface) = &inner.surface {
+            let frame = surface
+                .textures(&self.device)
+                .and_then(|planes| planes.into_iter().next())
+                .filter(|frame| {
+                    crate::video::SurfacePass::fits(frame, gpu, &surface_view_formats(gpu.format()))
+                });
+            if let Some(frame) = frame {
+                let pass = self
+                    .surface_pass
+                    .get_or_init(|| crate::video::SurfacePass::new(&self.device));
+                let mut encoder =
+                    self.device
+                        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                            label: Some("three-rs video surface"),
+                        });
+                pass.encode(&self.device, &mut encoder, &frame, gpu, inner.flip_y);
+                self.queue.submit([encoder.finish()]);
+                return true;
+            }
+            let data = surface.to_bytes();
+            self.write_texture_level(gpu, format, 0, width, height, &data, inner.flip_y);
+            return false;
+        }
 
         // Levels the texture brings with it are written as stored —
         // `_copyCompressedBufferToTexture` for a block format ("can't flip
@@ -7820,7 +7870,7 @@ impl Renderer {
         if !inner.mipmaps.is_empty() && as_stored {
             drop(inner);
             self.upload_mipmaps(gpu, texture);
-            return;
+            return false;
         }
 
         // `WebGPUTextureUtils.updateTexture()`: with `texture.mipmaps` set,
@@ -7838,7 +7888,7 @@ impl Renderer {
                     inner.flip_y,
                 );
             }
-            return;
+            return false;
         }
 
         let data = inner
@@ -7865,9 +7915,10 @@ impl Renderer {
                     inner.flip_y,
                 );
             }
-            return;
+            return false;
         }
         self.write_texture_level(gpu, format, 0, width, height, data, inner.flip_y);
+        false
     }
 
     /// One layer of a data array texture, at mip 0: [`write_texture_level`]
@@ -10445,6 +10496,18 @@ fn data3d_gpu_texture(device: &wgpu::Device, texture: &Data3DTexture) -> wgpu::T
         usage,
         view_formats: &[],
     })
+}
+
+/// The view formats a texture of `format` fed shared video frames is
+/// created with: its untagged twin when it is tagged sRGB, so the surface
+/// pass (`crate::video::SurfacePass`) writes its bytes through no transfer
+/// function.
+fn surface_view_formats(format: wgpu::TextureFormat) -> Vec<wgpu::TextureFormat> {
+    if format == crate::video::SURFACE_TARGET.add_srgb_suffix() {
+        vec![crate::video::SURFACE_TARGET]
+    } else {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]

@@ -1502,10 +1502,14 @@ fn setup_phong(
     // its statements land after this.
     fragment.extend(clip_alpha);
 
-    let outgoing = if material.lights {
-        // `LightsNode`: the scene's lights, or the selective subset the
-        // material's `lights( [ … ] )` node names.
-        let lights = material_lights(material, ctx);
+    // `NodeMaterial.setupLighting()`: the `LightsNode` (the scene's lights,
+    // or the selective subset the material's `lights( [ … ] )` node names)
+    // with the `PhongLightingModel` chain is built only `if ( lightsNode && (
+    // materialLightings.length > 0 || lightsNode.getScope().hasLights ) )`.
+    let lights = material_lights(material, ctx);
+    let outgoing = if material.lights
+        && (!lights.is_empty() || phong_material_lightings(material, ctx, has_ao))
+    {
         // `PhongLightingModel.direct()`'s `materialSpecularStrength`, the
         // Blinn-Phong lobe's scale.
         let specular_strength = specular.then(|| material_specular_strength(material));
@@ -1623,12 +1627,44 @@ fn setup_phong(
         fragment.push(outgoing_light().assign(total_diffuse().add(total_specular())));
         outgoing_light()
     } else {
-        // `lights = false` — the example's light spheres.
-        diffuse_color().xyz()
+        // No chain: `lights = false` (the example's light spheres) is the
+        // diffuse colour; a lit material with nothing to light it is
+        // `vec3( 0 )`, plus its emissive below (TRS54).
+        backdrop_blend(material, setup_outgoing_light(material))
     };
 
     // `Output = max( vec4( outgoingLight + EmissiveColor, DiffuseColor.w ), 0 )`.
     vec4_join(vec![outgoing.add(emissive_color()), diffuse_color().w()]).max(float(0.0))
+}
+
+/// `NodeMaterial.setupOutgoingLight()`: `( this.lights === true ) ? vec3( 0 )
+/// : diffuseColor.rgb`, the outgoing light when no lighting chain is built.
+/// `MeshBasicNodeMaterial` overrides it with the diffuse colour, which is the
+/// unlit flow's own; the lit flows take it from here.
+fn setup_outgoing_light(material: &MeshBasicNodeMaterial) -> NodeRef {
+    if material.lights {
+        vec3(0.0, 0.0, 0.0)
+    } else {
+        diffuse_color().xyz()
+    }
+}
+
+/// Whether a Phong-family material has `setupMaterialLightings()` entries: an
+/// environment (`envNode` or `envMap`, which `MeshLambertNodeMaterial` and
+/// `MeshPhongNodeMaterial` wrap in a `BasicEnvironmentNode`), a light map's
+/// `IrradianceNode`, the `AONode` and the GI context's `IrradianceNode`, all
+/// only under `sceneLighting`. A custom lights node counts as lights.
+fn phong_material_lightings(
+    material: &MeshBasicNodeMaterial,
+    ctx: &SetupContext,
+    has_ao: bool,
+) -> bool {
+    let scene_lighting = !ctx.lighting_disabled;
+    let environment =
+        material.env_node.is_some() || material.env_map.is_some() || material.pmrem_env.is_some();
+    (scene_lighting
+        && (ctx.custom_lights.is_some() || environment || material.light_map.is_some() || has_ao))
+        || context_gi(material, ctx).is_some()
 }
 
 /// `material.backdropNode` over `base`: `LightsNode.setup()`'s blend into
@@ -1992,7 +2028,8 @@ fn setup_standard(
     // those, so a pass with lighting disabled drops it too — and the chain is
     // built only `if ( lightsNode && ( materialLightings.length > 0 ||
     // lightsNode.getScope().hasLights ) )`. With neither, `setupOutgoingLight()`
-    // stands as it is: `DiffuseColor.rgb`.
+    // stands as it is: `vec3( 0 )`, since `lights` is true (`DiffuseColor.rgb`
+    // only for a material that turned its `lights` off).
     let scene_lighting = material.lights && !ctx.lighting_disabled;
     // `this.envNode || ( this.envMap ? pmremTexture( this.envMap ) : null )`.
     let material_environment = material
@@ -2122,7 +2159,10 @@ fn setup_standard(
         model.finish(fragment);
         outgoing_light()
     } else {
-        diffuse_color().xyz()
+        // `setupOutgoingLight()`, under `setupLighting()`'s `else if (
+        // backdropNode !== null )` arm: a lit material with no light and no
+        // material lighting is `vec3( 0 )` (TRS54).
+        backdrop_blend(material, setup_outgoing_light(material))
     };
 
     vec4_join(vec![outgoing.add(emissive_color()), diffuse_color().w()]).max(float(0.0))
