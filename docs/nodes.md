@@ -5570,8 +5570,9 @@ with this removal: `NodeUpdate::sync_before_build`, a hook every registered
 pass/RTT/bloom node gets before `Renderer::node_builder_state` builds a
 material's program (the earliest point the builder can see a pass's
 textures, and the only point that runs before a draw's bindings are
-generated). `PassState::sync_before_build` sets `render_target.samples` from
-it, matching what three's `setup()` does during graph analysis;
+generated). `PassState::sync_before_build` and the render itself both
+use `PassOptions.samples` when set and inherit the renderer's sample count
+otherwise. This includes an explicit `Some(0)` for a single-sampled pass.
 `nodes::frame::sync_before_build` walks the same `TEXTURE_UPDATES` registry
 `texture_update` reads, so it costs nothing on a cache hit.
 
@@ -6172,9 +6173,6 @@ material's beauty at the contact and nowhere else.
 - A logarithmic depth buffer.
 - `distanceExponent` and `distanceFallOff`, which three declares and never
   reads.
-- `SSAONode`, the page's other `aoType`, and its `aoOnly` view.
-- `scenePass.options.samples`. The pass takes the renderer's sample count,
-  which is 0 here.
 
 ## 65. `SSRNode` and `SMAANode` (`webgpu_postprocessing_ssr`)
 
@@ -9483,10 +9481,12 @@ fingerprints match. The differences are:
 Not ported: the logarithmic-depth branches of both files (the port has no
 logarithmic depth buffer), `contextNode`, and `dispose()`.
 
-The page's SSAO mode is not wired into `examples/webgpu_postprocessing_ao.rs`.
-It needs the scene pass to render with 4 MSAA samples, which three sets as
-`scenePass.options.samples`. The port's `PassNode` takes the renderer's
-sample count and has no per-pass one, so the mode waits for that.
+The example's SSAO mode renders AO at full resolution and sets
+`scenePass.options.samples` to 4. Only the scene pass uses MSAA. The
+normal and velocity pre-pass stays single-sampled, as do the blur and
+output passes. GTAO uses a scene pass with zero samples and lets TRAA
+resolve the temporal noise. The AO-only view sends the occlusion channel
+to RGB with tone mapping off.
 
 `tests/ssao_frames.rs` uses the white box on a white floor of
 `gtao_frames`, at resolution scale 1:

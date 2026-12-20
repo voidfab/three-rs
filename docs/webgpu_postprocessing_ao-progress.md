@@ -32,14 +32,21 @@ builds). The frame id picks GTAO's temporal rotation and spatial offset.
   and with `builtinAOContext` a Standard material's beauty is darker at the
   contact and unchanged in the open.
 - **The page.** `examples/webgpu_postprocessing_ao.rs` builds the page's
-  initial `GTAO` state and runs in the viewer (`viewer ao`, or
-  `--headless --frames 40`).
+  initial `GTAO` state by default in the viewer (`viewer ao`, or
+  `--headless --frames 40`). `tests/ao_modes_frames.rs` renders the
+  GTAO and SSAO graphs and both AO-only views. To capture a frame with
+  the environment described in the README, run
+
+  ```sh
+  cargo run --example webgpu_postprocessing_ao -- --ssao target/scene.png
+  cargo run --example webgpu_postprocessing_ao -- --ssao --ao-only target/ao.png
+  ```
 
 ## What is left out
 
 `docs/nodes.md` §64.3 lists them: a normal reconstructed from depth, a
 logarithmic depth buffer, the unread `distanceExponent` / `distanceFallOff`
-uniforms, `SSAONode` and the `aoOnly` view, and a per-pass sample count.
+uniforms.
 The page's GUI, its transparent-mesh toggle and `scene.environmentIntensity`
 (folded into the environment node as a factor of 0.3) are in the example's
 module docs.

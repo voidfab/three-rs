@@ -8,6 +8,21 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **`msaa_pass_panels`** (TRS63), the fork's own scene in the pages crate:
+  five thin cards turning slowly on a floor in front of a wall, with a
+  glowing orb among them, on a renderer without `antialias`. Only the scene
+  pass is built with `PassOptions { samples: Some( 4 ) }`, so the cards'
+  long edges resolve smooth while the normal pre-pass, SSAO and its blur
+  stay single-sampled, and SSAO shades each card's foot. Three.js has no
+  page for it. `three_rs_pages::msaa_pass_panels(scene_samples)` builds it
+  at any scene sample count, for a host that times what the MSAA costs.
+- **The AO page's SSAO mode** (#327; from upstream oneilltomhq/three-rs PR
+  #390 by Kay0k1, MIT, in TRS63): `webgpu_postprocessing_ao --ssao` renders
+  full-resolution SSAO with the scene pass at `options.samples = 4` and the
+  pre-pass single-sampled, and `--ao-only` shows either occlusion mask in
+  grey with tone mapping off (`init_with_ao( AoType, ao_only )`). The
+  default, graded GTAO state is unchanged. `tests/ao_modes_frames.rs`
+  renders all four graphs.
 - **`glass_panes_overlap`** (TRS62), the fork's own scene in the pages
   crate: two clear panes of transmissive glass in front of a glowing orb
   and a barred wall, an amber one turning slowly behind a nearer cyan one
@@ -1091,6 +1106,22 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Changed
 
+- **Per-pass MSAA follows three** (#327; ported from upstream
+  oneilltomhq/three-rs PR #390 by Kay0k1, MIT, in TRS63). The fork has had
+  `PassOptions.samples` since TRS24; it now rounds as
+  `WebGPUUtils.getSampleCount()` does (below 4 is single-sampled, 4 and
+  over is 4) at construction, at the build-time sync and before the pass
+  renders. A `DepthTexture` records the target that produced it: a target
+  given an unowned depth texture adopts it and moves its multisample flag
+  with its own count, while a shared one stays its producer's, and a pass
+  rendering into another pass's depth texture at a different count is
+  refused by name before wgpu would refuse the pass. The SSAA accumulator
+  is `pass( …, { samples: 0 } )`, so an antialiased renderer no longer
+  makes it 4x at the build-time sync. Tests from the PR:
+  `renderer_mrt`'s `pass_samples_override_the_renderer` (both colour
+  attachments of an MRT pass resolve partial edge coverage only at 4x, and
+  its depth binds multisampled only then, on a plain and an antialiased
+  renderer) and unit tests in `pass.rs` and `ssaa_pass.rs`.
 - **`RenderList.transparentDoublePass` is marked at projection time**
   (#329; ported from upstream oneilltomhq/three-rs PR #389 by Kay0k1, MIT,
   in TRS62). Each render item records whether its own material, per
