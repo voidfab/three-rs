@@ -24,11 +24,14 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Two pages are not three.js pages, and carry their own names:
+//! Four pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
-//! and `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
-//! page for it plays a remote model on WebGL).
+//! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
+//! page for it plays a remote model on WebGL), `video_curved_screen`, the
+//! decoder's fixture clip on a curved screen, and `basic_env_glass`, glass
+//! reflecting a room through a Basic env map ([`basic_env_glass`] builds it
+//! with or without the map, for a host's cost row).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -203,6 +206,21 @@ impl<A> Page for Running<A> {
     }
 }
 
+/// `basic_env_glass` with its panes' environment map (`env_map`, as
+/// [`build`] gives it) or without it: the same scene, for a host that times
+/// what the reflection costs a frame (TRS61).
+pub fn basic_env_glass(env_map: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "basic_env_glass",
+        app: basic_env_glass::init_with(env_map),
+        animate: basic_env_glass::animate,
+        resize: basic_env_glass::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(basic_env_glass),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -301,6 +319,10 @@ pages! {
     // Not a three.js page: the decoder's own fixture clip (ffmpeg's testsrc2,
     // ours) playing on a curved screen, the camera swaying (TRS50).
     video_curved_screen, "../../examples/video_curved_screen.rs", false;
+    // Not a three.js page: two panes of glass, flat and curved, reflecting a
+    // room of ours through a Basic env map about the geometry normal (TRS61,
+    // upstream #328 / PR #388).
+    basic_env_glass, "../../examples/basic_env_glass.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -317,7 +339,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 92);
+        assert_eq!(NAMES.len(), 93);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -526,6 +548,48 @@ mod tests {
         let looped = shown(&mut app);
         three_rs::testing::pin_time(None);
         assert_eq!((first, second, looped), (0, 24, 24));
+    }
+
+    /// basic_env_glass's panes sway by the page clock (TRS61), a full swing in
+    /// 8 s, and its variant without the env map sets none on either pane.
+    #[test]
+    fn the_glass_panes_sway_by_the_page_clock() {
+        let turn = |app: &basic_env_glass::App| {
+            [
+                app.panes[0].borrow().rotation.y,
+                app.panes[1].borrow().rotation.y,
+            ]
+        };
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = basic_env_glass::init();
+        basic_env_glass::animate(&mut app);
+        let centre = turn(&app);
+        three_rs::testing::pin_time(Some(2000.0));
+        basic_env_glass::animate(&mut app);
+        let quarter = turn(&app);
+        three_rs::testing::pin_time(Some(8000.0));
+        basic_env_glass::animate(&mut app);
+        let round = turn(&app);
+        three_rs::testing::pin_time(None);
+        assert!((centre[0] - 0.2).abs() < 1e-12, "flat at 0 s: {centre:?}");
+        assert!((quarter[0] - 0.6).abs() < 1e-9, "flat at 2 s: {quarter:?}");
+        for (a, b) in centre.iter().zip(round) {
+            assert!(
+                (a - b).abs() < 1e-9,
+                "one swing in 8 s: {centre:?} {round:?}"
+            );
+        }
+        let env = |app: &basic_env_glass::App| {
+            app.panes
+                .iter()
+                .map(|pane| {
+                    let object = pane.borrow();
+                    object.material().is_some_and(|m| m.env_map.is_some())
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(env(&app), [true, true]);
+        assert_eq!(env(&basic_env_glass::init_with(false)), [false, false]);
     }
 
     /// gltf_pointer_dusk's night is the file's: at 4 s three's own
