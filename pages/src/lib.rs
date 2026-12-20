@@ -24,7 +24,7 @@
 //! Pages that need no three.js asset ([`Page::needs_assets`] is false) run
 //! with nothing named.
 //!
-//! Seven pages are not three.js pages, and carry their own names:
+//! Eight pages are not three.js pages, and carry their own names:
 //! `gltf_authored_shot`, the scene that shows `GLTFLoader`'s cameras,
 //! `KHR_lights_punctual` and `CUBICSPLINE` (three.js has no page for them),
 //! `gltf_pointer_dusk`, which shows `KHR_animation_pointer` (three.js's
@@ -40,7 +40,9 @@
 //! sample count, for a host's cost row), and `dashed_fat_lines`, a heads-up
 //! data frame in dashed fat lines whose dashes march by `dashOffset`
 //! ([`dashed_fat_lines`] builds it with or without the dashes, for a host's
-//! cost row).
+//! cost row), and `hairline_dashes`, a heads-up targeting frame in one-pixel
+//! `LineDashedNodeMaterial` dashes ([`hairline_dashes`] builds it with or
+//! without them, for a host's cost row).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -277,6 +279,21 @@ pub fn dashed_fat_lines(dashed: bool) -> Box<dyn Page> {
     })
 }
 
+/// `hairline_dashes` with its dashed lines dashed (`dashed`, as [`build`]
+/// gives it) or every line a solid `LineBasicNodeMaterial`: the same frame,
+/// for a host that times what the dashes cost (TRS65).
+pub fn hairline_dashes(dashed: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "hairline_dashes",
+        app: hairline_dashes::init_with(dashed),
+        animate: hairline_dashes::animate,
+        resize: hairline_dashes::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(hairline_dashes),
+        assets: false,
+    })
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -391,6 +408,10 @@ pages! {
     // gauge, a tick ring, a dashed wireframe, a marching-ants border and a
     // world-units scan bar (TRS64, Line2NodeMaterial's `_useDash`).
     dashed_fat_lines, "../../examples/dashed_fat_lines.rs", false;
+    // Not a three.js page: a heads-up targeting frame in one-pixel dashes, two
+    // marching rings, bracket arcs, a dashed wireframe and a dashed grid floor
+    // (TRS65, LineDashedNodeMaterial and Line.computeLineDistances()).
+    hairline_dashes, "../../examples/hairline_dashes.rs", false;
     // WebGL pages (the WebGL column, graded against three's WebGL frame on
     // Metal, TRS48), drawn under WebGL's raster convention. The Memorial
     // Church probe from its Radiance file and from a PIZ-compressed OpenEXR,
@@ -407,7 +428,7 @@ mod tests {
 
     #[test]
     fn every_name_builds_and_nothing_else_does() {
-        assert_eq!(NAMES.len(), 96);
+        assert_eq!(NAMES.len(), 97);
         for name in NAMES {
             assert!(needs_assets(name).is_some(), "{name}");
         }
@@ -738,6 +759,31 @@ mod tests {
         for t in [500.0, 1250.0, 4000.0] {
             three_rs::testing::pin_time(Some(t));
             dashed_fat_lines::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(app.renderer.program_cache_lens(), settled, "{t} ms");
+        }
+        assert_ne!(offset(&app), first);
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hairline_dashes marches its dashes by `dashOffset`, a uniform read per
+    /// draw: after the first frame, later frames at other times build no
+    /// program or pipeline and the caches hold steady (TRS65,
+    /// `LineDashedNodeMaterial`), while the ring's offset has moved.
+    #[test]
+    fn the_hairline_dashes_march_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hairline_dashes::init();
+        hairline_dashes::animate(&mut app);
+        let settled = app.renderer.program_cache_lens();
+        let offset =
+            |app: &hairline_dashes::App| app.ring.borrow().material().map(|m| m.dash_offset);
+        let first = offset(&app);
+        for t in [500.0, 1250.0, 4000.0] {
+            three_rs::testing::pin_time(Some(t));
+            hairline_dashes::animate(&mut app);
             let build = app.renderer.info().build;
             assert_eq!(build.programs_compiled, 0, "{t} ms");
             assert_eq!(build.pipelines_built, 0, "{t} ms");
