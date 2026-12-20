@@ -5,10 +5,11 @@
 //!
 //! Each line runs along x from -3.5 to 3.5 at z = 0, so a pixel's distance
 //! along it is its x plus 3.5, and the frame can be checked pixel by pixel
-//! against three's rule: lit where `( scale · d + dashOffset ) mod ( dashSize
-//! + gapSize ) <= dashSize`, black elsewhere, and black past both ends (the
-//! round caps are discarded under dashes). Pixels within 1.5 of a dash edge
-//! or an end are not judged. The rows:
+//! against three's rule: lit where
+//! `( scale · d + dashOffset ) mod ( dashSize + gapSize ) <= dashSize`, black
+//! elsewhere, and black past both ends (the round caps are discarded under
+//! dashes). Pixels within 1.5 of a dash edge or an end are not judged. The
+//! rows:
 //!
 //! - A: one segment, 8 px, dash 0.5, gap 0.5, scale 1, offset 0;
 //! - B: the same with dashOffset 0.25 (a short dash at each end);

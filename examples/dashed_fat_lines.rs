@@ -98,7 +98,7 @@ pub fn init() -> App {
 /// The frame with its dashed lines dashed (`dashed`, the page's), or every
 /// line solid: the same geometry, distances and offsets, only `dashed` off.
 pub fn init_with(dashed_lines: bool) -> App {
-    let mut camera = PerspectiveCamera::new(35.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
+    let camera = PerspectiveCamera::new(35.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
     camera.node.borrow_mut().position.set(0.0, 0.0, 8.0);
 
     let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
