@@ -314,8 +314,24 @@ pub fn hud_chrome(dashed: bool) -> Box<dyn Page> {
 
 /// `hud_chrome`'s gauge value at `t` seconds as the page draws it (its spring,
 /// clamped to `0..=1`), for a host that checks the frame against it (TRS67).
+/// The gauge's fat-line twin (TRS68) shows the same value, exactly.
 pub fn hud_chrome_gauge(t: f64) -> f64 {
     hud_chrome::gauge_value(t).clamp(0.0, 1.0)
+}
+
+/// `hud_chrome` as [`build`] gives it but with both gauges held still at
+/// `value`: the frame for a host that times what a moving value costs against
+/// the page itself (TRS68).
+pub fn hud_chrome_held(value: f64) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "hud_chrome",
+        app: hud_chrome::init_held(value),
+        animate: hud_chrome::animate,
+        resize: hud_chrome::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(hud_chrome),
+        assets: false,
+    })
 }
 
 pages! {
@@ -897,6 +913,82 @@ mod tests {
             lines.len() >= 4,
             "the line count follows the gauge: {lines:?}"
         );
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hud_chrome's fat-line twin of the gauge (TRS68) is drawn to the same
+    /// value by its instance count and stops exactly at it through its tail:
+    /// after the first frame, frames at other times build no program or
+    /// pipeline, upload no geometry and write no buffer, while the twin's
+    /// whole chords follow the spring and its tail ends at the value's point
+    /// on its arc. A held page holds both gauges.
+    #[test]
+    fn the_hud_chrome_fat_gauge_moves_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hud_chrome::init();
+        hud_chrome::animate(&mut app);
+        let twin = |app: &hud_chrome::App| {
+            let node = app.instrument.parts[hud_chrome::FAT_GAUGE].borrow();
+            assert_eq!(node.object_type, "Line2");
+            let geometry = &node.payload.mesh().expect("a fat line").geometry;
+            let chords = geometry.get_attribute("instanceStart").unwrap().count();
+            let tail = node
+                .children
+                .iter()
+                .find(|c| c.borrow().name == three_rs::addons::hud_chrome::TAIL)
+                .map(|tail| {
+                    let tail = tail.borrow();
+                    let (p, angle, length) = (tail.position, tail.rotation.z, tail.scale.x);
+                    (
+                        tail.visible,
+                        (p.x + length * angle.cos(), p.y + length * angle.sin()),
+                    )
+                });
+            (geometry.id.get(), chords, geometry.instance_count(), tail)
+        };
+        let (id, chords, _, _) = twin(&app);
+        assert!(
+            (chords as f64 - 0.7 * 720.0).abs() <= 1.0,
+            "{chords} chords"
+        );
+        for t in [700.0, 2600.0, 4500.0, 6600.0, 8300.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(build.geometries_uploaded, 0, "{t} ms");
+            assert_eq!(build.buffers_written, 0, "{t} ms");
+            let value = super::hud_chrome_gauge(t / 1000.0);
+            let (now, _, count, tail) = twin(&app);
+            assert_eq!(now, id, "{t} ms: the same geometry");
+            let reach = value * chords as f64;
+            assert_eq!(
+                count,
+                Some((reach + 1e-9).floor() as usize),
+                "{t} ms: value {value:.4}"
+            );
+            if (reach + 1e-9).fract() > 1e-6 {
+                let (visible, end) = tail.expect("a tail");
+                assert!(visible, "{t} ms");
+                // the tail ends on the twin's arc at the value's angle (a chord's sagitta at 720 a turn is
+                // under 1e-5 of its radius)
+                let angle = hud_chrome::GAUGE_START + hud_chrome::GAUGE_SWEEP * value;
+                let r = hud_chrome::FAT_GAUGE_RADIUS;
+                let miss = (end.0 - r * angle.cos()).hypot(end.1 - r * angle.sin());
+                assert!(miss < 1e-4 * r, "{t} ms: the tail ends {miss} from the value's point");
+            }
+        }
+        // held: frames at other times draw the same value
+        let mut held = hud_chrome::init_held(0.6);
+        hud_chrome::animate(&mut held);
+        let first = twin(&held);
+        for t in [1300.0, 5100.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut held);
+            assert_eq!(twin(&held), first, "{t} ms: held still");
+        }
+        assert_eq!(first.2, Some((0.6 * chords as f64 + 1e-9).floor() as usize));
         three_rs::testing::pin_time(None);
     }
 

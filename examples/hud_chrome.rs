@@ -8,7 +8,11 @@
 //! `geometry.drawRange` ([`Hud::set_value`]); the value is an underdamped
 //! spring chasing a new target every two seconds ([`gauge_value`]), so it
 //! overshoots, rings and settles, and pegs at either end when it overshoots
-//! past them. On the right, crop marks frame a dashed
+//! past them. Inside it all, the gauge's fat-line twin (TRS68): the same
+//! value on a cyan gauge 1.5 pixels wide, a `Line2` drawn to its value by its
+//! instance count, which stops exactly at the value: the share of the chord
+//! the value reaches into is the part's tail, placed by its transform
+//! ([`Hud::set_value_exact`]). On the right, crop marks frame a dashed
 //! wireframe cube that turns and marches; the cube is an indexed geometry
 //! (twelve edges over eight shared corners), which `computeLineDistances()`
 //! alone would leave undashed, so the builder de-indexes it first. Under both,
@@ -18,8 +22,9 @@
 //! `LineDashedNodeMaterial`, solid ones `LineBasicNodeMaterial`; the marching
 //! is `dashOffset` moving each frame, a uniform read per draw, so no program is
 //! rebuilt (every marching part starts its offset off zero, see the builder's
-//! notes); the gauge's range is read per draw and the needle is a turned
-//! object, so a moving value uploads nothing either. Nothing is read from three.js's assets. [`init_with`] builds the
+//! notes); the gauge's range and its twin's instance count are read per draw
+//! and the needle and the twin's tail are moved objects, so a moving value
+//! uploads nothing either. Nothing is read from three.js's assets. [`init_with`] builds the
 //! same frame with every line solid, for a host that times what the dashes
 //! cost a frame.
 
@@ -42,6 +47,10 @@ pub const FINE_RING: usize = 2;
 pub const GAUGE: usize = 3;
 pub const BRACKETS: usize = 5;
 pub const NEEDLE: usize = 6;
+/// The gauge's fat-line twin (TRS68), and its radius and width.
+pub const FAT_GAUGE: usize = 7;
+pub const FAT_GAUGE_RADIUS: f64 = 0.82;
+pub const FAT_WIDTH: f64 = 1.5;
 
 /// The gauge: where it starts (the top) and how far it turns when full
 /// (clockwise, 0.7 of a turn).
@@ -96,6 +105,9 @@ pub struct App {
     pub frame: Hud,
     /// The floor grid.
     pub floor: Hud,
+    /// `Some( value )` holds both gauges still at it (for a host that times
+    /// what a moving value costs); `None` drives them by [`gauge_value`].
+    pub hold: Option<f64>,
 }
 
 fn hex(color: u32) -> Color {
@@ -122,7 +134,7 @@ fn cube_edges(size: f32) -> BufferGeometry {
     geometry
 }
 
-/// The instrument: seven pieces, concentric at its origin.
+/// The instrument: eight pieces, concentric at its origin.
 fn instrument() -> HudChrome {
     HudChrome::new()
         .ring(1.7, Stroke::dashed(hex(0x4fd8ff), 0.16, 0.1).offset(0.05))
@@ -162,6 +174,14 @@ fn instrument() -> HudChrome {
                 major_length: 0.16,
             },
             Stroke::solid(hex(0xe8e4dc)),
+        )
+        // the gauge's fat-line twin: the same value, 1.5 pixels wide, stopping exactly at it
+        .gauge(
+            FAT_GAUGE_RADIUS,
+            GAUGE_START,
+            GAUGE_SWEEP,
+            gauge_value(0.0),
+            Stroke::solid(hex(0x4fd8ff)).width(FAT_WIDTH),
         )
 }
 
@@ -222,15 +242,26 @@ pub fn init_with(dashed: bool) -> App {
         instrument,
         frame,
         floor,
+        hold: None,
     };
+    pose(&mut app, 0.0);
+    app
+}
+
+/// The frame with its dashed strokes dashed, both gauges held still at
+/// `value` (the cost row's base for a moving value).
+pub fn init_held(value: f64) -> App {
+    let mut app = init_with(true);
+    app.hold = Some(value);
     pose(&mut app, 0.0);
     app
 }
 
 /// Everything at `t` seconds: the outer ring's dashes march round once a
 /// period in 1.5 s and the fine ring's the other way, the brackets turn once
-/// in 20 s against them, the gauge fills to its spring's value with the needle
-/// at its end, the cube turns in 12 s about y and rocks about x while its
+/// in 20 s against them, the gauge fills to its spring's value (or the held
+/// one) with the needle at its end and its fat twin to exactly the same value,
+/// the cube turns in 12 s about y and rocks about x while its
 /// dashes run along its edges, and the floor's dashes run off.
 fn pose(app: &mut App, t: f64) {
     app.instrument
@@ -240,10 +271,9 @@ fn pose(app: &mut App, t: f64) {
         .borrow_mut()
         .set_rotation(0.0, 0.0, -2.0 * PI * t / 20.0);
     // the needle sits where the drawn arc ends (whole chords, as set_value drew it)
-    let shown = app
-        .instrument
-        .set_value(GAUGE, gauge_value(t))
-        .unwrap_or(0.0);
+    let value = app.hold.unwrap_or_else(|| gauge_value(t));
+    let shown = app.instrument.set_value(GAUGE, value).unwrap_or(0.0);
+    app.instrument.set_value_exact(FAT_GAUGE, value);
     app.instrument.parts[NEEDLE].borrow_mut().set_rotation(
         0.0,
         0.0,
