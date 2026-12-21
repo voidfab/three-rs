@@ -46,7 +46,9 @@
 //! a [`Line2`] over a [`LineGeometry`], pairs as a [`LineSegments2`], each
 //! drawn with `Line2NodeMaterial` (dashed when the stroke is, over the
 //! distances `LineSegments2.computeLineDistances()` writes) with
-//! `alphaToCoverage` off, since a frame of chrome has no multisampling. A fat
+//! `alphaToCoverage` off, since a frame of chrome has no multisampling
+//! unless its host turns it on ([`HudChrome::alpha_to_coverage`], TRS69,
+//! for a renderer with `antialias`). A fat
 //! line is one instance a segment, so [`Hud::set_value`] moves its value by
 //! `geometry.instanceCount` (three's `InstancedBufferGeometry.instanceCount`)
 //! in place of the draw range, through `&self` with nothing rebuilt, as for
@@ -58,6 +60,15 @@
 //! line of the part's own kind under it, placed by its transform alone (from
 //! the last whole chord's end, turned along the chord and stretched to the
 //! value's point on it). No vertex is written, so nothing is uploaded either.
+//! On a dashed part the tail carries the dashes through that partial chord
+//! (TRS69): it is drawn with the part's own dashed material over distances
+//! that run 0 to 1 along its chord, with its `dashOffset` at the dash
+//! coordinate the part has at the chord's start and its `scale` the part's
+//! times the tail's length, so the pattern runs on to the value's point
+//! without a jump, and [`Hud::set_dash_offset`] marches the tail with its
+//! part. Both are uniforms: a moving value rebuilds nothing. A tail's offset
+//! is never exactly zero (one whole period stands in, the same dashes), since
+//! a first build at zero would take the literal in place of the uniform.
 //!
 //! The ring and arc segment counts the shorthand methods use
 //! ([`RING_SEGMENTS`], [`ARC_SEGMENTS_PER_TURN`]) keep a one-pixel ring
@@ -471,6 +482,7 @@ pub fn measured_fat_line(
 #[derive(Clone, Default)]
 pub struct HudChrome {
     parts: Vec<(Piece, Stroke)>,
+    alpha_to_coverage: bool,
 }
 
 impl HudChrome {
@@ -598,6 +610,18 @@ impl HudChrome {
         &self.parts
     }
 
+    /// Builds every fat stroke with `alphaToCoverage` on (`on`), three's
+    /// default for `Line2NodeMaterial`, or off, the builder's default (TRS69).
+    /// Turn it on for a renderer with multisampling (`antialias`): each fat
+    /// line's edge then resolves from its coverage to in-between values, a
+    /// smooth stroke in place of a stepped one. Without multisampling there is
+    /// no coverage to write, so leave it off there. One-pixel strokes are
+    /// lines and have no coverage of their own either way.
+    pub fn alpha_to_coverage(mut self, on: bool) -> Self {
+        self.alpha_to_coverage = on;
+        self
+    }
+
     /// The chrome as lines, each stroke as given.
     pub fn build(&self) -> Hud {
         self.build_with(true)
@@ -614,7 +638,9 @@ impl HudChrome {
             .map(|(piece, stroke)| {
                 let stroke = if dashed { *stroke } else { stroke.solid_twin() };
                 let line = if stroke.width.is_some() {
-                    measured_fat_line(&piece.points(), stroke.material(), piece.is_strip())
+                    let mut material = stroke.material();
+                    material.alpha_to_coverage = self.alpha_to_coverage;
+                    measured_fat_line(&piece.points(), material, piece.is_strip())
                 } else {
                     measured_line(&piece.geometry(), stroke.material(), !piece.is_strip())
                 };
@@ -645,11 +671,20 @@ impl Hud {
         let Some(line) = self.parts.get(part) else {
             return;
         };
-        if let Some(material) = line.borrow_mut().payload.material_mut() {
-            let dashed = material.kind == MaterialKind::LineDashed
-                || (material.kind == MaterialKind::Line2 && material.dashed);
-            if dashed {
+        let moved = match line.borrow_mut().payload.material_mut() {
+            Some(material) if is_dashed(material) => {
+                let by = offset - material.dash_offset;
                 material.dash_offset = offset;
+                by
+            }
+            _ => return,
+        };
+        // a dashed tail marches with its part, in phase at the value (TRS69)
+        if let Some(tail) = find_tail(line) {
+            if let Some(material) = tail.borrow_mut().payload.material_mut() {
+                if is_dashed(material) {
+                    material.dash_offset = never_zero(material.dash_offset + moved, material);
+                }
             }
         }
     }
@@ -678,12 +713,17 @@ impl Hud {
     /// part, one-pixel or fat: the whole chords below it as
     /// [`set_value`](Self::set_value) draws them, and the share of the next
     /// chord it reaches into as the part's tail ([`TAIL`], a one-chord line
-    /// of the part's kind and stroke, solid, made the first time and hidden
-    /// when the value falls on a chord's end). The tail moves by its transform
-    /// alone: from the last whole chord's end, turned along the chord in the
-    /// part's `xy` plane (where every strip piece lies) and stretched to the
-    /// value's point on it. Nothing is written to the part's geometry, so
-    /// nothing is uploaded. Returns the share drawn (the value, clamped), or
+    /// of the part's kind and stroke, made the first time and hidden when the
+    /// value falls on a chord's end). The tail moves by its transform alone:
+    /// from the last whole chord's end, turned along the chord in the part's
+    /// `xy` plane (where every strip piece lies) and stretched to the value's
+    /// point on it. A dashed part's tail is dashed in the part's phase (TRS69):
+    /// its `dashOffset` is the part's dash coordinate at the chord's start
+    /// (`scale * lineDistance + dashOffset` there) and its `scale` the part's
+    /// times the tail's length, both uniforms, so the dashes run on through
+    /// the partial chord to the value's point (a stroke's dash nodes, which
+    /// the builder never sets, are not followed). Nothing is written to the
+    /// part's geometry, so nothing is uploaded. Returns the share drawn (the value, clamped), or
     /// `None` for no such part. Pairs have no partial pair: a
     /// [`LineSegments`] part is drawn by whole pairs, as `set_value` does.
     pub fn set_value_exact(&self, part: usize, value: f64) -> Option<f64> {
@@ -699,6 +739,24 @@ fn unit(value: f64) -> f64 {
         0.0
     } else {
         value.clamp(0.0, 1.0)
+    }
+}
+
+/// A one-pixel `LineDashedNodeMaterial`, or a dashed `Line2NodeMaterial`.
+fn is_dashed(material: &MeshBasicNodeMaterial) -> bool {
+    material.kind == MaterialKind::LineDashed
+        || (material.kind == MaterialKind::Line2 && material.dashed)
+}
+
+/// `offset` for a tail's `dashOffset`, with exactly zero written as one whole
+/// period (`dashSize + gapSize`, the same dashes): a material first built at
+/// zero takes the literal `0.0` in place of the offset uniform, and a later
+/// offset would then be lost.
+fn never_zero(offset: f64, material: &MeshBasicNodeMaterial) -> f64 {
+    if offset == 0.0 {
+        material.dash_size + material.gap_size
+    } else {
+        offset
     }
 }
 
@@ -761,6 +819,18 @@ impl Steps {
         self.geometry.set_draw_range(0, count);
     }
 
+    /// The distance measured along the part to chord `i`'s start: a
+    /// one-pixel line's `lineDistance` at point `i`, a fat line's
+    /// `instanceDistanceStart` at instance `i`.
+    fn distance(&self, i: usize) -> Option<f64> {
+        let name = if self.fat {
+            "instanceDistanceStart"
+        } else {
+            "lineDistance"
+        };
+        Some(self.geometry.get_attribute(name)?.get_x(i))
+    }
+
     /// Chord `i`'s two ends: a strip's points `i` and `i + 1`, or a fat
     /// line's instance `i`.
     fn chord(&self, i: usize) -> Option<(Vector3, Vector3)> {
@@ -785,30 +855,31 @@ fn find_tail(line: &ObjectRef) -> Option<ObjectRef> {
 }
 
 /// The part's tail, made the first time: a one-chord line from `( 0, 0, 0 )`
-/// to `( 1, 0, 0 )` of the part's kind, drawn with the part's material made
-/// solid (a fat line's dashes off, a dashed line's `LineBasicNodeMaterial`
-/// of its colour).
+/// to `( 1, 0, 0 )` of the part's kind, drawn with a copy of the part's
+/// material, dashed or solid as the part is; a dashed tail is measured (its
+/// distances run 0 to 1 along the chord) and starts its offset off zero.
 fn tail(line: &ObjectRef, fat: bool) -> ObjectRef {
     if let Some(tail) = find_tail(line) {
         return tail;
     }
     let material = line.borrow().payload.material().cloned();
-    let material =
+    let mut material =
         material.unwrap_or_else(|| MeshBasicNodeMaterial::line(Color::new(1.0, 1.0, 1.0)));
+    if is_dashed(&material) {
+        material.dash_offset = never_zero(material.dash_offset, &material);
+    }
     let chord = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
     let tail = if fat {
-        let mut material = material;
-        material.dashed = false;
         measured_fat_line(&chord, material, true)
     } else {
-        let material = if material.kind == MaterialKind::LineDashed {
-            MeshBasicNodeMaterial::line(material.color)
-        } else {
-            material
-        };
+        let dashed = is_dashed(&material);
         let mut geometry = BufferGeometry::new();
         geometry.set_attribute("position", BufferAttribute::new(chord.concat(), 3));
-        Line::new(Rc::new(geometry), material)
+        let tail = Line::new(Rc::new(geometry), material);
+        if dashed {
+            Line::compute_line_distances(&tail);
+        }
+        tail
     };
     tail.borrow_mut().name = TAIL.to_string();
     line.add(&tail);
@@ -865,10 +936,30 @@ fn set_value_exact(line: &ObjectRef, value: f64) -> f64 {
         from.z + (next.z - from.z) * part,
     );
     let tail = tail(line, steps.fat);
+    let length = from.distance_to(&to);
+    // the part's dash coordinate at the chord's start, and its scale: the tail's dashes run on from there
+    let phase = line
+        .borrow()
+        .payload
+        .material()
+        .filter(|material| is_dashed(material))
+        .map(|material| {
+            let start = steps.distance(whole).unwrap_or(0.0);
+            (
+                material.dash_scale * start + material.dash_offset,
+                material.dash_scale,
+            )
+        });
     let mut node = tail.borrow_mut();
     node.position = from;
     node.set_rotation(0.0, 0.0, (to.y - from.y).atan2(to.x - from.x));
-    node.scale = Vector3::new(from.distance_to(&to), 1.0, 1.0);
+    node.scale = Vector3::new(length, 1.0, 1.0);
     node.visible = true;
+    if let (Some((offset, scale)), Some(material)) = (phase, node.payload.material_mut()) {
+        if is_dashed(material) {
+            material.dash_offset = never_zero(offset, material);
+            material.dash_scale = scale * length;
+        }
+    }
     value
 }
