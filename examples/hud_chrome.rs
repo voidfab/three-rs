@@ -2,8 +2,13 @@
 //! fork's heads-up chrome builder (`addons::hud_chrome`, TRS66) as data
 //! rather than by hand. On the left, an instrument of rings: an outer ring
 //! whose dashes march round it, a tick ring with longer majors, a fine ring
-//! marching the other way, a solid gauge arc, inward ticks and three bracket
-//! arcs turning outside it all. On the right, crop marks frame a dashed
+//! marching the other way, a gauge on a spring with a needle at its end,
+//! inward ticks and three bracket arcs turning outside it all. The gauge
+//! (TRS67) is built whole once and drawn to its value through
+//! `geometry.drawRange` ([`Hud::set_value`]); the value is an underdamped
+//! spring chasing a new target every two seconds ([`gauge_value`]), so it
+//! overshoots, rings and settles, and pegs at either end when it overshoots
+//! past them. On the right, crop marks frame a dashed
 //! wireframe cube that turns and marches; the cube is an indexed geometry
 //! (twelve edges over eight shared corners), which `computeLineDistances()`
 //! alone would leave undashed, so the builder de-indexes it first. Under both,
@@ -13,7 +18,8 @@
 //! `LineDashedNodeMaterial`, solid ones `LineBasicNodeMaterial`; the marching
 //! is `dashOffset` moving each frame, a uniform read per draw, so no program is
 //! rebuilt (every marching part starts its offset off zero, see the builder's
-//! notes). Nothing is read from three.js's assets. [`init_with`] builds the
+//! notes); the gauge's range is read per draw and the needle is a turned
+//! object, so a moving value uploads nothing either. Nothing is read from three.js's assets. [`init_with`] builds the
 //! same frame with every line solid, for a host that times what the dashes
 //! cost a frame.
 
@@ -33,7 +39,50 @@ pub const DPR: f64 = 1.0;
 /// The instrument's parts, in the order the builder adds them.
 pub const OUTER_RING: usize = 0;
 pub const FINE_RING: usize = 2;
+pub const GAUGE: usize = 3;
 pub const BRACKETS: usize = 5;
+pub const NEEDLE: usize = 6;
+
+/// The gauge: where it starts (the top) and how far it turns when full
+/// (clockwise, 0.7 of a turn).
+pub const GAUGE_START: f64 = 0.5 * PI;
+pub const GAUGE_SWEEP: f64 = -1.4 * PI;
+
+/// The gauge's spring: its damping ratio and natural frequency (Hz), and the
+/// targets it chases, one every [`TARGET_SECONDS`], round and round.
+const SPRING_DAMPING: f64 = 0.42;
+const SPRING_HZ: f64 = 1.15;
+const TARGETS: [f64; 5] = [0.30, 0.78, 0.52, 0.92, 0.12];
+const TARGET_SECONDS: f64 = 2.0;
+
+/// The gauge's value at `t` seconds: an underdamped spring (the closed form of
+/// `x'' = -w^2 (x - target) - 2 z w x'`) that starts each lap at rest on the
+/// last target and chases [`TARGETS`] in turn, a new one every two seconds;
+/// the state carries from one target to the next. Its overshoot passes 0 and
+/// 1 (`Hud::set_value` pegs it there). A pure function of `t`, so a film and
+/// a host's frame at the same time agree; a lap is ten seconds, and a spring
+/// at these values has settled to within a quarter of a percent of its target
+/// by the lap's seam.
+pub fn gauge_value(t: f64) -> f64 {
+    let w = 2.0 * PI * SPRING_HZ;
+    let sigma = SPRING_DAMPING * w;
+    let wd = w * (1.0 - SPRING_DAMPING * SPRING_DAMPING).sqrt();
+    let lap = TARGET_SECONDS * TARGETS.len() as f64;
+    let tau = t.rem_euclid(lap);
+    let (mut x, mut v) = (TARGETS[TARGETS.len() - 1], 0.0);
+    for (k, &target) in TARGETS.iter().enumerate() {
+        let span = (tau - k as f64 * TARGET_SECONDS).min(TARGET_SECONDS);
+        if span <= 0.0 {
+            break;
+        }
+        let a = x - target;
+        let b = (v + sigma * a) / wd;
+        let (decay, cos, sin) = ((-sigma * span).exp(), (wd * span).cos(), (wd * span).sin());
+        x = target + decay * (a * cos + b * sin);
+        v = decay * ((b * wd - sigma * a) * cos - (a * wd + sigma * b) * sin);
+    }
+    x
+}
 /// The frame's wireframe cube.
 pub const CUBE: usize = 1;
 
@@ -73,7 +122,7 @@ fn cube_edges(size: f32) -> BufferGeometry {
     geometry
 }
 
-/// The instrument: six pieces, concentric at its origin.
+/// The instrument: seven pieces, concentric at its origin.
 fn instrument() -> HudChrome {
     HudChrome::new()
         .ring(1.7, Stroke::dashed(hex(0x4fd8ff), 0.16, 0.1).offset(0.05))
@@ -88,7 +137,13 @@ fn instrument() -> HudChrome {
             Stroke::solid(hex(0xe8e4dc)),
         )
         .ring(1.42, Stroke::dashed(hex(0xff7a1a), 0.035, 0.06).offset(4.0))
-        .arc(1.2, 0.5 * PI, -1.4 * PI, Stroke::solid(hex(0xff7a1a)))
+        .gauge(
+            1.2,
+            GAUGE_START,
+            GAUGE_SWEEP,
+            gauge_value(0.0),
+            Stroke::solid(hex(0xff7a1a)),
+        )
         .ticks(1.05, 24, -0.08, Stroke::solid(hex(0x2f5d73)))
         .brackets(
             1.95,
@@ -96,6 +151,17 @@ fn instrument() -> HudChrome {
             0.5 * PI,
             40f64.to_radians(),
             Stroke::dashed(hex(0xe8e4dc), 0.09, 0.05).offset(0.02),
+        )
+        // the needle: one radial tick across the gauge, turned to its end
+        .piece(
+            Piece::Ticks {
+                radius: 1.12,
+                count: 1,
+                length: 0.16,
+                major_every: 0,
+                major_length: 0.16,
+            },
+            Stroke::solid(hex(0xe8e4dc)),
         )
 }
 
@@ -163,8 +229,9 @@ pub fn init_with(dashed: bool) -> App {
 
 /// Everything at `t` seconds: the outer ring's dashes march round once a
 /// period in 1.5 s and the fine ring's the other way, the brackets turn once
-/// in 20 s against them, the cube turns in 12 s about y and rocks about x
-/// while its dashes run along its edges, and the floor's dashes run off.
+/// in 20 s against them, the gauge fills to its spring's value with the needle
+/// at its end, the cube turns in 12 s about y and rocks about x while its
+/// dashes run along its edges, and the floor's dashes run off.
 fn pose(app: &mut App, t: f64) {
     app.instrument
         .set_dash_offset(OUTER_RING, 0.05 + 0.26 * t / 1.5);
@@ -172,6 +239,16 @@ fn pose(app: &mut App, t: f64) {
     app.instrument.parts[BRACKETS]
         .borrow_mut()
         .set_rotation(0.0, 0.0, -2.0 * PI * t / 20.0);
+    // the needle sits where the drawn arc ends (whole chords, as set_value drew it)
+    let shown = app
+        .instrument
+        .set_value(GAUGE, gauge_value(t))
+        .unwrap_or(0.0);
+    app.instrument.parts[NEEDLE].borrow_mut().set_rotation(
+        0.0,
+        0.0,
+        GAUGE_START + GAUGE_SWEEP * shown,
+    );
     app.frame.parts[CUBE].borrow_mut().set_rotation(
         0.5 + 0.35 * (2.0 * PI * t / 9.0).sin(),
         2.0 * PI * t / 12.0,

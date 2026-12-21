@@ -312,6 +312,12 @@ pub fn hud_chrome(dashed: bool) -> Box<dyn Page> {
     })
 }
 
+/// `hud_chrome`'s gauge value at `t` seconds as the page draws it (its spring,
+/// clamped to `0..=1`), for a host that checks the frame against it (TRS67).
+pub fn hud_chrome_gauge(t: f64) -> f64 {
+    hud_chrome::gauge_value(t).clamp(0.0, 1.0)
+}
+
 pages! {
     webgpu_postprocessing_ao, "../../examples/webgpu_postprocessing_ao.rs", true;
     webgpu_postprocessing_dof, "../../examples/webgpu_postprocessing_dof.rs", true;
@@ -844,6 +850,53 @@ mod tests {
         let last = offsets(&app);
         assert_ne!(last.0, first.0);
         assert_ne!(last.1, first.1);
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hud_chrome's gauge fills to its spring's value through drawRange
+    /// (TRS67): after the first frame, frames at other times build no
+    /// program or pipeline, upload no geometry and write no buffer, while the
+    /// gauge's drawn vertices follow the spring (whole chords of its arc) and
+    /// the frame's line count moves with them.
+    #[test]
+    fn the_hud_chrome_gauge_moves_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hud_chrome::init();
+        hud_chrome::animate(&mut app);
+        let gauge = |app: &hud_chrome::App| {
+            let node = app.instrument.parts[hud_chrome::GAUGE].borrow();
+            let geometry = &node.payload.line().expect("the gauge is a line").geometry;
+            let chords = geometry.position().expect("positions").count() - 1;
+            (geometry.id.get(), chords, geometry.draw_range().count)
+        };
+        let (id, chords, _) = gauge(&app);
+        let mut lines = Vec::new();
+        for t in [700.0, 2600.0, 4500.0, 6600.0, 8300.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut app);
+            let info = app.renderer.info();
+            let build = info.build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(build.geometries_uploaded, 0, "{t} ms");
+            assert_eq!(build.buffers_written, 0, "{t} ms");
+            let value = super::hud_chrome_gauge(t / 1000.0);
+            let drawn = (value * chords as f64).round() as usize;
+            let (now, _, count) = gauge(&app);
+            assert_eq!(now, id, "{t} ms: the same geometry");
+            assert_eq!(
+                count,
+                Some(if drawn == 0 { 0 } else { drawn + 1 }),
+                "{t} ms: value {value:.3}"
+            );
+            lines.push(info.render.lines);
+        }
+        lines.sort_unstable();
+        lines.dedup();
+        assert!(
+            lines.len() >= 4,
+            "the line count follows the gauge: {lines:?}"
+        );
         three_rs::testing::pin_time(None);
     }
 
