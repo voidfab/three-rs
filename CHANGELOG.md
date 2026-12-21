@@ -8,6 +8,19 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **A value-driven gauge in `addons::hud_chrome`** (TRS67): `Piece::Gauge`
+  (and the `HudChrome::gauge` shorthand, `GAUGE_SEGMENTS_PER_TURN` = 720
+  chords a turn) is an arc built whole once and drawn to a value in `0..=1`
+  through `geometry.drawRange`; `Hud::set_value(part, value)` moves that
+  range on any built part (whole chords of a strip, whole pairs of a
+  `LineSegments`, so a tick ring becomes a segmented gauge), clamps the value
+  (NaN is 0) and returns the share drawn. Nothing is rebuilt: the geometry
+  keeps its id, attributes and versions, and the renderer uploads nothing.
+  `tests/hud_chrome_gauge.rs` holds the vertex ranges and the no-rebuild;
+  the pages crate's `the_hud_chrome_gauge_moves_without_a_rebuild` holds it
+  on a renderer. The `hud_chrome` scene's gauge arc now rides an
+  underdamped spring (`three_rs_pages::hud_chrome_gauge(t)` gives its value)
+  with a needle at its end.
 - **`addons::hud_chrome`** (TRS66), the fork's own heads-up chrome builder
   (not a port: three.js has no such helper). Rings, arcs, tick rings with
   optional longer majors, bracket arcs, crop-mark corners, a floor grid and
@@ -1169,6 +1182,16 @@ have their own sections after the release they ship with. The format follows [Ke
   mixer on a sub-tree.
 
 ### Changed
+
+- **`BufferGeometry.drawRange` is set through `&self`** (TRS67):
+  `set_draw_range(&self, start, count)` and the getter `draw_range()`, the
+  range behind a `Cell` (the field is no longer public). A geometry is
+  shared as `Rc<BufferGeometry>` and the renderer holds a `Weak` on it, so a
+  range set every frame (three sets `drawRange` on the shared object) could
+  only be set through `Rc::make_mut`, which moves the geometry away from that
+  `Weak`: the renderer swept it and uploaded it again on every set. Every
+  reader (the renderer's draw, `Mesh`, `InstancedMesh`, `SkinnedMesh`,
+  `Line` and `Points` raycasts) reads the getter; the values are the same.
 
 - **Per-pass MSAA follows three** (#327; ported from upstream
   oneilltomhq/three-rs PR #390 by Kay0k1, MIT, in TRS63). The fork has had
