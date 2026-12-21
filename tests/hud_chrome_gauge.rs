@@ -24,7 +24,13 @@ fn orange() -> Color {
 
 /// The built part's geometry handle (the very `Rc` the line holds).
 fn geometry(object: &ObjectRef) -> Rc<BufferGeometry> {
-    object.borrow().payload.line().expect("a line").geometry.clone()
+    object
+        .borrow()
+        .payload
+        .line()
+        .expect("a line")
+        .geometry
+        .clone()
 }
 
 /// What a rebuild would change: the geometry's id and address, and every
@@ -38,11 +44,15 @@ fn identity(object: &ObjectRef) -> (usize, usize, Vec<(String, usize, u32)>) {
             (name.to_string(), a.id.get(), a.version())
         })
         .collect();
-    (geometry.id.get(), Rc::as_ptr(&geometry) as usize, attributes)
+    (
+        geometry.id.get(),
+        Rc::as_ptr(&geometry) as usize,
+        attributes,
+    )
 }
 
 fn draw_range(object: &ObjectRef) -> DrawRange {
-    geometry(object).draw_range
+    geometry(object).draw_range()
 }
 
 fn vertices(object: &ObjectRef) -> usize {
@@ -108,7 +118,11 @@ fn a_gauge_is_its_whole_arc_drawn_to_its_value() {
         (chords as f64 - 0.7 * GAUGE_SEGMENTS_PER_TURN as f64).abs() <= 1.0,
         "{chords} chords for 0.7 turn"
     );
-    assert!(GAUGE_SEGMENTS_PER_TURN >= 720, "at most half a degree a step");
+    let step_degrees = 252.0 / chords as f64;
+    assert!(
+        step_degrees <= 0.5,
+        "at most half a degree a step: {step_degrees}"
+    );
     assert_eq!(
         draw_range(&hud.parts[0]).count,
         Some((0.5 * chords as f64).round() as usize + 1)
@@ -198,30 +212,30 @@ fn set_value_on_a_tick_ring_lights_whole_ticks() {
 }
 
 #[test]
-fn a_host_holding_the_geometry_still_sees_the_value_move() {
-    // a host that kept its own handle on the geometry: the part cannot move the range in place, so it moves it on
-    // a copy (a new geometry, uploaded once) rather than drawing a stale value
+fn the_value_moves_in_place_on_a_geometry_the_renderer_has_seen() {
+    // after a render the renderer holds a `Weak` on the part's geometry (its upload cache's liveness signal), and a
+    // host may hold its own `Rc`: the range is still set on that one geometry, in place. (`Rc::get_mut` refuses past
+    // either handle, and `Rc::make_mut` moves the geometry away from the `Weak`, which the renderer then sweeps and
+    // uploads again: a rebuild per set.)
     let hud = HudChrome::new()
         .gauge(1.2, 0.0, PI, 1.0, Stroke::solid(orange()))
         .build();
     let held = geometry(&hud.parts[0]);
+    let seen = Rc::downgrade(&held);
     let full = held.position().unwrap().count();
-    hud.set_value(0, 0.5);
-    let now = geometry(&hud.parts[0]);
+    let before = identity(&hud.parts[0]);
+    assert_eq!(hud.set_value(0, 0.5), Some(0.5));
     assert_eq!(
-        now.draw_range.count,
+        held.draw_range().count,
         Some((full - 1) / 2 + 1),
-        "the line draws the new value"
+        "the host's handle is the line's geometry, half drawn"
     );
-    assert_eq!(
-        held.draw_range.count,
-        Some(full),
-        "the host's handle keeps what it had"
+    assert!(
+        Rc::ptr_eq(
+            &seen.upgrade().expect("the renderer's Weak still live"),
+            &held
+        ),
+        "the renderer's Weak still names the geometry the line draws"
     );
-    drop(held);
-    // once the host lets go, moves are in place again
-    let id = now.id.get();
-    drop(now);
-    hud.set_value(0, 0.25);
-    assert_eq!(geometry(&hud.parts[0]).id.get(), id);
+    assert_eq!(identity(&hud.parts[0]), before);
 }
