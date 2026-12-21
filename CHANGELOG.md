@@ -8,6 +8,27 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **A dashed exact end and smooth fat chrome for `addons::hud_chrome`**
+  (TRS69): on a dashed part, `Hud::set_value_exact`'s tail now carries the
+  dashes through the partial last chord instead of drawing it solid. The tail
+  is drawn with the part's own dashed material (`LineDashedNodeMaterial`, or a
+  dashed `Line2NodeMaterial` for a fat part) over distances that run 0 to 1
+  along its chord, its `dashOffset` set to the part's dash coordinate at the
+  chord's start and its `scale` to the part's times the tail's length, so the
+  pattern runs on to the value's point in phase; `Hud::set_dash_offset`
+  marches the tail with its part. Both are uniforms, so a moving value still
+  rebuilds and uploads nothing; the tail's offset is never exactly zero (one
+  period stands in) so a first build cannot take the literal. Solid parts'
+  tails stay solid. `HudChrome::alpha_to_coverage(on)` builds every fat stroke
+  with `alphaToCoverage` on, for a renderer with `antialias`.
+  `tests/hud_chrome_dashed_end.rs` holds the phase at both ends of the tail,
+  the literal-zero rule and the march; the pages crate's
+  `the_hud_chrome_dashed_gauge_moves_without_a_rebuild` and
+  `the_hud_chrome_smooth_page_moves_without_a_rebuild` hold it on a renderer.
+  The `hud_chrome` scene gains an amber dashed gauge, faceted (sixteen chords
+  over its sweep) and 1.5 px wide, inside the cyan twin, driven exactly to the
+  same value; `three_rs_pages::hud_chrome_msaa(msaa)` opens the page on a
+  four-sample renderer with smooth fat strokes, for a host's cost row.
 - **A fat-line twin and an exact end for `addons::hud_chrome`** (TRS68):
   `Stroke::width(px)` builds a piece as a fat line that many screen pixels
   wide (a strip a `Line2`, pairs a `LineSegments2`, `Line2NodeMaterial` with
