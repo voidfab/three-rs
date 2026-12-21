@@ -346,8 +346,8 @@ impl SkinnedMesh {
                 .as_ref()
                 .map_or(crate::materials::Side::Front, |m| m.side),
             matrix_world: *matrix_world,
-            draw_start: this.mesh.geometry.draw_range.start,
-            draw_count: this.mesh.geometry.draw_range.count,
+            draw_start: this.mesh.geometry.draw_range().start,
+            draw_count: this.mesh.geometry.draw_range().count,
             vertex_position: &|index| this.get_vertex_position(index),
         };
         target.compute_intersections(raycaster, &ray, object, intersects);

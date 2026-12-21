@@ -72,7 +72,7 @@ impl Points {
     ) {
         let geometry = &self.geometry;
         let threshold = raycaster.params.points.threshold;
-        let draw_range = geometry.draw_range;
+        let draw_range = geometry.draw_range();
 
         // Check the bounding sphere's distance to the ray.
         let Some(mut sphere) = self.bounding_sphere_in(matrix_world) else {

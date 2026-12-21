@@ -168,8 +168,8 @@ impl Mesh {
             geometry: &self.geometry,
             side: self.material.as_ref().map_or(Side::Front, |m| m.side),
             matrix_world: *matrix_world,
-            draw_start: self.geometry.draw_range.start,
-            draw_count: self.geometry.draw_range.count,
+            draw_start: self.geometry.draw_range().start,
+            draw_count: self.geometry.draw_range().count,
             vertex_position: &|index| self.get_vertex_position(index),
         };
         // `geometry.boundingBox` is `null` unless the app computed it, and

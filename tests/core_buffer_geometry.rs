@@ -353,10 +353,10 @@ fn add_group() {
 fn set_draw_range() {
     use three_rs::core::DrawRange;
 
-    let mut a = BufferGeometry::new();
+    let a = BufferGeometry::new();
 
     assert_eq!(
-        a.draw_range,
+        a.draw_range(),
         DrawRange {
             start: 0,
             count: None
@@ -367,7 +367,7 @@ fn set_draw_range() {
     a.set_draw_range(1, 7);
 
     assert_eq!(
-        a.draw_range,
+        a.draw_range(),
         DrawRange {
             start: 1,
             count: Some(7)
@@ -628,7 +628,7 @@ fn to_non_indexed_copies_every_attribute() {
         vec![7.0, 9.0, 7.0]
     );
     assert_eq!(
-        non_indexed.draw_range,
+        non_indexed.draw_range(),
         three_rs::core::DrawRange::default(),
         "toNonIndexed() leaves drawRange at its default, as three.js does"
     );

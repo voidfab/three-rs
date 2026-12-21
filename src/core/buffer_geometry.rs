@@ -245,8 +245,16 @@ pub struct BufferGeometry {
     pub morph_targets_relative: bool,
     /// `BufferGeometry.groups`.
     pub groups: Vec<Group>,
-    /// `BufferGeometry.drawRange`.
-    pub draw_range: DrawRange,
+    /// `BufferGeometry.drawRange`, read with [`draw_range`](Self::draw_range)
+    /// and set with [`set_draw_range`](Self::set_draw_range). Behind a `Cell`
+    /// for the reason `bounds` is behind a `RefCell`: the geometry is shared as
+    /// `Rc<BufferGeometry>` (the object holds one handle, the renderer a
+    /// `Weak` on it), and three sets `drawRange` on that shared object every
+    /// frame (a gauge filling, a trail growing) while the renderer reads it per
+    /// draw. Through `&mut` it could only be set on a unique handle, and
+    /// `Rc::make_mut` past the renderer's `Weak` moves the geometry, which the
+    /// renderer then sweeps and uploads again (TRS67).
+    draw_range: Cell<DrawRange>,
     /// `BufferGeometry.boundingSphere` when it was computed from something
     /// other than the `position` attribute, which
     /// [`compute_bounding_sphere`](Self::compute_bounding_sphere) then returns
@@ -303,7 +311,7 @@ impl Clone for BufferGeometry {
             morph_attributes,
             morph_targets_relative: self.morph_targets_relative,
             groups: self.groups.clone(),
-            draw_range: self.draw_range,
+            draw_range: self.draw_range.clone(),
             bounding_sphere: self.bounding_sphere,
             instance_count: self.instance_count,
             indirect: self.indirect.clone(),
@@ -493,10 +501,20 @@ impl BufferGeometry {
         self.groups = Vec::new();
     }
 
-    /// `BufferGeometry.setDrawRange( start, count )`.
-    pub fn set_draw_range(&mut self, start: usize, count: usize) {
-        self.draw_range.start = start;
-        self.draw_range.count = Some(count);
+    /// `BufferGeometry.drawRange`: what a draw of this geometry covers.
+    pub fn draw_range(&self) -> DrawRange {
+        self.draw_range.get()
+    }
+
+    /// `BufferGeometry.setDrawRange( start, count )`. Through `&self`, so a
+    /// shared geometry (an `Rc` a line or mesh holds and the renderer has
+    /// seen) takes it in place: no attribute moves and nothing is uploaded;
+    /// the renderer reads the range per draw.
+    pub fn set_draw_range(&self, start: usize, count: usize) {
+        self.draw_range.set(DrawRange {
+            start,
+            count: Some(count),
+        });
     }
 
     /// `BufferGeometry.setFromPoints( points )`.
