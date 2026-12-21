@@ -97,11 +97,7 @@ fn tail(object: &ObjectRef) -> Option<(bool, [f64; 3], [f64; 3])> {
     Some((
         tail.visible,
         [p.x, p.y, p.z],
-        [
-            p.x + length * angle.cos(),
-            p.y + length * angle.sin(),
-            p.z,
-        ],
+        [p.x + length * angle.cos(), p.y + length * angle.sin(), p.z],
     ))
 }
 
@@ -120,18 +116,30 @@ fn lerp(a: [f32; 3], b: [f32; 3], t: f64) -> [f32; 3] {
 
 #[test]
 fn a_stroke_with_a_width_builds_a_fat_line() {
-    assert_eq!(Stroke::solid(cyan()).width, None, "a stroke starts one pixel");
+    assert_eq!(
+        Stroke::solid(cyan()).width,
+        None,
+        "a stroke starts one pixel"
+    );
     let stroke = Stroke::solid(cyan()).width(1.5);
     assert_eq!(stroke.width, Some(1.5));
     let material = stroke.material();
     assert_eq!(material.kind, MaterialKind::Line2);
     assert_eq!(material.linewidth, 1.5);
     assert!(!material.dashed && !material.alpha_to_coverage);
-    let dashed = Stroke::dashed(cyan(), 0.1, 0.05).offset(0.02).width(2.0).material();
+    let dashed = Stroke::dashed(cyan(), 0.1, 0.05)
+        .offset(0.02)
+        .width(2.0)
+        .material();
     assert_eq!(dashed.kind, MaterialKind::Line2);
     assert!(dashed.dashed);
     assert_eq!(
-        (dashed.dash_size, dashed.gap_size, dashed.dash_offset, dashed.linewidth),
+        (
+            dashed.dash_size,
+            dashed.gap_size,
+            dashed.dash_offset,
+            dashed.linewidth
+        ),
         (0.1, 0.05, 0.02, 2.0)
     );
 
@@ -159,7 +167,10 @@ fn a_stroke_with_a_width_builds_a_fat_line() {
         close([e.x, e.y, e.z], points[i + 1], "chord end");
     }
     // measured: the distances run on along the arc
-    assert!(mesh.geometry.get_attribute("instanceDistanceStart").is_some());
+    assert!(mesh
+        .geometry
+        .get_attribute("instanceDistanceStart")
+        .is_some());
     drop(strip);
     // pairs are a LineSegments2, one instance a tick; a stroke with no width is the one-pixel line as before
     let ticks = hud.parts[1].borrow();
@@ -174,7 +185,10 @@ fn a_stroke_with_a_width_builds_a_fat_line() {
 #[test]
 fn set_value_moves_a_fat_gauge_by_its_instance_count_and_rebuilds_nothing() {
     let hud = HudChrome::new()
-        .piece(gauge(200, 1.0), Stroke::dashed(cyan(), 0.08, 0.04).width(1.5))
+        .piece(
+            gauge(200, 1.0),
+            Stroke::dashed(cyan(), 0.08, 0.04).width(1.5),
+        )
         .ticks(1.05, 24, -0.08, Stroke::solid(cyan()).width(1.5))
         .build();
     let held = fat_geometry(&hud.parts[0]);
@@ -228,17 +242,29 @@ fn set_value_exact_stops_a_thin_gauge_at_its_value() {
     assert_eq!(geometry.draw_range().count, Some(26));
     let (visible, from, to) = tail(&hud.parts[0]).expect("a tail");
     assert!(visible);
-    close(from, points[25], "the tail starts at the last whole chord's end");
-    close(to, lerp(points[25], points[26], 0.37), "and ends at the value");
+    close(
+        from,
+        points[25],
+        "the tail starts at the last whole chord's end",
+    );
+    close(
+        to,
+        lerp(points[25], points[26], 0.37),
+        "and ends at the value",
+    );
     // below one chord: no whole chord, the tail alone from the start
     assert_eq!(hud.set_value_exact(0, 0.004), Some(0.004));
     assert_eq!(geometry.draw_range().count, Some(0));
     let (visible, from, to) = tail(&hud.parts[0]).unwrap();
     assert!(visible);
     close(from, points[0], "from the start");
-    close(to, lerp(points[0], points[1], 0.4), "0.4 of the first chord");
+    close(
+        to,
+        lerp(points[0], points[1], 0.4),
+        "0.4 of the first chord",
+    );
     // on a whole chord, at either end, and out of range: no tail drawn
-    for (value, count) in [(0.25, 26), (0.0, 0), (1.0, 101), (1.7, 101), (-1.0, 0)] {
+    for (value, count) in [(0.25_f64, 26), (0.0, 0), (1.0, 101), (1.7, 101), (-1.0, 0)] {
         let shown = hud.set_value_exact(0, value).unwrap();
         assert_eq!(shown, value.clamp(0.0, 1.0));
         assert_eq!(geometry.draw_range().count, Some(count), "value {value}");
@@ -287,7 +313,10 @@ fn set_value_exact_stops_a_fat_gauge_at_its_value() {
         .borrow();
     assert_eq!(tail_node.object_type, "Line2");
     let material = tail_node.material().expect("a material");
-    assert_eq!((material.kind, material.linewidth), (MaterialKind::Line2, 1.5));
+    assert_eq!(
+        (material.kind, material.linewidth),
+        (MaterialKind::Line2, 1.5)
+    );
     drop(tail_node);
     drop(node);
     assert_eq!(fat_identity(&hud.parts[0]), before, "no instance written");

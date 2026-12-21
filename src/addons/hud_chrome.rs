@@ -687,7 +687,9 @@ impl Hud {
     /// `None` for no such part. Pairs have no partial pair: a
     /// [`LineSegments`] part is drawn by whole pairs, as `set_value` does.
     pub fn set_value_exact(&self, part: usize, value: f64) -> Option<f64> {
-        self.parts.get(part).map(|line| set_value_exact(line, value))
+        self.parts
+            .get(part)
+            .map(|line| set_value_exact(line, value))
     }
 }
 
@@ -791,7 +793,8 @@ fn tail(line: &ObjectRef, fat: bool) -> ObjectRef {
         return tail;
     }
     let material = line.borrow().payload.material().cloned();
-    let material = material.unwrap_or_else(|| MeshBasicNodeMaterial::line(Color::new(1.0, 1.0, 1.0)));
+    let material =
+        material.unwrap_or_else(|| MeshBasicNodeMaterial::line(Color::new(1.0, 1.0, 1.0)));
     let chord = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
     let tail = if fat {
         let mut material = material;

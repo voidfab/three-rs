@@ -976,7 +976,10 @@ mod tests {
                 let angle = hud_chrome::GAUGE_START + hud_chrome::GAUGE_SWEEP * value;
                 let r = hud_chrome::FAT_GAUGE_RADIUS;
                 let miss = (end.0 - r * angle.cos()).hypot(end.1 - r * angle.sin());
-                assert!(miss < 1e-4 * r, "{t} ms: the tail ends {miss} from the value's point");
+                assert!(
+                    miss < 1e-4 * r,
+                    "{t} ms: the tail ends {miss} from the value's point"
+                );
             }
         }
         // held: frames at other times draw the same value
