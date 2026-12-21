@@ -81,8 +81,14 @@ fn tail_distances(tail: &ObjectRef) -> (f64, f64) {
     match geometry.get_attribute("lineDistance") {
         Some(d) => (d.get_x(0), d.get_x(1)),
         None => (
-            geometry.get_attribute("instanceDistanceStart").unwrap().get_x(0),
-            geometry.get_attribute("instanceDistanceEnd").unwrap().get_x(0),
+            geometry
+                .get_attribute("instanceDistanceStart")
+                .unwrap()
+                .get_x(0),
+            geometry
+                .get_attribute("instanceDistanceEnd")
+                .unwrap()
+                .get_x(0),
         ),
     }
 }
@@ -141,10 +147,7 @@ fn holds_the_phase(hud: &Hud, value: f64, kind: MaterialKind) {
         "value {value}: the tail of a dashed part is dashed"
     );
     assert_eq!((m.dash_size, m.gap_size), (DASH, GAP), "value {value}");
-    assert_ne!(
-        m.dash_offset, 0.0,
-        "value {value}: never the literal zero"
-    );
+    assert_ne!(m.dash_offset, 0.0, "value {value}: never the literal zero");
     let (tail_offset, tail_scale) = (m.dash_offset, m.dash_scale);
     drop(node);
     let (d0, d1) = tail_distances(&tail);
@@ -156,10 +159,7 @@ fn holds_the_phase(hud: &Hud, value: f64, kind: MaterialKind) {
         let g = geometry(part);
         match g.get_attribute("lineDistance") {
             Some(d) => d.get_x(whole + 1),
-            None => g
-                .get_attribute("instanceDistanceEnd")
-                .unwrap()
-                .get_x(whole),
+            None => g.get_attribute("instanceDistanceEnd").unwrap().get_x(whole),
         }
     });
     let at_value = start + (next - start) * part_share;
@@ -195,9 +195,7 @@ fn a_dashed_thin_gauges_tail_carries_its_dashes() {
 
 #[test]
 fn a_dashed_fat_gauges_tail_carries_its_dashes() {
-    let hud = HudChrome::new()
-        .piece(gauge(), dashed().width(1.5))
-        .build();
+    let hud = HudChrome::new().piece(gauge(), dashed().width(1.5)).build();
     hud.set_value_exact(0, 0.2537);
     let made = tail_identity(&find_tail(&hud.parts[0]));
     for value in [0.2537, 0.6131, 0.004, 0.97, 0.4422] {
@@ -223,10 +221,7 @@ fn a_solid_gauges_tail_stays_solid() {
     hud.set_value_exact(0, 0.3);
     hud.set_value_exact(1, 0.3);
     let thin = find_tail(&hud.parts[0]);
-    assert_eq!(
-        thin.borrow().material().unwrap().kind,
-        MaterialKind::Basic
-    );
+    assert_eq!(thin.borrow().material().unwrap().kind, MaterialKind::Basic);
     let fat = find_tail(&hud.parts[1]);
     let node = fat.borrow();
     let m = node.material().unwrap();
