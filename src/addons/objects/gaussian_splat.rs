@@ -413,7 +413,7 @@ fn create_geometry(count: usize) -> BufferGeometry {
         ),
     );
     geometry.set_index(&[0, 1, 2, 0, 2, 3]);
-    geometry.instance_count = Some(count);
+    geometry.set_instance_count(Some(count));
     geometry
 }
 

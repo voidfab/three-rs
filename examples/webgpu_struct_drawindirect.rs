@@ -166,7 +166,7 @@ pub fn geometry(draw_buffer: &IndirectStorageBufferAttribute) -> BufferGeometry 
     // `const geometry = new THREE.InstancedBufferGeometry();
     //  geometry.instanceCount = instances;`
     let mut geometry = BufferGeometry::new();
-    geometry.instance_count = Some(INSTANCES);
+    geometry.set_instance_count(Some(INSTANCES));
 
     geometry.set_attribute(
         "position",

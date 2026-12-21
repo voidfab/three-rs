@@ -2654,7 +2654,7 @@ impl Renderer {
             // `RenderObject.getInstanceCount()`: an `InstancedBufferGeometry`'s
             // `instanceCount` ahead of the object's own count.
             let instance_count = geometry
-                .instance_count
+                .instance_count()
                 .map_or_else(|| object.instance_count(), |count| count as u32);
             let instance_matrix = object
                 .instance_matrix()

@@ -267,12 +267,17 @@ pub struct BufferGeometry {
     /// automatically what culling sees. The port's method has no field behind
     /// it, so the override lands here.
     pub bounding_sphere: Option<BoundingSphere>,
-    /// `InstancedBufferGeometry.instanceCount`. `Some` makes this an
+    /// `InstancedBufferGeometry.instanceCount`, read with
+    /// [`instance_count`](Self::instance_count) and set with
+    /// [`set_instance_count`](Self::set_instance_count). `Some` makes this an
     /// `InstancedBufferGeometry`: `RenderObject.getInstanceCount()` reads it
     /// ahead of the object's own count, and its
     /// [instanced attributes](BufferAttribute::new_instanced) step per
-    /// instance.
-    pub instance_count: Option<usize>,
+    /// instance. Behind a `Cell` for `draw_range`'s reason: three sets
+    /// `instanceCount` on a shared geometry every frame (a fat line drawn to a
+    /// value, one instance a segment) while the renderer reads it per draw
+    /// (TRS68).
+    instance_count: Cell<Option<usize>>,
     /// `BufferGeometry.indirect` — set with
     /// [`set_indirect`](Self::set_indirect).
     indirect: Option<super::IndirectStorageBufferAttribute>,
@@ -313,7 +318,7 @@ impl Clone for BufferGeometry {
             groups: self.groups.clone(),
             draw_range: self.draw_range.clone(),
             bounding_sphere: self.bounding_sphere,
-            instance_count: self.instance_count,
+            instance_count: self.instance_count.clone(),
             indirect: self.indirect.clone(),
             bounds: self.bounds.clone(),
         }
@@ -515,6 +520,22 @@ impl BufferGeometry {
             start,
             count: Some(count),
         });
+    }
+
+    /// `InstancedBufferGeometry.instanceCount`: how many instances a draw of
+    /// this geometry covers, or `None` for a geometry that is not instanced
+    /// (the object's own count is drawn).
+    pub fn instance_count(&self) -> Option<usize> {
+        self.instance_count.get()
+    }
+
+    /// `geometry.instanceCount = count` (`Some` makes the geometry an
+    /// `InstancedBufferGeometry`). Through `&self`, as
+    /// [`set_draw_range`](Self::set_draw_range) is, so a shared geometry takes
+    /// it in place: no attribute moves and nothing is uploaded; the renderer
+    /// reads the count per draw.
+    pub fn set_instance_count(&self, count: Option<usize>) {
+        self.instance_count.set(count);
     }
 
     /// `BufferGeometry.setFromPoints( points )`.

@@ -96,7 +96,7 @@ impl LineSegmentsGeometry {
             "instanceEnd",
             BufferAttribute::interleaved(instance_buffer, 3, 3, false),
         );
-        self.geometry.instance_count = Some(count);
+        self.geometry.set_instance_count(Some(count));
         self.geometry.bounding_sphere = self.compute_bounding_sphere();
         self
     }
@@ -142,7 +142,7 @@ impl LineSegmentsGeometry {
 
     /// `geometry.instanceCount` — one instance per segment.
     pub fn instance_count(&self) -> usize {
-        self.geometry.instance_count.unwrap_or(0)
+        self.geometry.instance_count().unwrap_or(0)
     }
 
     /// `LineSegmentsGeometry.computeBoundingBox()` — the union of the
@@ -419,7 +419,7 @@ pub(crate) fn raycast(
     };
     let segment_count = mesh
         .geometry
-        .instance_count
+        .instance_count()
         .unwrap_or(usize::MAX)
         .min(positions.len() / 6);
     let positions: &[f32] = &positions[..segment_count * 6];
