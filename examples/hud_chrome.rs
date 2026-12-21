@@ -12,7 +12,15 @@
 //! value on a cyan gauge 1.5 pixels wide, a `Line2` drawn to its value by its
 //! instance count, which stops exactly at the value: the share of the chord
 //! the value reaches into is the part's tail, placed by its transform
-//! ([`Hud::set_value_exact`]). On the right, crop marks frame a dashed
+//! ([`Hud::set_value_exact`]). Inside the twin, a dashed gauge on the same
+//! value (TRS69): amber, 1.5 pixels wide and faceted, sixteen chords over its
+//! sweep, so a chord is long and holds more than one period of dashes. Its
+//! end glides with the value through the partial last chord, the tail, which
+//! carries the dashes on in phase, so they stay put on the facets as the end
+//! sweeps over them rather than the tail drawing one solid stroke.
+//! [`init_smooth`] builds the page on a renderer with `antialias` (four
+//! samples) and the fat strokes with `alphaToCoverage`, for a host that
+//! times what smooth fat chrome costs. On the right, crop marks frame a dashed
 //! wireframe cube that turns and marches; the cube is an indexed geometry
 //! (twelve edges over eight shared corners), which `computeLineDistances()`
 //! alone would leave undashed, so the builder de-indexes it first. Under both,
@@ -51,6 +59,12 @@ pub const NEEDLE: usize = 6;
 pub const FAT_GAUGE: usize = 7;
 pub const FAT_GAUGE_RADIUS: f64 = 0.82;
 pub const FAT_WIDTH: f64 = 1.5;
+/// The dashed gauge (TRS69): its part, radius, chords over its sweep and its
+/// dash and gap (world units).
+pub const DASHED_GAUGE: usize = 8;
+pub const DASHED_GAUGE_RADIUS: f64 = 0.62;
+pub const DASHED_GAUGE_SEGMENTS: usize = 16;
+pub const DASHED_GAUGE_DASH: (f64, f64) = (0.06, 0.035);
 
 /// The gauge: where it starts (the top) and how far it turns when full
 /// (clockwise, 0.7 of a turn).
@@ -134,7 +148,7 @@ fn cube_edges(size: f32) -> BufferGeometry {
     geometry
 }
 
-/// The instrument: eight pieces, concentric at its origin.
+/// The instrument: nine pieces, concentric at its origin.
 fn instrument() -> HudChrome {
     HudChrome::new()
         .ring(1.7, Stroke::dashed(hex(0x4fd8ff), 0.16, 0.1).offset(0.05))
@@ -183,6 +197,18 @@ fn instrument() -> HudChrome {
             gauge_value(0.0),
             Stroke::solid(hex(0x4fd8ff)).width(FAT_WIDTH),
         )
+        // the dashed gauge: faceted, 1.5 pixels wide, its dashes carried through the partial last chord
+        .piece(
+            Piece::Gauge {
+                radius: DASHED_GAUGE_RADIUS,
+                start: GAUGE_START,
+                sweep: GAUGE_SWEEP,
+                segments: DASHED_GAUGE_SEGMENTS,
+                value: gauge_value(0.0),
+            },
+            Stroke::dashed(hex(0xffd166), DASHED_GAUGE_DASH.0, DASHED_GAUGE_DASH.1)
+                .width(FAT_WIDTH),
+        )
 }
 
 /// The frame: crop marks round an indexed wireframe cube.
@@ -213,17 +239,31 @@ pub fn init() -> App {
 /// The frame with its dashed strokes dashed (the page's), or every stroke
 /// solid: the same pieces, distances and colours.
 pub fn init_with(dashed: bool) -> App {
+    build(dashed, false)
+}
+
+/// The page's frame on a renderer with `antialias` (`msaa`, four samples) and
+/// its fat strokes built with `alphaToCoverage` on, so their edges resolve
+/// smooth; `false` is the page as [`init`] builds it (TRS69).
+pub fn init_smooth(msaa: bool) -> App {
+    build(true, msaa)
+}
+
+fn build(dashed: bool, msaa: bool) -> App {
     let camera = PerspectiveCamera::new(35.0, INNER_WIDTH / INNER_HEIGHT, 0.1, 50.0);
     camera.node.borrow_mut().position.set(0.0, 0.0, 8.0);
 
-    let mut renderer = Renderer::new(RendererParameters::default()).unwrap();
+    // `new THREE.WebGPURenderer( { antialias } )`: four samples when `msaa`
+    let mut parameters = RendererParameters::default();
+    parameters.antialias = msaa;
+    let mut renderer = Renderer::new(parameters).unwrap();
     renderer.set_pixel_ratio(DPR);
     renderer.set_size(INNER_WIDTH, INNER_HEIGHT);
 
     let mut scene = Scene::new();
     scene.background = Some(Background::Color(hex(0x05080d)));
 
-    let instrument = instrument().build_with(dashed);
+    let instrument = instrument().alpha_to_coverage(msaa).build_with(dashed);
     instrument.group.borrow_mut().position.set(-1.85, 0.1, 0.0);
     scene.add(&instrument.group);
 
@@ -260,7 +300,8 @@ pub fn init_held(value: f64) -> App {
 /// Everything at `t` seconds: the outer ring's dashes march round once a
 /// period in 1.5 s and the fine ring's the other way, the brackets turn once
 /// in 20 s against them, the gauge fills to its spring's value (or the held
-/// one) with the needle at its end and its fat twin to exactly the same value,
+/// one) with the needle at its end and its fat twin and the dashed gauge to
+/// exactly the same value,
 /// the cube turns in 12 s about y and rocks about x while its
 /// dashes run along its edges, and the floor's dashes run off.
 fn pose(app: &mut App, t: f64) {
@@ -274,6 +315,7 @@ fn pose(app: &mut App, t: f64) {
     let value = app.hold.unwrap_or_else(|| gauge_value(t));
     let shown = app.instrument.set_value(GAUGE, value).unwrap_or(0.0);
     app.instrument.set_value_exact(FAT_GAUGE, value);
+    app.instrument.set_value_exact(DASHED_GAUGE, value);
     app.instrument.parts[NEEDLE].borrow_mut().set_rotation(
         0.0,
         0.0,

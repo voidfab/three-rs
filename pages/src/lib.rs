@@ -45,7 +45,7 @@
 //! without them, for a host's cost row), and `hud_chrome`, a ring instrument
 //! and a framed wireframe built by the fork's heads-up chrome builder
 //! ([`hud_chrome`] builds it with or without its dashes, for a host's cost
-//! row).
+//! row, and [`hud_chrome_msaa`] with or without multisampled fat strokes).
 //!
 //! A host filming a page whose only motion is the user's ([`Page::film`]) may
 //! drive a camera path between frames: the page's own controls, moved the
@@ -314,12 +314,29 @@ pub fn hud_chrome(dashed: bool) -> Box<dyn Page> {
 
 /// `hud_chrome`'s gauge value at `t` seconds as the page draws it (its spring,
 /// clamped to `0..=1`), for a host that checks the frame against it (TRS67).
-/// The gauge's fat-line twin (TRS68) shows the same value, exactly.
+/// The gauge's fat-line twin (TRS68) and the dashed gauge (TRS69) show the
+/// same value, exactly.
 pub fn hud_chrome_gauge(t: f64) -> f64 {
     hud_chrome::gauge_value(t).clamp(0.0, 1.0)
 }
 
-/// `hud_chrome` as [`build`] gives it but with both gauges held still at
+/// `hud_chrome` on a renderer with `antialias` (`msaa`, four samples) and its
+/// fat strokes built with `alphaToCoverage` on, so their edges resolve smooth;
+/// `false` is the page as [`build`] gives it. For a host that times what
+/// smooth fat chrome costs (TRS69).
+pub fn hud_chrome_msaa(msaa: bool) -> Box<dyn Page> {
+    Box::new(Running {
+        name: "hud_chrome",
+        app: hud_chrome::init_smooth(msaa),
+        animate: hud_chrome::animate,
+        resize: hud_chrome::resize,
+        renderer: |app| &mut app.renderer,
+        film: film_fn!(hud_chrome),
+        assets: false,
+    })
+}
+
+/// `hud_chrome` as [`build`] gives it but with its gauges held still at
 /// `value`: the frame for a host that times what a moving value costs against
 /// the page itself (TRS68).
 pub fn hud_chrome_held(value: f64) -> Box<dyn Page> {
@@ -992,6 +1009,120 @@ mod tests {
             assert_eq!(twin(&held), first, "{t} ms: held still");
         }
         assert_eq!(first.2, Some((0.6 * chords as f64 + 1e-9).floor() as usize));
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hud_chrome's dashed gauge (TRS69) is faceted, sixteen chords over its
+    /// sweep, and stops exactly at the spring's value through its tail, which
+    /// carries the dashes in the gauge's phase: after the first frame, frames
+    /// at other times build no program or pipeline, upload no geometry and
+    /// write no buffer (the tail's offset and scale are uniforms, its offset
+    /// never the literal zero), while the tail ends at the value's point and
+    /// its dash coordinate there is the gauge's.
+    #[test]
+    fn the_hud_chrome_dashed_gauge_moves_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hud_chrome::init();
+        hud_chrome::animate(&mut app);
+        let chords = hud_chrome::DASHED_GAUGE_SEGMENTS;
+        let (dash, gap) = hud_chrome::DASHED_GAUGE_DASH;
+        let period = dash + gap;
+        // (the tail's visibility, the dash coordinate at its end, its end point; the gauge's distance and
+        // coordinate at the value)
+        let read = |app: &hud_chrome::App, value: f64| {
+            let node = app.instrument.parts[hud_chrome::DASHED_GAUGE].borrow();
+            let geometry = &node.payload.mesh().expect("a fat line").geometry;
+            let material = node.material().expect("a material");
+            assert!(material.dashed, "the dashed gauge is dashed");
+            let reach = value * chords as f64;
+            let whole = (reach + 1e-9).floor() as usize;
+            let start = geometry.get_attribute("instanceDistanceStart").unwrap();
+            let end = geometry.get_attribute("instanceDistanceEnd").unwrap();
+            let at = if whole < chords {
+                start.get_x(whole)
+                    + (end.get_x(whole) - start.get_x(whole)) * (reach - whole as f64)
+            } else {
+                end.get_x(chords - 1)
+            };
+            let gauge = material.dash_scale * at + material.dash_offset;
+            let tail = node
+                .children
+                .iter()
+                .find(|c| c.borrow().name == three_rs::addons::hud_chrome::TAIL)
+                .map(|tail| {
+                    let tail = tail.borrow();
+                    let m = tail.material().expect("the tail's material");
+                    assert!(m.dashed, "the tail is dashed");
+                    assert_ne!(m.dash_offset, 0.0, "never the literal zero");
+                    let (p, angle, length) = (tail.position, tail.rotation.z, tail.scale.x);
+                    (
+                        tail.visible,
+                        m.dash_scale + m.dash_offset,
+                        (p.x + length * angle.cos(), p.y + length * angle.sin()),
+                    )
+                });
+            (geometry.id.get(), tail, gauge)
+        };
+        let (id, _, _) = read(&app, super::hud_chrome_gauge(0.0));
+        let mut tails = 0;
+        for t in [700.0, 2600.0, 4500.0, 6600.0, 8300.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+            assert_eq!(build.geometries_uploaded, 0, "{t} ms");
+            assert_eq!(build.buffers_written, 0, "{t} ms");
+            let value = super::hud_chrome_gauge(t / 1000.0);
+            let (now, tail, gauge) = read(&app, value);
+            assert_eq!(now, id, "{t} ms: the same geometry");
+            if ((value * chords as f64) + 1e-9).fract() > 1e-6 {
+                let (visible, phase, end) = tail.expect("a tail");
+                assert!(visible, "{t} ms");
+                let angle = hud_chrome::GAUGE_START + hud_chrome::GAUGE_SWEEP * value;
+                // the value's point on the faceted gauge lies on its chord, inside the circle: the tail ends
+                // on that chord, so within the chord's sagitta of the circle
+                let r = hud_chrome::DASHED_GAUGE_RADIUS;
+                let sagitta = r * (1.0 - (0.7 * std::f64::consts::PI / chords as f64).cos());
+                let miss = (end.0.hypot(end.1) - r).abs();
+                assert!(miss <= sagitta + 1e-6, "{t} ms: {miss} off the circle");
+                let along = end.1.atan2(end.0) - angle;
+                assert!(along.sin().abs() < 0.07, "{t} ms: at the value's angle");
+                let off = (phase - gauge).rem_euclid(period);
+                assert!(
+                    off < 1e-4 || period - off < 1e-4,
+                    "{t} ms: the tail ends in the gauge's dash phase ({phase} against {gauge})"
+                );
+                tails += 1;
+            }
+        }
+        assert!(tails >= 4, "the tail drawn at most times: {tails}");
+        three_rs::testing::pin_time(None);
+    }
+
+    /// hud_chrome on a renderer with `antialias` builds its fat strokes with
+    /// `alphaToCoverage` on (TRS69): after the first frame, later frames
+    /// build nothing, as on the plain page.
+    #[test]
+    fn the_hud_chrome_smooth_page_moves_without_a_rebuild() {
+        three_rs::testing::pin_time(Some(0.0));
+        let mut app = hud_chrome::init_smooth(true);
+        hud_chrome::animate(&mut app);
+        for part in [hud_chrome::FAT_GAUGE, hud_chrome::DASHED_GAUGE] {
+            let node = app.instrument.parts[part].borrow();
+            assert!(node.material().unwrap().alpha_to_coverage, "part {part}");
+        }
+        let plain = hud_chrome::init_smooth(false);
+        let node = plain.instrument.parts[hud_chrome::FAT_GAUGE].borrow();
+        assert!(!node.material().unwrap().alpha_to_coverage);
+        drop(node);
+        for t in [900.0, 3100.0] {
+            three_rs::testing::pin_time(Some(t));
+            hud_chrome::animate(&mut app);
+            let build = app.renderer.info().build;
+            assert_eq!(build.programs_compiled, 0, "{t} ms");
+            assert_eq!(build.pipelines_built, 0, "{t} ms");
+        }
         three_rs::testing::pin_time(None);
     }
 
