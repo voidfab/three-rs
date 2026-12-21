@@ -41,6 +41,24 @@
 //! where they are on the arc as it fills, since the distances were measured
 //! once over the whole of it.
 //!
+//! A stroke with a width ([`Stroke::width`], TRS68) builds its piece as a
+//! fat line instead, a screen-space ribbon that many pixels wide: a strip as
+//! a [`Line2`] over a [`LineGeometry`], pairs as a [`LineSegments2`], each
+//! drawn with `Line2NodeMaterial` (dashed when the stroke is, over the
+//! distances `LineSegments2.computeLineDistances()` writes) with
+//! `alphaToCoverage` off, since a frame of chrome has no multisampling. A fat
+//! line is one instance a segment, so [`Hud::set_value`] moves its value by
+//! `geometry.instanceCount` (three's `InstancedBufferGeometry.instanceCount`)
+//! in place of the draw range, through `&self` with nothing rebuilt, as for
+//! a one-pixel part.
+//!
+//! [`Hud::set_value`] draws whole chords; [`Hud::set_value_exact`] stops a
+//! strip exactly at its value: the whole chords below it as before, and the
+//! drawn part of the next chord as the part's tail ([`TAIL`]), a one-chord
+//! line of the part's own kind under it, placed by its transform alone (from
+//! the last whole chord's end, turned along the chord and stretched to the
+//! value's point on it). No vertex is written, so nothing is uploaded either.
+//!
 //! The ring and arc segment counts the shorthand methods use
 //! ([`RING_SEGMENTS`], [`ARC_SEGMENTS_PER_TURN`]) keep a one-pixel ring
 //! round at the sizes a frame draws, and a gauge's
@@ -50,9 +68,10 @@
 use std::f64::consts::TAU;
 use std::rc::Rc;
 
-use crate::core::{BufferAttribute, BufferGeometry, ObjectRef};
-use crate::materials::MeshBasicNodeMaterial;
-use crate::math::Color;
+use crate::addons::lines::{Line2, LineGeometry, LineSegments2, LineSegmentsGeometry};
+use crate::core::{BufferAttribute, BufferGeometry, Object3D, ObjectRef};
+use crate::materials::{MaterialKind, MeshBasicNodeMaterial};
+use crate::math::{Color, Vector3};
 use crate::objects::{Group, Line, LineSegments};
 
 /// The segments [`HudChrome::ring`] gives a ring.
@@ -67,7 +86,12 @@ pub const ARC_SEGMENTS_PER_TURN: usize = 192;
 /// a radius of 115 pixels).
 pub const GAUGE_SEGMENTS_PER_TURN: usize = 720;
 
-/// How a piece is drawn: its colour, and either solid or cut into dashes.
+/// The name of a part's tail, the child line [`Hud::set_value_exact`] adds
+/// to a strip to draw the part of a chord its value reaches into.
+pub const TAIL: &str = "hud_chrome.tail";
+
+/// How a piece is drawn: its colour, either solid or cut into dashes, and one
+/// pixel or a fat line's width.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stroke {
     /// The line's colour.
@@ -80,6 +104,10 @@ pub struct Stroke {
     pub scale: f64,
     /// `LineDashedMaterial.dashOffset`.
     pub offset: f64,
+    /// `None` for a one-pixel line (a [`Line`] or [`LineSegments`]), or
+    /// `Some( linewidth )` for a fat line that many screen pixels wide (a
+    /// [`Line2`] or [`LineSegments2`] drawn with `Line2NodeMaterial`).
+    pub width: Option<f64>,
 }
 
 impl Stroke {
@@ -90,6 +118,7 @@ impl Stroke {
             dash: None,
             scale: 1.0,
             offset: 0.0,
+            width: None,
         }
     }
 
@@ -113,9 +142,37 @@ impl Stroke {
         Self { scale, ..self }
     }
 
-    /// The material for this stroke: `LineDashedNodeMaterial` with its four
-    /// values, or `LineBasicNodeMaterial`.
+    /// The same stroke as a fat line `linewidth` screen pixels wide (TRS68).
+    pub fn width(self, linewidth: f64) -> Self {
+        Self {
+            width: Some(linewidth),
+            ..self
+        }
+    }
+
+    /// The same stroke solid: no dashes, everything else kept.
+    pub fn solid_twin(self) -> Self {
+        Self { dash: None, ..self }
+    }
+
+    /// The material for this stroke: for a fat stroke `Line2NodeMaterial` at
+    /// its width with `alphaToCoverage` off, dashed with the four values or
+    /// not; else `LineDashedNodeMaterial` with its four values, or
+    /// `LineBasicNodeMaterial`.
     pub fn material(&self) -> MeshBasicNodeMaterial {
+        if let Some(linewidth) = self.width {
+            let mut material = MeshBasicNodeMaterial::line2(self.color);
+            material.alpha_to_coverage = false;
+            material.linewidth = linewidth;
+            if let Some((dash_size, gap_size)) = self.dash {
+                material.dashed = true;
+                material.dash_size = dash_size;
+                material.gap_size = gap_size;
+                material.dash_scale = self.scale;
+                material.dash_offset = self.offset;
+            }
+            return material;
+        }
         match self.dash {
             Some((dash_size, gap_size)) => {
                 let mut material = MeshBasicNodeMaterial::line_dashed(self.color);
@@ -383,6 +440,30 @@ pub fn measured_line(
     line
 }
 
+/// A fat line through `points` drawn with `material` (a
+/// `Line2NodeMaterial`), measured: a strip (`strip`) as a [`Line2`] over a
+/// [`LineGeometry`], else pairs as a [`LineSegments2`]; then
+/// `computeLineDistances()` writes its `instanceDistanceStart` /
+/// `instanceDistanceEnd`. One instance a segment.
+pub fn measured_fat_line(
+    points: &[[f32; 3]],
+    material: MeshBasicNodeMaterial,
+    strip: bool,
+) -> ObjectRef {
+    let flat = points.concat();
+    let line = if strip {
+        let mut geometry = LineGeometry::new();
+        geometry.set_positions(&flat);
+        Line2::new(&geometry, material)
+    } else {
+        let mut geometry = LineSegmentsGeometry::new();
+        geometry.set_positions(flat);
+        LineSegments2::new(&geometry, material)
+    };
+    LineSegments2::compute_line_distances(&line);
+    line
+}
+
 /// Heads-up chrome as a list of pieces, each with its stroke; [`build`]
 /// makes the lines.
 ///
@@ -523,20 +604,20 @@ impl HudChrome {
     }
 
     /// The chrome as lines, dashed strokes dashed (`dashed`) or every stroke
-    /// solid: the same lines, distances and colours, for a host that times
-    /// what the dashes cost.
+    /// solid: the same lines, distances, colours and widths, for a host that
+    /// times what the dashes cost.
     pub fn build_with(&self, dashed: bool) -> Hud {
         let group = Group::new();
         let parts = self
             .parts
             .iter()
             .map(|(piece, stroke)| {
-                let material = if dashed {
-                    stroke.material()
+                let stroke = if dashed { *stroke } else { stroke.solid_twin() };
+                let line = if stroke.width.is_some() {
+                    measured_fat_line(&piece.points(), stroke.material(), piece.is_strip())
                 } else {
-                    Stroke::solid(stroke.color).material()
+                    measured_line(&piece.geometry(), stroke.material(), !piece.is_strip())
                 };
-                let line = measured_line(&piece.geometry(), material, !piece.is_strip());
                 if let Piece::Gauge { value, .. } = piece {
                     set_value(&line, *value);
                 }
@@ -565,7 +646,9 @@ impl Hud {
             return;
         };
         if let Some(material) = line.borrow_mut().payload.material_mut() {
-            if material.kind == crate::materials::MaterialKind::LineDashed {
+            let dashed = material.kind == MaterialKind::LineDashed
+                || (material.kind == MaterialKind::Line2 && material.dashed);
+            if dashed {
                 material.dash_offset = offset;
             }
         }
@@ -575,48 +658,214 @@ impl Hud {
     /// `geometry.drawRange` from the first vertex, to the nearest whole chord
     /// of a strip (a [`Piece::Gauge`], an arc or a ring) or whole pair of a
     /// [`LineSegments`] (a tick ring lights its first ticks counter-clockwise
-    /// from angle 0, a segmented gauge). Returns the share actually drawn
-    /// (chords or pairs drawn over all of them), or `None` for no such part.
+    /// from angle 0, a segmented gauge); a fat part's `geometry.instanceCount`
+    /// to the same whole chords or pairs, one instance each. Returns the share
+    /// actually drawn (chords or pairs drawn over all of them), or `None` for
+    /// no such part. A tail [`set_value_exact`](Self::set_value_exact) drew
+    /// is hidden.
     ///
-    /// Nothing is rebuilt: the range is set on the geometry in place
-    /// ([`BufferGeometry::set_draw_range`] takes `&self`), which keeps its id,
+    /// Nothing is rebuilt: the range (a fat part's instance count) is set on
+    /// the geometry in place ([`BufferGeometry::set_draw_range`] and
+    /// [`BufferGeometry::set_instance_count`] take `&self`), which keeps its id,
     /// its attributes and their versions, so the renderer uploads nothing and
     /// reads the range per draw. A host holding its own handle on the
     /// geometry sees the same range: it is the one geometry.
     pub fn set_value(&self, part: usize, value: f64) -> Option<f64> {
         self.parts.get(part).map(|line| set_value(line, value))
     }
+
+    /// Draws exactly the leading `value` (in `0..=1`; NaN is 0) of a strip
+    /// part, one-pixel or fat: the whole chords below it as
+    /// [`set_value`](Self::set_value) draws them, and the share of the next
+    /// chord it reaches into as the part's tail ([`TAIL`], a one-chord line
+    /// of the part's kind and stroke, solid, made the first time and hidden
+    /// when the value falls on a chord's end). The tail moves by its transform
+    /// alone: from the last whole chord's end, turned along the chord in the
+    /// part's `xy` plane (where every strip piece lies) and stretched to the
+    /// value's point on it. Nothing is written to the part's geometry, so
+    /// nothing is uploaded. Returns the share drawn (the value, clamped), or
+    /// `None` for no such part. Pairs have no partial pair: a
+    /// [`LineSegments`] part is drawn by whole pairs, as `set_value` does.
+    pub fn set_value_exact(&self, part: usize, value: f64) -> Option<f64> {
+        self.parts.get(part).map(|line| set_value_exact(line, value))
+    }
 }
 
-/// [`Hud::set_value`] on one line: the range set, the share drawn returned.
-fn set_value(line: &ObjectRef, value: f64) -> f64 {
-    let node = line.borrow();
-    let Some(line) = node.payload.line() else {
-        return 0.0;
-    };
-    let vertices = line.geometry.position().map_or(0, BufferAttribute::count);
-    // a strip's steps are its chords (one vertex fewer); a LineSegments' its pairs
-    let (steps, per_step, lead) = if line.is_line_segments {
-        (vertices / 2, 2, 0)
-    } else {
-        (vertices.saturating_sub(1), 1, 1)
-    };
-    let value = if value.is_nan() {
+/// `value` clamped to `0..=1`, NaN as 0.
+fn unit(value: f64) -> f64 {
+    if value.is_nan() {
         0.0
     } else {
         value.clamp(0.0, 1.0)
-    };
-    let drawn = (value * steps as f64).round() as usize;
-    let count = if drawn == 0 {
-        0
+    }
+}
+
+/// What a built part draws its value in.
+struct Steps {
+    /// The part's geometry (the line's, or the fat line's instanced one).
+    geometry: Rc<BufferGeometry>,
+    /// Its chords (a strip) or pairs, all of them.
+    count: usize,
+    /// A strip (one-pixel `Line` or fat `Line2`), not pairs.
+    strip: bool,
+    /// A fat line, drawn by instance count.
+    fat: bool,
+}
+
+impl Steps {
+    fn of(node: &Object3D) -> Option<Self> {
+        if let Some(line) = node.payload.line() {
+            let vertices = line.geometry.position().map_or(0, BufferAttribute::count);
+            let strip = !line.is_line_segments;
+            let count = if strip {
+                vertices.saturating_sub(1)
+            } else {
+                vertices / 2
+            };
+            return Some(Self {
+                geometry: line.geometry.clone(),
+                count,
+                strip,
+                fat: false,
+            });
+        }
+        let mesh = node.payload.mesh()?;
+        mesh.line_segments.as_ref()?;
+        let count = mesh
+            .geometry
+            .get_attribute("instanceStart")
+            .map_or(0, BufferAttribute::count);
+        Some(Self {
+            geometry: mesh.geometry.clone(),
+            count,
+            strip: node.object_type == "Line2",
+            fat: true,
+        })
+    }
+
+    /// Draws the first `whole` chords or pairs: a one-pixel line's draw range
+    /// (a strip's chords share their ends), a fat line's instance count.
+    fn show(&self, whole: usize) {
+        if self.fat {
+            self.geometry.set_instance_count(Some(whole));
+            return;
+        }
+        let count = match (whole, self.strip) {
+            (0, _) => 0,
+            (whole, true) => whole + 1,
+            (whole, false) => whole * 2,
+        };
+        // through `&self`: the geometry the renderer has seen (and holds a `Weak` on) takes it in place
+        self.geometry.set_draw_range(0, count);
+    }
+
+    /// Chord `i`'s two ends: a strip's points `i` and `i + 1`, or a fat
+    /// line's instance `i`.
+    fn chord(&self, i: usize) -> Option<(Vector3, Vector3)> {
+        if self.fat {
+            let start = self.geometry.get_attribute("instanceStart")?;
+            let end = self.geometry.get_attribute("instanceEnd")?;
+            Some((start.get_vector3(i), end.get_vector3(i)))
+        } else {
+            let position = self.geometry.position()?;
+            Some((position.get_vector3(i), position.get_vector3(i + 1)))
+        }
+    }
+}
+
+/// The part's tail, if it has one.
+fn find_tail(line: &ObjectRef) -> Option<ObjectRef> {
+    line.borrow()
+        .children
+        .iter()
+        .find(|child| child.borrow().name == TAIL)
+        .cloned()
+}
+
+/// The part's tail, made the first time: a one-chord line from `( 0, 0, 0 )`
+/// to `( 1, 0, 0 )` of the part's kind, drawn with the part's material made
+/// solid (a fat line's dashes off, a dashed line's `LineBasicNodeMaterial`
+/// of its colour).
+fn tail(line: &ObjectRef, fat: bool) -> ObjectRef {
+    if let Some(tail) = find_tail(line) {
+        return tail;
+    }
+    let material = line.borrow().payload.material().cloned();
+    let material = material.unwrap_or_else(|| MeshBasicNodeMaterial::line(Color::new(1.0, 1.0, 1.0)));
+    let chord = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    let tail = if fat {
+        let mut material = material;
+        material.dashed = false;
+        measured_fat_line(&chord, material, true)
     } else {
-        drawn * per_step + lead
+        let material = if material.kind == MaterialKind::LineDashed {
+            MeshBasicNodeMaterial::line(material.color)
+        } else {
+            material
+        };
+        let mut geometry = BufferGeometry::new();
+        geometry.set_attribute("position", BufferAttribute::new(chord.concat(), 3));
+        Line::new(Rc::new(geometry), material)
     };
-    // through `&self`: the geometry the renderer has seen (and holds a `Weak` on) takes it in place
-    line.geometry.set_draw_range(0, count);
-    if steps == 0 {
+    tail.borrow_mut().name = TAIL.to_string();
+    line.add(&tail);
+    tail
+}
+
+fn hide_tail(line: &ObjectRef) {
+    if let Some(tail) = find_tail(line) {
+        tail.borrow_mut().visible = false;
+    }
+}
+
+/// [`Hud::set_value`] on one line: whole chords or pairs shown, the share
+/// drawn returned.
+fn set_value(line: &ObjectRef, value: f64) -> f64 {
+    hide_tail(line);
+    let Some(steps) = Steps::of(&line.borrow()) else {
+        return 0.0;
+    };
+    let drawn = (unit(value) * steps.count as f64).round() as usize;
+    steps.show(drawn);
+    if steps.count == 0 {
         0.0
     } else {
-        drawn as f64 / steps as f64
+        drawn as f64 / steps.count as f64
     }
+}
+
+/// [`Hud::set_value_exact`] on one line: whole chords shown, the tail placed
+/// over the drawn share of the next, the value drawn returned.
+fn set_value_exact(line: &ObjectRef, value: f64) -> f64 {
+    let Some(steps) = Steps::of(&line.borrow()) else {
+        return 0.0;
+    };
+    if !steps.strip {
+        return set_value(line, value);
+    }
+    let value = unit(value);
+    // a value a rounding error short of a chord's end draws that whole chord, not a tail of all but nothing
+    let reach = value * steps.count as f64;
+    let whole = ((reach + 1e-9).floor() as usize).min(steps.count);
+    let part = reach - whole as f64;
+    steps.show(whole);
+    let chord = (whole < steps.count && part > 1e-9)
+        .then(|| steps.chord(whole))
+        .flatten();
+    let Some((from, next)) = chord else {
+        hide_tail(line);
+        return value;
+    };
+    let to = Vector3::new(
+        from.x + (next.x - from.x) * part,
+        from.y + (next.y - from.y) * part,
+        from.z + (next.z - from.z) * part,
+    );
+    let tail = tail(line, steps.fat);
+    let mut node = tail.borrow_mut();
+    node.position = from;
+    node.set_rotation(0.0, 0.0, (to.y - from.y).atan2(to.x - from.x));
+    node.scale = Vector3::new(from.distance_to(&to), 1.0, 1.0);
+    node.visible = true;
+    value
 }
