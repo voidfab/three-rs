@@ -8,6 +8,21 @@ have their own sections after the release they ship with. The format follows [Ke
 
 ### Added
 
+- **A fat-line twin and an exact end for `addons::hud_chrome`** (TRS68):
+  `Stroke::width(px)` builds a piece as a fat line that many screen pixels
+  wide (a strip a `Line2`, pairs a `LineSegments2`, `Line2NodeMaterial` with
+  `alphaToCoverage` off, dashed when the stroke is; `measured_fat_line` is
+  the helper), and `Hud::set_value` moves a fat part by its geometry's
+  `instanceCount` (one instance a chord or a pair), with nothing rebuilt.
+  `Hud::set_value_exact(part, value)` stops a strip, thin or fat, exactly at
+  its value: whole chords as `set_value` draws them, plus the drawn share of
+  the next chord as the part's tail (`TAIL`), a one-chord line moved by its
+  transform alone, so no vertex is written. `tests/hud_chrome_fat_gauge.rs`
+  holds the build, the instance counts, the tail and the no-rebuild; the
+  pages crate's `the_hud_chrome_fat_gauge_moves_without_a_rebuild` holds it
+  on a renderer. The `hud_chrome` scene shows a 1.5 px cyan twin of its
+  gauge inside the instrument, and `three_rs_pages::hud_chrome_held(value)`
+  opens the page with both gauges held still, for a host's cost row.
 - **A value-driven gauge in `addons::hud_chrome`** (TRS67): `Piece::Gauge`
   (and the `HudChrome::gauge` shorthand, `GAUGE_SEGMENTS_PER_TURN` = 720
   chords a turn) is an arc built whole once and drawn to a value in `0..=1`
@@ -1182,6 +1197,15 @@ have their own sections after the release they ship with. The format follows [Ke
   mixer on a sub-tree.
 
 ### Changed
+
+- **`InstancedBufferGeometry.instanceCount` is set through `&self`**
+  (TRS68): `set_instance_count(&self, Option<usize>)` and the getter
+  `instance_count()`, the count behind a `Cell` (the field is no longer
+  public), for `drawRange`'s reason below: three draws a fat line to a value
+  by setting `instanceCount` on the shared geometry every frame. Every reader
+  (the renderer's instance count, the fat lines' geometry and raycast, the
+  Gaussian splat geometry, the drawindirect example) uses the getter or the
+  setter; the values are the same.
 
 - **`BufferGeometry.drawRange` is set through `&self`** (TRS67):
   `set_draw_range(&self, start, count)` and the getter `draw_range()`, the

@@ -140,8 +140,9 @@ itself), `lines` (fat lines: `LineSegmentsGeometry`, `LineGeometry`,
 (`FlakesTexture`) and `geometry_utils` (`hilbert3D` only). `hud_chrome` is the
 fork's own, not a port: heads-up rings, ticks, brackets, crop marks and a
 floor grid as data, built into measured one-pixel lines over
-`LineDashedNodeMaterial`, with a gauge drawn to a value through
-`drawRange` (no rebuild as the value moves). `RoomEnvironment`
+`LineDashedNodeMaterial` or into fat lines at a width, with a gauge drawn
+to a value through `drawRange` or a fat line's `instanceCount` (no rebuild
+as the value moves), stopped exactly at it if asked. `RoomEnvironment`
 is in `environments`, `SortUtils`' radix sort in `utils`, and the
 `tsl/display` effect nodes in `nodes::display` (above). They live in the
 root crate for the harness reason given under [Addons](#addons).
